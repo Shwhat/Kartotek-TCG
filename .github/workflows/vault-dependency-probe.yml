@@ -35,7 +35,7 @@ jobs:
         run: |
           node --version
           npm --version
-          for package in cross-spawn@7.1.1 glob@14.0.6 minimatch@11.0.8 tar@8.0.2 vite@8.3.7; do
+          for package in cross-spawn@7.1.1 glob@14.0.6 minimatch@11.0.10 tar@8.0.2 vite@8.3.7; do
             test "$(npm view "$package" version)" = "${package##*@}"
           done
       - name: Install isolated pinned npm resolver
@@ -66,7 +66,7 @@ jobs:
           if (!candidates.length) throw new Error('No same-major CLI supports patched tar and compatible rimraf');
           fs.appendFileSync(process.env.GITHUB_ENV,'KARTOTEK_CAP_CLI='+candidates[0].version+'\n');
           JS
-      - name: Resolve fresh candidate with exact original direct dependency pins
+      - name: Resolve targeted candidate retaining original lock
         run: |
           cp package-lock.json "$RUNNER_TEMP/source-package-lock.json"
           node --input-type=module <<'JS'
@@ -74,7 +74,7 @@ jobs:
           const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
           const groups = ['dependencies', 'devDependencies', 'optionalDependencies'];
           const manifests = Object.keys(lock.packages).filter(p => !p.includes('node_modules') && fs.existsSync(p ? p + '/package.json' : 'package.json'));
-          const desired = {'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7'};
+          const desired = {'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.10',tar:'8.0.2',vite:'8.3.7'};
           for (const path of manifests) {
             const file = path ? path + '/package.json' : 'package.json';
             const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -87,17 +87,18 @@ jobs:
                 pkg[group][name] = name === '@capacitor/cli' ? process.env.KARTOTEK_CAP_CLI : (desired[name] || entry.version);
               }
             }
-            if (!path) pkg.overrides = {...pkg.overrides, 'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7',rimraf:'6.1.4'};
+            if (!path) pkg.overrides = {...pkg.overrides, 'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.10',tar:'8.0.2',vite:'8.3.7',rimraf:'6.1.4'};
             fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
           }
-          fs.unlinkSync('package-lock.json');
+          // Preserve the original lock where npm can reconcile the targeted changes.
+          // Fail closed rather than silently re-resolving the full graph.
           JS
           node "$KARTOTEK_NPM" install --package-lock-only --ignore-scripts --no-audit --no-fund
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
           const old = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/source-package-lock.json', 'utf8'));
-          const expected = {'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7'};
+          const expected = {'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.10',tar:'8.0.2',vite:'8.3.7'};
           for (const [name, version] of Object.entries(expected)) {
             const rows = Object.entries(lock.packages).filter(([path]) => path.endsWith('/node_modules/' + name) || path === 'node_modules/' + name);
             console.log(name, rows.map(([path, p]) => [path, p.version]));
@@ -149,5 +150,5 @@ jobs:
           cd apps/android
           npx cap sync android
           cd android
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon --max-workers=2 assembleDebug
           sha256sum app/build/outputs/apk/debug/app-debug.apk
