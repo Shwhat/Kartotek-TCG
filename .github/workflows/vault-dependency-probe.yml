@@ -1,0 +1,94 @@
+name: Vault dependency remediation probe
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/vault-dependency-probe.yml'
+      - 'docs/VAULT-DEPENDENCY-PROBE.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Shwhat/mana-vault
+          ref: 68c2f05a0ac5f6a495cb6c2acb3689998f3978d7
+          fetch-depth: 1
+          persist-credentials: false
+          path: source
+      - name: Verify source candidate
+        run: test "$(git rev-parse HEAD)" = "68c2f05a0ac5f6a495cb6c2acb3689998f3978d7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify candidate package availability
+        run: |
+          node --version
+          npm --version
+          for package in cross-spawn@7.1.1 glob@14.0.6 minimatch@11.0.8 tar@8.0.2 vite@8.3.7; do
+            test "$(npm view "$package" version)" = "${package##*@}"
+          done
+      - name: Resolve targeted candidate in disposable checkout
+        run: |
+          npm pkg set 'overrides.cross-spawn=7.1.1' 'overrides.glob=14.0.6' 'overrides.minimatch=11.0.8' 'overrides.tar=8.0.2'
+          npm pkg set -w @mana-vault/web 'devDependencies.vite=8.3.7'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const expected = {'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7'};
+          for (const [name, version] of Object.entries(expected)) {
+            const rows = Object.entries(lock.packages).filter(([path]) => path.endsWith('/node_modules/' + name) || path === 'node_modules/' + name);
+            if (!rows.length || rows.some(([, p]) => p.version !== version)) throw new Error('Unexpected lock resolution for ' + name);
+            console.log(name, rows.map(([path, p]) => [path, p.version]));
+          }
+          JS
+          git diff --check
+          git diff --stat
+          git diff -- package.json apps/web/package.json
+          sha256sum package-lock.json
+      - name: Re-audit both dependency scopes
+        shell: bash
+        run: |
+          set +e
+          npm audit --package-lock-only --ignore-scripts --json --audit-level=moderate > "$RUNNER_TEMP/all.json"
+          full=$?
+          npm audit --package-lock-only --ignore-scripts --omit=dev --json --audit-level=moderate > "$RUNNER_TEMP/prod.json"
+          prod=$?
+          set -e
+          cat "$RUNNER_TEMP/all.json" "$RUNNER_TEMP/prod.json"
+          python3 -c 'import json,sys; assert all("metadata" in json.load(open(p)) for p in sys.argv[1:])' "$RUNNER_TEMP/all.json" "$RUNNER_TEMP/prod.json"
+          test "$full" -eq 0 && test "$prod" -eq 0
+      - name: Install exact candidate and check dependency graph
+        run: |
+          npm ci --no-audit
+          npm ls cross-spawn glob minimatch tar vite --all
+      - name: Source verification
+        run: |
+          node --test scripts/release-plan.test.mjs
+          python3 -m unittest discover -s scripts -p 'test_release_oci.py'
+          node scripts/release-plan.mjs check
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Browser verification
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e:run
+      - name: Check Capacitor tar compatibility and debug build
+        run: |
+          cd apps/android
+          npx cap sync android
+          cd android
+          ./gradlew --no-daemon assembleDebug
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
