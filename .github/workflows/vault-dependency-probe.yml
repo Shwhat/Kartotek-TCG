@@ -42,15 +42,15 @@ jobs:
         run: |
           npm pkg set 'overrides.cross-spawn=7.1.1' 'overrides.glob=14.0.6' 'overrides.minimatch=11.0.8' 'overrides.tar=8.0.2'
           npm pkg set -w @mana-vault/web 'devDependencies.vite=8.3.7'
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm update cross-spawn glob minimatch tar vite --package-lock-only --ignore-scripts --no-audit --no-fund
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
           const expected = {'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7'};
           for (const [name, version] of Object.entries(expected)) {
             const rows = Object.entries(lock.packages).filter(([path]) => path.endsWith('/node_modules/' + name) || path === 'node_modules/' + name);
-            if (!rows.length || rows.some(([, p]) => p.version !== version)) throw new Error('Unexpected lock resolution for ' + name);
             console.log(name, rows.map(([path, p]) => [path, p.version]));
+            if (!rows.length || rows.some(([, p]) => p.version !== version)) throw new Error('Unexpected lock resolution for ' + name);
           }
           JS
           git diff --check
