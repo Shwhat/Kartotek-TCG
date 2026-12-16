@@ -1,0 +1,22 @@
+name: Forge partial import verification
+on:
+  pull_request:
+    paths:
+      - 'apps/forge/**'
+      - 'tests/forge-drawer-stop-import.test.mjs'
+      - '.github/workflows/forge-partial-import.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check apps/forge/ui/js/drawer-stops.js
+      - run: node --test tests/forge-drawer-stop-import.test.mjs
