@@ -4,6 +4,7 @@ on:
     paths:
       - 'apps/forge/**'
       - 'tests/forge-drawer-stop-import.test.mjs'
+      - 'tests/forge-geometry-import.test.mjs'
       - '.github/workflows/forge-partial-import.yml'
 permissions:
   contents: read
@@ -20,3 +21,5 @@ jobs:
           node-version: '24'
       - run: node --check apps/forge/ui/js/drawer-stops.js
       - run: node --test tests/forge-drawer-stop-import.test.mjs
+
+      - run: node --test tests/forge-geometry-import.test.mjs
