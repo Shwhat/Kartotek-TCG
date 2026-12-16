@@ -1,0 +1,15 @@
+# Import rights and source preflight
+
+Status: preparation only. No source code imported or published. [Source baseline](SOURCE-BASELINE.md) records candidate revisions; [preflight workflow](../.github/workflows/source-import-preflight.yml) checks every tracked blob against the existing review manifests and scans nonexcluded text for selected credential patterns. Output contains only paths, line numbers and rule labels, never matching values. A match fails the review job and needs human triage; test fixtures can produce false positives. Binary assets and excluded paths are not content-scanned. This is not exhaustive secret scanning, manual code review, license clearance or authorization to copy.
+
+## Owner decisions
+
+- Confirm ownership or sufficient rights to copy first-party Vault and Forge code into the public Kartotek repository, including any third-party contributions. Approve candidate source revisions. The original projects remain unchanged.
+- Choose outbound licensing for original Kartotek code: reserve rights (no open-source grant), or explicitly adopt a license such as MIT if unrestricted reuse, including commercial redistribution, is intended. Do not infer a license from public visibility. See [GitHub licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository). No LICENSE file added without owner choice.
+- Authorize a conservative third-party asset policy: keep verified licenses/notices with approved fonts and libraries; exclude unreviewed card-back art, logos and other protected assets from the public snapshot until permitted or replaced. Preserve functionality using approved assets or fixtures; do not assume that a code license covers card artwork. Confirm provider terms and asset rights before public distribution. Keep actual user records and secrets out.
+
+## Verified license evidence
+
+Both source trees lack an identified root project license. Forge: all 33 font license files identify SIL OFL; Clipper BSL-1.0, Manifold Apache-2.0, opentype/three.js MIT. Preserve original license texts, copyright notices, reserved font names and verified source-to-binary attribution. Optional external Playmat pinned revision [7bd086f7a390846cad7b397b762d8b5c84da332e LICENSE.txt](https://github.com/arcanite24/playmat/blob/7bd086f7a390846cad7b397b762d8b5c84da332e/LICENSE.txt) is MIT; its Java/Rust/Maven/Cargo/OS dependencies and underlying card content remain separate review items. Keep the engine external and isolated; no copying its 51,432 tree entries into Kartotek. MTGJSON MIT terms do not grant underlying card artwork rights. Scryfall terms and Wizards material remain separate checks. All license and security gates remain evidence-based; no blanket assertion of rights.
+
+No legacy account/data migration required. Source code import requires approved per-file decisions, not simply a successful preflight. This workflow does not run source scripts or publish anything.
