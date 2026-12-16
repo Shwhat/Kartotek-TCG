@@ -67,7 +67,7 @@ jobs:
                 pkg[group][name] = desired[name] || entry.version;
               }
             }
-            if (!path) pkg.overrides = {...pkg.overrides, 'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2'};
+            if (!path) pkg.overrides = {...pkg.overrides, 'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7'};
             fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
           }
           fs.unlinkSync('package-lock.json');
