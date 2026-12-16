@@ -1,0 +1,17 @@
+# Developer-generated files and local data
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+build/
+.venv/
+/data/
+/pictures/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.pem
+*.key
