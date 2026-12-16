@@ -46,6 +46,26 @@ jobs:
           resolver="$RUNNER_TEMP/kartotek-npm/node_modules/npm/bin/npm-cli.js"
           test "$(node "$resolver" --version)" = "11.6.2"
           echo "KARTOTEK_NPM=$resolver" >> "$GITHUB_ENV"
+      - name: Find a compatible patched Capacitor CLI
+        run: |
+          node "$KARTOTEK_NPM" view '@capacitor/cli@8' version dependencies engines --json > "$RUNNER_TEMP/capacitor-cli-candidates.json"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createRequire} from 'node:module';
+          const require = createRequire(process.env.KARTOTEK_NPM);
+          const semver = require('semver');
+          const data = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/capacitor-cli-candidates.json','utf8'));
+          const candidates = (Array.isArray(data) ? data : [data]).filter(p =>
+            semver.valid(p.version) && !semver.prerelease(p.version) &&
+            semver.gte(p.version,'8.6.2') && semver.major(p.version) === 8 &&
+            p.dependencies?.tar && semver.satisfies('8.0.2',p.dependencies.tar) &&
+            (!p.engines?.node || semver.satisfies(process.version,p.engines.node)) &&
+            (!p.dependencies?.rimraf || semver.satisfies('6.1.4',p.dependencies.rimraf)));
+          candidates.sort((a,b)=>semver.compare(a.version,b.version));
+          console.log('Compatible stable CLI candidates:', candidates.map(p=>({version:p.version,tar:p.dependencies.tar,rimraf:p.dependencies.rimraf})));
+          if (!candidates.length) throw new Error('No same-major CLI supports patched tar and compatible rimraf');
+          fs.appendFileSync(process.env.GITHUB_ENV,'KARTOTEK_CAP_CLI='+candidates[0].version+'\n');
+          JS
       - name: Resolve fresh candidate with exact original direct dependency pins
         run: |
           cp package-lock.json "$RUNNER_TEMP/source-package-lock.json"
@@ -64,10 +84,10 @@ jobs:
                 if (!entry) throw new Error('Missing original direct lock entry: ' + file + ' ' + name);
                 if (entry.link) continue;
                 if (!entry.version || !/^\d+\.\d+\.\d+(?:[-+].*)?$/.test(entry.version)) throw new Error('Unsupported original version: ' + name);
-                pkg[group][name] = desired[name] || entry.version;
+                pkg[group][name] = name === '@capacitor/cli' ? process.env.KARTOTEK_CAP_CLI : (desired[name] || entry.version);
               }
             }
-            if (!path) pkg.overrides = {...pkg.overrides, 'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7'};
+            if (!path) pkg.overrides = {...pkg.overrides, 'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7',rimraf:'6.1.4'};
             fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
           }
           fs.unlinkSync('package-lock.json');
