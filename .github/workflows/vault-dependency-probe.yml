@@ -38,6 +38,14 @@ jobs:
           for package in cross-spawn@7.1.1 glob@14.0.6 minimatch@11.0.8 tar@8.0.2 vite@8.3.7; do
             test "$(npm view "$package" version)" = "${package##*@}"
           done
+      - name: Install isolated pinned npm resolver
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/kartotek-npm"
+          npm install --prefix "$RUNNER_TEMP/kartotek-npm" --ignore-scripts --no-audit --no-fund --save-exact npm@11.6.2
+          resolver="$RUNNER_TEMP/kartotek-npm/node_modules/npm/bin/npm-cli.js"
+          test "$(node "$resolver" --version)" = "11.6.2"
+          echo "KARTOTEK_NPM=$resolver" >> "$GITHUB_ENV"
       - name: Resolve fresh candidate with exact original direct dependency pins
         run: |
           cp package-lock.json "$RUNNER_TEMP/source-package-lock.json"
@@ -64,7 +72,7 @@ jobs:
           }
           fs.unlinkSync('package-lock.json');
           JS
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node "$KARTOTEK_NPM" install --package-lock-only --ignore-scripts --no-audit --no-fund
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
@@ -92,9 +100,9 @@ jobs:
         shell: bash
         run: |
           set +e
-          npm audit --package-lock-only --ignore-scripts --json --audit-level=moderate > "$RUNNER_TEMP/all.json"
+          node "$KARTOTEK_NPM" audit --package-lock-only --ignore-scripts --json --audit-level=moderate > "$RUNNER_TEMP/all.json"
           full=$?
-          npm audit --package-lock-only --ignore-scripts --omit=dev --json --audit-level=moderate > "$RUNNER_TEMP/prod.json"
+          node "$KARTOTEK_NPM" audit --package-lock-only --ignore-scripts --omit=dev --json --audit-level=moderate > "$RUNNER_TEMP/prod.json"
           prod=$?
           set -e
           cat "$RUNNER_TEMP/all.json" "$RUNNER_TEMP/prod.json"
@@ -102,8 +110,8 @@ jobs:
           test "$full" -eq 0 && test "$prod" -eq 0
       - name: Install exact candidate and check dependency graph
         run: |
-          npm ci --no-audit
-          npm ls cross-spawn glob minimatch tar vite --all
+          node "$KARTOTEK_NPM" ci --no-audit
+          node "$KARTOTEK_NPM" ls cross-spawn glob minimatch tar vite --all
       - name: Source verification
         run: |
           node --test scripts/release-plan.test.mjs
