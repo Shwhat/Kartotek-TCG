@@ -1,0 +1,201 @@
+name: Source baseline (read-only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/source-baseline.yml'
+      - 'docs/source-baseline.json'
+      - 'tests/test_source_baseline.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  vault:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Shwhat/mana-vault
+          ref: 68c2f05a0ac5f6a495cb6c2acb3689998f3978d7
+          persist-credentials: false
+          fetch-depth: 1
+          path: source
+      - name: Verify candidate revision
+        working-directory: source
+        run: test "$(git rev-parse HEAD)" = "68c2f05a0ac5f6a495cb6c2acb3689998f3978d7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Record environment
+        run: |
+          node --version
+          npm --version
+          python3 --version
+      - run: npm ci
+      - name: Release tooling verification (no publication)
+        run: |
+          node --test scripts/release-plan.test.mjs
+          python3 -m unittest discover -s scripts -p 'test_release_oci.py'
+          node scripts/release-plan.mjs check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:run
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Shwhat/TopLabel
+          ref: 419e2e081c33d29c2dab1d0fba8aca16f56d81df
+          persist-credentials: false
+          fetch-depth: 1
+          path: source
+      - name: Verify candidate revision
+        working-directory: source
+        run: test "$(git rev-parse HEAD)" = "419e2e081c33d29c2dab1d0fba8aca16f56d81df"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Record environment
+        run: |
+          go version
+          node --version
+          npm --version
+      - run: go vet ./... && go test ./...
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: npm run build:html
+  vault-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Shwhat/mana-vault
+          ref: 68c2f05a0ac5f6a495cb6c2acb3689998f3978d7
+          persist-credentials: false
+          fetch-depth: 1
+          path: source
+      - name: Verify candidate revision
+        working-directory: source
+        run: test "$(git rev-parse HEAD)" = "68c2f05a0ac5f6a495cb6c2acb3689998f3978d7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run build -w @mana-vault/web
+      - run: npx cap sync android
+        working-directory: source/apps/android
+      - name: Build and hash debug APK (runner only)
+        working-directory: source/apps/android/android
+        run: |
+          ./gradlew --no-daemon assembleDebug
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+  vault-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: source
+    env:
+      MANAVAULT_PLAY_ENGINE_SUBNET: 172.30.254.0/29
+      MANAVAULT_PLAY_APP_IP: 172.30.254.2
+      MANAVAULT_PLAY_ENGINE_IP: 172.30.254.3
+      MANAVAULT_PLAY_PROBE_IP: 172.30.254.4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Shwhat/mana-vault
+          ref: 68c2f05a0ac5f6a495cb6c2acb3689998f3978d7
+          persist-credentials: false
+          fetch-depth: 1
+          path: source
+      - name: Verify candidate revision
+        working-directory: source
+        run: test "$(git rev-parse HEAD)" = "68c2f05a0ac5f6a495cb6c2acb3689998f3978d7"
+      - name: Validate test configuration
+        run: docker compose --profile play -f docker-compose.yml -f docker-compose.play-test.yml config --quiet
+      - name: Start only disposable test engine
+        run: docker compose --profile play up --build --detach --wait --wait-timeout 900 play-engine
+      - name: Verify no published engine ports
+        run: |
+          container="$(docker compose --profile play ps -q play-engine)"
+          test -n "$container"
+          published="$(docker inspect --format '{{range $port, $bindings := .NetworkSettings.Ports}}{{range $bindings}}{{if .HostPort}}{{.HostPort}}{{end}}{{end}}{{end}}' "$container")"
+          test -z "$published"
+      - name: Real saved-deck and hidden-state tests
+        run: docker compose --profile play -f docker-compose.yml -f docker-compose.play-test.yml run --rm --build play-test-runner npm run test --workspace @mana-vault/server -- src/play/play-sessions.test.ts
+      - name: Real browser engine tests
+        run: docker compose --profile play -f docker-compose.yml -f docker-compose.play-test.yml run --rm --build play-e2e-runner
+      - name: Reject spoofed peer identity
+        run: docker compose --profile play -f docker-compose.yml -f docker-compose.play-test.yml run --rm --build play-untrusted-probe npm run test --workspace @mana-vault/server -- src/play/play-sessions.test.ts -t "rejects a trusted-header identity supplied by an untrusted engine peer"
+      - name: Remove disposable engine and volumes
+        if: always()
+        run: docker compose --profile play -f docker-compose.yml -f docker-compose.play-test.yml down --volumes
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repository: Shwhat/mana-vault
+            revision: 68c2f05a0ac5f6a495cb6c2acb3689998f3978d7
+            node: '22'
+          - repository: Shwhat/TopLabel
+            revision: 419e2e081c33d29c2dab1d0fba8aca16f56d81df
+            node: '24'
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: source
+      - name: Verify candidate revision
+        env:
+          EXPECTED: ${{ matrix.revision }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Audit full lockfile and production dependencies
+        shell: bash
+        run: |
+          set +e
+          npm audit --package-lock-only --ignore-scripts --json --audit-level=high > "$RUNNER_TEMP/audit-all.json"
+          all_status=$?
+          npm audit --package-lock-only --ignore-scripts --omit=dev --json --audit-level=high > "$RUNNER_TEMP/audit-production.json"
+          production_status=$?
+          set -e
+          echo "Full dependency audit (exit $all_status)"
+          cat "$RUNNER_TEMP/audit-all.json"
+          echo "Production dependency audit (exit $production_status)"
+          cat "$RUNNER_TEMP/audit-production.json"
+          python3 -c 'import json,sys; [(_ for _ in ()).throw(ValueError("audit response lacks metadata")) if "metadata" not in json.load(open(p)) else None for p in sys.argv[1:]]' "$RUNNER_TEMP/audit-all.json" "$RUNNER_TEMP/audit-production.json"
+          test "$all_status" -eq 0 && test "$production_status" -eq 0

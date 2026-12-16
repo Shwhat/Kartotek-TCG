@@ -27,7 +27,7 @@ Run the foundation checks with Python 3 (developer tooling only):
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-The Foundation CI workflow validates repository structure and nonpublishing CI. It does not build Vault or Forge, upload packages, deploy Pages or publish releases. Application-specific tests will be added when implementations are imported and verified.
+The Foundation CI workflow validates repository structure and nonpublishing CI. It does not build Vault or Forge, upload packages, deploy Pages or publish releases. [Source baseline verification](docs/SOURCE-BASELINE.md) separately checks exact public source revisions in disposable runners before import; no application source is committed. Application-specific tests will be added when implementations are imported and verified.
 
 ## Licensing
 
