@@ -38,32 +38,91 @@ jobs:
           for package in cross-spawn@7.1.1 glob@14.0.6 minimatch@11.0.8 tar@8.0.2 vite@8.3.7; do
             test "$(npm view "$package" version)" = "${package##*@}"
           done
-      - name: Resolve targeted candidate in disposable checkout
+      - name: Install isolated pinned npm resolver
+        working-directory: ${{ runner.temp }}
         run: |
-          npm pkg set 'overrides.cross-spawn=7.1.1' 'overrides.glob=14.0.6' 'overrides.minimatch=11.0.8' 'overrides.tar=8.0.2'
-          npm pkg set -w @mana-vault/web 'devDependencies.vite=8.3.7'
-          npm update cross-spawn glob minimatch tar vite --package-lock-only --ignore-scripts --no-audit --no-fund
+          mkdir -p "$RUNNER_TEMP/kartotek-npm"
+          npm install --prefix "$RUNNER_TEMP/kartotek-npm" --ignore-scripts --no-audit --no-fund --save-exact npm@11.6.2
+          resolver="$RUNNER_TEMP/kartotek-npm/node_modules/npm/bin/npm-cli.js"
+          test "$(node "$resolver" --version)" = "11.6.2"
+          echo "KARTOTEK_NPM=$resolver" >> "$GITHUB_ENV"
+      - name: Find a compatible patched Capacitor CLI
+        run: |
+          node "$KARTOTEK_NPM" view '@capacitor/cli@8' version dependencies engines --json > "$RUNNER_TEMP/capacitor-cli-candidates.json"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createRequire} from 'node:module';
+          const require = createRequire(process.env.KARTOTEK_NPM);
+          const semver = require('semver');
+          const data = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/capacitor-cli-candidates.json','utf8'));
+          const candidates = (Array.isArray(data) ? data : [data]).filter(p =>
+            semver.valid(p.version) && !semver.prerelease(p.version) &&
+            semver.gte(p.version,'8.6.2') && semver.major(p.version) === 8 &&
+            p.dependencies?.tar && semver.satisfies('8.0.2',p.dependencies.tar) &&
+            (!p.engines?.node || semver.satisfies(process.version,p.engines.node)) &&
+            (!p.dependencies?.rimraf || semver.satisfies('6.1.4',p.dependencies.rimraf)));
+          candidates.sort((a,b)=>semver.compare(a.version,b.version));
+          console.log('Compatible stable CLI candidates:', candidates.map(p=>({version:p.version,tar:p.dependencies.tar,rimraf:p.dependencies.rimraf})));
+          if (!candidates.length) throw new Error('No same-major CLI supports patched tar and compatible rimraf');
+          fs.appendFileSync(process.env.GITHUB_ENV,'KARTOTEK_CAP_CLI='+candidates[0].version+'\n');
+          JS
+      - name: Resolve fresh candidate with exact original direct dependency pins
+        run: |
+          cp package-lock.json "$RUNNER_TEMP/source-package-lock.json"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const groups = ['dependencies', 'devDependencies', 'optionalDependencies'];
+          const manifests = Object.keys(lock.packages).filter(p => !p.includes('node_modules') && fs.existsSync(p ? p + '/package.json' : 'package.json'));
+          const desired = {'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7'};
+          for (const path of manifests) {
+            const file = path ? path + '/package.json' : 'package.json';
+            const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+            for (const group of groups) {
+              for (const name of Object.keys(pkg[group] || {})) {
+                const entry = lock.packages[(path ? path + '/' : '') + 'node_modules/' + name] || lock.packages['node_modules/' + name];
+                if (!entry) throw new Error('Missing original direct lock entry: ' + file + ' ' + name);
+                if (entry.link) continue;
+                if (!entry.version || !/^\d+\.\d+\.\d+(?:[-+].*)?$/.test(entry.version)) throw new Error('Unsupported original version: ' + name);
+                pkg[group][name] = name === '@capacitor/cli' ? process.env.KARTOTEK_CAP_CLI : (desired[name] || entry.version);
+              }
+            }
+            if (!path) pkg.overrides = {...pkg.overrides, 'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7',rimraf:'6.1.4'};
+            fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
+          }
+          fs.unlinkSync('package-lock.json');
+          JS
+          node "$KARTOTEK_NPM" install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const old = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/source-package-lock.json', 'utf8'));
           const expected = {'cross-spawn':'7.1.1',glob:'14.0.6',minimatch:'11.0.8',tar:'8.0.2',vite:'8.3.7'};
           for (const [name, version] of Object.entries(expected)) {
             const rows = Object.entries(lock.packages).filter(([path]) => path.endsWith('/node_modules/' + name) || path === 'node_modules/' + name);
             console.log(name, rows.map(([path, p]) => [path, p.version]));
             if (!rows.length || rows.some(([, p]) => p.version !== version)) throw new Error('Unexpected lock resolution for ' + name);
           }
+          const keys = new Set([...Object.keys(old.packages), ...Object.keys(lock.packages)]);
+          const changes = [...keys].filter(path => path.includes('node_modules')).filter(path => {
+            const a = old.packages[path], b = lock.packages[path];
+            return a?.version !== b?.version || a?.integrity !== b?.integrity || a?.resolved !== b?.resolved;
+          }).sort().map(path => ({path, before:old.packages[path]?.version || null, after:lock.packages[path]?.version || null, integrityChanged:old.packages[path]?.integrity !== lock.packages[path]?.integrity}));
+          console.log('LOCKFILE DELTA (review every change before adoption):');
+          console.log(JSON.stringify(changes, null, 2));
+          console.log('Changed package paths:', changes.length);
           JS
           git diff --check
           git diff --stat
-          git diff -- package.json apps/web/package.json
+          git diff -- 'package.json' 'apps/*/package.json' 'packages/*/package.json'
           sha256sum package-lock.json
       - name: Re-audit both dependency scopes
         shell: bash
         run: |
           set +e
-          npm audit --package-lock-only --ignore-scripts --json --audit-level=moderate > "$RUNNER_TEMP/all.json"
+          node "$KARTOTEK_NPM" audit --package-lock-only --ignore-scripts --json --audit-level=moderate > "$RUNNER_TEMP/all.json"
           full=$?
-          npm audit --package-lock-only --ignore-scripts --omit=dev --json --audit-level=moderate > "$RUNNER_TEMP/prod.json"
+          node "$KARTOTEK_NPM" audit --package-lock-only --ignore-scripts --omit=dev --json --audit-level=moderate > "$RUNNER_TEMP/prod.json"
           prod=$?
           set -e
           cat "$RUNNER_TEMP/all.json" "$RUNNER_TEMP/prod.json"
@@ -71,8 +130,8 @@ jobs:
           test "$full" -eq 0 && test "$prod" -eq 0
       - name: Install exact candidate and check dependency graph
         run: |
-          npm ci --no-audit
-          npm ls cross-spawn glob minimatch tar vite --all
+          node "$KARTOTEK_NPM" ci --no-audit
+          node "$KARTOTEK_NPM" ls cross-spawn glob minimatch tar vite --all
       - name: Source verification
         run: |
           node --test scripts/release-plan.test.mjs

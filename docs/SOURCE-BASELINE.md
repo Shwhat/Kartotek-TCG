@@ -28,3 +28,18 @@ Runs on changes to its workflow, candidate manifest or its safety test in a PR, 
 - Candidate revision approval and architecture choices are recorded in the authorized central project plan. Only proceed with reviewed inclusion/exclusion decisions and required approvals. This PR does not import or release code.
 
 The detailed phase plan and audit live in the authorized central Agents library; do not mirror them into the consuming checkout.
+
+## Completed fresh source verification (2026-12-16)
+
+PR #2 merged. [Source baseline run 49909505412](https://github.com/Shwhat/Kartotek-TCG/actions/runs/49909505412) is complete at the exact candidate source SHAs. Overall failure is the Vault dependency audit, not functional baseline checks.
+
+| Check | Result |
+| --- | --- |
+| [Vault build, typecheck and unit/browser tests](https://github.com/Shwhat/Kartotek-TCG/actions/runs/49909505412/job/153818545536) | Passed; 473 server tests (4 skipped), 103 web, 174 browser (6 skipped); workspace and release-tool tests passed |
+| [Forge Go, browser and standalone build](https://github.com/Shwhat/Kartotek-TCG/actions/runs/49909505412/job/153818546064) | Passed; 368 browser passed, 0 failed |
+| [Vault Android debug build](https://github.com/Shwhat/Kartotek-TCG/actions/runs/49909505412/job/153818545692) | Passed; APK SHA-256 ba1715faa1b66f146a750cd58960559e7a24138ff483d3ed629c4ddbfa56d28c; no production signing or published artifact |
+| [Vault private real-engine tests](https://github.com/Shwhat/Kartotek-TCG/actions/runs/49909505412/job/153818544854) | Passed; 20 server, 1 skipped; 12 browser; filtered spoof test 1 passed (20 intentionally filtered); no engine published ports |
+| [Forge npm audit](https://github.com/Shwhat/Kartotek-TCG/actions/runs/49909505412/job/153818545608) | Passed; full and production-only 0 findings |
+| [Vault npm audit](https://github.com/Shwhat/Kartotek-TCG/actions/runs/49909505412/job/153818545533) | Failed; five package entries, two production; see [remediation probe](VAULT-DEPENDENCY-PROBE.md) |
+
+This closes the fresh functional-suite execution portion of the baseline gate, not every endpoint authorization, effective schema, native-device or physical-fit case. Both source repositories remain intact. Source import still needs rights clearance, security remediation, approved candidate and content review. No account/data migration.
