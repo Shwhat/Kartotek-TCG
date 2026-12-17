@@ -300,3 +300,15 @@ Compiler-driven staging, exact source identities matched before import. Prelimin
 - apps/web/src/components/SealedInventory.tsx: 876d047492d306ad55c55eda1d69d16f82f227e9
 - apps/web/src/components/Picks.tsx: 83153b8b9c878087ec45aec4d433d277bd5aacd4
 - apps/web/src/android/notes-offline.ts: a659644b4470151eac138da919ebb1d88d5798a0
+
+## Frontend dependency closure
+
+Pinned source identities matched before import. Font configuration only, no font assets. Markdown editor, Android credential handling, scanner image processing and provider rights remain runtime review gates. About.tsx held pending Markdown raw HTML review. notes-html.ts remains held pending remediation and negative tests.
+
+- apps/web/src/card-fonts.ts: 439e53583573fe5bdbbbc2fbb8e27006f23603ec
+- apps/web/src/notes-md.ts: 88ca53c415c98228cc0f4af9baacd8b3edf1e4c7
+- apps/web/src/panels/Panels.tsx: 615ad2c014ee5380319abebc440bfc55ca595f37
+- apps/web/src/android/AppScreens.tsx: 091f1375b59f04a58ec17a6561c4414996f82057
+- apps/web/src/components/CardScanner.tsx: f970769ba32d9086f87829438647ef2617546a59
+- apps/web/src/components/DeckProfile.tsx: 7b50cf033e26b2a1a8a10797356fcb1c34c8570a
+- apps/web/src/views/PriceHistory.tsx: 88f5a7903c9af1857f148ede4684625c011a3995
