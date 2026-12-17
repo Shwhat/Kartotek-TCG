@@ -383,3 +383,12 @@ Pinned identities matched; preliminary content screening only, final content rig
 - apps/web/src/about/12-purchases.md: cce911f7bc7856caf22d5ae8427a4c87ca763848
 - apps/web/src/about/14-sending-and-sharing.md: b0ecf1a9821a6a418c4629a4b71e8ba8d02484f1
 - apps/web/src/about/15-import-and-export.md: fdca1f8309dcf34fe793df194160c997a528a8e2
+
+## Route-aware guide closure
+
+PR37 merged; application CI 50069886789 passed, foundation failed. Route checks now resolve only bundled guide slugs and retain strict missing destination checks. Remaining guides not yet complete.
+
+- apps/web/src/about/16-scanning-cards.md: 1d41277cee197a27e697c3aa059e11c5f9216945
+- apps/web/src/about/17-card-database.md: 41e29e1b14d863a99f2d909cf8156218945af675
+- apps/web/src/about/18-accounts.md: 0cf00fffb3f7e02737c268186e290e07f62e5d42
+- apps/web/src/about/19-administration.md: b9cd413a04add05a90f6c8eeff0b3fe38268543d
