@@ -459,3 +459,13 @@ const guideCompletenessSources = {
   "apps/web/src/about/08-decks.md": "63b2b83bf7d1ab1c8c2e7a9626998a373beea2c3"
 };
 for(const [name,sha] of Object.entries(guideCompletenessSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+
+const guideClosureBatch2 = {
+  "apps/web/src/about/09-prices-and-statistics.md": "74e34c8a04e3f736ed30b35d5fe344f5f96e30f0",
+  "apps/web/src/about/10-wishlists-and-trading.md": "c8a4eeed99637493f7a95cd7a5df7b62f0e2cb24",
+  "apps/web/src/about/11-proxies.md": "7c0d4b15facbf97ada7daaa2dee27b9d24b90ed7",
+  "apps/web/src/about/12-purchases.md": "cce911f7bc7856caf22d5ae8427a4c87ca763848",
+  "apps/web/src/about/14-sending-and-sharing.md": "b0ecf1a9821a6a418c4629a4b71e8ba8d02484f1",
+  "apps/web/src/about/15-import-and-export.md": "fdca1f8309dcf34fe793df194160c997a528a8e2"
+};
+for(const [name,sha] of Object.entries(guideClosureBatch2)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
