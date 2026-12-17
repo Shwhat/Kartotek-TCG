@@ -1,6 +1,9 @@
 import { APP_NAME } from "./brand.js";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
+import { resolvePrincipal, type Principal } from "./identity.js";
+import { errorResponse } from "../../../../../packages/shared-contracts/dist/index.js";
 import fastifyStatic from "@fastify/static";
 import { registerScanRoutes } from "./scan.js";
 import { fileURLToPath } from "node:url";
@@ -24,7 +27,7 @@ import { copiesAdded } from "./copy-events.js";
 import { activeOpeningOf, initializePurchases, purchasesFromPrices, registerPurchaseRoutes } from "./purchases.js";
 import { initializeSealedInventory, registerSealedInventoryRoutes } from "./sealed-inventory.js";
 import { type Fetcher, registerProxyRoutes } from "./proxies.js";
-import { deviceUser, handleCrossOrigin, registerMobileRoutes, Revision } from "./mobile.js";
+import { APP_ORIGINS, deviceUser, handleCrossOrigin, registerMobileRoutes, Revision } from "./mobile.js";
 import { areasOf, CLIENT_HEADER, Events, type OpeningNote, registerEventRoutes } from "./events.js";
 import { registerAppUpdateRoutes } from "./app-updates.js";
 import { access, createCollection, forgetItem, itemSharing, registerLibraryRoutes } from "./library.js";
@@ -52,6 +55,7 @@ import { PlaySessionManager, type PlaySessionOptions } from "./play/play-session
 declare module "fastify" {
   interface FastifyRequest {
     user: User | null;
+    principal: Principal | null;
     /** Set when the request was signed in with an Android app device token. */
     deviceId?: string;
   }
@@ -62,7 +66,13 @@ export interface AppOptions {
   requireSignIn?: boolean;
   /** Whether the sign-in page offers "Create account". */
   signup?: boolean;
-  /** auto marks the session cookie secure when the request arrived over HTTPS (directly or through a proxy). */
+  /** First administrator setup code, configured privately by the operator. */
+  bootstrapToken?: string;
+  /** Synthetic test fixture only; ignored outside NODE_ENV=test. */
+  allowUnprotectedBootstrap?: boolean;
+  /** Exact trusted immediate reverse-proxy IPs. */
+  trustedProxyAddresses?: readonly string[];
+  /** auto marks cookies secure for direct TLS or an explicitly trusted TLS proxy. */
   secureCookie?: "auto" | "always" | "never";
   passwordIterations?: number;
   /** Failed sign-ins and new accounts allowed per address in 15 minutes. Raised only by the browser tests. */
@@ -126,7 +136,7 @@ export async function buildApp(
 ): Promise<FastifyInstance> {
   initializeDatabase(database);
   initializeEngineIdentityTable(database);
-  const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
+  const app = Fastify({ logger: process.env.NODE_ENV !== "test" ? { redact: ["req.headers.authorization", "req.headers.cookie", "res.headers['set-cookie']"] } : false, disableRequestLogging: true });
   const defaultErrorHandler = app.errorHandler;
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof Error && error.message.startsWith("Physical Library conflict:")) {
@@ -148,6 +158,11 @@ export async function buildApp(
   };
   const requireSignIn = options.requireSignIn ?? true;
   const secureMode = options.secureCookie ?? "auto";
+  const trustedProxies = new Set(options.trustedProxyAddresses ?? []);
+  if ([...trustedProxies].some(ip => !isIP(ip))) throw new Error("Trusted proxies must be exact IP addresses");
+  const bootstrapToken = options.bootstrapToken;
+  if (bootstrapToken !== undefined && !/^[A-Za-z0-9_-]{32,128}$/.test(bootstrapToken)) throw new Error("Invalid bootstrap token configuration");
+  const testBootstrap = process.env.NODE_ENV === "test" && options.allowUnprotectedBootstrap === true;
   const auth = new AuthStore(database, options.passwordIterations ?? DEFAULT_ITERATIONS);
   const playSessions = options.playmat && requireSignIn ? new PlaySessionManager(database, options.playmat) : null;
   const disconnectPlaySessionIfUnauthorized = playSessions
@@ -171,6 +186,7 @@ export async function buildApp(
   const databasePath = options.databasePath
     ?? String(database.prepare("PRAGMA database_list").all().find((row) => row.name === "main")?.file || "data/mana-vault.sqlite");
   app.decorateRequest("user", null);
+  app.decorateRequest("principal", null);
   // tests of the card and deck logic run without sign-in as one built-in account
   const localUser = requireSignIn ? null : (auth.checkPassword("local", "local-test-account") ?? auth.addUser("local", "local-test-account"));
   if (localUser) assignUnowned(database);
@@ -198,7 +214,18 @@ export async function buildApp(
     }
   });
 
+  const externallySecure = (request: { protocol: string; headers: Record<string, string | string[] | undefined>; raw: { socket: { remoteAddress?: string } } }) =>
+    request.protocol === "https" || (trustedProxies.has(request.raw.socket.remoteAddress ?? "") && request.headers["x-forwarded-proto"] === "https");
   app.addHook("onRequest", async (request, reply) => {
+    const origin = request.headers.origin;
+    const path = request.url.split("?")[0] ?? "/";
+    const isApi = path.startsWith("/api/");
+    const androidOrigin = typeof origin === "string" && APP_ORIGINS.has(origin);
+    if (requireSignIn && isApi && origin !== undefined) {
+      const expected = (externallySecure(request) ? "https" : "http") + "://" + (request.headers.host ?? "");
+      if (origin !== expected && !androidOrigin) return reply.code(403).send({ error: "Origin not allowed." });
+      if (androidOrigin && origin !== expected && request.headers.cookie) return reply.code(403).send({ error: "Device requests cannot use browser cookies." });
+    }
     if (handleCrossOrigin(request, reply)) return reply;
     reply.header("x-content-type-options", "nosniff");
     reply.header("x-frame-options", "DENY");
@@ -208,22 +235,27 @@ export async function buildApp(
       enterSource(priceSourceOf(database, localUser?.id));
       return;
     }
-    const path = request.url.split("?")[0] ?? "/";
     // Every request that changes something must carry the guard header. Browsers do not let other sites
     // add custom headers without a CORS preflight, which this server never allows.
     if (path.startsWith("/api/") && request.method !== "GET" && request.method !== "HEAD" && request.headers[GUARD_HEADER] !== "1") {
       return reply.code(403).send({ error: "This request is missing its safety header. Reload the page and try again." });
     }
+    // An explicit Authorization header never falls back to a cookie.
     const token = readCookie(request.headers.cookie, COOKIE_NAME);
-    request.user = token ? auth.session(token) : null;
-    // the app's live update stream cannot carry a header, so it signs in with its device token in the address
-    const streamToken = path === "/api/events" && !request.headers.authorization ? new URLSearchParams(request.url.split("?")[1] ?? "").get("device") : null;
-    if (!request.user && (request.headers.authorization || streamToken)) {
-      const device = deviceUser(database, request.headers.authorization ?? `Bearer ${streamToken}`);
+    if (path === "/api/events" && new URLSearchParams(request.url.split("?")[1] ?? "").has("device")) return reply.code(400).send({ error: "Device credentials must use Authorization." });
+    if (request.headers.authorization !== undefined) {
+      const device = deviceUser(database, request.headers.authorization);
       if (device) {
         request.user = { id: device.id, name: device.name };
         request.deviceId = device.deviceId;
       }
+    } else request.user = token ? auth.session(token) : null;
+    request.principal = request.user ? resolvePrincipal(database, request.user.id, request.deviceId ? "device" : "session") : null;
+    if (!request.principal) request.user = null;
+    if (path.startsWith("/api/v1/")) {
+      reply.header("cache-control", "no-store");
+      if (!request.principal) { const e = errorResponse("UNAUTHENTICATED", randomUUID()); return reply.code(e.status).send(e.body); }
+      if (request.principal.mustChange && path !== "/api/v1/me") { const e = errorResponse("FORBIDDEN", randomUUID()); return reply.code(e.status).send(e.body); }
     }
     // prices for the rest of the request come from the account's main price source (0.21.0)
     enterSource(priceSourceOf(database, request.user?.id));
@@ -238,9 +270,8 @@ export async function buildApp(
     return reply.code(401).send({ error: "Signed out" });
   });
 
-  const secure = (request: { protocol: string; headers: Record<string, string | string[] | undefined> }) =>
-    secureMode === "always" ? true : secureMode === "never" ? false
-      : request.protocol === "https" || String(request.headers["x-forwarded-proto"] ?? "").toLowerCase() === "https";
+  const secure = (request: Parameters<typeof externallySecure>[0]) =>
+    secureMode === "always" ? true : secureMode === "never" ? false : externallySecure(request);
   const address = (request: { ip: string }) => request.ip;
 
   app.addContentTypeParser(
@@ -314,7 +345,13 @@ export async function buildApp(
   const mtgjson = startMtgjsonRunner(database, { fetcher: mtgjsonFetcher, databasePath, schedule: options.mtgjsonSchedule ?? process.env.NODE_ENV !== "test" });
   registerMtgjsonRoutes(app, database, mtgjson, mtgjsonFetcher);
   const stopBackups = startBackupSchedule(adminContext);
-  registerEventRoutes(app, events, activeOpening);
+  registerEventRoutes(app, events, activeOpening, request => {
+    const id = request.user?.id;
+    const bearer = request.headers.authorization;
+    const token = readCookie(request.headers.cookie, COOKIE_NAME);
+    if (!requireSignIn) return () => !!localUser;
+    return () => id !== undefined && (bearer !== undefined ? deviceUser(database, bearer)?.id === id : !!token && auth.session(token)?.id === id);
+  });
   app.addHook("onClose", async () => {
     events.close();
     stopBackups();
@@ -364,8 +401,9 @@ export async function buildApp(
     return reply.sendFile("login.html");
   });
 
-  // the first account can always be made, so a new server is never locked
-  const signupMode = () => (auth.userCount() === 0 ? "open" : settings.get().signup);
+  // Initial admin requires a private operator code in hosted mode; the existing invite field carries it.
+  const signupMode = () => auth.userCount() === 0 ? (bootstrapToken ? "invite" : testBootstrap ? "open" : "closed") : settings.get().signup;
+  const bootstrapMatches = (code: string) => !!bootstrapToken && timingSafeEqual(createHash("sha256").update(code).digest(), createHash("sha256").update(bootstrapToken).digest());
   app.get("/api/config", async () => ({
     signup: signupMode() !== "closed", signupMode: signupMode(), serverName: settings.get().serverName,
     minPasswordLength: settings.get().minPasswordLength, version: options.version ?? null,
@@ -379,11 +417,9 @@ export async function buildApp(
   };
 
   app.post<{ Body: { name?: unknown; password?: unknown; invite?: unknown } }>("/api/signup", async (request, reply) => {
-    const mode = signupMode();
-    if (mode === "closed") return reply.code(403).send({ error: "New accounts are turned off on this server." });
     const name = typeof request.body?.name === "string" ? request.body.name.trim() : "";
     const password = typeof request.body?.password === "string" ? request.body.password : "";
-    const invite = typeof request.body?.invite === "string" ? request.body.invite.trim() : "";
+    const invite = typeof request.body?.invite === "string" && request.body.invite.length <= 128 ? request.body.invite.trim() : "";
     if (!validName(name)) {
       return reply.code(400).send({ error: "User names are 3 to 32 letters, digits, dots, dashes or underscores, starting with a letter or digit." });
     }
@@ -391,28 +427,45 @@ export async function buildApp(
     if (!validPassword(password, minimum)) return reply.code(400).send({ error: `Passwords need at least ${minimum} characters.` });
     if (addressLimiter.blocked(address(request))) return reply.code(429).send({ error: "Too many attempts. Try again in a few minutes." });
     addressLimiter.hit(address(request));
-    if (mode === "invite" && !invite) return reply.code(403).send({ error: "This server needs an invite code to create an account." });
-    if (database.prepare("SELECT 1 FROM users WHERE name = ?").get(name)) return reply.code(409).send({ error: "That user name is taken." });
-    if (mode === "invite" && !useInvite(database, invite, name)) return reply.code(403).send({ error: "That invite code is not valid or was already used." });
-    const user = auth.addUser(name, password);
-    if (!user) return reply.code(409).send({ error: "That user name is taken." });
-    logActivity(database, name, "Account created", mode === "invite" ? `With invite ${invite.toUpperCase()}` : "Sign-up", request.ip);
-    assignUnowned(database);
-    // every account starts with a collection, so Add to collection works at once
-    if (!database.prepare("SELECT 1 FROM collections WHERE owner_id = ?").get(user.id)) {
-      createCollection(database, user.id, { name: "Main collection", description: "", completion: "main", finish: "any", kind: "collection", sets: [] });
+    // Atomically check mode, consume invite, create account/collection and issue session.
+    database.exec("BEGIN IMMEDIATE");
+    try {
+      const mode = signupMode(), first = auth.userCount() === 0;
+      const refuse = (status: number, error: string) => {
+        database.exec("ROLLBACK");
+        return reply.code(status).send({ error });
+      };
+      if (mode === "closed") return refuse(403, "New accounts are turned off on this server.");
+      if (mode === "invite" && !invite) return refuse(403, "This server needs an invite code to create an account.");
+      if (first && bootstrapToken && !bootstrapMatches(invite)) return refuse(403, "That setup code is not valid.");
+      if (database.prepare("SELECT 1 FROM users WHERE name = ?").get(name)) return refuse(409, "That user name is taken.");
+      if (!first && mode === "invite" && !useInvite(database, invite, name)) return refuse(403, "That invite code is not valid or was already used.");
+      const user = auth.addUser(name, password);
+      if (!user) return refuse(409, "That user name is taken.");
+      logActivity(database, name, "Account created", first ? "Initial setup" : mode === "invite" ? "Invitation" : "Sign-up", request.ip);
+      assignUnowned(database);
+      if (!database.prepare("SELECT 1 FROM collections WHERE owner_id = ?").get(user.id)) {
+        createCollection(database, user.id, { name: "Main collection", description: "", completion: "main", finish: "any", kind: "collection", sets: [] });
+      }
+      const days = settings.get().sessionDays;
+      const token = auth.newSession(user.id, days);
+      database.exec("COMMIT");
+      reply.header("set-cookie", sessionCookie(token, days * 86_400, secure(request)));
+      return { id: user.id, name: user.name };
+    } catch (error) {
+      database.exec("ROLLBACK");
+      throw error;
     }
-    return startSession(request, reply, user);
   });
 
   // Checks a name and password with the rate limits. On failure the reply is already sent and null is returned.
   const signIn = async (name: string, password: string, request: { ip: string }, reply: { code: (status: number) => { send: (body: unknown) => unknown } }) => {
-    const key = name.toLowerCase();
+    const key = name.slice(0, 32).toLowerCase();
     if (nameLimiter.blocked(key) || addressLimiter.blocked(address(request))) {
       reply.code(429).send({ error: "Too many attempts. Try again in a few minutes." });
       return null;
     }
-    const user = auth.checkPassword(name, password);
+    const user = validName(name) && password.length <= 200 ? auth.checkPassword(name, password) : null;
     if (!user) {
       nameLimiter.hit(key);
       addressLimiter.hit(address(request));
@@ -461,6 +514,12 @@ export async function buildApp(
     return { ok: true };
   });
 
+  app.get("/api/v1/me", async (request, reply) => {
+    reply.header("cache-control", "no-store");
+    if (!request.principal) { const e = errorResponse("UNAUTHENTICATED", randomUUID()); return reply.code(e.status).send(e.body); }
+    return request.principal.identity;
+  });
+
   app.get("/api/me", async (request) => {
     if (!request.user) return { id: 0, name: "" };
     const row = database.prepare("SELECT is_admin, must_change FROM users WHERE id = ?").get(request.user.id);
@@ -472,7 +531,8 @@ export async function buildApp(
     if (!user) return reply.code(401).send({ error: "You are signed out. Sign in again to continue." });
     const key = user.name.toLowerCase();
     if (nameLimiter.blocked(key)) return reply.code(429).send({ error: "Too many attempts. Try again in a few minutes." });
-    if (!auth.checkPassword(user.name, typeof request.body?.old === "string" ? request.body.old : "")) {
+    const old = typeof request.body?.old === "string" ? request.body.old : "";
+    if (old.length > 200 || !auth.checkPassword(user.name, old)) {
       nameLimiter.hit(key);
       return reply.code(401).send({ error: "The current password is wrong." });
     }

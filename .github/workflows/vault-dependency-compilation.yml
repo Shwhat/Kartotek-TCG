@@ -31,32 +31,35 @@ jobs:
           (cd "$BASE" && echo '0a23c52e34f6dad8fd3c8fcf2b692db8df16e3f28684075a2ff9b03e2f809907  package-lock.json' | sha256sum --check)
           cmp "$BASE/delta.json" "$GITHUB_WORKSPACE/docs/vault-remediation-expected-delta.json"
           npm install --prefix "$RUNNER_TEMP/kartotek-npm" --ignore-scripts --no-audit --no-fund --save-exact npm@11.6.2
-          mkdir -p "$RUNNER_TEMP/vault-candidate" "$RUNNER_TEMP/vault-evidence"
-          cp -R apps/vault/. "$RUNNER_TEMP/vault-candidate/"
+          mkdir -p "$RUNNER_TEMP/kartotek-candidate/apps/vault" "$RUNNER_TEMP/vault-evidence"
+          cp -R apps/vault/. "$RUNNER_TEMP/kartotek-candidate/apps/vault/"
+          mkdir -p "$RUNNER_TEMP/kartotek-candidate/packages/shared-contracts"
+          cp -R packages/shared-contracts/. "$RUNNER_TEMP/kartotek-candidate/packages/shared-contracts/"
           cp -R "$BASE/." "$RUNNER_TEMP/vault-evidence/"
           for path in package-lock.json package.json apps/server/package.json apps/web/package.json apps/android/package.json packages/play-core/package.json packages/playmat-protocol/package.json; do
-            cp "$BASE/$path" "$RUNNER_TEMP/vault-candidate/$path"
+            cp "$BASE/$path" "$RUNNER_TEMP/kartotek-candidate/apps/vault/$path"
           done
-          cd "$RUNNER_TEMP/vault-candidate"
+          cd "$RUNNER_TEMP/kartotek-candidate/apps/vault"
           sha256sum package-lock.json | tee "$RUNNER_TEMP/vault-evidence/lock.sha256"
       - name: Audit exact candidate
-        working-directory: ${{ runner.temp }}/vault-candidate
+        working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
         run: |
           node "$RUNNER_TEMP/kartotek-npm/node_modules/npm/bin/npm-cli.js" audit --json > "$RUNNER_TEMP/vault-evidence/audit.json"
       - name: Install without lifecycle scripts
         id: install
-        working-directory: ${{ runner.temp }}/vault-candidate
+        working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
         run: node "$RUNNER_TEMP/kartotek-npm/node_modules/npm/bin/npm-cli.js" ci --ignore-scripts --no-audit --no-fund
       - name: Compile internal packages before regression execution
-        working-directory: ${{ runner.temp }}/vault-candidate
+        working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
         shell: bash
         run: |
           set -euo pipefail
+          node node_modules/typescript/bin/tsc -p ../../packages/shared-contracts/tsconfig.build.json --pretty false
           node node_modules/typescript/bin/tsc -p packages/play-core/tsconfig.build.json --pretty false
           node node_modules/typescript/bin/tsc -p packages/playmat-protocol/tsconfig.build.json --pretty false
       - name: Run original unit tests and Markdown security regressions
         continue-on-error: false
-        working-directory: ${{ runner.temp }}/vault-candidate
+        working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
         shell: bash
         run: |
           set -eo pipefail
@@ -65,14 +68,14 @@ jobs:
           node node_modules/vitest/vitest.mjs run apps/server/src/play/deck-converter.test.ts apps/web/src/physical-library.test.ts apps/web/src/guide-markdown.test.ts apps/web/src/manual-play.test.ts apps/web/src/deck-rules.test.ts apps/web/src/guide-search.test.ts apps/web/src/card-layout.test.ts apps/web/src/purchase-state.test.ts apps/web/src/proxy-print.test.ts apps/web/src/navigation.test.ts apps/web/src/filters.test.ts apps/web/src/query-match.test.ts apps/web/src/uuid.test.ts packages/play-core/src/engine.test.ts packages/playmat-protocol/src/protocol.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/original-unit-tests.log"
       - name: Run expanded original backend regressions
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        working-directory: ${{ runner.temp }}/vault-candidate
+        working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
         shell: bash
         run: |
           set -eo pipefail
-          node node_modules/vitest/vitest.mjs run apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
+          node node_modules/vitest/vitest.mjs run apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/phase4-identity.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
       - name: Run isolated notes HTML security regression in Chromium
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        working-directory: ${{ runner.temp }}/vault-candidate
+        working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
         shell: bash
         run: |
           set -eo pipefail
@@ -82,13 +85,13 @@ jobs:
           node node_modules/@playwright/test/cli.js test --config isolated-playwright.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/notes-html-security.log"
       - name: Verify Vault service worker isolation and login fallback in Chromium
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        working-directory: ${{ runner.temp }}/vault-candidate
+        working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
         run: |
           cp "$GITHUB_WORKSPACE/tests/phase3-vault-browser-security.mjs" ./phase3-vault-browser-security.mjs
           node ./phase3-vault-browser-security.mjs
       - name: Compile internal packages and typecheck application
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        working-directory: ${{ runner.temp }}/vault-candidate
+        working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
         shell: bash
         run: |
           set -uo pipefail
@@ -100,7 +103,7 @@ jobs:
           exit "$status"
       - name: Verify original Vite production build in disposable workspace
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        working-directory: ${{ runner.temp }}/vault-candidate/apps/web
+        working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault/apps/web
         shell: bash
         run: |
           set -eo pipefail

@@ -376,7 +376,7 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
     const note = typeof request.body?.note === "string" ? request.body.note.trim().slice(0, 80) : "";
     const code = readableCode();
     database.prepare("INSERT INTO invites (code, note, created_by) VALUES (?, ?, ?)").run(code, note, request.user!.name);
-    log(request, "Invite created", note ? `${code} (${note})` : code);
+    log(request, "Invite created", note);
     return { code };
   });
 
@@ -384,7 +384,7 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
     if (!admin(request, reply)) return reply;
     const result = database.prepare("DELETE FROM invites WHERE code = ?").run(request.params.code);
     if (!result.changes) return reply.code(404).send({ error: "That invite code does not exist." });
-    log(request, "Invite removed", request.params.code);
+    log(request, "Invite removed");
     return { status: "removed" };
   });
 

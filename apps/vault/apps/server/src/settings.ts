@@ -42,7 +42,7 @@ export type ServerSettings = {
 };
 
 export const DEFAULT_SETTINGS: ServerSettings = {
-  signup: "open", sessionDays: 30, attemptLimit: 30, minPasswordLength: 8, serverName: "", updateIntervalHours: 168, extraLanguages: true, cardLanguages: [], languagePictures: false,
+  signup: "invite", sessionDays: 30, attemptLimit: 30, minPasswordLength: 8, serverName: "", updateIntervalHours: 168, extraLanguages: true, cardLanguages: [], languagePictures: false,
   pictureSizes: [], picturesDir: "", minFreeGb: 10, backupIntervalHours: 0, backupKeep: 7, backupDir: "", setupDone: false, pictureEstimates: {},
 };
 
@@ -149,7 +149,8 @@ export function settingsFromEnvironment(env: NodeJS.ProcessEnv = process.env): {
   const locks: Locks = {};
   const signup = env.MANAVAULT_SIGNUP?.trim().toLowerCase();
   if (signup) {
-    forced.signup = signup === "off" || signup === "closed" ? "closed" : signup === "invite" ? "invite" : "open";
+    if (!["off", "closed", "invite", "open", "on", "true", "false", "1", "0"].includes(signup)) throw new Error("Invalid MANAVAULT_SIGNUP setting");
+    forced.signup = ["off", "closed", "false", "0"].includes(signup) ? "closed" : signup === "invite" ? "invite" : "open";
     locks.signup = "MANAVAULT_SIGNUP";
   }
   const interval = env.MANAVAULT_CARD_UPDATE_INTERVAL_HOURS ?? env.CARD_UPDATE_INTERVAL_HOURS;

@@ -8,6 +8,7 @@ import { loadPrefs, prefsPending, type Prefs } from "./prefs";
 import { currentOpening, nextPack, type Opening, reloadOpening, setActiveOpening } from "./purchase-state";
 import type { Store } from "./store";
 import { confirmDialog } from "./components/Dialog";
+import { readDeviceEvents } from "./live-stream";
 
 export type ChangeArea = "library" | "decks" | "purchases" | "trades" | "inbox" | "prints" | "prefs" | "opening" | "notes" | "other";
 type ChangeEvent = { areas: ChangeArea[]; by: number; at: number; opening?: Opening | null };
@@ -50,14 +51,13 @@ export function useLiveUpdates(store: Store) {
   const live = useRef(store);
   live.current = store;
   useEffect(() => {
-    if (typeof EventSource === "undefined") return;
+    if (!isApp() && typeof EventSource === "undefined") return;
     let source: EventSource | null = null;
+    let deviceStream: AbortController | null = null;
     let stopped = false;
     let retry: number | undefined;
     let wasOpen = false;
-    const address = () => isApp()
-      ? apiUrl(`/api/events?client=${CLIENT_ID}&device=${encodeURIComponent(appSettings().token)}`)
-      : `/api/events?client=${CLIENT_ID}`;
+    const address = () => `/api/events?client=${CLIENT_ID}`;
 
     const apply = (event: ChangeEvent) => {
       invalidateRequests();
@@ -91,26 +91,36 @@ export function useLiveUpdates(store: Store) {
       }
     };
 
+    const receive = (kind: string, data: string) => {
+      try {
+        if (kind === "hello") {
+          const hello = JSON.parse(data) as { opening: Opening | null };
+          setActiveOpening(hello.opening);
+          rememberOpening(hello.opening);
+          if (wasOpen) apply({ areas: ["library", "decks", "purchases", "trades", "inbox", "prints", "notes"], by: 0, at: Date.now() });
+          wasOpen = true;
+        } else if (kind === "change") apply(JSON.parse(data) as ChangeEvent);
+      } catch { /* ignore damaged events */ }
+    };
     const connect = () => {
       if (stopped || document.visibilityState !== "visible" || (isApp() && !appSettings().token)) return;
-      source = new EventSource(address(), { withCredentials: !isApp() });
-      source.addEventListener("hello", (message) => {
-        const hello = JSON.parse((message as MessageEvent<string>).data) as { opening: Opening | null };
-        setActiveOpening(hello.opening);
-        rememberOpening(hello.opening);
-        // back after a dropped connection: load what may have changed meanwhile
-        if (wasOpen) apply({ areas: ["library", "decks", "purchases", "trades", "inbox", "prints", "notes"], by: 0, at: Date.now() });
-        wasOpen = true;
-      });
-      source.addEventListener("change", (message) => {
-        try {
-          apply(JSON.parse((message as MessageEvent<string>).data) as ChangeEvent);
-        } catch {
-          // a damaged message is skipped
-        }
-      });
+      if (isApp()) {
+        if (deviceStream) return;
+        const controller = new AbortController(), {server, token} = appSettings();
+        deviceStream = controller;
+        void readDeviceEvents(apiUrl(address()), token, controller.signal, (kind, data) => {
+          if (!controller.signal.aborted && appSettings().server === server && appSettings().token === token) receive(kind, data);
+        }).catch(() => undefined).finally(() => {
+          if (deviceStream !== controller) return;
+          deviceStream = null;
+          if (!stopped && !controller.signal.aborted && appSettings().server === server && appSettings().token === token) retry = window.setTimeout(connect, 5000);
+        });
+        return;
+      }
+      source = new EventSource(address(), { withCredentials: true });
+      source.addEventListener("hello", message => receive("hello", (message as MessageEvent<string>).data));
+      source.addEventListener("change", message => receive("change", (message as MessageEvent<string>).data));
       source.onerror = () => {
-        // the browser tries again on its own; a closed stream (signed out, server restarted) is opened again here
         if (source?.readyState === EventSource.CLOSED) {
           source.close();
           retry = window.setTimeout(connect, 5000);
@@ -124,7 +134,8 @@ export function useLiveUpdates(store: Store) {
       if (document.visibilityState !== "visible") {
         source?.close();
         source = null;
-      } else if (!source || source.readyState === EventSource.CLOSED) {
+        deviceStream?.abort(); deviceStream = null;
+      } else if (isApp() ? !deviceStream : !source || source.readyState === EventSource.CLOSED) {
         invalidateRequests();
         connect();
       }
@@ -134,6 +145,7 @@ export function useLiveUpdates(store: Store) {
       stopped = true;
       window.clearTimeout(retry);
       source?.close();
+      deviceStream?.abort(); deviceStream = null;
       document.removeEventListener("visibilitychange", visible);
     };
   }, []);

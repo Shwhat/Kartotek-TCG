@@ -26,7 +26,8 @@ export function initializeMobileTables(database: DatabaseSync): void {
       name TEXT NOT NULL,
       token_key TEXT NOT NULL UNIQUE,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      expires_at INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS sync_changes (
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -37,13 +38,14 @@ export function initializeMobileTables(database: DatabaseSync): void {
       PRIMARY KEY (user_id, change_id)
     );
   `);
+  if (!database.prepare("PRAGMA table_info(devices)").all().some(c => c.name === "expires_at")) database.exec("ALTER TABLE devices ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0");
 }
 
 /** Creates a device token for a user. Only the token's hash is stored. */
 export function addDevice(database: DatabaseSync, userId: number, name: string): { id: string; token: string } {
   const token = randomBytes(32).toString("hex");
   const id = randomUUID();
-  database.prepare("INSERT INTO devices (id, user_id, name, token_key) VALUES (?, ?, ?, ?)").run(id, userId, name, tokenKey(token));
+  database.prepare("INSERT INTO devices (id, user_id, name, token_key, expires_at) VALUES (?, ?, ?, ?, ?)").run(id, userId, name, tokenKey(token), Date.now() + 30 * 86_400_000);
   return { id, token };
 }
 
@@ -52,9 +54,9 @@ export function deviceUser(database: DatabaseSync, header: string | undefined): 
   const match = BEARER.exec(header ?? "");
   if (!match) return null;
   const row = database.prepare(
-    `SELECT d.id AS device_id, d.last_seen, u.id, u.name, u.disabled FROM devices d JOIN users u ON u.id = d.user_id WHERE d.token_key = ?`,
+    `SELECT d.id AS device_id, d.last_seen, d.expires_at, u.id, u.name, u.disabled FROM devices d JOIN users u ON u.id = d.user_id WHERE d.token_key = ?`,
   ).get(tokenKey(match[1]!));
-  if (!row || Number(row.disabled) === 1) return null;
+  if (!row || Number(row.disabled) === 1 || Number(row.expires_at) <= Date.now()) return null;
   if (Date.now() - Date.parse(`${String(row.last_seen).replace(" ", "T")}Z`) > 60_000) {
     database.prepare("UPDATE devices SET last_seen = CURRENT_TIMESTAMP WHERE id = ?").run(String(row.device_id));
   }

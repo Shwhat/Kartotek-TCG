@@ -17,7 +17,7 @@ afterEach(async () => {
 
 async function server(database = new DatabaseSync(":memory:")) {
   const app = await buildApp(database, undefined, undefined, undefined, {
-    passwordIterations: 1000, addressAttemptLimit: 1000, pictureDownloads: false, mtgjsonSchedule: false,
+    passwordIterations: 1000, addressAttemptLimit: 1000, allowUnprotectedBootstrap: true, signup: true, pictureDownloads: false, mtgjsonSchedule: false,
   });
   cardInsertStatement(database).run(
     "sage", "sage-oracle", "Reclamation Sage", "{2}{G}", 3, "Creature \u2014 Elf Shaman",
