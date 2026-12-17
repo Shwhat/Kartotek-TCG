@@ -83,7 +83,10 @@ jobs:
         run: npm audit --audit-level=high
       - name: Install browser
         run: npx --no-install playwright install --with-deps chromium
+      - name: Recheck original design and upload regressions
+        run: npm test -- 17-design
       - name: Run all original browser regressions
+        if: success() || failure()
         run: npm test
       - name: Assemble standalone browser build
         if: success() || failure()
@@ -175,6 +178,17 @@ jobs:
               assert(lock.packages[packageName]?.license,'missing license '+file);
               console.log(file, detail.bytesInOutput, lock.packages[packageName].license);
             } else { assert(file==='tools/manifold-entry.mjs','unexpected input '+file); console.log(file,detail.bytesInOutput,'first-party'); }
+          }
+          const native = fs.readFileSync('node_modules/manifold-3d/manifold.wasm');
+          const module = new WebAssembly.Module(native);
+          const {createHash}=await import('node:crypto');
+          console.log('Native WASM SHA256', createHash('sha256').update(native).digest('hex'));
+          console.log('Native WASM imports', JSON.stringify(WebAssembly.Module.imports(module)));
+          console.log('Native WASM exports', JSON.stringify(WebAssembly.Module.exports(module)));
+          for (const name of ['producers','name','target_features']) {
+            const sections=WebAssembly.Module.customSections(module,name);
+            console.log('Native WASM custom section',name,sections.map(x=>({bytes:x.byteLength,sha256:createHash('sha256').update(Buffer.from(x)).digest('hex')})));
+            if(name==='producers') for(const x of sections) console.log('Producer metadata',Buffer.from(x).toString('utf8').replace(/[^ -~]/g,' '));
           }
           console.log('Exact bundle JavaScript input attribution verified; native WASM link attribution remains separate');
           NODE

@@ -416,6 +416,10 @@ const maxFile = 4 << 20
 const maxTotal = 400 << 20
 const maxArchive = 1 << 30 // all decompressed bytes, including ignored entries
 const maxArchiveEntries = 100000
+const maxProviderSets = 20000
+const maxProviderMana = 1024
+const maxProviderIcons = 4000
+const maxProviderAssetBytes = 64 << 20
 
 func (l *Library) refresh() error {
 	dst := filepath.Join(l.dir, fmt.Sprintf("new-%d", time.Now().UnixNano()))
@@ -458,6 +462,7 @@ func (l *Library) refresh() error {
 	if err != nil {
 		return fmt.Errorf("could not read the Scryfall set list: %w", err)
 	}
+	if len(list.Data)>maxProviderSets {return errors.New("provider set count exceeds budget")}
 	if len(list.Data) == 0 {
 		return errors.New("the Scryfall set list was empty")
 	}
@@ -479,6 +484,8 @@ func (l *Library) refresh() error {
 	if err != nil {
 		return fmt.Errorf("could not read the Scryfall mana symbols: %w", err)
 	}
+	if len(syms.Data)>maxProviderMana {return errors.New("provider symbol count exceeds budget")}
+	var assetBytes int64
 	mana := []ManaInfo{}
 	os.MkdirAll(filepath.Join(dst, "mana"), 0o750)
 	l.setStatus(func(s *RefreshStatus) { s.Total = len(syms.Data) })
@@ -494,6 +501,7 @@ func (l *Library) refresh() error {
 		}
 		b, err := io.ReadAll(io.LimitReader(res.Body, maxFile+1))
 		res.Body.Close()
+		assetBytes+=int64(len(b)); if assetBytes>maxProviderAssetBytes {return errors.New("provider asset bytes exceed budget")}
 		if err != nil || len(b) > maxFile || validSVG(b) != nil {
 			continue
 		}
@@ -526,6 +534,7 @@ func (l *Library) refresh() error {
 		}
 		_ = i
 	}
+	if len(need)>maxProviderIcons {return errors.New("provider icon count exceeds budget")}
 	icons := 0
 	if len(need) > 0 {
 		keys := make([]string, 0, len(need))
@@ -542,15 +551,19 @@ func (l *Library) refresh() error {
 		var wg sync.WaitGroup
 		var mu sync.Mutex
 		sem := make(chan struct{}, 4)
+		budgetExceeded := false
 		for _, k := range keys {
 			wg.Add(1)
 			sem <- struct{}{}
 			go func(k, u string) {
 				defer wg.Done()
 				defer func() { <-sem }()
+				mu.Lock(); exhausted:=budgetExceeded; mu.Unlock(); if exhausted {return}
 				if res, err := l.get(u); err == nil {
 					b, err := io.ReadAll(io.LimitReader(res.Body, maxFile+1))
 					res.Body.Close()
+					mu.Lock(); assetBytes+=int64(len(b)); if assetBytes>maxProviderAssetBytes {budgetExceeded=true}; exhausted=budgetExceeded; mu.Unlock()
+					if exhausted {return}
 					if err == nil && len(b) <= maxFile && validSVG(b) == nil {
 						if os.WriteFile(filepath.Join(dst, "icons", k+".svg"), b, 0o640) == nil {
 							mu.Lock()
@@ -564,6 +577,7 @@ func (l *Library) refresh() error {
 			}(k, need[k])
 		}
 		wg.Wait()
+		if budgetExceeded {return errors.New("provider asset bytes exceed budget")}
 	}
 
 	meta := LibMeta{Updated: time.Now().UTC(), Repo: l.cfg.VectorsRepo, Sets: len(list.Data), Symbols: symbols, Icons: icons, Folders: folders, Watermks: wms}

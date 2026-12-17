@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"encoding/xml"
 	"errors"
@@ -71,20 +72,39 @@ func fontExt(b []byte) (string, error) {
 	}
 	switch string(b[:4]) {
 	case "wOFF":
-		return ".woff", nil
+		if !boundedFont(b,true) {return "",errors.New("The file is not a font.")}; return ".woff", nil
 	case "wOF2":
 		return "", errors.New("WOFF2 fonts cannot be used. Upload the TTF, OTF or WOFF file of the font.")
 	case "OTTO":
-		return ".otf", nil
+		if !boundedFont(b,false) {return "",errors.New("The file is not a font.")}; return ".otf", nil
 	case "true", "\x00\x01\x00\x00":
-		return ".ttf", nil
+		if !boundedFont(b,false) {return "",errors.New("The file is not a font.")}; return ".ttf", nil
 	}
 	return "", errors.New("The file is not a font. Upload a TTF, OTF or WOFF file.")
 }
 
+// Reject malformed table directories and unbounded WOFF expansion before client parsing.
+// This is a structural budget, not a complete OpenType sanitizer.
+func boundedFont(b []byte, woff bool) bool {
+	if len(b)<12 {return false}
+	u16:=func(i int) int {return int(binary.BigEndian.Uint16(b[i:i+2]))}
+	u32:=func(i int) uint64 {return uint64(binary.BigEndian.Uint32(b[i:i+4]))}
+	n, start, stride:=u16(4),12,16
+	if woff {if len(b)<44 || u32(8)!=uint64(len(b)) || u32(16)>32<<20 {return false}; n,start,stride=u16(12),44,20}
+	if n<1 || n>256 || start+n*stride>len(b) {return false}
+	var total uint64
+	for i:=0;i<n;i++ {
+		p:=start+i*stride; off,size,expanded:=u32(p+8),u32(p+12),u32(p+12)
+		if woff {off,size,expanded=u32(p+4),u32(p+8),u32(p+12)}
+		if off<uint64(start+n*stride) || off+size>uint64(len(b)) || size>expanded || expanded>32<<20 {return false}
+		total+=expanded; if total>32<<20 {return false}
+	}
+	return true
+}
+
 // Accept geometry-only SVG; no active elements, external references or document directives.
 func validSVG(b []byte) error {
-	bad := errors.New("The file is not an SVG image or contains unsupported SVG content.")
+	bad := errors.New("The file is not an SVG image.")
 	d := xml.NewDecoder(bytes.NewReader(b))
 	const svgNS = "http://www.w3.org/2000/svg"
 	const xlinkNS = "http://www.w3.org/1999/xlink"
@@ -92,6 +112,10 @@ func validSVG(b []byte) error {
 	elements := map[string]bool{"svg":true,"g":true,"path":true,"rect":true,"circle":true,"ellipse":true,"line":true,"polyline":true,"polygon":true,"defs":true,"use":true,"symbol":true,"clipPath":true,"mask":true,"linearGradient":true,"radialGradient":true,"stop":true,"title":true,"desc":true}
 	localRef := regexp.MustCompile(`^#[A-Za-z_][A-Za-z0-9_.:-]*$`)
 	localURL := regexp.MustCompile(`(?i)url\(\s*#[A-Za-z_][A-Za-z0-9_.:-]*\s*\)`)
+	type node struct { children []int; refs []string; cost int }
+	nodes := []node{}
+	ids := map[string]int{}
+	stack := []int{}
 	depth, count := 0, 0
 	root, closed := false, false
 	for {
@@ -104,17 +128,24 @@ func validSVG(b []byte) error {
 			if !root { if t.Name.Local != "svg" { return bad }; root = true }
 			depth++; count++
 			if depth > 64 || count > 20000 { return bad }
+			idx := len(nodes); nodes = append(nodes,node{cost:1})
+			if len(stack)>0 { parent:=stack[len(stack)-1]; nodes[parent].children=append(nodes[parent].children,idx) }
+			stack=append(stack,idx)
 			for _, at := range t.Attr {
 				key, v := strings.ToLower(at.Name.Local), strings.TrimSpace(at.Value)
 				if at.Name.Space == xmlnsNS || (at.Name.Space == "" && key == "xmlns") { continue }
 				if strings.HasPrefix(key,"on") || key == "base" || key == "src" || (at.Name.Space != "" && at.Name.Space != xlinkNS && at.Name.Space != "http://www.w3.org/XML/1998/namespace") { return bad }
-				if key == "href" { if !localRef.MatchString(v) { return bad }; continue }
-				if key == "id" || key == "class" { continue }
+				if key == "href" { if !localRef.MatchString(v) { return bad }; nodes[idx].refs=append(nodes[idx].refs,v[1:]); continue }
+				if key == "id" { if _,exists:=ids[v];exists {return bad}; ids[v]=idx; continue }
+				if key == "class" { continue }
+				if len(v)>262144 {return bad}
+				nodes[idx].cost += len(v)
+				for _, ref := range localURL.FindAllString(v,-1) { name:=strings.TrimSpace(ref[strings.Index(ref,"#")+1:len(ref)-1]); nodes[idx].refs=append(nodes[idx].refs,name) }
 				lower := strings.ToLower(v)
 				if strings.ContainsAny(v,"\\@") || strings.Contains(lower,"javascript:") || strings.Contains(lower,"data:") || strings.Contains(lower,"http:") || strings.Contains(lower,"https:") || strings.Contains(lower,"//") || strings.Contains(strings.ToLower(localURL.ReplaceAllString(v,"")),"url") || strings.Contains(lower,"expression(") { return bad }
 			}
 		case xml.EndElement:
-			depth--; if depth == 0 { closed = true }
+			depth--; stack=stack[:len(stack)-1]; if depth == 0 { closed = true }
 		case xml.CharData:
 			if depth == 0 && strings.TrimSpace(string(t)) != "" { return bad }
 		case xml.Directive:
@@ -124,6 +155,19 @@ func validSVG(b []byte) error {
 		}
 	}
 	if !root || !closed || depth != 0 { return bad }
+	// Bound expanded geometry, not just the XML size. Memoized DAG cost detects cycles.
+	const budget = 4 << 20
+	state := make([]uint8,len(nodes)); costs := make([]int,len(nodes))
+	var visit func(int,int) (int,bool)
+	visit = func(i,level int) (int,bool) {
+		if level>64 || state[i]==1 {return 0,false}; if state[i]==2 {return costs[i],true}
+		state[i]=1; total:=nodes[i].cost
+		add:=func(j int) bool {c,ok:=visit(j,level+1); if !ok || c>budget-total {return false}; total+=c; return true}
+		for _,j:=range nodes[i].children {if !add(j) {return 0,false}}
+		for _,ref:=range nodes[i].refs {if j,ok:=ids[ref];ok && !add(j) {return 0,false}}
+		if total>budget {return 0,false}; state[i]=2;costs[i]=total;return total,true
+	}
+	if _,ok:=visit(0,0);!ok {return bad}
 	return nil
 }
 

@@ -404,3 +404,21 @@ func TestArchiveEntryBudget(t *testing.T) {
 	if err:=tw.Close();err!=nil {t.Fatal(err)};if err:=gz.Close();err!=nil {t.Fatal(err)}
 	if _,_,_,err:=extractVectors(bytes.NewReader(buf.Bytes()),t.TempDir(),func(int){});err==nil || !strings.Contains(err.Error(),"limits") {t.Fatalf("archive limit: %v",err)}
 }
+
+func TestResourceBudgets(t *testing.T) {
+	for _, bad := range []string{
+		`<svg><g id="a"><use href="#a"/></g></svg>`,
+		`<svg><g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></svg>`,
+		`<svg>`+strings.Repeat("<g>",65)+strings.Repeat("</g>",65)+"</svg>",
+	} {if validSVG([]byte(bad))==nil {t.Fatal("unbounded SVG accepted")}}
+	var repeated strings.Builder
+	repeated.WriteString(`<svg><defs><path id="p" d="M0 0 `+strings.Repeat("L1 1 ",20000)+`"/></defs>`)
+	for i:=0;i<100;i++ {repeated.WriteString(`<use href="#p"/>`)}
+	repeated.WriteString("</svg>")
+	if validSVG([]byte(repeated.String()))==nil {t.Fatal("expanded SVG budget bypass")}
+	if _,err:=fontExt([]byte("wOFFxxxxxxxx"));err==nil {t.Fatal("truncated WOFF accepted")}
+	if _,err:=fontExt([]byte("OTTOxxxxxxxx"));err==nil {t.Fatal("truncated OTF accepted")}
+	if _,err:=fontExt([]byte{0,1,0,0,0,1,0,0,0,0,0,0});err==nil {t.Fatal("truncated TTF accepted")}
+	font,err:=assets.ReadFile("assets/fonts/anton/400.woff");if err!=nil {t.Fatal(err)}
+	if ext,err:=fontExt(font);ext!=".woff"||err!=nil {t.Fatalf("valid WOFF rejected: %s %v",ext,err)}
+}

@@ -11,3 +11,18 @@ Review scope: combined PR #40; no review approval is implied by implementation o
 - [ ] Confirm current Foundation, Vault and Forge CI runs completed; original browser suites use isolated source fixtures, not target-only full parity.
 - [ ] Confirm Vault browser security regressions and both login fallbacks, no production data, no publishing actions, and no later phase changes.
 - [ ] Independent reviewer records findings and approval or blockers. Owner separately authorizes integration; no merge is implied.
+
+## Evidence checkpoint, 2026-12-17
+
+| Gate | Evidence | Status |
+| --- | --- | --- |
+| Current guidance | Agents 553a65c3c045e7c11d0d66c2d4c69616762703d6, unchanged source PR heads #38/#39 | Refreshed |
+| Source provenance | 237 original inventory entries, 227 exact and 10 remediated; target and source hashes | CI verified on parent; rerun |
+| Original Go and security tests | Prior all 11 passed; added resource budget regression | New CI required |
+| Original Forge browser | 367/368, exact error contract mismatch in 17-design | Fixed in code; full rerun required |
+| Vault and Foundation | Parent workflows passed, 71+65 unit/backend and Chromium worker/login | New CI required |
+| Resource budgets | SVG expansion, font table/size checks and provider counts/bytes | Implemented; focused CI required |
+| License and protected assets | Exact Manifold JS/WASM inputs, 89 fonts/33 OFL notices, Clipper2 and SDK runtime notices | Native object attribution pending |
+| Review and authorization | No independent approval, no merge authority | Outstanding |
+
+Retain draft pending verification. Reviewers must not check off unverified gates on the basis of source inspection alone.

@@ -511,7 +511,7 @@
     {
       "path": "library.go",
       "sha": "c6413e6a9a96acd922023d34c8679a62d10d9098",
-      "target_sha": "9ea4c5cbc3a35abc41a1dccf4f1656ccc00758ec",
+      "target_sha": "249700fad1847c24a5946f9a034366b869f8b86a",
       "remediation": "provider-origin-and-archive-budget"
     },
     {
@@ -531,7 +531,7 @@
     {
       "path": "server_test.go",
       "sha": "a25a90e27d0834654bbc77d0b12da1f55116a383",
-      "target_sha": "b82510074679aa48b40dcc8f4dbea80151e9fcd3",
+      "target_sha": "b370448f5f0c0e756f97324108899f35562f994e",
       "remediation": "preserve-collaborative-fixture-add-security-regressions"
     },
     {
@@ -959,7 +959,7 @@
     {
       "path": "uploads.go",
       "sha": "49a2417f63b6a546f572f38460fc2eb0d743f68c",
-      "target_sha": "4a59ac897ae08917661afa0409c6509b44a4ff02",
+      "target_sha": "2c3e3287cbbaedee6caef7619ea9877af912a9d2",
       "remediation": "geometry-svg-validation-and-owner-deletion"
     },
     {
