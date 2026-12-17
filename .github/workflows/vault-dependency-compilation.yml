@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set -eo pipefail
-          node node_modules/vitest/vitest.mjs run apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/phase4-identity.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
+          node node_modules/vitest/vitest.mjs run apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/phase4-identity.test.ts apps/server/src/forge.test.ts apps/server/src/forge-assets.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
       - name: Run isolated notes HTML security regression in Chromium
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault

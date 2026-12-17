@@ -1,5 +1,6 @@
+import { registerForge } from "./forge.js";
 import { APP_NAME } from "./brand.js";
-import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import { resolvePrincipal, type Principal } from "./identity.js";
@@ -348,13 +349,14 @@ export async function buildApp(
   const mtgjson = startMtgjsonRunner(database, { fetcher: mtgjsonFetcher, databasePath, schedule: options.mtgjsonSchedule ?? process.env.NODE_ENV !== "test" });
   registerMtgjsonRoutes(app, database, mtgjson, mtgjsonFetcher);
   const stopBackups = startBackupSchedule(adminContext);
-  registerEventRoutes(app, events, activeOpening, request => {
+  const credentialLive = (request: FastifyRequest) => {
     const id = request.user?.id;
     const bearer = request.headers.authorization;
     const token = readCookie(request.headers.cookie, COOKIE_NAME);
     if (!requireSignIn) return () => !!localUser;
     return () => id !== undefined && (bearer !== undefined ? deviceUser(database, bearer)?.id === id : !!token && auth.session(token)?.id === id) && resolvePrincipal(database, id, bearer !== undefined ? "device" : "session")?.mustChange === false;
-  });
+  };
+  registerEventRoutes(app, events, activeOpening, credentialLive);
   app.addHook("onClose", async () => {
     events.close();
     stopBackups();
@@ -517,6 +519,7 @@ export async function buildApp(
     return { ok: true };
   });
 
+  registerForge(app, database, database.prepare("PRAGMA database_list").get()?.file ? databasePath + ".forge-assets" : "", credentialLive);
   app.get("/api/v1/me", async (request, reply) => {
     reply.header("cache-control", "no-store");
     if (!request.principal) { const e = errorResponse("UNAUTHENTICATED", randomUUID()); return reply.code(e.status).send(e.body); }
