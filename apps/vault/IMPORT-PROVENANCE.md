@@ -201,3 +201,16 @@ Pinned source identities matched before staging; preliminary screening only. Ful
 - apps/web/src/views/DeckView.tsx: e6117c93037c02aab7061aff1f27eb58a1dba93d
 - apps/web/src/views/StatsView.tsx: 15ef78326c34f21ac4dbd621529fbfa5a66e1a6a
 - apps/web/src/views/TradeView.tsx: cfaeca1d68fd436dcf0907a872adfda2bafce92e
+
+## Catalog, custom cards and frontend rules closure
+
+Compiler diagnostics from 49977285906. Pinned source identities verified before staging; preliminary pattern screening only. Provider access, receipt parsing and runtime security remain gated.
+
+- apps/server/src/custom.ts: a850bc00903d8fdc4098219254ffe9362030a4d4
+- apps/server/src/extras.ts: 1a78cd4a2e6bb8a4bdcd698983650313c88ded07
+- apps/server/src/mtgjson-routes.ts: 79f963131a92e4b55feee1f9fd92a81a6f4e516f
+- apps/server/src/scryfall-search.ts: 834f3bc96b70fca16f9291fc95bf979cf7d96420
+- apps/server/src/scryfall-extras.ts: c14aabfd19ccd06878e3b479ef55e8cac614c2aa
+- apps/server/src/receipts.ts: eee29019027b070a6ad4b9d550ec8b258e3516c2
+- apps/web/src/guide-search.ts: 316b7cd35741641dbd75a2c60b9ab8edfb436ea8
+- apps/web/src/deck-rules.ts: 890014e4898a8d818ccfcf1f0154d3ab4dda7f9e

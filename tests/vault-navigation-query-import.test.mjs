@@ -292,3 +292,21 @@ test('retained dependency evidence matches recorded SHA-256',()=>{
   for(const row of rows){const [sha,name]=row.split('  ');assert.equal(createHash('sha256').update(readFileSync(new URL(name,base))).digest('hex'),sha);}
   assert.equal(createHash('sha256').update(readFileSync(new URL('package-lock.json',base))).digest('hex'),'0a23c52e34f6dad8fd3c8fcf2b692db8df16e3f28684075a2ff9b03e2f809907');
 });
+
+const catalogClosureSources = {
+  "apps/server/src/custom.ts": "a850bc00903d8fdc4098219254ffe9362030a4d4",
+  "apps/server/src/extras.ts": "1a78cd4a2e6bb8a4bdcd698983650313c88ded07",
+  "apps/server/src/mtgjson-routes.ts": "79f963131a92e4b55feee1f9fd92a81a6f4e516f",
+  "apps/server/src/scryfall-search.ts": "834f3bc96b70fca16f9291fc95bf979cf7d96420",
+  "apps/server/src/scryfall-extras.ts": "c14aabfd19ccd06878e3b479ef55e8cac614c2aa",
+  "apps/server/src/receipts.ts": "eee29019027b070a6ad4b9d550ec8b258e3516c2",
+  "apps/web/src/guide-search.ts": "316b7cd35741641dbd75a2c60b9ab8edfb436ea8",
+  "apps/web/src/deck-rules.ts": "890014e4898a8d818ccfcf1f0154d3ab4dda7f9e"
+};
+for (const [name,sha] of Object.entries(catalogClosureSources)) {
+  test(name+' exact original source',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
+  });
+}
