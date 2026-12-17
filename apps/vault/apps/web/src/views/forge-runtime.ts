@@ -1,9 +1,9 @@
 import type { DesignDocument, ForgeHost, MountContext, Theme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
 
 export type Editor = WorkspaceHandle & { save(name?: string): Promise<DesignDocument>; isDirty(): boolean };
-type HostedHost = ForgeHost & { readonly mode: "hosted" };
+export type HostedHost = ForgeHost & { readonly mode: "hosted" };
 export interface ForgeRuntime {
-  createHostedHost(): HostedHost;
+  createHostedHost(transport: typeof fetch): HostedHost;
   mountForge(context: Extract<MountContext, { mode: "hosted" }> & {
     name?: string;
     designId: string | null;
