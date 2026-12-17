@@ -246,3 +246,20 @@ for (const [name,sha] of Object.entries(closureSources)) {
     if(!name.endsWith('.d.ts')) stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
+
+const sealedLayoutSources = {
+  "apps/server/src/boosters.ts": "67039294c6b0b0bd6712abd17905e272e14e9de3",
+  "apps/server/src/sealed.ts": "a069e9537eb8584d47c7346bc48526a9502023cf",
+  "apps/server/src/sealed-inventory.ts": "91616d33d88d6f3c5939ed4a8cf5a58eede85fc2",
+  "apps/server/src/physical-library-model.ts": "2875cacc3a0e7cd15369e1b821fc774f65060045",
+  "apps/server/src/physical-library.ts": "6b3e24e8dda803f2da50e4737aa962440010cef9",
+  "apps/web/src/card-layout.ts": "96160580b0fb42314e9cb987fe2b79099376ddf5",
+  "apps/web/src/list-groups.ts": "d0097642a545c26120296615fce82c25953a68cc"
+};
+for (const [name,sha] of Object.entries(sealedLayoutSources)) {
+  test(name+' exact source and TypeScript syntax',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
+  });
+}
