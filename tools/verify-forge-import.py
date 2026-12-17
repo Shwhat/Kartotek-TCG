@@ -28,6 +28,14 @@ def main():
     assert len(expected) == len(manifest["files"]), "duplicate manifest entries"
     tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z", "apps/forge"], text=True).split("\0")
     actual = {p.removeprefix("apps/forge/") for p in tracked if p} - DOCS
+    # First-party integration code is verified separately and never copied into the source overlay.
+    workspace = json.loads((ROOT / "docs" / "forge-workspace.json").read_text())
+    assert set(workspace) == {"bridge.js", "workspace.ts", "workspace.test.mjs"}
+    assert set(workspace).isdisjoint(inventory) and set(workspace) <= actual
+    for path, digest in workspace.items():
+        target = FORGE / path
+        assert target.is_file() and not target.is_symlink() and blob(target) == digest, path
+    actual -= set(workspace)
     assert actual == set(expected), f"unrecorded or missing Forge paths: {sorted(actual ^ set(expected))}"
     if args.baseline:
         baseline = args.baseline.resolve()
