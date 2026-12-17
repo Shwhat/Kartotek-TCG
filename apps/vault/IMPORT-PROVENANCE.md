@@ -66,3 +66,30 @@ Eleven original source blobs from the pinned candidate; preliminary screening on
 - apps/web/src/components/ContextMenu.tsx: 5710e9e7e20566ba9e7ba6ea9d455c19517c1e2f
 - apps/web/src/views/HomeView.tsx: 62ee3517e1c634cedb8bab431fb907148d9427b4
 - apps/web/src/views/Views.tsx: 701b1279b8555d5592f2da862febc768a8bace6c
+
+## Backend application and domain services
+
+Ten original source and test blobs from the pinned candidate. Exact target blob identity confirmed at staging. Preliminary screening only; no startup, authentication, database initialization or legacy account/data migration enabled. Full review of security-sensitive operations and dependency closure required before activation. Original tests retained but not yet executed in target.
+
+- apps/server/src/database.ts: 914fb0496341018a36063a51fcc39efdecdbe5f5
+- apps/server/src/app.ts: 791e9be0e3c487907609e3c35aeb622347bf685a
+- apps/server/src/auth.ts: 7f4fe883b929200258885a2d63706eda03c89bfa
+- apps/server/src/index.ts: 2bdb9276c6a9087404d8766e7a3191704daa358e
+- apps/server/src/card-search.ts: 2613a120fc5122999cb243911329657e28a583fe
+- apps/server/src/deck-builder.ts: 62ee46cf0cdd227d5a3cceb46164dc383823b1bd
+- apps/server/src/deck-builder.test.ts: 5cb9751808e6fd8c6863a76fbeb733412f979457
+- apps/server/src/search-visibility.test.ts: 2eb9f477230ba037ff95abb28a00ec3d580facd2
+- apps/server/src/price-context.ts: 9321099c78ed907ffded18f08840f2a568bb0b88
+- apps/server/src/copies.ts: ad68c73c7cf8a642acc04aa390ae55426a37f6c7
+
+### Deck services, settings and auth test extension
+
+Seven additional exact original blobs verified after writing. Preliminary screening only, no activation. Deck library permissions, notes and CSV dependencies still require closure and review. Auth tests use original synthetic credentials; not executed in target.
+
+- apps/server/src/brand.ts: 7f111545a5f9e20b26a5fb0bc788eba5f430b1ce
+- apps/server/src/deck-import.ts: fe4c8be6877456694f7cd01862ffa5e609fd0d91
+- apps/server/src/decks.ts: b94706b2e87c2e8334b3c6ed7ff0d5d7fab086f6
+- apps/server/src/links.ts: b189ad9457dd88a8e49b60c78472760538fb498c
+- apps/server/src/copy-events.ts: 141b09898ffb103ac6d28037510ab33e06b7ac73
+- apps/server/src/settings.ts: 656ff875e4f577b8ced95bd45f960825518d838d
+- apps/server/src/auth.test.ts: 1a55f7d034f7d125401a46a6862d1e877778597c

@@ -115,3 +115,40 @@ for (const [name,sha] of Object.entries(uiStateSources)) {
     if (name.endsWith('.ts')) stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
   });
 }
+
+const backendSources = {
+  "apps/server/src/database.ts": "914fb0496341018a36063a51fcc39efdecdbe5f5",
+  "apps/server/src/app.ts": "791e9be0e3c487907609e3c35aeb622347bf685a",
+  "apps/server/src/auth.ts": "7f4fe883b929200258885a2d63706eda03c89bfa",
+  "apps/server/src/index.ts": "2bdb9276c6a9087404d8766e7a3191704daa358e",
+  "apps/server/src/card-search.ts": "2613a120fc5122999cb243911329657e28a583fe",
+  "apps/server/src/deck-builder.ts": "62ee46cf0cdd227d5a3cceb46164dc383823b1bd",
+  "apps/server/src/deck-builder.test.ts": "5cb9751808e6fd8c6863a76fbeb733412f979457",
+  "apps/server/src/search-visibility.test.ts": "2eb9f477230ba037ff95abb28a00ec3d580facd2",
+  "apps/server/src/price-context.ts": "9321099c78ed907ffded18f08840f2a568bb0b88",
+  "apps/server/src/copies.ts": "ad68c73c7cf8a642acc04aa390ae55426a37f6c7"
+};
+for (const [name,sha] of Object.entries(backendSources)) {
+  test(name+' exact source and TypeScript syntax',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+  });
+}
+
+const deckServiceSources = {
+  "apps/server/src/brand.ts": "7f111545a5f9e20b26a5fb0bc788eba5f430b1ce",
+  "apps/server/src/deck-import.ts": "fe4c8be6877456694f7cd01862ffa5e609fd0d91",
+  "apps/server/src/decks.ts": "b94706b2e87c2e8334b3c6ed7ff0d5d7fab086f6",
+  "apps/server/src/links.ts": "b189ad9457dd88a8e49b60c78472760538fb498c",
+  "apps/server/src/copy-events.ts": "141b09898ffb103ac6d28037510ab33e06b7ac73",
+  "apps/server/src/settings.ts": "656ff875e4f577b8ced95bd45f960825518d838d",
+  "apps/server/src/auth.test.ts": "1a55f7d034f7d125401a46a6862d1e877778597c"
+};
+for (const [name,sha] of Object.entries(deckServiceSources)) {
+  test(name+' exact source and TypeScript syntax',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+  });
+}
