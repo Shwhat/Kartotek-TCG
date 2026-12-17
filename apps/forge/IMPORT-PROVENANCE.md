@@ -15,3 +15,15 @@ Same original revision and path prefix `ui/js/`; target prefix `apps/forge/ui/js
 - geom.js: 05287a304642f33213a1af6595c95d6350db5a7d
 - drawers.js: 96f612fd911ea3a91951817dcc29fa9335825ab6
 - export.js: 2b054076a0a99e072ea6b30e2c91921dde5da95e
+
+## Go build and original regression source staging
+
+Pinned original 419e2e081c33d29c2dab1d0fba8aca16f56d81df; preliminary screening only. Hosted runtime auth, uploads, provider rights and embedded assets require review before activation.
+
+- go.mod: 94c04fed20f7609aa616a0c01a0bdd5f8645aa26
+- auth.go: 3f946558bcdd97b1ad38d6166f301e886b0cd73c
+- store.go: d4fcb4e6064d1b73417ea014c8092d5d28d61ec3
+- uploads.go: 49a2417f63b6a546f572f38460fc2eb0d743f68c
+- library.go: c6413e6a9a96acd922023d34c8679a62d10d9098
+- main.go: c7dccf433f77c2a62a39f6e742e52c4c02737434
+- server_test.go: a25a90e27d0834654bbc77d0b12da1f55116a383
