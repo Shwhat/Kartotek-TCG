@@ -121,3 +121,22 @@ Seven exact original source and test blobs from the pinned candidate; destinatio
 - apps/server/src/catalog-updater.test.ts: c93c4f9100bd6d867815959752f90dfd8542f85e
 - apps/server/src/import-cards.test.ts: 0a728eeb953f9e9a9bb9603421cdb9883f8a7ca4
 - apps/server/src/import-bulk.test.ts: acad06495a1dd21742f59785ae14841ab85c47fc
+
+## Original workspace and compiler configuration
+
+Fourteen exact original JSON blobs from the pinned candidate, verified after commit. Manifests staged without installation or execution; original build/start/import/release scripts are not authorized for activation. Remediated lockfile, dependency licenses and internal source closure remain required.
+
+- package.json: b096120325f08c7e3c5923afa10acee7cd1d0b49
+- apps/server/package.json: de65ce235e76aaa38d0d618e1639e8b82ef54c80
+- apps/web/package.json: 2bd98d33813b8a5f7e6bbbd09c3c73c5cee7f73e
+- apps/android/package.json: c3e84b00fe082f2694a4afb8803067983d3cbf00
+- packages/play-core/package.json: 6c3778741fb7f83e4f20f4deb4f517641096967d
+- packages/playmat-protocol/package.json: b89be2b240ff73c4ccf919086857ca188dfa7b33
+- tsconfig.base.json: 84abf4e2432c6805f7111c712d3a5f0867e7f159
+- apps/server/tsconfig.json: c7b37a21a9c0ee0b8c236dddb56c914ceba3a66f
+- apps/server/tsconfig.build.json: 9261c82731792145a1bfc7e6be259b3413d3f542
+- apps/web/tsconfig.json: 0729f658759b2e6d2d485bd2b75e1d5c55707a70
+- packages/play-core/tsconfig.json: 32a1de5174fe173a86557ac35623794a6b4fdd14
+- packages/play-core/tsconfig.build.json: 79b70be330f058dcbb97ac5f700516507b4a68ab
+- packages/playmat-protocol/tsconfig.json: 32a1de5174fe173a86557ac35623794a6b4fdd14
+- packages/playmat-protocol/tsconfig.build.json: 79b70be330f058dcbb97ac5f700516507b4a68ab
