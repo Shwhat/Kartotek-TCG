@@ -19,7 +19,7 @@ Existing sources: [mana-vault](https://github.com/Shwhat/mana-vault) and [TopLab
 
 ## Development
 
-See [AGENTS.md](AGENTS.md) for the central guidance entry point. Authorized contributors can access the private Agents consolidation specification after integration of [Agents PR #32](https://github.com/Shwhat/Agents/pull/32). The central spec is not mirrored here.
+See [AGENTS.md](AGENTS.md) for the central guidance entry point. Authorized contributors can access the private Agents consolidation specification through that entry point. The central spec is not mirrored here. Independently assigned development, including website source, follows the central task contract and nonpublishing CI; consolidation gates remain applicable to consolidation work.
 
 Run the foundation checks with Python 3 (developer tooling only):
 
