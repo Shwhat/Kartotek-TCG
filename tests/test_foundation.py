@@ -22,6 +22,12 @@ def local_document_destination(path, dest, guide_dir=GUIDE_DIR):
     return (path.parent / dest).exists()
 
 
+def document_links(markdown):
+    """Ignore inline code examples while validating actual Markdown links."""
+    prose = re.sub(r"(?<!\x60)(\x60+)(?!\x60)(.*?)\1(?!\x60)", "", markdown, flags=re.DOTALL)
+    return re.findall(r"\]\(([^)\s]+)\)", prose)
+
+
 class FoundationTests(unittest.TestCase):
     def test_required_foundation(self):
         paths = [
@@ -70,11 +76,15 @@ class FoundationTests(unittest.TestCase):
             self.assertFalse(local_document_destination(Path(directory) / "README.md", "/about/card-search", guide))
             self.assertFalse(local_document_destination(origin, "missing.md", guide))
 
+    def test_inline_code_link_examples(self):
+        self.assertEqual(document_links('Example `![text](path/name.png)` and [real](guide.md)'), ["guide.md"])
+        self.assertEqual(document_links('[missing](missing.md) ``[x](example.md)``'), ["missing.md"])
+
     def test_local_document_links(self):
         for path in ROOT.rglob("*.md"):
             if ".git" in path.parts:
                 continue
-            for url in re.findall(r"\]\(([^)\s]+)\)", path.read_text()):
+            for url in document_links(path.read_text()):
                 if "://" in url or url.startswith("#"):
                     continue
                 dest = url.split("#", 1)[0]
