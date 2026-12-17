@@ -372,3 +372,15 @@ const additionalViewSources = {
   "apps/web/src/views/PhysicalLibraryView.tsx": "7533663ccdc6129bd1cf3d715922c0f9d67210d6"
 };
 for(const [name,sha] of Object.entries(additionalViewSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+
+const playBackendSources = {
+  "deck-converter.ts": "8c489e456544e31323507a340dd753f6e7c3dce3",
+  "deck-snapshot.ts": "46dbf03c49c640bc12ec129163e61126af99561b",
+  "engine-identity.ts": "8fda9a33e5d044eb0953346aedd78b0d227e2bac",
+  "manual-routes.ts": "3494d98e3bf12ffcd4edd9450f6e5c6a3876a898",
+  "play-sessions.ts": "9fc73c6fbb9e5637092d2e33f506aee74f254c8a",
+  "playmat-connection.ts": "fa3d3faa909df21bb7e3225dc192fdd6b898964c",
+  "routes.ts": "89319493ffeed5d4a2fb918b8c91ace856a67e56",
+  "deck-converter.test.ts": "d34e53c1748a473ebd98a92899252cb8db2ab0a8"
+};
+for(const [name,sha] of Object.entries(playBackendSources)) test(name+' exact original Playmat source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/server/src/play/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
