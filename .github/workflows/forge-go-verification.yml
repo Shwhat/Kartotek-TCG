@@ -1,0 +1,43 @@
+name: Forge isolated Go verification
+on:
+  pull_request:
+    paths:
+      - 'apps/forge/**'
+      - '.github/workflows/forge-go-verification.yml'
+permissions:
+  contents: read
+jobs:
+  go-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/forge/go.mod
+          cache: false
+      - name: Compile original Go host with staged resources
+        working-directory: apps/forge
+        shell: bash
+        run: |
+          set -euo pipefail
+          go build -o "$RUNNER_TEMP/forge-host" .
+      - name: Execute original Go server regression suite
+        working-directory: apps/forge
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test -count=1 -v ./...
+      - name: Check completeness of original browser assembly inputs
+        working-directory: apps/forge
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          while IFS= read -r file; do
+            case "$file" in ''|\#*) continue ;; esac
+            if [ ! -s "ui/$file" ]; then echo "Missing browser input: $file"; missing=1; fi
+          done < ui/manifest.txt
+          exit "$missing"
