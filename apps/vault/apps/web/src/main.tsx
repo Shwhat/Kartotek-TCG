@@ -1,5 +1,5 @@
 import { APP_NAME } from "./brand.js";
-import { StrictMode, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, StrictMode, useEffect, useRef, useState } from "react";
 import { useNarrow } from "./narrow";
 import { createRoot } from "react-dom/client";
 import { type Action, useActions } from "./actions";
@@ -21,6 +21,10 @@ import { startOpeningScan, useLiveUpdates } from "./live";
 import { reloadOpening } from "./purchase-state";
 import "./style.css";
 
+import { forgeAddress } from "./navigation";
+
+const ForgeWorkspace = lazy(() => import("./views/ForgeWorkspace"));
+
 function isTyping(target: EventTarget | null) {
   const element = target as HTMLElement | null;
   return !!element && (element.tagName === "INPUT" || element.tagName === "TEXTAREA" || element.tagName === "SELECT" || element.isContentEditable);
@@ -33,7 +37,7 @@ function useKeyboard(store: Store, actions: Record<string, Action>) {
       if (action && !action.disabled) action.run();
     };
     const onKey = (event: KeyboardEvent) => {
-      if (isDialogOpen() || document.getElementById("dropdown") || store.scannerOpen) return;
+      if (forgeAddress(location.pathname) || isDialogOpen() || document.getElementById("dropdown") || store.scannerOpen) return;
       const typing = isTyping(event.target);
       const ctrl = event.ctrlKey || event.metaKey;
       if (ctrl && !event.altKey) {
@@ -102,6 +106,7 @@ function useKeyboard(store: Store, actions: Record<string, Action>) {
 function App({ user, prefs }: { user: User; prefs: Prefs }) {
   const store = useStoreState(user, prefs);
   const actions = useActions(store);
+  const [forge] = useState(() => !isApp() && !user.mustChange && forgeAddress(location.pathname));
   // the Android app always uses the phone layout
   const narrow = useNarrow() || isApp();
   useKeyboard(store, actions);
@@ -115,7 +120,9 @@ function App({ user, prefs }: { user: User; prefs: Prefs }) {
   }, []);
   return (
     <StoreContext.Provider value={store}>
-      {narrow ? <PhoneShell actions={actions} /> : <DesktopShell actions={actions} />}
+      {forge ? <Suspense fallback={<div role="status">Opening Forge...</div>}>
+        <ForgeWorkspace route={forge} />
+      </Suspense> : narrow ? <PhoneShell actions={actions} /> : <DesktopShell actions={actions} />}
       <DialogHost />
       <WishAskHost />
       {store.scannerOpen && !narrow && !store.cardPage && <CardScanner onClose={() => store.setScannerOpen(false)} />}

@@ -33,3 +33,11 @@ export function loginPath(location: Pick<Location, "pathname" | "search" | "hash
   if (!/^\/(?:app\/|about(?:\/|$))/.test(location.pathname)) return "/login";
   return `/login?${new URLSearchParams({ next: `${location.pathname}${location.search}${location.hash}` })}`;
 }
+
+export type ForgeAddress = { page: "projects" } | { page: "editor"; id: string | null };
+export function forgeAddress(path: string): ForgeAddress | null {
+  if (path === "/app/forge/projects") return { page: "projects" };
+  if (path === "/app/forge/new") return { page: "editor", id: null };
+  const id = /^\/app\/forge\/design\/([A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.exec(path)?.[1];
+  return id && id !== "prototype" && id !== "constructor" ? { page: "editor", id } : null;
+}

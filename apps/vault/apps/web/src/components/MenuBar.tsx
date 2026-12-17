@@ -127,6 +127,7 @@ export function ModeTabs({ actions }: { actions: Record<string, Action> }) {
           </div>
         );
       })}
+      <a className="mtab" href="/app/forge/projects">Forge</a>
     </div>
   );
 }
