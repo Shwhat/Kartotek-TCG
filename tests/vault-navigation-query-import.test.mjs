@@ -186,3 +186,27 @@ for (const [name,sha] of Object.entries(catalogSources)) {
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
+
+const workspaceConfigs = {
+  "package.json": "b096120325f08c7e3c5923afa10acee7cd1d0b49",
+  "apps/server/package.json": "de65ce235e76aaa38d0d618e1639e8b82ef54c80",
+  "apps/web/package.json": "2bd98d33813b8a5f7e6bbbd09c3c73c5cee7f73e",
+  "apps/android/package.json": "c3e84b00fe082f2694a4afb8803067983d3cbf00",
+  "packages/play-core/package.json": "6c3778741fb7f83e4f20f4deb4f517641096967d",
+  "packages/playmat-protocol/package.json": "b89be2b240ff73c4ccf919086857ca188dfa7b33",
+  "tsconfig.base.json": "84abf4e2432c6805f7111c712d3a5f0867e7f159",
+  "apps/server/tsconfig.json": "c7b37a21a9c0ee0b8c236dddb56c914ceba3a66f",
+  "apps/server/tsconfig.build.json": "9261c82731792145a1bfc7e6be259b3413d3f542",
+  "apps/web/tsconfig.json": "0729f658759b2e6d2d485bd2b75e1d5c55707a70",
+  "packages/play-core/tsconfig.json": "32a1de5174fe173a86557ac35623794a6b4fdd14",
+  "packages/play-core/tsconfig.build.json": "79b70be330f058dcbb97ac5f700516507b4a68ab",
+  "packages/playmat-protocol/tsconfig.json": "32a1de5174fe173a86557ac35623794a6b4fdd14",
+  "packages/playmat-protocol/tsconfig.build.json": "79b70be330f058dcbb97ac5f700516507b4a68ab"
+};
+for (const [name,sha] of Object.entries(workspaceConfigs)) {
+  test(name+' exact source and JSON syntax',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    JSON.parse(bytes.toString());
+  });
+}
