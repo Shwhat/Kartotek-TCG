@@ -227,3 +227,15 @@ Compiler diagnostics from 49979635495. Exact pinned original identities checked 
 - apps/web/src/kept.ts: ebfcf923f66445877f95a5c93dc0421aef619eab
 - apps/web/src/zones.ts: 878e8861d60937c3f1cdce169fb2f953da1fd5b9
 - apps/web/src/live.ts: e0d865e1f38b383571e294dd172a10ccd32d8356
+
+## Backend service closure
+
+Original pinned source identities verified before staging. Preliminary pattern screening is not a full security review. Admin authorization, backup/restore, mobile credentials, remote proxy and notes fetch SSRF, SVG sanitization and filesystem isolation remain gated before activation. No real data or network services activated.
+
+- apps/server/src/admin.ts: f85dacad054309656dea07ce117811572096d4bf
+- apps/server/src/backup.ts: 338eb227e6c79a622fbc60ea09d0906680746f62
+- apps/server/src/proxies.ts: a7f7f094d21809aafde476823acd73334ebcc791
+- apps/server/src/mobile.ts: 108829f406c834fd1d2269ca4fda68ec2f0974cf
+- apps/server/src/svg.ts: 57d0e9427271de33cae7c21cf83c9cdb198b45a1
+- apps/server/src/notes-web.ts: e5f6204cc7b83f84cf5be0d3058e6a6248985d6c
+- apps/server/src/pictures.ts: 8f55a9f58451587539fb23bb18efd6951dea3c6f
