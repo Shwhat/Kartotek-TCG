@@ -310,3 +310,21 @@ for (const [name,sha] of Object.entries(catalogClosureSources)) {
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
+
+const stateClosureSources = {
+  "apps/web/src/library-state.tsx": "7264dd89f8cf606fbcf237ba416155ed6fd5e30f",
+  "apps/web/src/purchase-state.ts": "08f1ab03c00b86bee44eb81bc3e47105116411cf",
+  "apps/web/src/trade-state.tsx": "8e5109eafbb4a0cd5e6438b6af8bda201daff04b",
+  "apps/web/src/proxy-state.tsx": "fd014c604c98629b391fd4bf89958a799ce6c11a",
+  "apps/web/src/scan-state.tsx": "0cd541427cdcc45adcb7812881b60b389eac7180",
+  "apps/web/src/kept.ts": "ebfcf923f66445877f95a5c93dc0421aef619eab",
+  "apps/web/src/zones.ts": "878e8861d60937c3f1cdce169fb2f953da1fd5b9",
+  "apps/web/src/live.ts": "e0d865e1f38b383571e294dd172a10ccd32d8356"
+};
+for (const [name,sha] of Object.entries(stateClosureSources)) {
+  test(name+' exact original source',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    if(!name.endsWith('.tsx')) stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
+  });
+}
