@@ -31,7 +31,7 @@ function seed(database: DatabaseSync) {
 }
 
 async function server(database = new DatabaseSync(":memory:")) {
-  const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, addressAttemptLimit: 1000 });
+  const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, addressAttemptLimit: 1000, allowUnprotectedBootstrap: true, signup: true, pictureDownloads: false, mtgjsonSchedule: false });
   seed(database);
   closers.push(async () => { await app.close(); database.close(); });
   const guard = { "x-mana-vault": "1" };
@@ -39,6 +39,7 @@ async function server(database = new DatabaseSync(":memory:")) {
   /** Creates an account. Unless `keepStarter` is set, the empty Main collection every new account gets is removed. */
   async function signUp(name: string, keepStarter = false) {
     const response = await app.inject({ method: "POST", url: "/api/signup", headers: guard, payload: { name, password: "correct horse" } });
+    expect(response.statusCode).toBe(200);
     users[name] = { cookie: String(response.headers["set-cookie"]).split(";")[0]!, id: response.json().id };
     if (keepStarter) return;
     const list = (await call(name, "GET", "/api/collections")).json() as Array<{ id: string; name: string; cardCount: number }>;
