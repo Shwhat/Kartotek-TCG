@@ -19,7 +19,7 @@ for (const [name,sha] of Object.entries(expected)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));
     assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
-    stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+    stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
 test('navigation round-trip and malformed path rejection',()=>{
@@ -54,7 +54,7 @@ for (const [name,sha] of Object.entries(dependencies)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
     assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
-    stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+    stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
 
@@ -71,7 +71,7 @@ for (const [name,sha] of Object.entries(offlineDependencies)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
     assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
-    stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+    stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
 
@@ -91,7 +91,7 @@ for (const [name,sha] of Object.entries(shellSources)) {
   test(name+' exact source'+(name.endsWith('.tsx')?'':' and TypeScript syntax'),()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
     assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
-    if (!name.endsWith('.tsx')) stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+    if (!name.endsWith('.tsx')) stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
 
@@ -112,7 +112,7 @@ for (const [name,sha] of Object.entries(uiStateSources)) {
   test(name+' exact source',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
     assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
-    if (name.endsWith('.ts')) stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+    if (name.endsWith('.ts')) stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
 
@@ -132,7 +132,7 @@ for (const [name,sha] of Object.entries(backendSources)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
     assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
-    stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+    stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
 
@@ -149,6 +149,6 @@ for (const [name,sha] of Object.entries(deckServiceSources)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
     assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
-    stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+    stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
