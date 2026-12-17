@@ -93,3 +93,19 @@ Seven additional exact original blobs verified after writing. Preliminary screen
 - apps/server/src/copy-events.ts: 141b09898ffb103ac6d28037510ab33e06b7ac73
 - apps/server/src/settings.ts: 656ff875e4f577b8ced95bd45f960825518d838d
 - apps/server/src/auth.test.ts: 1a55f7d034f7d125401a46a6862d1e877778597c
+
+## Verification correction
+
+PR 18 workflow 49968510184 failed because Node strip-only parsing rejects valid TypeScript constructor parameter properties in auth/settings. Use transform mode for syntax checks without executing source; exact blob checks remain unchanged. Full type checking, original tests and runtime security review are still required.
+
+## Library, collections, purchases, trading, notes and catalog services
+
+Seven additional exact original blobs from the same pinned candidate, verified after commit. Preliminary pattern screening only; source staged without activation. Sharing permissions, purchasing and trading authorization, notes content handling and catalog network ingestion need full security review. Original library tests retained but not yet executed in target. Remaining imports and dependency adoption outstanding.
+
+- apps/server/src/library.ts: 0d7252e96ea17579ceb93d85ea35784a20b8a090
+- apps/server/src/library.test.ts: baf5370fcbe359a87fce49c8c96bfbb274fd16a9
+- apps/server/src/collection-import.ts: 26db3a005d28f928111b767c379af2af2252f87b
+- apps/server/src/purchases.ts: 49246d565d582952a1f9f54e235db341f463e87b
+- apps/server/src/trades.ts: 97dd7664d9d94c6b4f9992fbbda73606e4aaefe4
+- apps/server/src/notes.ts: b38ca0ff1837c91f0835e426d25874d0ad1f5632
+- apps/server/src/catalog-updater.ts: 6e7882a98049e9c26e146e3caa7d00577abcc42d
