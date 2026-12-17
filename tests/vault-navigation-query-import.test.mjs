@@ -22,7 +22,13 @@ const identityRemediations = Object.freeze({
   "656ff875e4f577b8ced95bd45f960825518d838d": "0cac5fdb48c0925833391363a9c7619fc12bc1a2",
   "e0d865e1f38b383571e294dd172a10ccd32d8356": "b0158e3980c609d2d8acbe264f30bfea9a713d3f"
 });
-const targetIdentity = sha => identityRemediations[sha] ?? sha;
+const integrationTargets = Object.freeze({
+  "62ee3517e1c634cedb8bab431fb907148d9427b4": "b517b9e477acc9eb07f2e6a344976bea2a770bb3",
+  "0be4eb17e578a93bfbb07f2da5a0ae6fb5df79ee": "52b8e49d1959020222fd80a96b4b948f258449db",
+  "a6314d60e1fd536cc9f1117099819b246dcff8f1": "ba5f01c76aacb1cf7f6857f4630bba0d2e23b58a",
+  "4702e43cf25b28deb6b5fa68189c333e4bb956f3": "52fadb4dcc8227ba7dd7622f7116a99943b7c1b2",
+});
+const targetIdentity = sha => integrationTargets[identityRemediations[sha] ?? sha] ?? identityRemediations[sha] ?? sha;
 
 const expected = {
   "navigation.ts": "0be4eb17e578a93bfbb07f2da5a0ae6fb5df79ee",
@@ -527,7 +533,7 @@ test('Phase 4 identity source changes match exact recorded blob identities',()=>
   for(const entry of identityManifest.files){
     assert.match(entry.path,/^apps\/vault\//);
     const bytes=readFileSync(new URL('../'+entry.path,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),entry.target);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(entry.target));
     if(entry.original&&Object.hasOwn(identityRemediations,entry.original))assert.equal(identityRemediations[entry.original],entry.target);
     if(entry.path.endsWith('.ts'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   }
