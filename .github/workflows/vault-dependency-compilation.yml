@@ -53,14 +53,15 @@ jobs:
         run: |
           set -eo pipefail
           test -f node_modules/vitest/vitest.mjs
-          printf "export default { test: { environment: 'node' } };\\n" > "$RUNNER_TEMP/vault-candidate/isolated-vitest.config.mjs"
-          node node_modules/vitest/vitest.mjs run apps/server/src/play/deck-converter.test.ts apps/web/src/physical-library.test.ts apps/web/src/guide-markdown.test.ts apps/web/src/manual-play.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/original-unit-tests.log"
+          node -e 'const version = require("./package.json").version; console.log("export default " + JSON.stringify({define:{__APP_VERSION__:JSON.stringify(version)},test:{environment:"node"}}))' > isolated-vitest.config.mjs
+          node node_modules/vitest/vitest.mjs run apps/server/src/play/deck-converter.test.ts apps/web/src/physical-library.test.ts apps/web/src/guide-markdown.test.ts apps/web/src/manual-play.test.ts apps/web/src/deck-rules.test.ts apps/web/src/guide-search.test.ts apps/web/src/card-layout.test.ts apps/web/src/purchase-state.test.ts apps/web/src/proxy-print.test.ts apps/web/src/navigation.test.ts apps/web/src/filters.test.ts apps/web/src/query-match.test.ts apps/web/src/uuid.test.ts packages/play-core/src/engine.test.ts packages/playmat-protocol/src/protocol.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/original-unit-tests.log"
       - name: Run isolated notes HTML security regression in Chromium
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/vault-candidate
         shell: bash
         run: |
           set -eo pipefail
+          node node_modules/typescript/bin/tsc apps/web/src/notes-html-policy.ts --target ES2022 --module ESNext --skipLibCheck --outDir security-tests/generated
           node node_modules/playwright/cli.js install chromium
           printf "export default { testDir: './security-tests', use: { browserName: 'chromium' } };\n" > isolated-playwright.config.mjs
           node node_modules/@playwright/test/cli.js test --config isolated-playwright.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/notes-html-security.log"
@@ -76,6 +77,16 @@ jobs:
             node node_modules/typescript/bin/tsc -p "$config" --pretty false 2>&1 | tee -a "$RUNNER_TEMP/vault-evidence/compilation.log" || status=1
           done
           exit "$status"
+      - name: Verify original Vite production build in disposable workspace
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: ${{ runner.temp }}/vault-candidate/apps/web
+        shell: bash
+        run: |
+          set -eo pipefail
+          node ../../node_modules/vite/bin/vite.js build 2>&1 | tee "$RUNNER_TEMP/vault-evidence/vite-build.log"
+          test -f dist/index.html
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/vault-evidence/vite-output.sha256"
+          # Build output stays in the disposable runner; no bundled assets uploaded.
       - name: Retain nonpublishing build evidence for review
         if: always()
         uses: actions/upload-artifact@v4

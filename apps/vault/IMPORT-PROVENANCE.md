@@ -341,3 +341,23 @@ Pinned original blob identifiers matched before staging; art rights and gameplay
 - apps/web/src/components/ArtLibrary.tsx: d9b8139fefd9bfe309147e31316bbc3e600c8c2b
 - apps/web/src/manual-play.ts: 94f9c2f28cdc454e4757b32bb953d7699225e7cf
 - apps/web/src/manual-play.test.ts: 2da19ab7e8c236643cf5e315a6d1a8176739cd69
+
+## Full TypeScript compilation and regression expansion
+
+PR35 workflow 49993359440: all four TypeScript configurations passed, 27 Vitest cases passed; Chromium initialization failed on import.meta in CommonJS. Harness now resolves TypeScript from the disposable workspace package.json without import.meta. No assertion changes. Production build and runtime/licensing review remain gated.
+
+- apps/web/src/deck-rules.test.ts: 045f1f2bf54b7e43cd2998993fdf532423fddfea
+- apps/web/src/guide-search.test.ts: 44e4a2556d27a2e89381411ca994e755310d155d
+- apps/web/src/card-layout.test.ts: e5451434fa5c021174c32bc0103efcd121d57c9a
+- apps/web/src/purchase-state.test.ts: b8cdaafd1818a164145e8abbb0f7e8545acd2d90
+- apps/web/src/proxy-print.test.ts: 7427dde291c544b33fc7a7be9f36339f74e5b98b
+
+## Build verification resources
+
+Original static entry and eligible text resources staged; remaining guide pages, login, service worker, manifest and brand assets are not certified complete. Vite runs only in disposable runner with original OCR plugin and candidate dependencies; only logs and checksums retained, not distributable bundle. No license clearance inferred.
+
+- apps/web/index.html: 8fd253831e1ee66012bfe4441ce3a6d6ede3215b
+- apps/web/src/about/01-overview.md: 7263547832c7d07bc5cf3d4bf26a989754f15bcb
+- apps/web/src/about/03-getting-started.md: 7e7a3cdc6dc9dfe07d9f4ea577509c5b8884724c
+- apps/web/src/about/24-glossary.md: b023cc5abb309bb1c37ab3fe0d5021a6cfe0148a
+- apps/web/public/brand.css: f9efad9fea8798680996d2b554442c187bfcd8db
