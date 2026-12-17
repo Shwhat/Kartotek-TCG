@@ -1,9 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-const ts = createRequire(process.cwd() + "/package.json")("typescript") as typeof import("typescript");
-const source = readFileSync("apps/web/src/notes-html-policy.ts", "utf8");
-const moduleText = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const moduleText = readFileSync("security-tests/generated/notes-html-policy.js", "utf8");
 test("notes policy strips executable markup and preserves safe content", async ({ page }) => {
   await page.route("**/*", route => route.abort());
   const result = await page.evaluate(async (code) => {
