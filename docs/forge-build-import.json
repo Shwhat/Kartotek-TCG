@@ -45,28 +45,164 @@
       "sha": "afbf2090deaaf17cfc409bda0adc26a15502c465"
     },
     {
+      "path": "tests/suites/10-label.mjs",
+      "sha": "340abe8e25e2682f38d10e367d4bf4597b6a34d2"
+    },
+    {
+      "path": "tests/suites/15-divider.mjs",
+      "sha": "5574dd0c79763c368cfebd585536c487cdaaa4db"
+    },
+    {
+      "path": "tests/suites/17-design.mjs",
+      "sha": "2f35290325b1cfd0fe1b1b757efc4102c3d015aa"
+    },
+    {
+      "path": "tests/suites/18-batch.mjs",
+      "sha": "a47aa5ae2326b29d995d7dc963ad3424215813fc"
+    },
+    {
+      "path": "tests/suites/19-drawer-refinements.mjs",
+      "sha": "fceee4e76082bb0d855dc319f4a389d79fc9d98f"
+    },
+    {
+      "path": "tests/suites/19-drawers.mjs",
+      "sha": "29a728b76126d397560130bb06ade25a0c4bb082"
+    },
+    {
+      "path": "tests/suites/20-sets.mjs",
+      "sha": "fc26998bbb8064220e37dcb7c11cb486b966ab53"
+    },
+    {
       "path": "tests/suites/30-export.mjs",
       "sha": "4fb1c90e4650ff1ff3c49d7ad96375dd70b2d730"
+    },
+    {
+      "path": "tests/suites/31-drawings.mjs",
+      "sha": "0e790de4a2350723db4d46662baceb86898b842a"
+    },
+    {
+      "path": "tests/suites/32-adaptive-text-experiment.mjs",
+      "sha": "d0040a08b06fd9db447ad2d92dd0b445f6dce34f"
+    },
+    {
+      "path": "tests/suites/32-drawing-performance.mjs",
+      "sha": "f03859a549723c8a8085759b58e2633e942506f0"
+    },
+    {
+      "path": "tests/suites/32-edge-collapse-experiment.mjs",
+      "sha": "ccc52d4c007d0b7f55643adff7d5e02027289e28"
+    },
+    {
+      "path": "tests/suites/32-export-baseline.mjs",
+      "sha": "de3cacb37a4e2d79348a7f960ae24356bc4903db"
     },
     {
       "path": "tests/suites/32-geometry-benchmark.mjs",
       "sha": "05e626828490802303308b23dba65374091700ae"
     },
     {
+      "path": "tests/suites/32-quantized-stl-experiment.mjs",
+      "sha": "b8a0c164449080a1084ea7dfea451ee1d2ee9fd7"
+    },
+    {
+      "path": "tests/suites/32-zero-face-experiment.mjs",
+      "sha": "2f907bbee56f7ec86b0420aaaca016609cb69a7e"
+    },
+    {
+      "path": "tests/suites/33-preview-positions.mjs",
+      "sha": "ae1db8dc0d94bc64302bd5f409d344be7d849446"
+    },
+    {
+      "path": "tests/suites/34-gridfinity.mjs",
+      "sha": "03be9c5a014cb708a76631005da022f320bb5ff5"
+    },
+    {
+      "path": "tests/suites/34-ridges.mjs",
+      "sha": "36245939757ef6a952905579d9758ac1a9e0b010"
+    },
+    {
+      "path": "tests/suites/35-settings-tree.mjs",
+      "sha": "bfa386ed3e31dfeb9521f078ca63790c7cfcaedd"
+    },
+    {
+      "path": "tests/suites/36-front-junctions.mjs",
+      "sha": "93c86555b1f4e94c40fb9d34f09dc50c6a79f328"
+    },
+    {
+      "path": "tests/suites/37-audit-fixes.mjs",
+      "sha": "0e14dabe155901c56d04de65a96b1e8031124c77"
+    },
+    {
+      "path": "tests/suites/37-cross-build-label-cache.mjs",
+      "sha": "4b0bdbbbea95bbdedd77f22031af610d57aa1ffa"
+    },
+    {
+      "path": "tests/suites/37-drawer-color-cache.mjs",
+      "sha": "b288f0d5305ef8117e65b27166429e428234801c"
+    },
+    {
+      "path": "tests/suites/37-drawer-worker.mjs",
+      "sha": "26fa7a759e2377e8a259b36319d818e9d1b66452"
+    },
+    {
+      "path": "tests/suites/37-geometry-diagnostics.mjs",
+      "sha": "8037c7e19ecc7eca4d52030f8e54b96674eb531a"
+    },
+    {
+      "path": "tests/suites/37-label-preview-cache.mjs",
+      "sha": "f2a67f04980e30e9f355b8b961a18583b0bac986"
+    },
+    {
+      "path": "tests/suites/37-repeated-labels.mjs",
+      "sha": "0a34071fa44355c249d27963a2f4c4d2f1ebcd24"
+    },
+    {
       "path": "tests/suites/38-local-storage.mjs",
       "sha": "540c6273a5e0ac5a99aa75895a51c5df027234b3"
+    },
+    {
+      "path": "tests/suites/38-next-bug-list.mjs",
+      "sha": "ef829d5b9594a6acc40e69da375ef980e6b1fdf4"
+    },
+    {
+      "path": "tests/suites/39-assembly-controls.mjs",
+      "sha": "f0a82c2ce6d7f3f82d751f0012f073be9acbbf58"
     },
     {
       "path": "tests/suites/40-save.mjs",
       "sha": "cf37e0eabd970e59e76d564e16867c13c77e4f6d"
     },
     {
+      "path": "tests/suites/40-screw-joints.mjs",
+      "sha": "164b7417f886d783f0f8fc75895681ca16b13cbe"
+    },
+    {
       "path": "tests/suites/41-drawer-stops.mjs",
       "sha": "e8dad0492913b8d6bffa23fd5ba50bd8eaa2563b"
     },
     {
+      "path": "tests/suites/50-library.mjs",
+      "sha": "4457a291de80229827cb75fa03a52c9c005de4f9"
+    },
+    {
+      "path": "tests/suites/52-brand.mjs",
+      "sha": "21abc2a301dae82a9faf6b3383998f05c3fef157"
+    },
+    {
+      "path": "tests/suites/54-about.mjs",
+      "sha": "5d578ecfa36fc5fdf49dc3f073eb26d14bff69f4"
+    },
+    {
+      "path": "tests/suites/60-ui.mjs",
+      "sha": "2abc1806a93ac5ca6c40590c6a3cc4875d85b2b5"
+    },
+    {
       "path": "tests/suites/91-server.mjs",
       "sha": "15e3af0b4867806c067f626c70b0e537dcea58fc"
+    },
+    {
+      "path": "tools/about.py",
+      "sha": "011284de49500217a9587db2e3f3d0f6e92d78e8"
     },
     {
       "path": "tools/assemble.py",
@@ -85,12 +221,32 @@
       "sha": "5f1116902b9d96122b621157739ad31eab4c7252"
     },
     {
+      "path": "ui/js/about-pages.js",
+      "sha": "a65993be6a10dd1bb74e294d152ecc2c6502e8fa"
+    },
+    {
+      "path": "ui/js/about.js",
+      "sha": "0846f9d1bc21cd84468a1f2342a28049a7dd4c85"
+    },
+    {
+      "path": "ui/js/app.js",
+      "sha": "e79277d2c5ff68007239a2482b05a3f333e8ac09"
+    },
+    {
+      "path": "ui/js/brand.js",
+      "sha": "8ff849b1672432f82448bd8f59c9da44010bba58"
+    },
+    {
       "path": "ui/js/core.js",
       "sha": "46543c6d449fcd8ed005811499d3db2bfd953d7f"
     },
     {
       "path": "ui/js/demo.js",
       "sha": "128a2b00e1803fdac1e7471ded113696ed17b370"
+    },
+    {
+      "path": "ui/js/dialogs.js",
+      "sha": "c76a110191dc00bac6a5df593ece6995026f951b"
     },
     {
       "path": "ui/js/drawer-stops.js",
@@ -125,6 +281,10 @@
       "sha": "311e24c6c9f39731e6fd694252b58379c9783088"
     },
     {
+      "path": "ui/js/menus.js",
+      "sha": "44e4626eb2a32c65fba660fc19adb8200b6c81da"
+    },
+    {
       "path": "ui/js/mesh.js",
       "sha": "2da238b5d8ea76f1931d37e5ffc6a05653e33d13"
     },
@@ -141,12 +301,24 @@
       "sha": "a140b977a0a7a867769cb202373bab80921d42b1"
     },
     {
+      "path": "ui/js/props.js",
+      "sha": "76f9e6e1f07905bd0279fb0e8a5d02ebfc5f03f4"
+    },
+    {
       "path": "ui/js/rows.js",
       "sha": "fcf5b3ed9835ee6536a74da04877d83bd9b1ed4b"
     },
     {
+      "path": "ui/js/sets.js",
+      "sha": "f751ab25e6a6dd4a293aad59a4133c3586f224aa"
+    },
+    {
       "path": "ui/js/theme.js",
       "sha": "a168e6adbdbeffba6921e58f382b8d9b95a16329"
+    },
+    {
+      "path": "ui/js/views.js",
+      "sha": "e10338c3273290c716271508cb2481c08733d390"
     },
     {
       "path": "ui/manifest.txt",
@@ -155,6 +327,42 @@
     {
       "path": "ui/style.css",
       "sha": "fa07e7bb9762c6f66b824fdd5c476878e8fdd422"
+    },
+    {
+      "path": "ui/vendor/clipper.js",
+      "sha": "7e9453dec06ad1c318b924b1cccca426834dfc79"
+    },
+    {
+      "path": "ui/vendor/clipper.LICENSE",
+      "sha": "d70327087d70205648633891c5e50cc7abc799ff"
+    },
+    {
+      "path": "ui/vendor/manifold-LICENSE.txt",
+      "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+    },
+    {
+      "path": "ui/vendor/opentype.LICENSE",
+      "sha": "023e618778ffde6c2a1ff1812452f9bfdf894f77"
+    },
+    {
+      "path": "ui/vendor/opentype.min.js",
+      "sha": "ec2de5eb613d43ec041832ebabe62cf232442960"
+    },
+    {
+      "path": "ui/vendor/OrbitControls.js",
+      "sha": "e414ce2db74ac5f8867e7bff1efed42d5238dd2d"
+    },
+    {
+      "path": "ui/vendor/SVGLoader.js",
+      "sha": "7fd71f480d0dfbe80498e25091066926958c2e02"
+    },
+    {
+      "path": "ui/vendor/three.LICENSE",
+      "sha": "b90fa96a3200d2452bf058f1f70f115b790994dd"
+    },
+    {
+      "path": "ui/vendor/three.min.js",
+      "sha": "8dc08f72d829a1b0417f0f2568b84b20b59ec81a"
     },
     {
       "path": "uploads.go",

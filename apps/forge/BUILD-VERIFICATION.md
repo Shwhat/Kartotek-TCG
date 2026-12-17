@@ -15,3 +15,22 @@ The dedicated Forge workflow runs two distinct jobs:
 - Exact source-equivalent overlay in a separate disposable TopLabel checkout, using the target's committed original bytes plus the held original source-only dependencies and fixtures. Executes original Go tests, Go binary build, locked npm install/audit, all original browser regressions including geometry, project saving and export, standalone assembly, and an additional offline local storage smoke test. Original test assertions are unchanged. Outputs remain runner-local and are deleted; no packages, release, Pages, or deployment.
 
 Passing overlay tests demonstrate source-equivalent behavior, not an independently complete Kartotek workspace. Failed tests, missing dependencies and asset rights are blockers, not reasons to weaken assertions. CI results and independent review must be recorded before any merge. No subsequent phases or releases.
+
+## Continuation evidence (2026-12-17)
+
+PR #39 initial commit 35f8119d43139afe5e3e552dcf99bffe1f37c928: source-equivalent [run 50102355387](https://github.com/Shwhat/Kartotek-TCG/actions/runs/50102355387) passed 8 Go tests, 368 browser tests (zero failed), npm audit reported zero vulnerabilities in the original npm lock, Go build, standalone assembly and offline startup/persistence. Target compile with synthetic embed placeholder passed. Existing three focused Forge workflows passed. Foundation [run 50102355337](https://github.com/Shwhat/Kartotek-TCG/actions/runs/50102355337) failed 89 legacy document-link assertions associated with the Vault guide routes; shared route fix remains in parallel PR #38, not duplicated here.
+
+This continuation stages 52 more exact original blobs (93 total), including remaining baseline browser logic, bundled first-party guide data and 40 original browser suite files. Preliminary screening of HTML sinks, URL schemes and credential patterns is not complete runtime security clearance. No assertions changed. The original Markdown guide sources are still held to avoid duplicating route-validation changes; the source-equivalent job retains them unchanged. Original generated brand data and protected card imagery/provider fixtures are not imported.
+
+### Vendored dependency evidence
+
+| Component | Upstream evidence | License |
+| --- | --- | --- |
+| Three.js r147, OrbitControls, SVGLoader | Exact original Git blob matches upstream mrdoob/three.js revision 309b00afb6dcbc5e6c58e72f10eaa8d2e8888c83, tag r147; original LICENSE also exact | MIT |
+| Clipper JS 6.4.2.2 | Exact original Git blob matches junmer/clipper-lib revision 97a4d5e79671973b457c13432d8e8c4107f8a51d; original header names Angus Johnson, Timo and embedded JSBN attribution | Boost 1.0 and embedded JSBN notice |
+| OpenType.js 1.3.4 | Upstream opentypejs/opentype.js revision 10563b50d0dcd25cd78f6ea16287b810dd9f7523; compared text, original differs only by removed trailing source-map directive; original MIT LICENSE exact | MIT |
+| Manifold 3.5.5 | Existing lock and original esbuild recipe; retain Apache notice, rebuild in disposable target workspace and fail closed on original blob mismatch; transitive notice review remains | Apache 2.0, transitive notices pending |
+
+No new outbound license; matching original notices accompany staged components. Original npm audit does not cover all vendored code; a separate registry-equivalent advisory probe now checks these versions, without altering the original lock. Registry package identity and source provenance are not substitutes for review of reachable vulnerabilities, embedded dependency notices or redistribution rights. Keep the older vendor versions for baseline parity until reviewed remediation; no production runtime activation.
+
+The new target-only standalone job does not fetch TopLabel. It builds the locked Manifold bundle, checks exact source identity, uses a synthetic empty asset catalog and neutral synthetic brand only on the runner, assembles and compiles, then exercises offline startup and persistence. It does not claim actual brand/font/provider/card-back or original full-suite parity; those require separate evidence. The original 368-test source-equivalent run remains unchanged. Independent review and Foundation CI still gate merge.
