@@ -81,3 +81,15 @@ Ten original source and test blobs from the pinned candidate. Exact target blob 
 - apps/server/src/search-visibility.test.ts: 2eb9f477230ba037ff95abb28a00ec3d580facd2
 - apps/server/src/price-context.ts: 9321099c78ed907ffded18f08840f2a568bb0b88
 - apps/server/src/copies.ts: ad68c73c7cf8a642acc04aa390ae55426a37f6c7
+
+### Deck services, settings and auth test extension
+
+Seven additional exact original blobs verified after writing. Preliminary screening only, no activation. Deck library permissions, notes and CSV dependencies still require closure and review. Auth tests use original synthetic credentials; not executed in target.
+
+- apps/server/src/brand.ts: 7f111545a5f9e20b26a5fb0bc788eba5f430b1ce
+- apps/server/src/deck-import.ts: fe4c8be6877456694f7cd01862ffa5e609fd0d91
+- apps/server/src/decks.ts: b94706b2e87c2e8334b3c6ed7ff0d5d7fab086f6
+- apps/server/src/links.ts: b189ad9457dd88a8e49b60c78472760538fb498c
+- apps/server/src/copy-events.ts: 141b09898ffb103ac6d28037510ab33e06b7ac73
+- apps/server/src/settings.ts: 656ff875e4f577b8ced95bd45f960825518d838d
+- apps/server/src/auth.test.ts: 1a55f7d034f7d125401a46a6862d1e877778597c
