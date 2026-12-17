@@ -328,3 +328,20 @@ for (const [name,sha] of Object.entries(stateClosureSources)) {
     if(!name.endsWith('.tsx')) stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
+
+const backendServiceSources = {
+  "apps/server/src/admin.ts": "f85dacad054309656dea07ce117811572096d4bf",
+  "apps/server/src/backup.ts": "338eb227e6c79a622fbc60ea09d0906680746f62",
+  "apps/server/src/proxies.ts": "a7f7f094d21809aafde476823acd73334ebcc791",
+  "apps/server/src/mobile.ts": "108829f406c834fd1d2269ca4fda68ec2f0974cf",
+  "apps/server/src/svg.ts": "57d0e9427271de33cae7c21cf83c9cdb198b45a1",
+  "apps/server/src/notes-web.ts": "e5f6204cc7b83f84cf5be0d3058e6a6248985d6c",
+  "apps/server/src/pictures.ts": "8f55a9f58451587539fb23bb18efd6951dea3c6f"
+};
+for (const [name,sha] of Object.entries(backendServiceSources)) {
+  test(name+' exact original source',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
+  });
+}
