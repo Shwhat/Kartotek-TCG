@@ -35,3 +35,18 @@ Same original revision and target prefix as above. Seven exact blob matches afte
 - apps/web/src/android/net.ts: 57bd9bff8f30449529ecd274d86a4a418116349b
 - apps/web/src/android/offline.ts: 1f05f33d8f607beed5439d85d4a2ddfe6a50d009
 - apps/web/src/android/platform.ts: 7fdbf57270788a0914e208ab09aa49e9619b0471
+
+## Vault React shell batch
+
+Ten exact blobs from the same pinned source, original paths below. Preliminary screening only; shell, preferences and entry point remain inactive. Missing views, CSS, shared components and state dependencies must be imported before browser execution. TSX integrity checks do not parse JSX; full compiler/browser tests remain pending dependency adoption. Original UUID test retained.
+
+- apps/web/src/components/Shell.tsx: 775d5bfc12ea8f214a20f129586658e8b37032fc
+- apps/web/src/components/Dock.tsx: 51a5f9ff4695fff198f4e3290ed14bc2437211c4
+- apps/web/src/components/Dialog.tsx: 80578c2d1488dbda20324326b6c31b851dd13f2f
+- apps/web/src/main.tsx: a6314d60e1fd536cc9f1117099819b246dcff8f1
+- apps/web/src/dock.ts: 31cb0fa02254bb613e36263cd66b022d6ea0c7a5
+- apps/web/src/prefs.ts: c385a3d6b99265b35861af03ffee15e98c315b13
+- apps/web/src/polling.ts: 91d47e8d2a7e0b3799ca0e587d315f80ab72cc8c
+- apps/web/src/uuid.ts: 7bca517f3e2b570328e482bd01d678cf21003689
+- apps/web/src/uuid.test.ts: 9a6f1937dfdc0335e5a0ebe0802097ca8b8ad5c1
+- apps/server/src/deck-profile.ts: 2276eabe7b0db7b555c3b6f52be68d3f38ee52f3
