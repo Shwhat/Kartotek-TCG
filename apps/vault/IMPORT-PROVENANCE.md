@@ -93,3 +93,7 @@ Seven additional exact original blobs verified after writing. Preliminary screen
 - apps/server/src/copy-events.ts: 141b09898ffb103ac6d28037510ab33e06b7ac73
 - apps/server/src/settings.ts: 656ff875e4f577b8ced95bd45f960825518d838d
 - apps/server/src/auth.test.ts: 1a55f7d034f7d125401a46a6862d1e877778597c
+
+## Verification correction
+
+PR 18 workflow 49968510184 failed because Node strip-only parsing rejects valid TypeScript constructor parameter properties in auth/settings. Use transform mode for syntax checks without executing source; exact blob checks remain unchanged. Full type checking, original tests and runtime security review are still required.
