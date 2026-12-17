@@ -491,3 +491,12 @@ const guideClosureBatch4 = {
 for(const [name,sha] of Object.entries(guideClosureBatch4)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
 
 test("Original manifest identity",()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/public/manifest.webmanifest',import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),'a736fceeaf703ba749db1f9fc29558c4830a25be');});
+
+const backendExpansionSources = {
+  "apps/server/src/insights.test.ts": "158da2cac21618c80d09f4b1ded2be1f9718380d",
+  "apps/server/src/physical-library.test.ts": "bceeb515caabe3ef4c6ebcf8d3b2694784f45b5a",
+  "apps/server/src/scan.test.ts": "fdfc955d7756bc8497c8f8aa0b482654c0defcc8",
+  "apps/server/src/scryfall-search.test.ts": "c3054e96a343bbb3304cbedb3590f6e99af38d78",
+  "apps/server/src/sealed-inventory.test.ts": "135393f3e44f6e83c391c53037e23914cb7f69ff"
+};
+for(const [name,sha] of Object.entries(backendExpansionSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
