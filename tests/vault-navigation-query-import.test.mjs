@@ -469,3 +469,11 @@ const guideClosureBatch2 = {
   "apps/web/src/about/15-import-and-export.md": "fdca1f8309dcf34fe793df194160c997a528a8e2"
 };
 for(const [name,sha] of Object.entries(guideClosureBatch2)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+
+const guideClosureBatch3 = {
+  "apps/web/src/about/16-scanning-cards.md": "1d41277cee197a27e697c3aa059e11c5f9216945",
+  "apps/web/src/about/17-card-database.md": "41e29e1b14d863a99f2d909cf8156218945af675",
+  "apps/web/src/about/18-accounts.md": "0cf00fffb3f7e02737c268186e290e07f62e5d42",
+  "apps/web/src/about/19-administration.md": "b9cd413a04add05a90f6c8eeff0b3fe38268543d"
+};
+for(const [name,sha] of Object.entries(guideClosureBatch3)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
