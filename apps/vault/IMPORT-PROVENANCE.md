@@ -341,3 +341,13 @@ Pinned original blob identifiers matched before staging; art rights and gameplay
 - apps/web/src/components/ArtLibrary.tsx: d9b8139fefd9bfe309147e31316bbc3e600c8c2b
 - apps/web/src/manual-play.ts: 94f9c2f28cdc454e4757b32bb953d7699225e7cf
 - apps/web/src/manual-play.test.ts: 2da19ab7e8c236643cf5e315a6d1a8176739cd69
+
+## Full TypeScript compilation and regression expansion
+
+PR35 workflow 49993359440: all four TypeScript configurations passed, 27 Vitest cases passed; Chromium initialization failed on import.meta in CommonJS. Harness now resolves TypeScript from the disposable workspace package.json without import.meta. No assertion changes. Production build and runtime/licensing review remain gated.
+
+- apps/web/src/deck-rules.test.ts: 045f1f2bf54b7e43cd2998993fdf532423fddfea
+- apps/web/src/guide-search.test.ts: 44e4a2556d27a2e89381411ca994e755310d155d
+- apps/web/src/card-layout.test.ts: e5451434fa5c021174c32bc0103efcd121d57c9a
+- apps/web/src/purchase-state.test.ts: b8cdaafd1818a164145e8abbb0f7e8545acd2d90
+- apps/web/src/proxy-print.test.ts: 7427dde291c544b33fc7a7be9f36339f74e5b98b
