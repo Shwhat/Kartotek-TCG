@@ -140,3 +140,17 @@ Fourteen exact original JSON blobs from the pinned candidate, verified after com
 - packages/play-core/tsconfig.build.json: 79b70be330f058dcbb97ac5f700516507b4a68ab
 - packages/playmat-protocol/tsconfig.json: 32a1de5174fe173a86557ac35623794a6b4fdd14
 - packages/playmat-protocol/tsconfig.build.json: 79b70be330f058dcbb97ac5f700516507b4a68ab
+
+## Internal workspace implementation and Vite configuration
+
+Nine exact original blobs verified at destination. Original tests preserved, not yet executed. Vite configuration staged without execution; OCR worker, WASM and language model asset license and redistribution review required before packaging. Playmat external engine remains subject to its own gate.
+
+- packages/play-core/src/engine.test.ts: 7f52d7d879970f99eb135ac4ad6b459c2a055d9d
+- packages/play-core/src/engine.ts: 25de864e778ffccb134a8aaf3401acfc6b991d8d
+- packages/play-core/src/index.ts: ec05a083fcddeda091dcbc340b0a512f43c2a119
+- packages/play-core/src/types.ts: f05ae00d59c19b588b4c750707703df294893340
+- packages/playmat-protocol/src/events.ts: 6930ad314d80e113329d0a86092c1f37ef5925a5
+- packages/playmat-protocol/src/index.ts: 8b18e86fd66e9e5cc4fd5f7d3353b63c8781da07
+- packages/playmat-protocol/src/protocol.test.ts: 4e626aabba08cabdff7b4532864ca9e340edce16
+- packages/playmat-protocol/src/rpc.ts: cc9b5e95793e6b8ff313ce43b3d3cc0fa48d269d
+- apps/web/vite.config.ts: a4595275c866b8cd915c678cb14bb543918f1544
