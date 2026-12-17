@@ -135,3 +135,20 @@ for (const [name,sha] of Object.entries(backendSources)) {
     stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
   });
 }
+
+const deckServiceSources = {
+  "apps/server/src/brand.ts": "7f111545a5f9e20b26a5fb0bc788eba5f430b1ce",
+  "apps/server/src/deck-import.ts": "fe4c8be6877456694f7cd01862ffa5e609fd0d91",
+  "apps/server/src/decks.ts": "b94706b2e87c2e8334b3c6ed7ff0d5d7fab086f6",
+  "apps/server/src/links.ts": "b189ad9457dd88a8e49b60c78472760538fb498c",
+  "apps/server/src/copy-events.ts": "141b09898ffb103ac6d28037510ab33e06b7ac73",
+  "apps/server/src/settings.ts": "656ff875e4f577b8ced95bd45f960825518d838d",
+  "apps/server/src/auth.test.ts": "1a55f7d034f7d125401a46a6862d1e877778597c"
+};
+for (const [name,sha] of Object.entries(deckServiceSources)) {
+  test(name+' exact source and TypeScript syntax',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+  });
+}
