@@ -263,3 +263,32 @@ for (const [name,sha] of Object.entries(sealedLayoutSources)) {
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
+
+const frontendClosureSources = {
+  "components/AddButtons.tsx": "484a79d58a300f0fbf61e3335d371cc2e75633a4",
+  "components/CardFrame.tsx": "9c386b1e0c2c2571594287ce0ae492af2fdc9f23",
+  "components/CardMarks.tsx": "22b356beb36773dc22faedb89d4ca32904e6ba3a",
+  "components/CardResults.tsx": "e988998b199ee1dd28401d67ce33cf5bdf03c42a",
+  "components/GroupedList.tsx": "6e545903611ff3afe50d6dfb716259a8ad85d4c3",
+  "components/GuideSearch.tsx": "8172f9ac20e90202e523ebb3afd64e84dfb96241",
+  "components/Options.tsx": "64c46dda54696c2bdca03a2a0ad128afaa473c34",
+  "components/Suggest.tsx": "23277452851964c32a1157b9ecb3e2ccbc728fd3",
+  "views/CardPage.tsx": "6c679abae7a12479801981dc4f5b80892c6d0192",
+  "views/CollectionView.tsx": "79459f0827eb024ee5b30dc9659917d4880c954f",
+  "views/DeckView.tsx": "e6117c93037c02aab7061aff1f27eb58a1dba93d",
+  "views/StatsView.tsx": "15ef78326c34f21ac4dbd621529fbfa5a66e1a6a",
+  "views/TradeView.tsx": "cfaeca1d68fd436dcf0907a872adfda2bafce92e"
+};
+for (const [name,sha] of Object.entries(frontendClosureSources)) {
+  test(name+' exact original source',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+  });
+}
+test('retained dependency evidence matches recorded SHA-256',()=>{
+  const base=new URL('../docs/baselines/vault-remediated/',import.meta.url);
+  const rows=readFileSync(new URL('SHA256SUMS',base),'utf8').trim().split('\n');
+  assert.equal(rows.length,9);
+  for(const row of rows){const [sha,name]=row.split('  ');assert.equal(createHash('sha256').update(readFileSync(new URL(name,base))).digest('hex'),sha);}
+  assert.equal(createHash('sha256').update(readFileSync(new URL('package-lock.json',base))).digest('hex'),'0a23c52e34f6dad8fd3c8fcf2b692db8df16e3f28684075a2ff9b03e2f809907');
+});

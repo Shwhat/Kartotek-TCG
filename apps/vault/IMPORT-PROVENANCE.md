@@ -178,3 +178,26 @@ Original pinned blobs matched before staging. Preliminary screening only; runtim
 - apps/server/src/physical-library.ts: 6b3e24e8dda803f2da50e4737aa962440010cef9
 - apps/web/src/card-layout.ts: 96160580b0fb42314e9cb987fe2b79099376ddf5
 - apps/web/src/list-groups.ts: d0097642a545c26120296615fce82c25953a68cc
+
+## Frontend compiler closure
+
+Original pinned blobs matched before staging. Preliminary screening only; runtime security and licensing review remain gated. Destination identity checked by CI.
+
+- apps/web/src/components/AddButtons.tsx: 484a79d58a300f0fbf61e3335d371cc2e75633a4
+- apps/web/src/components/CardFrame.tsx: 9c386b1e0c2c2571594287ce0ae492af2fdc9f23
+- apps/web/src/components/CardMarks.tsx: 22b356beb36773dc22faedb89d4ca32904e6ba3a
+- apps/web/src/components/CardResults.tsx: e988998b199ee1dd28401d67ce33cf5bdf03c42a
+- apps/web/src/components/GroupedList.tsx: 6e545903611ff3afe50d6dfb716259a8ad85d4c3
+- apps/web/src/components/GuideSearch.tsx: 8172f9ac20e90202e523ebb3afd64e84dfb96241
+- apps/web/src/components/Options.tsx: 64c46dda54696c2bdca03a2a0ad128afaa473c34
+- apps/web/src/components/Suggest.tsx: 23277452851964c32a1157b9ecb3e2ccbc728fd3
+
+## Frontend view closure
+
+Pinned source identities matched before staging; preliminary screening only. Full runtime security, provider licensing and functional verification remain gated.
+
+- apps/web/src/views/CardPage.tsx: 6c679abae7a12479801981dc4f5b80892c6d0192
+- apps/web/src/views/CollectionView.tsx: 79459f0827eb024ee5b30dc9659917d4880c954f
+- apps/web/src/views/DeckView.tsx: e6117c93037c02aab7061aff1f27eb58a1dba93d
+- apps/web/src/views/StatsView.tsx: 15ef78326c34f21ac4dbd621529fbfa5a66e1a6a
+- apps/web/src/views/TradeView.tsx: cfaeca1d68fd436dcf0907a872adfda2bafce92e
