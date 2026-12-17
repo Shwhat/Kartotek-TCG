@@ -41,3 +41,19 @@ test('request cache retries failed reads',async()=>{
   await assert.rejects(cache.read('k',async()=>{throw Error('failed');}),/failed/);
   assert.equal(await cache.read('k',async()=>42),42);
 });
+
+const dependencies = {
+  "apps/web/src/types.ts": "c7f2bcaf7a75c88b038ad615031ce03047575024",
+  "apps/web/src/brand.ts": "7f111545a5f9e20b26a5fb0bc788eba5f430b1ce",
+  "apps/server/src/search-expression.ts": "f154ae62c3021bcdf96f4608c2115f344bc23b5b",
+  "apps/server/src/search-visibility.ts": "869d4f3eba4fabb2e641416b8b206b73e86cc64f",
+  "apps/web/src/api.ts": "a1c728df7b8278cb5e6fcc45d8c54c8ea2c70e5b",
+  "apps/web/src/android/catalog.ts": "013ff3fce66ccffdb3744152a831f8cca74a6ee4"
+};
+for (const [name,sha] of Object.entries(dependencies)) {
+  test(name+' exact source and TypeScript syntax',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    stripTypeScriptTypes(bytes.toString(),{mode:'strip'});
+  });
+}
