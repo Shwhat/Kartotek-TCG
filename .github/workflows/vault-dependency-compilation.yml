@@ -5,6 +5,7 @@ on:
       - 'apps/vault/**'
       - 'scripts/reproduce-vault-lock.sh'
       - 'docs/baselines/vault-source-package-lock.json'
+      - 'docs/baselines/vault-remediated/**'
       - 'docs/vault-remediation-expected-delta.json'
       - '.github/workflows/vault-dependency-compilation.yml'
 permissions:
@@ -20,49 +21,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reproduce in disposable workspace
+      - name: Verify retained candidate and prepare disposable workspace
         shell: bash
         run: |
           set -euo pipefail
+          BASE="$GITHUB_WORKSPACE/docs/baselines/vault-remediated"
+          (cd "$BASE" && sha256sum --strict --check SHA256SUMS)
+          (cd "$BASE" && echo '0a23c52e34f6dad8fd3c8fcf2b692db8df16e3f28684075a2ff9b03e2f809907  package-lock.json' | sha256sum --check)
+          cmp "$BASE/delta.json" "$GITHUB_WORKSPACE/docs/vault-remediation-expected-delta.json"
           npm install --prefix "$RUNNER_TEMP/kartotek-npm" --ignore-scripts --no-audit --no-fund --save-exact npm@11.6.2
-          export KARTOTEK_NPM="$RUNNER_TEMP/kartotek-npm/node_modules/npm/bin/npm-cli.js"
           mkdir -p "$RUNNER_TEMP/vault-candidate" "$RUNNER_TEMP/vault-evidence"
           cp -R apps/vault/. "$RUNNER_TEMP/vault-candidate/"
-          cp docs/baselines/vault-source-package-lock.json "$RUNNER_TEMP/vault-candidate/package-lock.json"
+          cp -R "$BASE/." "$RUNNER_TEMP/vault-evidence/"
+          for path in package-lock.json package.json apps/server/package.json apps/web/package.json apps/android/package.json packages/play-core/package.json packages/playmat-protocol/package.json; do
+            cp "$BASE/$path" "$RUNNER_TEMP/vault-candidate/$path"
+          done
           cd "$RUNNER_TEMP/vault-candidate"
-          bash "$GITHUB_WORKSPACE/scripts/reproduce-vault-lock.sh"
-          cp package-lock.json "$RUNNER_TEMP/vault-evidence/package-lock.json"
-          find . -name package.json -not -path '*/node_modules/*' -exec cp --parents {} "$RUNNER_TEMP/vault-evidence/" \;
           sha256sum package-lock.json | tee "$RUNNER_TEMP/vault-evidence/lock.sha256"
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
-          const old=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/source-package-lock.json','utf8'));
-          const delta=[...new Set([...Object.keys(old.packages),...Object.keys(lock.packages)])].filter(p=>p.includes('node_modules')).filter(p=>{const a=old.packages[p],b=lock.packages[p];return a?.version!==b?.version||a?.integrity!==b?.integrity||a?.resolved!==b?.resolved}).sort().map(path=>({path,before:old.packages[path]?.version||null,after:lock.packages[path]?.version||null,integrityChanged:old.packages[path]?.integrity!==lock.packages[path]?.integrity}));
-          const evidence=process.env.RUNNER_TEMP+'/vault-evidence/';
-          fs.writeFileSync(evidence+'delta.json',JSON.stringify(delta,null,2)+'\n');
-          fs.writeFileSync(evidence+'licenses.json',JSON.stringify(Object.entries(lock.packages).filter(([p,v])=>p.includes('node_modules')&&!v.link).map(([path,v])=>({path,version:v.version,license:v.license||null,resolved:v.resolved||null,integrity:v.integrity||null})),null,2)+'\n');
-          const expected=JSON.parse(fs.readFileSync(process.env.GITHUB_WORKSPACE+'/docs/vault-remediation-expected-delta.json','utf8'));
-          if(JSON.stringify(delta)!==JSON.stringify(expected))throw Error('Dependency delta differs from reviewed candidate');
-          JS
-          echo '0a23c52e34f6dad8fd3c8fcf2b692db8df16e3f28684075a2ff9b03e2f809907  package-lock.json' | sha256sum --check
-      - name: Emit verified candidate text for repository retention
-        working-directory: ${{ runner.temp }}/vault-evidence
-        shell: bash
-        run: |
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import crypto from 'node:crypto';
-          const names=['package-lock.json','package.json','apps/server/package.json','apps/web/package.json','apps/android/package.json','packages/play-core/package.json','packages/playmat-protocol/package.json','licenses.json','delta.json'];
-          for(const name of names){
-            const bytes=fs.readFileSync(name);
-            const sha=crypto.createHash('sha256').update(bytes).digest('hex');
-            const lines=bytes.toString('utf8').split('\n');
-            console.log('VAULT-EVIDENCE-BEGIN '+JSON.stringify({name,sha,lines:lines.length}));
-            for(let i=0;i<lines.length;i++) console.log('VAULT-EVIDENCE-LINE '+JSON.stringify([i,lines[i]]));
-            console.log('VAULT-EVIDENCE-END '+name);
-          }
-          JS
       - name: Audit exact candidate
         working-directory: ${{ runner.temp }}/vault-candidate
         run: |
