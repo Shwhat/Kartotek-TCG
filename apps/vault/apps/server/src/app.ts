@@ -252,10 +252,13 @@ export async function buildApp(
     } else request.user = token ? auth.session(token) : null;
     request.principal = request.user ? resolvePrincipal(database, request.user.id, request.deviceId ? "device" : "session") : null;
     if (!request.principal) request.user = null;
+    if (request.principal?.mustChange && isApi && !["/api/me", "/api/v1/me", "/api/password", "/api/logout", "/api/config", "/api/health"].includes(path)) {
+      if (path.startsWith("/api/v1/")) { const e = errorResponse("FORBIDDEN", randomUUID()); return reply.code(e.status).send(e.body); }
+      return reply.code(403).send({ error: "Change your temporary password before continuing." });
+    }
     if (path.startsWith("/api/v1/")) {
       reply.header("cache-control", "no-store");
       if (!request.principal) { const e = errorResponse("UNAUTHENTICATED", randomUUID()); return reply.code(e.status).send(e.body); }
-      if (request.principal.mustChange && path !== "/api/v1/me") { const e = errorResponse("FORBIDDEN", randomUUID()); return reply.code(e.status).send(e.body); }
     }
     // prices for the rest of the request come from the account's main price source (0.21.0)
     enterSource(priceSourceOf(database, request.user?.id));
@@ -350,7 +353,7 @@ export async function buildApp(
     const bearer = request.headers.authorization;
     const token = readCookie(request.headers.cookie, COOKIE_NAME);
     if (!requireSignIn) return () => !!localUser;
-    return () => id !== undefined && (bearer !== undefined ? deviceUser(database, bearer)?.id === id : !!token && auth.session(token)?.id === id);
+    return () => id !== undefined && (bearer !== undefined ? deviceUser(database, bearer)?.id === id : !!token && auth.session(token)?.id === id) && resolvePrincipal(database, id, bearer !== undefined ? "device" : "session")?.mustChange === false;
   });
   app.addHook("onClose", async () => {
     events.close();

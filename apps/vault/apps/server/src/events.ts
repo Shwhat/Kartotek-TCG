@@ -63,7 +63,7 @@ export class Events {
     this.streams.set(userId, set);
     return () => {
       set.delete(stream);
-      if (!set.size) this.streams.delete(userId);
+      if (!set.size && this.streams.get(userId) === set) this.streams.delete(userId);
     };
   }
 
@@ -134,6 +134,6 @@ export function registerEventRoutes(app: FastifyInstance, events: Events, active
     reply.raw.write("retry: 3000\n\n");
     reply.raw.write(`event: hello\ndata: ${JSON.stringify({ opening: activeOpening(user.id), at: Date.now() })}\n\n`);
     const remove = events.add(user.id, { reply, client, authorized: authorizeStream(request) });
-    request.raw.on("close", remove);
+    reply.raw.on("close", remove);
   });
 }

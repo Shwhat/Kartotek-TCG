@@ -1,0 +1,96 @@
+{
+  "base": "9429faa37cfb1564b48d877f51080adfdbed24e3",
+  "scope": "4I-02",
+  "files": [
+    {
+      "path": "apps/vault/apps/server/src/admin.ts",
+      "original": "f85dacad054309656dea07ce117811572096d4bf",
+      "target": "63c15f352b98cdd12fbe5249c9041d6d7737de4e"
+    },
+    {
+      "path": "apps/vault/apps/server/src/app.ts",
+      "original": "791e9be0e3c487907609e3c35aeb622347bf685a",
+      "target": "889ae8dd16d713e4059aa9bd491c12b1e11c18e4"
+    },
+    {
+      "path": "apps/vault/apps/server/src/auth.test.ts",
+      "original": "1a55f7d034f7d125401a46a6862d1e877778597c",
+      "target": "2ec9498ba8be57424f3ddb7718e3eab0c96dda2c"
+    },
+    {
+      "path": "apps/vault/apps/server/src/auth.ts",
+      "original": "7f4fe883b929200258885a2d63706eda03c89bfa",
+      "target": "6bcb3f1e7426f3790cc1ceaeabc7ba4da9fea819"
+    },
+    {
+      "path": "apps/vault/apps/server/src/events.ts",
+      "original": "67a8542717a37146072ab94f6fdc766cd5731b71",
+      "target": "126497f29c8de657c75761ba6300094a00e8001a"
+    },
+    {
+      "path": "apps/vault/apps/server/src/identity.ts",
+      "original": null,
+      "target": "d6e064856fa7c3803d2228ab3aac2fb919c24685"
+    },
+    {
+      "path": "apps/vault/apps/server/src/index.ts",
+      "original": "2bdb9276c6a9087404d8766e7a3191704daa358e",
+      "target": "1518a2b7f90d3ffe0d778b779537af5cc949c584"
+    },
+    {
+      "path": "apps/vault/apps/server/src/insights.test.ts",
+      "original": "158da2cac21618c80d09f4b1ded2be1f9718380d",
+      "target": "67df40b478b57dbbc3629b3d049b5bafdfb85732"
+    },
+    {
+      "path": "apps/vault/apps/server/src/mobile.ts",
+      "original": "108829f406c834fd1d2269ca4fda68ec2f0974cf",
+      "target": "90a19878bd4c67537d8f411ede2b9f05b3a5c530"
+    },
+    {
+      "path": "apps/vault/apps/server/src/phase4-identity.test.ts",
+      "original": null,
+      "target": "3f19e9e601d43223d135099acabd786b55dfeb46"
+    },
+    {
+      "path": "apps/vault/apps/server/src/physical-library.test.ts",
+      "original": "bceeb515caabe3ef4c6ebcf8d3b2694784f45b5a",
+      "target": "d3f4b1661e82f3aa024f77e5dae43d597c85e91b"
+    },
+    {
+      "path": "apps/vault/apps/server/src/play/play-sessions.ts",
+      "original": "9fc73c6fbb9e5637092d2e33f506aee74f254c8a",
+      "target": "4276a599f89069cecf75bd65ed7ab8028800c56f"
+    },
+    {
+      "path": "apps/vault/apps/server/src/release-090.test.ts",
+      "original": "868e1b69983904d3e07ba210b8d6930ee2a56bca",
+      "target": "23e93a12291ce23eb3e429291d4040de796715af"
+    },
+    {
+      "path": "apps/vault/apps/server/src/scan.test.ts",
+      "original": "fdfc955d7756bc8497c8f8aa0b482654c0defcc8",
+      "target": "e2ebe27cb71117e697bde59bef27fa5b8d8088f5"
+    },
+    {
+      "path": "apps/vault/apps/server/src/settings.ts",
+      "original": "656ff875e4f577b8ced95bd45f960825518d838d",
+      "target": "0cac5fdb48c0925833391363a9c7619fc12bc1a2"
+    },
+    {
+      "path": "apps/vault/apps/web/src/live-stream.test.ts",
+      "original": null,
+      "target": "400b1a8b6b2e79da8ae6cc21af4dbc6d0d87f1e4"
+    },
+    {
+      "path": "apps/vault/apps/web/src/live-stream.ts",
+      "original": null,
+      "target": "e30e9e7905171f184428f3bfa0a1ff54a03fc0b8"
+    },
+    {
+      "path": "apps/vault/apps/web/src/live.ts",
+      "original": "e0d865e1f38b383571e294dd172a10ccd32d8356",
+      "target": "b0158e3980c609d2d8acbe264f30bfea9a713d3f"
+    }
+  ]
+}

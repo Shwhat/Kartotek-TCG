@@ -31,12 +31,13 @@ function seed(database: DatabaseSync) {
 
 export async function server(seedCards = seed) {
   const database = new DatabaseSync(":memory:");
-  const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, addressAttemptLimit: 1000 });
+  const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, addressAttemptLimit: 1000, allowUnprotectedBootstrap: true, signup: true });
   seedCards(database);
   closers.push(async () => { await app.close(); database.close(); });
   const guard = { "x-mana-vault": "1" };
   const signUp = async (name: string) => {
     const response = await app.inject({ method: "POST", url: "/api/signup", headers: guard, payload: { name, password: "correct horse" } });
+    expect(response.statusCode).toBe(200);
     const cookie = String(response.headers["set-cookie"]).split(";")[0]!;
     return (method: string, url: string, payload?: unknown, headers: Record<string, string> = {}) => app.inject({
       method: method as "GET", url,

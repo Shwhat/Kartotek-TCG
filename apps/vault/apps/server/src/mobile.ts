@@ -145,6 +145,8 @@ export function registerMobileRoutes(
     const deviceName = typeof request.body?.device === "string" && request.body.device.trim() ? request.body.device.trim().slice(0, 60) : "Android phone";
     const user = await signIn(name, password, request, reply);
     if (!user) return reply;
+    const account = database.prepare("SELECT must_change FROM users WHERE id=?").get(user.id);
+    if (Number(account?.must_change) === 1) return reply.code(403).send({ error: "Change your temporary password in the browser before enrolling a device." });
     const device = addDevice(database, user.id, deviceName);
     return { id: user.id, name: user.name, device: device.id, token: device.token };
   });

@@ -384,7 +384,7 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
     if (!admin(request, reply)) return reply;
     const result = database.prepare("DELETE FROM invites WHERE code = ?").run(request.params.code);
     if (!result.changes) return reply.code(404).send({ error: "That invite code does not exist." });
-    log(request, "Invite removed");
+    log(request, "Invite removed", "");
     return { status: "removed" };
   });
 

@@ -23,3 +23,7 @@ Base: 9429faa37cfb1564b48d877f51080adfdbed24e3 (merged PR #41). Assigned P4-C1, 
 | Remaining | Actual Android device/browser cross-origin stream and hosted proxy testing, full live server security review, resource repository integration, complete original suite, broader authorization audit, backups and distribution remain outstanding. Shared principal is not proof of all resource-level authorization. |
 
 CI results pending until the exact feature branch completes. No application deployment or release.
+
+## Verification correction
+
+Initial CI: 71 original unit tests passed; expanded backend 63/84 passed, with 20 failures from the release-090 shared signup fixture, one from an empty DELETE carrying JSON content type; strict compile failed on missing audit detail argument. The original fixture now explicitly enables synthetic open registration, checks signup success, and retains every original assertion. Corrected bodyless DELETE headers and audit argument. New tests exercise temporary password enforcement and actual loopback bearer-stream revocation. Stream cleanup binds to the response close event. All source baseline changes are recorded separately with original and target blob identities; strict syntax/hash checks retained. New CI pending.

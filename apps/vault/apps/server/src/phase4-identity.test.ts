@@ -99,7 +99,7 @@ it("uses one opaque identity across session and device; rejects URL tokens, expi
   db.prepare("UPDATE devices SET expires_at=0 WHERE id=?").run(device.device);
   expect((await app.inject({url:"/api/v1/me",headers:{authorization}})).statusCode).toBe(401);
   db.prepare("UPDATE devices SET expires_at=? WHERE id=?").run(Date.now()+60000,device.device);
-  expect((await app.inject({method:"DELETE",url:"/api/devices/"+device.device,headers:{...guard,cookie}})).statusCode).toBe(200);
+  expect((await app.inject({method:"DELETE",url:"/api/devices/"+device.device,headers:{"x-mana-vault":"1",cookie}})).statusCode).toBe(200);
   expect((await app.inject({url:"/api/v1/me",headers:{authorization}})).statusCode).toBe(401);
   await app.inject({method:"POST",url:"/api/logout",headers:{...guard,cookie},payload:{}});
   expect((await me(cookie)).statusCode).toBe(401);
@@ -122,4 +122,45 @@ it("does not silently elevate a member if no admin remains",()=>{
     db.exec("UPDATE users SET is_admin=0");new AuthStore(db,1000);const c=auth.addUser("carol","correct horse")!;
     expect(resolvePrincipal(db,b.id,"session")?.identity.role).toBe("member");expect(resolvePrincipal(db,c.id,"session")?.identity.role).toBe("member");
   } finally {db.close();}
+});
+
+it("denies data and device enrollment with temporary passwords, then permits password change",async()=>{
+  const {app,signup}=await setup();
+  const admin=cookieOf(await signup("alice",setupCode));
+  const created=await app.inject({method:"POST",url:"/api/admin/accounts",headers:{...guard,cookie:admin},payload:{name:"bobby",password:"temporary password"}});
+  expect(created.statusCode).toBe(200);
+  const login=await app.inject({method:"POST",url:"/api/login",headers:guard,payload:{name:"bobby",password:"temporary password"}});
+  expect(login.statusCode).toBe(200);
+  const cookie=cookieOf(login);
+  expect((await app.inject({url:"/api/me",headers:{cookie}})).json().mustChange).toBe(true);
+  expect((await app.inject({url:"/api/collections",headers:{cookie}})).statusCode).toBe(403);
+  expect((await app.inject({method:"POST",url:"/api/devices",headers:guard,payload:{name:"bobby",password:"temporary password"}})).statusCode).toBe(403);
+  const changed=await app.inject({method:"POST",url:"/api/password",headers:{...guard,cookie},payload:{old:"temporary password",new:"replacement password"}});
+  expect(changed.statusCode).toBe(200);
+  expect((await app.inject({url:"/api/collections",headers:{cookie:cookieOf(changed)}})).statusCode).toBe(200);
+});
+it("revalidates a live bearer stream before delivering data after revocation",async()=>{
+  const {db,app,signup}=await setup();
+  const first=await signup("alice",setupCode);
+  const userId=first.json().id as number;
+  const enrolled=await app.inject({method:"POST",url:"/api/devices",headers:guard,payload:{name:"alice",password:"correct horse",device:"fixture"}});
+  expect(enrolled.statusCode).toBe(200);
+  const device=enrolled.json();
+  const address=await app.listen({host:"127.0.0.1",port:0});
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),4000);
+  let reader:ReadableStreamDefaultReader<Uint8Array>|undefined;
+  try {
+    const response=await fetch(address+"/api/events?client=fixture",{headers:{Authorization:"Bearer "+device.token},signal:controller.signal});
+    expect(response.status).toBe(200);
+    reader=response.body!.getReader();
+    let initial="";const decoder=new TextDecoder();
+    while(!initial.includes("event: hello")) {const chunk=await reader.read();if(chunk.done)throw Error("stream closed early");initial+=decoder.decode(chunk.value,{stream:true});}
+    expect(app.events.count).toBe(1);
+    db.prepare("DELETE FROM devices WHERE id=?").run(device.device);
+    app.events.publish(userId,["library"],null);
+    let rest="";
+    for(;;){const chunk=await reader.read();if(chunk.done)break;rest+=decoder.decode(chunk.value,{stream:true});}
+    expect(rest).not.toContain("event: change");
+  }finally {clearTimeout(timer);controller.abort();await reader?.cancel().catch(()=>undefined);}
 });
