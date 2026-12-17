@@ -36,12 +36,13 @@ function seed(database: DatabaseSync) {
 
 async function server() {
   const database = new DatabaseSync(":memory:");
-  const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, addressAttemptLimit: 1000 });
+  const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, addressAttemptLimit: 1000, allowUnprotectedBootstrap: true, signup: true, pictureDownloads: false, mtgjsonSchedule: false });
   seed(database);
   closers.push(async () => { await app.close(); database.close(); });
   const guard = { "x-mana-vault": "1" };
   let cookie = "";
   const response = await app.inject({ method: "POST", url: "/api/signup", headers: guard, payload: { name: "ann", password: "correct horse" } });
+  expect(response.statusCode).toBe(200);
   cookie = String(response.headers["set-cookie"]).split(";")[0]!;
   const call = (method: string, url: string, payload?: unknown) => app.inject({
     method: method as "GET", url, headers: { ...(method === "GET" ? {} : guard), cookie }, ...(payload !== undefined ? { payload: payload as object } : {}),
