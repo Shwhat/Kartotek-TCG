@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-const ts = createRequire(import.meta.url)("typescript") as typeof import("typescript");
+const ts = createRequire(process.cwd() + "/package.json")("typescript") as typeof import("typescript");
 const source = readFileSync("apps/web/src/notes-html-policy.ts", "utf8");
 const moduleText = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 test("notes policy strips executable markup and preserves safe content", async ({ page }) => {
