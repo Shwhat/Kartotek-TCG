@@ -435,3 +435,17 @@ const typecheckClosureSources = {
   "manual-play.test.ts": "2da19ab7e8c236643cf5e315a6d1a8176739cd69"
 };
 for(const [name,sha] of Object.entries(typecheckClosureSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+
+const buildVerificationSources = {
+  "apps/web/src/deck-rules.test.ts": "045f1f2bf54b7e43cd2998993fdf532423fddfea",
+  "apps/web/src/guide-search.test.ts": "44e4a2556d27a2e89381411ca994e755310d155d",
+  "apps/web/src/card-layout.test.ts": "e5451434fa5c021174c32bc0103efcd121d57c9a",
+  "apps/web/src/purchase-state.test.ts": "b8cdaafd1818a164145e8abbb0f7e8545acd2d90",
+  "apps/web/src/proxy-print.test.ts": "7427dde291c544b33fc7a7be9f36339f74e5b98b",
+  "apps/web/index.html": "8fd253831e1ee66012bfe4441ce3a6d6ede3215b",
+  "apps/web/src/about/01-overview.md": "7263547832c7d07bc5cf3d4bf26a989754f15bcb",
+  "apps/web/src/about/03-getting-started.md": "7e7a3cdc6dc9dfe07d9f4ea577509c5b8884724c",
+  "apps/web/src/about/24-glossary.md": "b023cc5abb309bb1c37ab3fe0d5021a6cfe0148a",
+  "apps/web/public/brand.css": "f9efad9fea8798680996d2b554442c187bfcd8db"
+};
+for(const [name,sha] of Object.entries(buildVerificationSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(name.endsWith('.ts'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
