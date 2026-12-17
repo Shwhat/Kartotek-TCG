@@ -63,7 +63,7 @@ console.log('LOCKFILE DELTA (review every change before adoption):');
 console.log(JSON.stringify(changes, null, 2));
 console.log('Changed package paths:', changes.length);
 JS
-git diff --check
-git diff --stat
-git diff -- 'package.json' 'apps/*/package.json' 'packages/*/package.json'
+# Git diff omitted: disposable workspace is not a Git checkout.
+# Git diff omitted: disposable workspace is not a Git checkout.
+# Git diff omitted: disposable workspace is not a Git checkout.
 sha256sum package-lock.json
