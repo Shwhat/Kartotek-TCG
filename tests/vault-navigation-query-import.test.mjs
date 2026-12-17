@@ -428,3 +428,10 @@ const editorPlaySources = {
   "components/PickOpen.tsx": "aa0625d38d916c87a1399928a35bce0d274c4821"
 };
 for(const [name,sha] of Object.entries(editorPlaySources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+
+const typecheckClosureSources = {
+  "components/ArtLibrary.tsx": "d9b8139fefd9bfe309147e31316bbc3e600c8c2b",
+  "manual-play.ts": "94f9c2f28cdc454e4757b32bb953d7699225e7cf",
+  "manual-play.test.ts": "2da19ab7e8c236643cf5e315a6d1a8176739cd69"
+};
+for(const [name,sha] of Object.entries(typecheckClosureSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
