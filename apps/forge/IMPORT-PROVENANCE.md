@@ -39,3 +39,11 @@ Original entry, manifest, core and stylesheet staged for partial Go verification
 - ui/js/core.js: original 46543c6d449fcd8ed005811499d3db2bfd953d7f; exact commit 8cb270cc889b98bc5c600a367b48515db3d39767
 - ui/style.css: original fa07e7bb9762c6f66b824fdd5c476878e8fdd422; exact commit 901d86e867343053d0f7fa2e903786fbe8366c53
 - assets/brand/brand-tokens.json: original 35e0440665a2b1f51c91d1e556d701a30df48fc9; exact commit 61ae1174c4823391d2fa9d56ec494f71aa4729b6
+
+## Browser resource continuation
+
+Go CI 50110187932: executable compiled; six original server tests passed; two failed because font catalog and font resources are absent, with full page assembly still incomplete. Existing identical sources retained; modified existing files preserved. Preliminary source screening, no runtime activation.
+
+- ui/js/preview.js: 2b6277daadf069318b42f518375c8f13ea826708
+- ui/js/brand-data.js: 8d7e4a0e1904e44c228a40698356f0dff70ba962
+- ui/js/brand.js: 8ff849b1672432f82448bd8f59c9da44010bba58
