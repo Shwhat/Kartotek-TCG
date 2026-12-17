@@ -1,0 +1,19 @@
+{
+  "name": "toplabel",
+  "version": "0.39.0",
+  "private": true,
+  "description": "Design printable card storage, labels, dividers and drawers, and generate engineering drawings",
+  "type": "module",
+  "scripts": {
+    "build:manifold": "node tools/bundle-manifold.mjs",
+    "test": "node tests/run.mjs",
+    "build:html": "python3 tools/assemble.py",
+    "about": "python3 tools/about.py",
+    "fonts": "node tools/fonts.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "manifold-3d": "3.5.5",
+    "playwright": "1.65.1"
+  }
+}
