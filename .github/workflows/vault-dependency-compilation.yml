@@ -46,6 +46,23 @@ jobs:
           if(JSON.stringify(delta)!==JSON.stringify(expected))throw Error('Dependency delta differs from reviewed candidate');
           JS
           echo '0a23c52e34f6dad8fd3c8fcf2b692db8df16e3f28684075a2ff9b03e2f809907  package-lock.json' | sha256sum --check
+      - name: Emit verified candidate text for repository retention
+        working-directory: ${{ runner.temp }}/vault-evidence
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          const names=['package-lock.json','package.json','apps/server/package.json','apps/web/package.json','apps/android/package.json','packages/play-core/package.json','packages/playmat-protocol/package.json','licenses.json','delta.json'];
+          for(const name of names){
+            const bytes=fs.readFileSync(name);
+            const sha=crypto.createHash('sha256').update(bytes).digest('hex');
+            const lines=bytes.toString('utf8').split('\n');
+            console.log('VAULT-EVIDENCE-BEGIN '+JSON.stringify({name,sha,lines:lines.length}));
+            for(let i=0;i<lines.length;i++) console.log('VAULT-EVIDENCE-LINE '+JSON.stringify([i,lines[i]]));
+            console.log('VAULT-EVIDENCE-END '+name);
+          }
+          JS
       - name: Audit exact candidate
         working-directory: ${{ runner.temp }}/vault-candidate
         run: |
