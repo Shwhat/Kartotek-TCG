@@ -6,9 +6,9 @@ function dialog(title, fields, onOk, okLabel = 'OK', extraHTML = '') {
   $('#dlgtitle').textContent = title;
   let s = '';
   for (const [k, label, v, type, opt] of fields) {
-    if (type === 'check') s += `<div class="prow"><label for="f_${k}">${label}</label><input id="f_${k}" type="checkbox" name="${k}" ${v ? 'checked' : ''}></div>`;
-    else if (type === 'select') s += `<div class="prow"><label for="f_${k}">${label}</label><select id="f_${k}" name="${k}">${opt.map(([ov, ol]) => `<option value="${esc(ov)}" ${String(ov) === String(v) ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select></div>`;
-    else s += `<div class="prow"><label for="f_${k}">${label}</label><input id="f_${k}" name="${k}" value="${esc(v)}" ${type === 'number' ? `type="number" step="${/%/.test(label) ? 1 : 0.1}"` : type === 'password' ? 'type="password" autocomplete="off"' : type === 'color' ? 'type="color"' : ''}></div>`;
+    if (type === 'check') s += `<div class="prow"><label for="f_${esc(k)}">${esc(label)}</label><input id="f_${esc(k)}" type="checkbox" name="${esc(k)}" ${v ? 'checked' : ''}></div>`;
+    else if (type === 'select') s += `<div class="prow"><label for="f_${esc(k)}">${esc(label)}</label><select id="f_${esc(k)}" name="${esc(k)}">${opt.map(([ov, ol]) => `<option value="${esc(ov)}" ${String(ov) === String(v) ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select></div>`;
+    else s += `<div class="prow"><label for="f_${esc(k)}">${esc(label)}</label><input id="f_${esc(k)}" name="${esc(k)}" value="${esc(v)}" ${type === 'number' ? `type="number" step="${/%/.test(label) ? 1 : 0.1}"` : type === 'password' ? 'type="password" autocomplete="off"' : type === 'color' ? 'type="color"' : ''}></div>`;
   }
   $('#dlgbody').innerHTML = s + extraHTML;
   if ((title==='Label size' || title==='Divider size') && drivenProperty('size.w')) {
@@ -112,7 +112,7 @@ function setDefaultArr() {
   PREFS.defaultArr = L.arr.id; savePrefs(); flash(`New labels use "${L.arr.name}"`);
 }
 function manageArrangements() {
-  const rows = () => SAVED.arrangements.length ? `<table class="dtab"><tr><th>Name</th><th>Rows</th><th></th></tr>${SAVED.arrangements.map(a => `<tr><td>${esc(a.name)}${PREFS.defaultArr === a.id ? ' <span class="badge">default</span>' : ''}</td><td>${esc(rowsSummary(arrFrom(a).rows))}</td><td><button type="button" class="lnk" data-del="${a.id}">Delete</button></td></tr>`).join('')}</table>` : '<div class="note">No saved layouts yet. Use Label, Save layout.</div>';
+  const rows = () => SAVED.arrangements.length ? `<table class="dtab"><tr><th>Name</th><th>Rows</th><th></th></tr>${SAVED.arrangements.map(a => `<tr><td>${esc(a.name)}${PREFS.defaultArr === a.id ? ' <span class="badge">default</span>' : ''}</td><td>${esc(rowsSummary(arrFrom(a).rows))}</td><td><button type="button" class="lnk" data-del="${esc(a.id)}">Delete</button></td></tr>`).join('')}</table>` : '<div class="note">No saved layouts yet. Use Label, Save layout.</div>';
   dialog('Saved layouts', [], null, 'OK', `<div id="marr">${rows()}</div>`);
   $('#dlg').style.width = '600px';
   $('#dlgbody').onclick = e => {
@@ -163,7 +163,7 @@ function saveSizeDlg() {
 }
 function managePresets() {
   const rows = () => {
-    const sec = (kind, title, desc) => { const l = SAVED.presets[kind] || []; return `<div class="pgrp"><h4>${title}</h4>${l.length ? `<table class="dtab">${l.map(p => `<tr><td>${esc(p.name)}</td><td class="note">${desc(p)}</td><td><button type="button" class="lnk" data-del="${kind}:${p.id}">Delete</button></td></tr>`).join('')}</table>` : '<div class="note">None saved.</div>'}</div>`; };
+    const sec = (kind, title, desc) => { const l = SAVED.presets[kind] || []; return `<div class="pgrp"><h4>${title}</h4>${l.length ? `<table class="dtab">${l.map(p => `<tr><td>${esc(p.name)}</td><td class="note">${desc(p)}</td><td><button type="button" class="lnk" data-del="${esc(kind)}:${esc(p.id)}">Delete</button></td></tr>`).join('')}</table>` : '<div class="note">None saved.</div>'}</div>`; };
     return sec('sizes', 'Sizes', p => `${p.w} x ${p.h} x ${p.t} mm`) + sec('dividers', 'Divider shapes', p => `${p.w} x ${p.h} x ${p.t} mm, ${(PATTERNS[p.pattern.kind] || {}).name || ''}`) + sec('depths', 'Depth profiles', p => `base ${p.t}, symbol +${p.symbol.raise}/-${p.symbol.sink}, text +${p.text.raise}/-${p.text.sink} mm`) + sec('palettes', 'Filament color sets', p => p.slots.map(s => s.name).join(', '));
   };
   dialog('Saved presets', [], null, 'OK', `<div id="mpre">${rows()}</div>`);
@@ -373,7 +373,7 @@ function uploadDlg(kind) {
 }
 function manageUploads() {
   if (!host.has) { flash('Uploads need the ' + BRAND.name + ' server'); return; }
-  const list = () => UPLOADS.length ? `<table class="dtab"><tr><th>Name</th><th>Kind</th><th>Size</th><th>Uploaded by</th><th></th></tr>${UPLOADS.map(u => `<tr><td>${esc(u.name)}</td><td>${u.kind === 'svg' ? 'SVG symbol' : u.kind === 'image' ? 'Card image' : 'Font'}</td><td>${Math.max(1, Math.round(u.size / 1024))} KB</td><td>${esc(u.by)}</td><td><button type="button" class="lnk" data-delup="${u.id}">Delete</button></td></tr>`).join('')}</table>` : '<div class="note">Nothing uploaded yet. Use Library, Upload SVG symbol or Upload font, or upload a card image in Drawers.</div>';
+  const list = () => UPLOADS.length ? `<table class="dtab"><tr><th>Name</th><th>Kind</th><th>Size</th><th>Uploaded by</th><th></th></tr>${UPLOADS.map(u => `<tr><td>${esc(u.name)}</td><td>${u.kind === 'svg' ? 'SVG symbol' : u.kind === 'image' ? 'Card image' : 'Font'}</td><td>${Math.max(1, Math.round(u.size / 1024))} KB</td><td>${esc(u.by)}</td><td>${u.canDelete ? `<button type="button" class="lnk" data-delup="${esc(u.id)}">Delete</button>` : ''}</td></tr>`).join('')}</table>` : '<div class="note">Nothing uploaded yet. Use Library, Upload SVG symbol or Upload font, or upload a card image in Drawers.</div>';
   dialog('Uploads', [], null, 'OK', `<div id="uplist">${list()}</div><div class="btnrow" style="margin-top:8px"><button type="button" class="btn small" data-act="uploadSvg">Upload SVG symbol...</button><button type="button" class="btn small" data-act="uploadFont">Upload font...</button></div>`);
   $('#dlg').style.width = '620px';
   $('#dlgbody').onclick = e => {

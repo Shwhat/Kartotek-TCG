@@ -6,7 +6,7 @@ function renderLabels() {
   el.innerHTML = `<table class="ltab"><thead><tr><th>Name</th><th>Set</th><th>Size (mm)</th><th>Arrangement</th><th>Saved</th><th></th></tr></thead><tbody>${list.map(x => {
     const l = x.label || {}, s = l.size || {};
     const size = l.kind === 'project' ? 'Project' : l.kind === 'drawers' ? 'Drawer system' : `${s.w} x ${s.h} x ${s.t}`;
-    return `<tr class="lrow ${x.id === labelId || (PROJECT && x.id === PROJECT.id) ? 'active' : ''}" data-label="${x.id}" title="Open this design"><td>${esc(x.name)}${l.kind === 'divider' ? ' <span class="badge">divider</span>' : l.kind === 'project' ? ' <span class="badge">project</span>' : ''}</td><td class="num">${esc(l.set ? l.set.code : (l.symbol && l.symbol.wm) || '')}</td><td class="num">${esc(size)}</td><td>${esc((l.arr && l.arr.name) || '')}</td><td class="num">${esc(new Date(x.updated).toLocaleString())}</td><td><button class="lnk" data-dellabel="${x.id}">Delete</button></td></tr>`;
+    return `<tr class="lrow ${x.id === labelId || (PROJECT && x.id === PROJECT.id) ? 'active' : ''}" data-label="${esc(x.id)}" title="Open this design"><td>${esc(x.name)}${l.kind === 'divider' ? ' <span class="badge">divider</span>' : l.kind === 'project' ? ' <span class="badge">project</span>' : ''}</td><td class="num">${esc(l.set ? l.set.code : (l.symbol && l.symbol.wm) || '')}</td><td class="num">${esc(size)}</td><td>${esc((l.arr && l.arr.name) || '')}</td><td class="num">${esc(new Date(x.updated).toLocaleString())}</td><td><button class="lnk" data-dellabel="${esc(x.id)}">Delete</button></td></tr>`;
   }).join('')}</tbody></table>`;
 }
 $('#labelspanel').addEventListener('click', e => {

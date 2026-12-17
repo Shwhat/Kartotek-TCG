@@ -35,6 +35,7 @@ type config struct {
 	GitHubAPI   string
 	ScryfallAPI string
 	AutoRefresh bool
+	SharedUploadDeletion bool // explicit trusted-collaborator mode; default owner-only
 }
 
 func env(k, def string) string {
@@ -62,6 +63,7 @@ func loadConfig() config {
 		GitHubAPI:   strings.TrimRight(env("TOPLABEL_GITHUB_API", "https://api.github.com"), "/"),
 		ScryfallAPI: strings.TrimRight(env("TOPLABEL_SCRYFALL_API", "https://api.scryfall.com"), "/"),
 		AutoRefresh: truthy(env("TOPLABEL_AUTO_REFRESH", "true")),
+		SharedUploadDeletion: truthy(env("TOPLABEL_SHARED_UPLOAD_DELETION", "false")),
 	}
 }
 
@@ -265,7 +267,7 @@ func (s *server) serveLib(w http.ResponseWriter, dir, file string) {
 	w.Header().Set("Content-Type", "image/svg+xml")
 	w.Header().Set("Cache-Control", "private, max-age=300")
 	// symbol files are only ever drawn by the program, never opened as pages; this keeps any script in them inert
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
 	w.Write(b)
 }
 

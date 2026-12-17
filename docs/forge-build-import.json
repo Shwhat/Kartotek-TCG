@@ -510,11 +510,15 @@
     },
     {
       "path": "library.go",
-      "sha": "c6413e6a9a96acd922023d34c8679a62d10d9098"
+      "sha": "c6413e6a9a96acd922023d34c8679a62d10d9098",
+      "target_sha": "9ea4c5cbc3a35abc41a1dccf4f1656ccc00758ec",
+      "remediation": "provider-origin-and-archive-budget"
     },
     {
       "path": "main.go",
-      "sha": "c7dccf433f77c2a62a39f6e742e52c4c02737434"
+      "sha": "c7dccf433f77c2a62a39f6e742e52c4c02737434",
+      "target_sha": "72075e17e94f59f55af51ae5ea5412a62c468cca",
+      "remediation": "secure-upload-default-and-svg-csp"
     },
     {
       "path": "package-lock.json",
@@ -526,7 +530,9 @@
     },
     {
       "path": "server_test.go",
-      "sha": "a25a90e27d0834654bbc77d0b12da1f55116a383"
+      "sha": "a25a90e27d0834654bbc77d0b12da1f55116a383",
+      "target_sha": "b82510074679aa48b40dcc8f4dbea80151e9fcd3",
+      "remediation": "preserve-collaborative-fixture-add-security-regressions"
     },
     {
       "path": "store.go",
@@ -798,7 +804,9 @@
     },
     {
       "path": "ui/js/about.js",
-      "sha": "0846f9d1bc21cd84468a1f2342a28049a7dd4c85"
+      "sha": "0846f9d1bc21cd84468a1f2342a28049a7dd4c85",
+      "target_sha": "90b0d5e168c741e9c68e32d3532b71702b13f6ec",
+      "remediation": "safe-markdown-links"
     },
     {
       "path": "ui/js/app.js",
@@ -822,7 +830,9 @@
     },
     {
       "path": "ui/js/dialogs.js",
-      "sha": "c76a110191dc00bac6a5df593ece6995026f951b"
+      "sha": "c76a110191dc00bac6a5df593ece6995026f951b",
+      "target_sha": "bf323c4cb391a67dca5b6abf40e7eb46e58d15d1",
+      "remediation": "escape-dynamic-fields-and-owner-delete-control"
     },
     {
       "path": "ui/js/drawer-stops.js",
@@ -850,7 +860,9 @@
     },
     {
       "path": "ui/js/labels.js",
-      "sha": "677418c6fc382811eea355278deac8703557b6a0"
+      "sha": "677418c6fc382811eea355278deac8703557b6a0",
+      "target_sha": "f579dda3b87383c274e477b6398bc92eb42038e9",
+      "remediation": "escape-saved-label-ids"
     },
     {
       "path": "ui/js/layout.js",
@@ -882,11 +894,15 @@
     },
     {
       "path": "ui/js/rows.js",
-      "sha": "fcf5b3ed9835ee6536a74da04877d83bd9b1ed4b"
+      "sha": "fcf5b3ed9835ee6536a74da04877d83bd9b1ed4b",
+      "target_sha": "2a2115ed77c3e43b2889f7ce6b637b17cefe3505",
+      "remediation": "escape-item-label"
     },
     {
       "path": "ui/js/sets.js",
-      "sha": "f751ab25e6a6dd4a293aad59a4133c3586f224aa"
+      "sha": "f751ab25e6a6dd4a293aad59a4133c3586f224aa",
+      "target_sha": "8f7b8e54344bc6ff35e1b9176c32efed0c16b2e9",
+      "remediation": "escape-provider-year"
     },
     {
       "path": "ui/js/theme.js",
@@ -942,7 +958,9 @@
     },
     {
       "path": "uploads.go",
-      "sha": "49a2417f63b6a546f572f38460fc2eb0d743f68c"
+      "sha": "49a2417f63b6a546f572f38460fc2eb0d743f68c",
+      "target_sha": "4a59ac897ae08917661afa0409c6509b44a4ff02",
+      "remediation": "geometry-svg-validation-and-owner-deletion"
     },
     {
       "path": "web/login.html",

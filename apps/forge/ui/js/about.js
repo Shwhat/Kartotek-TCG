@@ -1,8 +1,23 @@
 // ---------- Built-in documentation: the built-in guide ----------
 // The pages come from ui/about/*.md, bundled into ABOUT_PAGES by tools/about.py, so the guide works offline.
 // It replaces the work area while open. The address #about or #about/slug opens it; Escape closes it.
-const mdInline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => /^\/about\//.test(u) ? `<a href="#about/${u.slice(7)}" data-about="${u.slice(7)}">${t}</a>` : `<a href="${u}" target="_blank" rel="noopener">${t}</a>`);
+const mdInline = s => {
+  // Tokenize raw source before escaping, never interpolate markup into an attribute.
+  const re = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let out = '', pos = 0;
+  for (const m of s.matchAll(re)) {
+    out += esc(s.slice(pos, m.index)); pos = m.index + m[0].length;
+    if (m[1] !== undefined) out += '<code>' + esc(m[1]) + '</code>';
+    else if (m[2] !== undefined) out += '<b>' + esc(m[2]) + '</b>';
+    else {
+      const label = esc(m[3]), u = m[4];
+      if (/^\/about\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(u)) out += '<a href="#about/' + esc(u.slice(7)) + '" data-about="' + esc(u.slice(7)) + '">' + label + '</a>';
+      else if (/^https:\/\//i.test(u)) out += '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+      else out += label;
+    }
+  }
+  return out + esc(s.slice(pos));
+};
 function mdRender(src) {
   const Ls = src.replace(/\r/g, '').split('\n'), out = []; let i = 0;
   const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());

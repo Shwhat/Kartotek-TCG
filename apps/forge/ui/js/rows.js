@@ -57,7 +57,7 @@ function rowsHTML() {
   return `<div id="rows">${rows.map((r, ri) => `<div class="lrow2" data-ri="${ri}">
     <div class="rhead"><b>Row ${ri + 1}</b><label>Height <input data-rf="h" type="number" step="1" min="0" max="100" placeholder="Auto" value="${esc(r.h)}"> %</label><span class="sp"></span>
       <button class="xbtn" data-rowup="1" title="Move this row up" ${ri ? '' : 'disabled'}>&uarr;</button><button class="xbtn" data-rowdown="1" title="Move this row down" ${ri < rows.length - 1 ? '' : 'disabled'}>&darr;</button><button class="xbtn" data-rowdel="1" title="Remove this row">&times;</button></div>
-    ${r.items.map((it, ii) => `<div class="litem" data-ii="${ii}"><div class="ihead"><span>${itemLabel(it)}</span><span class="sp"></span>
+    ${r.items.map((it, ii) => `<div class="litem" data-ii="${ii}"><div class="ihead"><span>${esc(itemLabel(it))}</span><span class="sp"></span>
       <button class="xbtn" data-ileft="1" title="Move left" ${ii ? '' : 'disabled'}>&larr;</button><button class="xbtn" data-iright="1" title="Move right" ${ii < r.items.length - 1 ? '' : 'disabled'}>&rarr;</button><button class="xbtn" data-idel="1" title="Remove this item">&times;</button></div>
       ${itemBody(it)}${posRow(it)}</div>`).join('')}
     <select class="addsel" data-additem="1">${addOpts('Add to this row...')}</select></div>`).join('')}

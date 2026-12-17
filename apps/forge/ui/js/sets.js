@@ -42,7 +42,7 @@ function renderSets(force) {
   const th = (c, label, cls = '') => `<th class="${cls}" data-sort="${c}">${label}${col === c ? ` <span class="dir">${dir > 0 ? '&#9650;' : '&#9660;'}</span>` : ''}</th>`;
   el.innerHTML = head + `<div class="sbar"><input id="setsearch" class="search" placeholder="Search sets by name or code (/)" value="${esc(f.q || '')}" autocomplete="off" spellcheck="false"></div>
     <div class="sbar2"><select id="settypes" title="Set types"><option value="main" ${f.types === 'main' ? 'selected' : ''}>Main sets</option><option value="all" ${f.types === 'all' ? 'selected' : ''}>All set types</option>${types.map(t => `<option value="${esc(t)}" ${f.types === t ? 'selected' : ''}>${esc(typeName(t))}</option>`).join('')}</select>
-    <select id="setyear" title="Release year"><option value="">Any year</option>${years.map(y => `<option ${String(f.year) === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+    <select id="setyear" title="Release year"><option value="">Any year</option>${years.map(y => `<option ${String(f.year) === y ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select>
     <label title="Hide sets that have no symbol"><input type="checkbox" id="setsym" ${f.symbol ? 'checked' : ''}> With symbol</label><span style="margin-left:auto">${setsList.length}</span></div>
     <table class="stab"><thead><tr><th class="icon"></th>${th('code', 'Code', 'code')}${th('name', 'Name')}${th('date', 'Date', 'date')}</tr></thead><tbody>${setsList.map((s, i) => {
       const u = setIconURL(s), src = s.src === 'vectors' ? '' : s.src === 'scryfall' ? ' <span class="badge" title="No mtg-vectors symbol yet; the Scryfall icon is used">Scryfall icon</span>' : ' <span class="badge warn" title="No symbol in the library">No symbol</span>';

@@ -38,7 +38,8 @@ def main():
         sha = entry["sha"]
         target_sha = entry.get("target_sha", sha)
         if target_sha != sha:
-            assert path == "web/login.html" and entry.get("remediation") == "explicit-post-login-fallback", f"unapproved remediation: {path}"
+            allowed = {"main.go":"secure-upload-default-and-svg-csp","uploads.go":"geometry-svg-validation-and-owner-deletion","library.go":"provider-origin-and-archive-budget","server_test.go":"preserve-collaborative-fixture-add-security-regressions","ui/js/dialogs.js":"escape-dynamic-fields-and-owner-delete-control","ui/js/labels.js":"escape-saved-label-ids","ui/js/sets.js":"escape-provider-year","ui/js/about.js":"safe-markdown-links","ui/js/rows.js":"escape-item-label","web/login.html":"explicit-post-login-fallback"}
+            assert path in allowed and entry.get("remediation") == allowed[path], f"unapproved remediation: {path}"
         row = inventory[path]
         assert sha == row["blob_sha"], f"inventory mismatch: {path}"
         assert not row["triage_disposition"].startswith("exclude-"), f"excluded file: {path}"
@@ -47,11 +48,17 @@ def main():
         if args.baseline:
             original = baseline / path
             assert original.is_file() and not original.is_symlink() and blob(original) == sha, f"original mismatch: {path}"
-            if target_sha != sha:
+            if target_sha != sha and path == "web/login.html":
                 before = b'<form class="card" id="f" autocomplete="on">'
                 after = b'<form class="card" id="f" autocomplete="on" method="post" action="/login">'
                 original_bytes = original.read_bytes()
                 assert original_bytes.count(before) == 1 and original_bytes.replace(before, after, 1) == target.read_bytes(), "login fallback differs beyond approved remediation"
+            if path == "server_test.go" and target_sha != sha:
+                before = original.read_bytes()
+                after = target.read_bytes()
+                anchor = b"cfg := config{Data: t.TempDir(), Signup: signup,"
+                changed = b"// Original collaborative suite explicitly opts into trusted shared deletion.\n\tcfg := config{Data: t.TempDir(), Signup: signup, SharedUploadDeletion: true,"
+                assert before.count(anchor) == 1 and after.startswith(before.replace(anchor, changed, 1)), "original Go assertions changed"
             shutil.copyfile(target, original)
             assert blob(original) == target_sha
     print(f"Imported inventory entries: {len(expected)} / {len(inventory)}; exact: {sum(e.get('target_sha', e['sha']) == e['sha'] for e in expected.values())}; remediated: {sum(e.get('target_sha', e['sha']) != e['sha'] for e in expected.values())} (not feature completion)")

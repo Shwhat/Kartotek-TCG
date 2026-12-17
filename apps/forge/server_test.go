@@ -83,7 +83,8 @@ func testServer(t *testing.T, signup bool) (*server, *httptest.Server, *httptest
 	fail := &atomic.Bool{}
 	up := fakeUpstream(t, fail)
 	t.Cleanup(up.Close)
-	cfg := config{Data: t.TempDir(), Signup: signup, Secure: "auto", VectorsRepo: "x/y", GitHubAPI: up.URL, ScryfallAPI: up.URL}
+	// Original collaborative suite explicitly opts into trusted shared deletion.
+	cfg := config{Data: t.TempDir(), Signup: signup, SharedUploadDeletion: true, Secure: "auto", VectorsRepo: "x/y", GitHubAPI: up.URL, ScryfallAPI: up.URL}
 	s, err := newServer(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -361,4 +362,45 @@ func TestCardImageUploadsAreRefused(t *testing.T) {
 	if code, _ := call(t, a, "DELETE", ts.URL+"/api/uploads/"+old.ID, ""); code != 200 {
 		t.Fatalf("old card image delete: %d", code)
 	}
+}
+
+func TestSecureUploadDefaults(t *testing.T) {
+	s, ts, _, _ := testServer(t,true)
+	s.cfg.SharedUploadDeletion = false
+	a,b := client(t),client(t)
+	call(t,a,"POST",ts.URL+"/api/signup",`{"name":"alice","password":"password123"}`)
+	call(t,b,"POST",ts.URL+"/api/signup",`{"name":"bob","password":"password123"}`)
+	for _, bad := range []string{
+		`<html><svg/></html>`, `<svg><script>bad</script></svg>`, `<svg onload="bad()"/>`,
+		`<svg><foreignObject/></svg>`, `<svg><use href="https://example.invalid/a.svg#x"/></svg>`,
+		`<!DOCTYPE svg><svg/>`, `<svg><path style="fill:url(https://example.invalid/a)"/></svg>`,
+		`<svg/><svg/>`, `<svg><path></svg>`,
+	} {
+		if code,_:=call(t,a,"POST",ts.URL+"/api/uploads?kind=svg&name=bad",bad); code!=400 {t.Fatalf("unsafe SVG accepted: %d",code)}
+	}
+	code,body:=call(t,a,"POST",ts.URL+"/api/uploads?kind=svg&name=good",svgSym)
+	var up Upload
+	if code!=200 || json.Unmarshal([]byte(body),&up)!=nil || !up.CanDelete {t.Fatalf("safe SVG upload: %d %s",code,body)}
+	if code,body:=call(t,b,"GET",ts.URL+"/api/uploads/"+up.File,"");code!=200 || body!=svgSym {t.Fatal("shared read changed")}
+	if code,_:=call(t,b,"DELETE",ts.URL+"/api/uploads/"+up.ID,"");code!=403 {t.Fatalf("cross-user deletion: %d",code)}
+	if code,_:=call(t,a,"DELETE",ts.URL+"/api/uploads/"+up.ID,"");code!=200 {t.Fatalf("owner deletion: %d",code)}
+}
+func TestSVGGeometryAndProviderBoundaries(t *testing.T) {
+	for _, good := range []string{`<svg xmlns="http://www.w3.org/2000/svg"><defs><path id="p" d="M0 0L1 1"/></defs><use href="#p"/></svg>`,`<svg><path fill="url(#gradient)" d="M0 0"/></svg>`} {
+		if err:=validSVG([]byte(good));err!=nil {t.Fatal(err)}
+	}
+	l:=&Library{cfg:config{GitHubAPI:"https://api.github.com",ScryfallAPI:"https://api.scryfall.com"}}
+	for _,bad:=range []string{"http://api.github.com/a","https://api.github.com.example.invalid/a","https://127.0.0.1/a","https://api.github.com:444/a","https://a@api.github.com/a"} {
+		if _,err:=l.get(bad);err==nil || !strings.Contains(err.Error(),"refused") {t.Fatalf("untrusted provider accepted: %s",bad)}
+	}
+}
+func TestArchiveEntryBudget(t *testing.T) {
+	var buf bytes.Buffer
+	gz:=gzip.NewWriter(&buf)
+	tw:=tar.NewWriter(gz)
+	for i:=0;i<=maxArchiveEntries;i++ {
+		if err:=tw.WriteHeader(&tar.Header{Name:fmt.Sprintf("ignored/%d",i),Mode:0644,Typeflag:tar.TypeReg});err!=nil {t.Fatal(err)}
+	}
+	if err:=tw.Close();err!=nil {t.Fatal(err)};if err:=gz.Close();err!=nil {t.Fatal(err)}
+	if _,_,_,err:=extractVectors(bytes.NewReader(buf.Bytes()),t.TempDir(),func(int){});err==nil || !strings.Contains(err.Error(),"limits") {t.Fatalf("archive limit: %v",err)}
 }

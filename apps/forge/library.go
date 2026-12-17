@@ -117,6 +117,9 @@ type Library struct {
 
 func openLibrary(cfg config) (*Library, error) {
 	l := &Library{cfg: cfg, dir: filepath.Join(cfg.Data, "library"), client: &http.Client{Timeout: 5 * time.Minute}}
+	l.client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 10 || !l.allowedProviderURL(req.URL) { return errors.New("provider redirect refused") }; return nil
+	}
 	if err := os.MkdirAll(l.dir, 0o750); err != nil {
 		return nil, err
 	}
@@ -364,11 +367,24 @@ func (l *Library) StartRefresh() bool {
 	return true
 }
 
+// Only configured API origins and the known HTTPS provider CDN origins may be contacted.
+func (l *Library) allowedProviderURL(u *url.URL) bool {
+	if u == nil || u.User != nil || u.Host == "" { return false }
+	for _, raw := range []string{l.cfg.GitHubAPI,l.cfg.ScryfallAPI} {
+		p, err := url.Parse(raw)
+		if err == nil && (p.Scheme == "https" || (p.Scheme == "http" && (p.Hostname()=="127.0.0.1" || p.Hostname()=="localhost" || p.Hostname()=="::1"))) && u.Scheme == p.Scheme && strings.EqualFold(u.Host,p.Host) { return true }
+	}
+	if u.Scheme != "https" || u.Port() != "" { return false }
+	switch strings.ToLower(u.Hostname()) { case "api.github.com","codeload.github.com","api.scryfall.com","svgs.scryfall.io": return true }
+	return false
+}
+
 func (l *Library) get(u string) (*http.Response, error) {
 	req, err := http.NewRequest(http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err
 	}
+	if !l.allowedProviderURL(req.URL) { return nil, errors.New("provider URL refused") }
 	req.Header.Set("User-Agent", "TopLabel/"+version())
 	req.Header.Set("Accept", "*/*")
 	res, err := l.client.Do(req)
@@ -398,6 +414,8 @@ var (
 
 const maxFile = 4 << 20
 const maxTotal = 400 << 20
+const maxArchive = 1 << 30 // all decompressed bytes, including ignored entries
+const maxArchiveEntries = 100000
 
 func (l *Library) refresh() error {
 	dst := filepath.Join(l.dir, fmt.Sprintf("new-%d", time.Now().UnixNano()))
@@ -474,9 +492,9 @@ func (l *Library) refresh() error {
 		if err != nil {
 			continue
 		}
-		b, err := io.ReadAll(io.LimitReader(res.Body, maxFile))
+		b, err := io.ReadAll(io.LimitReader(res.Body, maxFile+1))
 		res.Body.Close()
-		if err != nil || !strings.Contains(string(b), "<svg") {
+		if err != nil || len(b) > maxFile || validSVG(b) != nil {
 			continue
 		}
 		if os.WriteFile(filepath.Join(dst, "mana", code+".svg"), b, 0o640) == nil {
@@ -531,9 +549,9 @@ func (l *Library) refresh() error {
 				defer wg.Done()
 				defer func() { <-sem }()
 				if res, err := l.get(u); err == nil {
-					b, err := io.ReadAll(io.LimitReader(res.Body, maxFile))
+					b, err := io.ReadAll(io.LimitReader(res.Body, maxFile+1))
 					res.Body.Close()
-					if err == nil && strings.Contains(string(b), "<svg") {
+					if err == nil && len(b) <= maxFile && validSVG(b) == nil {
 						if os.WriteFile(filepath.Join(dst, "icons", k+".svg"), b, 0o640) == nil {
 							mu.Lock()
 							icons++
@@ -577,13 +595,15 @@ func (l *Library) refresh() error {
 
 // extractVectors copies the set symbols, watermarks and set data files out of the mtg-vectors tarball.
 func extractVectors(r io.Reader, dst string, progress func(int)) (symbols, folders, watermarks int, err error) {
-	gz, err := gzip.NewReader(r)
+	gz, err := gzip.NewReader(io.LimitReader(r, maxArchive+1))
 	if err != nil {
 		return 0, 0, 0, err
 	}
 	defer gz.Close()
-	tr := tar.NewReader(gz)
+	limited := &io.LimitedReader{R: gz, N: maxArchive+1}
+	tr := tar.NewReader(limited)
 	total := int64(0)
+	entries := 0
 	seen := map[string]bool{}
 	for {
 		h, err := tr.Next()
@@ -593,6 +613,8 @@ func extractVectors(r io.Reader, dst string, progress func(int)) (symbols, folde
 		if err != nil {
 			return 0, 0, 0, err
 		}
+		entries++
+		if entries > maxArchiveEntries || h.Size < 0 || h.Size > limited.N || limited.N <= 0 { return 0,0,0,errors.New("archive exceeds extraction limits") }
 		if h.Typeflag != tar.TypeReg {
 			continue
 		}
@@ -640,6 +662,8 @@ func extractVectors(r io.Reader, dst string, progress func(int)) (symbols, folde
 			progress(symbols)
 		}
 	}
+	if _, err := io.Copy(io.Discard, limited); err != nil { return 0,0,0,err }
+	if limited.N <= 0 { return 0,0,0,errors.New("archive exceeds extraction limits") }
 	progress(symbols)
 	return symbols, folders, watermarks, nil
 }

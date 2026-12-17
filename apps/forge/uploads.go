@@ -7,6 +7,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"io"
 	"net/http"
@@ -30,6 +31,8 @@ type Upload struct {
 	File  string    `json:"file"`
 	Size  int       `json:"size"`
 	By    string    `json:"by"`
+	OwnerID string `json:"ownerId,omitempty"`
+	CanDelete bool `json:"canDelete,omitempty"`
 	Added time.Time `json:"added"`
 }
 
@@ -79,15 +82,52 @@ func fontExt(b []byte) (string, error) {
 	return "", errors.New("The file is not a font. Upload a TTF, OTF or WOFF file.")
 }
 
+// Accept geometry-only SVG; no active elements, external references or document directives.
 func validSVG(b []byte) error {
-	head := bytes.ToLower(b[:min(len(b), 4096)])
-	if !bytes.Contains(head, []byte("<svg")) {
-		return errors.New("The file is not an SVG image.")
+	bad := errors.New("The file is not an SVG image or contains unsupported SVG content.")
+	d := xml.NewDecoder(bytes.NewReader(b))
+	const svgNS = "http://www.w3.org/2000/svg"
+	const xlinkNS = "http://www.w3.org/1999/xlink"
+	const xmlnsNS = "xmlns"
+	elements := map[string]bool{"svg":true,"g":true,"path":true,"rect":true,"circle":true,"ellipse":true,"line":true,"polyline":true,"polygon":true,"defs":true,"use":true,"symbol":true,"clipPath":true,"mask":true,"linearGradient":true,"radialGradient":true,"stop":true,"title":true,"desc":true}
+	localRef := regexp.MustCompile(`^#[A-Za-z_][A-Za-z0-9_.:-]*$`)
+	localURL := regexp.MustCompile(`(?i)url\(\s*#[A-Za-z_][A-Za-z0-9_.:-]*\s*\)`)
+	depth, count := 0, 0
+	root, closed := false, false
+	for {
+		token, err := d.Token()
+		if err == io.EOF { break }
+		if err != nil { return bad }
+		switch t := token.(type) {
+		case xml.StartElement:
+			if closed || !elements[t.Name.Local] || (t.Name.Space != "" && t.Name.Space != svgNS) { return bad }
+			if !root { if t.Name.Local != "svg" { return bad }; root = true }
+			depth++; count++
+			if depth > 64 || count > 20000 { return bad }
+			for _, at := range t.Attr {
+				key, v := strings.ToLower(at.Name.Local), strings.TrimSpace(at.Value)
+				if at.Name.Space == xmlnsNS || (at.Name.Space == "" && key == "xmlns") { continue }
+				if strings.HasPrefix(key,"on") || key == "base" || key == "src" || (at.Name.Space != "" && at.Name.Space != xlinkNS && at.Name.Space != "http://www.w3.org/XML/1998/namespace") { return bad }
+				if key == "href" { if !localRef.MatchString(v) { return bad }; continue }
+				if key == "id" || key == "class" { continue }
+				lower := strings.ToLower(v)
+				if strings.ContainsAny(v,"\\@") || strings.Contains(lower,"javascript:") || strings.Contains(lower,"data:") || strings.Contains(lower,"http:") || strings.Contains(lower,"https:") || strings.Contains(lower,"//") || strings.Contains(strings.ToLower(localURL.ReplaceAllString(v,"")),"url") || strings.Contains(lower,"expression(") { return bad }
+			}
+		case xml.EndElement:
+			depth--; if depth == 0 { closed = true }
+		case xml.CharData:
+			if depth == 0 && strings.TrimSpace(string(t)) != "" { return bad }
+		case xml.Directive:
+			return bad
+		case xml.ProcInst:
+			if t.Target != "xml" || root { return bad }
+		}
 	}
+	if !root || !closed || depth != 0 { return bad }
 	return nil
 }
 
-func (s *Store) AddUpload(kind, name, by string, b []byte) (Upload, error) {
+func (s *Store) AddUpload(kind, name, by, ownerID string, b []byte) (Upload, error) {
 	name = strings.TrimSpace(name)
 	name = strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(name, ".svg"), ".ttf"), ".otf"), ".woff"), ".SVG")
 	if name == "" {
@@ -118,7 +158,7 @@ func (s *Store) AddUpload(kind, name, by string, b []byte) (Upload, error) {
 	default:
 		return Upload{}, errors.New("Unknown upload kind.")
 	}
-	u := Upload{ID: newID(), Kind: kind, Name: name, Size: len(b), By: by, Added: time.Now().UTC()}
+	u := Upload{ID: newID(), Kind: kind, Name: name, Size: len(b), By: by, OwnerID: ownerID, Added: time.Now().UTC()}
 	u.File = u.ID + ext
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -141,12 +181,19 @@ func (s *Store) UploadFile(id string) (Upload, []byte, error) {
 	return Upload{}, nil, errNotFound
 }
 
-func (s *Store) DeleteUpload(id string) error {
+var errUploadForbidden = errors.New("Only the uploader may delete this upload.")
+
+func canDeleteUpload(up Upload, userID string, shared bool) bool {
+	return shared || (up.OwnerID != "" && up.OwnerID == userID)
+}
+
+func (s *Store) DeleteUpload(id, userID string, shared bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	list := s.readUploads()
 	for i, u := range list {
 		if u.ID == id {
+			if !canDeleteUpload(u, userID, shared) { return errUploadForbidden }
 			os.Remove(filepath.Join(s.uploadsDir(), u.File))
 			return s.writeUploads(append(list[:i], list[i+1:]...))
 		}
@@ -157,7 +204,11 @@ func (s *Store) DeleteUpload(id string) error {
 // ---------- routes ----------
 
 func (s *server) uploadRoutes(m *http.ServeMux) {
-	m.HandleFunc("GET /api/uploads", s.auth(func(w http.ResponseWriter, r *http.Request, u *User) { sendJSON(w, s.st.Uploads()) }))
+	m.HandleFunc("GET /api/uploads", s.auth(func(w http.ResponseWriter, r *http.Request, u *User) {
+		list := s.st.Uploads()
+		for i := range list { list[i].CanDelete = canDeleteUpload(list[i], u.ID, s.cfg.SharedUploadDeletion); list[i].OwnerID = "" }
+		sendJSON(w, list)
+	}))
 	m.HandleFunc("POST /api/uploads", s.auth(func(w http.ResponseWriter, r *http.Request, u *User) {
 		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, int64(maxBody)))
 		if err != nil {
@@ -169,11 +220,12 @@ func (s *server) uploadRoutes(m *http.ServeMux) {
 			}
 			return
 		}
-		up, err := s.st.AddUpload(r.URL.Query().Get("kind"), r.URL.Query().Get("name"), u.Name, b)
+		up, err := s.st.AddUpload(r.URL.Query().Get("kind"), r.URL.Query().Get("name"), u.Name, u.ID, b)
 		if err != nil {
 			sendErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
+		up.CanDelete = true; up.OwnerID = ""
 		sendJSON(w, up)
 	}))
 	m.HandleFunc("GET /api/uploads/{id}", s.auth(func(w http.ResponseWriter, r *http.Request, u *User) {
@@ -190,11 +242,16 @@ func (s *server) uploadRoutes(m *http.ServeMux) {
 		ct := map[string]string{".svg": "image/svg+xml", ".ttf": "font/ttf", ".otf": "font/otf", ".woff": "font/woff", ".png": "image/png", ".jpg": "image/jpeg"}[filepath.Ext(up.File)]
 		w.Header().Set("Content-Type", ct)
 		w.Header().Set("Cache-Control", "private, max-age=300")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
 		w.Write(b)
 	}))
 	m.HandleFunc("DELETE /api/uploads/{id}", s.auth(func(w http.ResponseWriter, r *http.Request, u *User) {
-		if !uploadID.MatchString(r.PathValue("id")) || s.st.DeleteUpload(r.PathValue("id")) != nil {
+		if !uploadID.MatchString(r.PathValue("id")) {
+			sendErr(w, http.StatusNotFound, "not found"); return
+		}
+		err := s.st.DeleteUpload(r.PathValue("id"), u.ID, s.cfg.SharedUploadDeletion)
+		if errors.Is(err, errUploadForbidden) { sendErr(w, http.StatusForbidden, err.Error()); return }
+		if err != nil {
 			sendErr(w, http.StatusNotFound, "not found")
 			return
 		}

@@ -112,6 +112,11 @@ jobs:
             await page.waitForFunction(() => window.TL_READY === true);
             assert.equal(await page.evaluate(async () => (await host.read('prefs.json')).ciStandaloneProbe), true);
             assert.deepEqual(errors, []);
+            const markup = await page.evaluate(() => mdInline('[safe](/about/export) [unsafe](javascript:alert) [external](https://example.invalid) `literal <svg>`'));
+            assert(markup.includes('data-about="export"'));
+            assert(!markup.includes('javascript:'));
+            assert(markup.includes('rel="noopener noreferrer"'));
+            assert(markup.includes('&lt;svg&gt;'));
             console.log('Standalone offline startup and local storage persistence passed');
           } finally { await browser.close(); }
           NODE
@@ -150,6 +155,29 @@ jobs:
           actual="$(git hash-object ui/vendor/manifold.js)"
           printf 'Manifold original=%s reproduced=%s\n' "$expected" "$actual"
           test -n "$expected" && test "$actual" = "$expected"
+      - name: Identify JavaScript inputs in the exact Manifold bundle
+        run: |
+          node --input-type=module <<'NODE'
+          import { build } from 'esbuild';
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const result=await build({
+            entryPoints:['tools/manifold-entry.mjs'], outfile:'ui/vendor/manifold.js',
+            bundle:true, format:'iife', platform:'browser', target:'es2020',
+            external:['node:module'], define:{'import.meta.url':'document.baseURI'},
+            minify:true, loader:{'.wasm':'binary'}, metafile:true, write:false
+          });
+          assert.deepEqual(Buffer.from(result.outputFiles[0].contents),fs.readFileSync('ui/vendor/manifold.js'));
+          const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          for(const [file,detail] of Object.entries(Object.values(result.metafile.outputs)[0].inputs)) {
+            const packageName=file.match(/^(node_modules\/(?:@[^/]+\/)?[^/]+)/)?.[1];
+            if(packageName) {
+              assert(lock.packages[packageName]?.license,'missing license '+file);
+              console.log(file, detail.bytesInOutput, lock.packages[packageName].license);
+            } else { assert(file==='tools/manifold-entry.mjs','unexpected input '+file); console.log(file,detail.bytesInOutput,'first-party'); }
+          }
+          console.log('Exact bundle JavaScript input attribution verified; native WASM link attribution remains separate');
+          NODE
       - name: Create synthetic asset-free baseline fixtures
         run: |
           mkdir -p assets/Cardbacks
@@ -193,6 +221,11 @@ jobs:
             await page.waitForFunction(() => window.TL_READY === true);
             assert.equal(await page.evaluate(async () => (await host.read('prefs.json')).ciStandaloneProbe), true);
             assert.deepEqual(errors, []);
+            const markup = await page.evaluate(() => mdInline('[safe](/about/export) [unsafe](javascript:alert) [external](https://example.invalid) `literal <svg>`'));
+            assert(markup.includes('data-about="export"'));
+            assert(!markup.includes('javascript:'));
+            assert(markup.includes('rel="noopener noreferrer"'));
+            assert(markup.includes('&lt;svg&gt;'));
             console.log('Target-only synthetic standalone startup and persistence passed');
           } finally { await browser.close(); }
           NODE
