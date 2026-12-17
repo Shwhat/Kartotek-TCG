@@ -166,3 +166,15 @@ Seven original blobs verified at destination; identified by run 49975487739. Pre
 - apps/server/src/logs.ts: 2e97eb854d0d8a146f2f5aba2615b1832c337ec0
 - apps/web/src/vite-env.d.ts: d5337f4c1962dcb72982418da386113eef3e29fe
 - apps/web/src/card-search.ts: bfb1169793e1bb2b1e472f63001f599026222dda
+
+## Sealed inventory and layout dependency closure
+
+Original pinned blobs matched before staging. Preliminary screening only; runtime and provider licensing/security review remain gated. Destination identity checked by CI.
+
+- apps/server/src/boosters.ts: 67039294c6b0b0bd6712abd17905e272e14e9de3
+- apps/server/src/sealed.ts: a069e9537eb8584d47c7346bc48526a9502023cf
+- apps/server/src/sealed-inventory.ts: 91616d33d88d6f3c5939ed4a8cf5a58eede85fc2
+- apps/server/src/physical-library-model.ts: 2875cacc3a0e7cd15369e1b821fc774f65060045
+- apps/server/src/physical-library.ts: 6b3e24e8dda803f2da50e4737aa962440010cef9
+- apps/web/src/card-layout.ts: 96160580b0fb42314e9cb987fe2b79099376ddf5
+- apps/web/src/list-groups.ts: d0097642a545c26120296615fce82c25953a68cc
