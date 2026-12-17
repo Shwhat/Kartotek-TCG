@@ -1,0 +1,62 @@
+name: Shared contracts verification
+on:
+  pull_request:
+    paths:
+      - 'packages/shared-contracts/**'
+      - '.github/workflows/shared-contracts.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/shared-contracts/**'
+      - '.github/workflows/shared-contracts.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run focused runtime contract tests
+        working-directory: packages/shared-contracts
+        run: npm test
+      - name: Materialize existing approved compiler in disposable workspace
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          const source=JSON.parse(fs.readFileSync('docs/baselines/vault-remediated/package-lock.json','utf8'));
+          const compiler=source.packages['node_modules/typescript'];
+          assert(compiler?.version && compiler.integrity && compiler.license==='Apache-2.0');
+          const dir=path.join(process.env.RUNNER_TEMP,'kartotek-contract-tools');
+          fs.mkdirSync(dir,{recursive:true});
+          const root={name:'kartotek-contract-tools',version:'0.0.0',private:true,devDependencies:{typescript:compiler.version}};
+          const entries={'':{name:root.name,version:root.version,devDependencies:root.devDependencies}};
+          for(const [key,value] of Object.entries(source.packages)) {
+            if(key==='node_modules/typescript'||key.startsWith('node_modules/@typescript/typescript-')){
+              assert(value.integrity && value.resolved?.startsWith('https://registry.npmjs.org/'));
+              entries[key]=value;
+            }
+          }
+          for(const name of Object.keys(compiler.optionalDependencies??{})) assert(entries['node_modules/'+name]);
+          fs.writeFileSync(path.join(dir,'package.json'),JSON.stringify(root));
+          fs.writeFileSync(path.join(dir,'package-lock.json'),JSON.stringify({name:root.name,version:root.version,lockfileVersion:3,requires:true,packages:entries}));
+          NODE
+          npm ci --prefix "$RUNNER_TEMP/kartotek-contract-tools" --ignore-scripts --no-audit --no-fund
+      - name: Strict typecheck, compile and verify emitted package
+        shell: bash
+        run: |
+          TSC="$RUNNER_TEMP/kartotek-contract-tools/node_modules/typescript/bin/tsc"
+          node "$TSC" --version
+          node "$TSC" -p packages/shared-contracts/tsconfig.json
+          node "$TSC" -p packages/shared-contracts/tsconfig.build.json
+          test -f packages/shared-contracts/dist/index.d.ts
+          node --input-type=module -e "import assert from 'node:assert/strict'; import {parseMode,CONTRACT_VERSION} from './packages/shared-contracts/dist/index.js'; assert.equal(parseMode('hosted'),'hosted'); assert.equal(CONTRACT_VERSION,1);"
+          rm -rf packages/shared-contracts/dist "$RUNNER_TEMP/kartotek-contract-tools"
