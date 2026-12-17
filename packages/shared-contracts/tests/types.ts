@@ -21,3 +21,14 @@ declare const signal:AbortSignal;
 // @ts-expect-error hosted mounting must not use a standalone host
 const wrong:MountContext={mode:'hosted',host:standalone,root,signal,navigate:()=>{}};
 void [create,update,missing,wrong];
+
+import type {PreferencePatch, WorkspacePreferences, Theme} from '../src/index.ts';
+import {parsePreferencePatch,parseWorkspacePreferences} from '../src/index.ts';
+const patch:PreferencePatch=parsePreferencePatch({expectedRevision:'r',changes:{theme:'light'}});
+const prefs:WorkspacePreferences=parseWorkspacePreferences({revision:'r',theme:'dark',view:'2d',side2d:'back',guides:true});
+const theme:Theme=prefs.theme;
+// @ts-expect-error arbitrary preference names are not supported by the contract
+const invalidPatch:PreferencePatch={expectedRevision:revision,changes:{ownerId:'user_1'}};
+// @ts-expect-error arbitrary strings cannot replace a theme literal
+const invalidTheme:Theme='auto';
+void [patch,theme,invalidPatch,invalidTheme];

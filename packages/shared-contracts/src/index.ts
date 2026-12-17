@@ -172,7 +172,8 @@ export function parseDesignPayload(v:unknown,validateGeometry:GeometryValidator)
 }
 export function parseDesignDocument(v:unknown,validateGeometry:GeometryValidator):DesignDocument{
   const o=shape(v,[...payloadFields,'id','revision','updatedAt']);
-  return {...payload(o,validateGeometry),id:parseDesignId(o.id),revision:parseRevision(o.revision),updatedAt:timestamp(o.updatedAt)};
+  const id=parseDesignId(o.id),revision=parseRevision(o.revision),updatedAt=timestamp(o.updatedAt);
+  return {...payload(o,validateGeometry),id,revision,updatedAt};
 }
 export function parseDesignSummary(v:unknown):DesignSummary{
   const o=shape(v,['id','kind','schemaVersion','name','revision','updatedAt']);
@@ -184,8 +185,10 @@ export type SaveDesign=Readonly<{operation:'create';idempotencyKey:IdempotencyKe
 export function parseSaveDesign(v:unknown,validateGeometry:GeometryValidator):SaveDesign{
   const e=record(v),operation=choice(e.operation,['create','update']);
   const o=shape(e,operation==='create'?['operation','idempotencyKey','design']:['operation','id','expectedRevision','idempotencyKey','design']);
-  const idempotencyKey=parseIdempotencyKey(o.idempotencyKey),design=parseDesignPayload(o.design,validateGeometry);
-  return operation==='create'?{operation,idempotencyKey,design}:{operation,id:parseDesignId(o.id),expectedRevision:parseRevision(o.expectedRevision),idempotencyKey,design};
+  const idempotencyKey=parseIdempotencyKey(o.idempotencyKey);
+  if(operation==='create')return {operation,idempotencyKey,design:parseDesignPayload(o.design,validateGeometry)};
+  const id=parseDesignId(o.id),expectedRevision=parseRevision(o.expectedRevision);
+  return {operation,id,expectedRevision,idempotencyKey,design:parseDesignPayload(o.design,validateGeometry)};
 }
 export type DeleteDesign=Readonly<{id:DesignId;expectedRevision:Revision}>;
 export function parseDeleteDesign(v:unknown):DeleteDesign{
@@ -244,9 +247,9 @@ export function parsePreferencePatch(v:unknown):PreferencePatch{
   const o=shape(v,['expectedRevision','changes']),p=shape(o.changes,[],prefKeys);
   if(!Object.keys(p).length)invalid();
   const changes:{-readonly [K in keyof WorkspaceSettings]?:WorkspaceSettings[K]}={};
-  if(Object.hasOwn(p,'theme'))changes.theme=choice(p.theme,['light','dark']);
-  if(Object.hasOwn(p,'view'))changes.view=choice(p.view,['2d','3d']);
-  if(Object.hasOwn(p,'side2d'))changes.side2d=choice(p.side2d,['front','back']);
+  if(Object.hasOwn(p,'theme'))changes.theme=choice<Theme>(p.theme,['light','dark']);
+  if(Object.hasOwn(p,'view'))changes.view=choice<WorkspaceSettings['view']>(p.view,['2d','3d']);
+  if(Object.hasOwn(p,'side2d'))changes.side2d=choice<WorkspaceSettings['side2d']>(p.side2d,['front','back']);
   if(Object.hasOwn(p,'guides'))changes.guides=bool(p.guides);
   return {expectedRevision:parseRevision(o.expectedRevision),changes};
 }

@@ -36,3 +36,17 @@ Owner accepted Phase 3 baseline evidence limitations in merged Agents PR #43.
 See [Phase 4 plan](https://github.com/Shwhat/Agents/blob/main/specifications/Kartotek-TCG/PHASE-4-INTEGRATION-PLAN.md)
 and [merged evidence](https://github.com/Shwhat/Agents/blob/main/specifications/Kartotek-TCG/PHASE-3-MERGED-EVIDENCE.md).
 No waiver of security or third-party rights; no source asset imports, app activation or deployment.
+
+## Contract review checkpoint
+
+Initial PR #41 workflow 50141547681: all 12 runtime test groups and locked compiler installation passed; strict typecheck failed with three TS2322 errors in the preference patch literal types. The correction explicitly constrains the same enum parser to the declared preference types; no test or strict setting is relaxed. The security audit also found that invalid update IDs/revisions and invalid document metadata could invoke the geometry predicate before rejecting the envelope; now inexpensive metadata checks precede the domain predicate, with a focused call-count regression. Fresh CI is required for this revision.
+
+| Boundary | Implemented evidence | Required later integration work |
+| --- | --- | --- |
+| P4-C1 identity | Display-only response and opaque IDs, rejects extra fields | Server-derived principal, session/device auth and grants in 4I-02 |
+| P4-C2 host | Explicit mode, typed lifecycle and CRUD/read interfaces, compile-time negative tests | Actual mount/dispose/save-before-leave, cancellation and adapters in 4I-04/05 |
+| P4-C3 designs | Strict version/unit envelope, required geometry predicate, revision/idempotency keys, bounded pagination | Per-kind geometry schema, transactions, authorization, replay and conflict behavior in 4I-03/04 |
+| P4-C3 assets/prefs | Strict metadata and upload limits, allowlisted revisioned preference subset | Binary inspection, actual digest, rights, asset mutations, remaining preference/preset/layout mapping and API wiring in assigned packages |
+| Transport/resource bounds | Bounded parsed JSON, canonical safe errors | Raw body limits before parse; no actual authorization or rate limiting in this package |
+
+No protected assets or source changes. No claim that aggregate contract tests certify the hosted application. Owner acceptance of Phase 3 evidence gaps is recorded in merged Agents #43; it does not waive any listed security or rights requirements.

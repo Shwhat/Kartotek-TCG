@@ -84,3 +84,13 @@ test('preference patch has revision, permitted fields and explicit mode',()=>{
   for(const bad of [{expectedRevision:'r',changes:{}},{expectedRevision:'r',changes:{ownerId:'u'}},{expectedRevision:'r',changes:{guides:1}},{changes:{theme:'dark'}}])reject(()=>c.parsePreferencePatch(bad));
   assert.equal(c.parseMode('hosted'),'hosted');assert.equal(c.parseMode('standalone'),'standalone');reject(()=>c.parseMode(undefined));reject(()=>c.parseMode('auto'));
 });
+
+test('invalid update or response metadata is rejected before invoking domain validation',()=>{
+  let calls=0;const validate=()=>{calls++;return true;};
+  const update={operation:'update',id:'design_1',expectedRevision:'rev_1',idempotencyKey:'op_1',design:payload};
+  for(const bad of [{...update,id:'../invalid'},{...update,expectedRevision:''}])reject(()=>c.parseSaveDesign(bad,validate));
+  const doc={...payload,id:summary.id,revision:summary.revision,updatedAt:summary.updatedAt};
+  for(const bad of [{...doc,id:'../invalid'},{...doc,revision:''},{...doc,updatedAt:'invalid'}])reject(()=>c.parseDesignDocument(bad,validate));
+  assert.equal(calls,0);
+  c.parseSaveDesign(update,validate);c.parseDesignDocument(doc,validate);assert.equal(calls,2);
+});
