@@ -489,3 +489,5 @@ const guideClosureBatch4 = {
   "apps/web/src/about/27-release-notes.md": "93e57951269dd4e3a62a18d3f8179bbc9ad3af63"
 };
 for(const [name,sha] of Object.entries(guideClosureBatch4)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+
+test("Original manifest identity",()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/public/manifest.webmanifest',import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),'a736fceeaf703ba749db1f9fc29558c4830a25be');});
