@@ -289,3 +289,14 @@ Eight pinned original files. Icons use fixed source-defined SVG strings; runtime
 - apps/web/src/card-render.ts: e780f3b42d16ef1da119cc7ad26df7630bd3a3ef
 - apps/web/src/proxy-print.ts: feb61cc4c878bcb9b7412a9b4807107f7fa1e990
 - apps/web/src/icons.tsx: fae155a468a123b509934a11190187fdd6e7b95a
+
+## Shared components and offline notes
+
+Compiler-driven staging, exact source identities matched before import. Preliminary screening only; offline account isolation and reconnect authorization remain gated.
+
+- apps/web/src/components/CollectionPicker.tsx: 25439ec548730c6a8dbde43f142bf0b9fffcdd18
+- apps/web/src/components/Switcher.tsx: 037665529f69e9cb66b2a140bd9f6733f7b95743
+- apps/web/src/components/WishlistAsk.tsx: 724d2bf2029404986e784638605b621aae7cbd6c
+- apps/web/src/components/SealedInventory.tsx: 876d047492d306ad55c55eda1d69d16f82f227e9
+- apps/web/src/components/Picks.tsx: 83153b8b9c878087ec45aec4d433d277bd5aacd4
+- apps/web/src/android/notes-offline.ts: a659644b4470151eac138da919ebb1d88d5798a0
