@@ -23,6 +23,7 @@ const identityRemediations = Object.freeze({
   "e0d865e1f38b383571e294dd172a10ccd32d8356": "b0158e3980c609d2d8acbe264f30bfea9a713d3f"
 });
 const integrationTargets = Object.freeze({
+  "52fadb4dcc8227ba7dd7622f7116a99943b7c1b2": "9e25540662ac1b633fa49006134efefb37e5cef2",
   "baf5370fcbe359a87fce49c8c96bfbb274fd16a9": "4b768e8ef4a800b2bfc13554f2460ea692a75722",
   "5cb9751808e6fd8c6863a76fbeb733412f979457": "5af202a8ca6b395128c8cb5b29bc0f6f1c8403d0",
   "62ee3517e1c634cedb8bab431fb907148d9427b4": "b517b9e477acc9eb07f2e6a344976bea2a770bb3",

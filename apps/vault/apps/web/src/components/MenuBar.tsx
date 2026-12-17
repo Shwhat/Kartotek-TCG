@@ -1,3 +1,4 @@
+import { isApp } from "../android/platform";
 import { APP_NAME } from "../brand.js";
 // ---------- menu bar and mode tabs: File, Edit, View and Help menus built from data, and the tabs that switch the program ----------
 import { useEffect, useState } from "react";
@@ -127,7 +128,7 @@ export function ModeTabs({ actions }: { actions: Record<string, Action> }) {
           </div>
         );
       })}
-      <a className="mtab" href="/app/forge/projects">Forge</a>
+      {!isApp() && <a className="mtab" href="/app/forge/projects">Forge</a>}
     </div>
   );
 }
