@@ -406,3 +406,14 @@ const sharedClosureSources = {
   "apps/web/src/android/notes-offline.ts": "a659644b4470151eac138da919ebb1d88d5798a0"
 };
 for(const [name,sha] of Object.entries(sharedClosureSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+
+const finalFrontendSources = {
+  "card-fonts.ts": "439e53583573fe5bdbbbc2fbb8e27006f23603ec",
+  "notes-md.ts": "88ca53c415c98228cc0f4af9baacd8b3edf1e4c7",
+  "panels/Panels.tsx": "615ad2c014ee5380319abebc440bfc55ca595f37",
+  "android/AppScreens.tsx": "091f1375b59f04a58ec17a6561c4414996f82057",
+  "components/CardScanner.tsx": "f970769ba32d9086f87829438647ef2617546a59",
+  "components/DeckProfile.tsx": "7b50cf033e26b2a1a8a10797356fcb1c34c8570a",
+  "views/PriceHistory.tsx": "88f5a7903c9af1857f148ede4684625c011a3995"
+};
+for(const [name,sha] of Object.entries(finalFrontendSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
