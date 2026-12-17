@@ -50,3 +50,19 @@ Ten exact blobs from the same pinned source, original paths below. Preliminary s
 - apps/web/src/uuid.ts: 7bca517f3e2b570328e482bd01d678cf21003689
 - apps/web/src/uuid.test.ts: 9a6f1937dfdc0335e5a0ebe0802097ca8b8ad5c1
 - apps/server/src/deck-profile.ts: 2276eabe7b0db7b555c3b6f52be68d3f38ee52f3
+
+## UI and state foundation
+
+Eleven original source blobs from the pinned candidate; preliminary screening only. No runtime activation. CSS/TSX integrity only, TS syntax checks. Icons held pending SVG rights and markup review. Full compilation and security checks pending.
+
+- apps/web/src/style.css: 93914cc72ac26da6bb21807fb50132a99256fc75
+- apps/web/src/menus.ts: af638164f2157fbedd4ea9f056b521ad58bd360d
+- apps/web/src/store.tsx: 240d4ef8e951d70657908e4819a0da253b4ccf37
+- apps/web/src/actions.tsx: c596c5dbddaf8ec60c799b0c04889b8c5ba2e095
+- apps/web/src/narrow.ts: f667b027269e533360a33d30650918061500127d
+- apps/web/src/components/Picker.tsx: cb375d2c4b1db96dd2dc41eceec671e6bb1bb165
+- apps/web/src/components/MenuBar.tsx: 4702e43cf25b28deb6b5fa68189c333e4bb956f3
+- apps/web/src/components/StatusBar.tsx: d23aa6be9fa897d31d9ee3eb5edef6d1a6a739d4
+- apps/web/src/components/ContextMenu.tsx: 5710e9e7e20566ba9e7ba6ea9d455c19517c1e2f
+- apps/web/src/views/HomeView.tsx: 62ee3517e1c634cedb8bab431fb907148d9427b4
+- apps/web/src/views/Views.tsx: 701b1279b8555d5592f2da862febc768a8bace6c
