@@ -154,3 +154,15 @@ Nine exact original blobs verified at destination. Original tests preserved, not
 - packages/playmat-protocol/src/protocol.test.ts: 4e626aabba08cabdff7b4532864ca9e340edce16
 - packages/playmat-protocol/src/rpc.ts: cc9b5e95793e6b8ff313ce43b3d3cc0fa48d269d
 - apps/web/vite.config.ts: a4595275c866b8cd915c678cb14bb543918f1544
+
+## Compiler-driven closure batch
+
+Seven original blobs verified at destination; identified by run 49975487739. Preliminary staging only, no runtime activation. Update download and logging security review required.
+
+- apps/server/src/scan.ts: d0b116e78f3a90e72f306e5362e55ba0f5438519
+- apps/server/src/insights.ts: d68546cab451c9a7f72cd8dac7d2f5d4f5fba26e
+- apps/server/src/events.ts: 67a8542717a37146072ab94f6fdc766cd5731b71
+- apps/server/src/app-updates.ts: da3b5999231f1bc36a4d9a49dcb0bdc096b58fb9
+- apps/server/src/logs.ts: 2e97eb854d0d8a146f2f5aba2615b1832c337ec0
+- apps/web/src/vite-env.d.ts: d5337f4c1962dcb72982418da386113eef3e29fe
+- apps/web/src/card-search.ts: bfb1169793e1bb2b1e472f63001f599026222dda
