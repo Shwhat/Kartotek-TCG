@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 GUIDE_DIR = ROOT / "apps/vault/apps/web/src/about"
+FORGE_GUIDE_DIR = ROOT / "apps/forge/ui/about"
 
 
 def local_document_destination(path, dest, guide_dir=GUIDE_DIR):
@@ -76,6 +77,20 @@ class FoundationTests(unittest.TestCase):
             self.assertFalse(local_document_destination(Path(directory) / "README.md", "/about/card-search", guide))
             self.assertFalse(local_document_destination(origin, "missing.md", guide))
 
+    def test_guide_namespaces_are_isolated(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            vault, forge = (Path(directory) / name for name in ("vault", "forge"))
+            vault.mkdir()
+            forge.mkdir()
+            (vault / "01-only-vault.md").touch()
+            (forge / "01-only-forge.md").touch()
+            origin = forge / "02-overview.md"
+            origin.touch()
+            self.assertTrue(local_document_destination(origin, "/about/only-forge", forge))
+            self.assertFalse(local_document_destination(origin, "/about/only-vault", forge))
+            self.assertFalse(local_document_destination(vault / "01-only-vault.md", "/about/only-forge", vault))
+
     def test_inline_code_link_examples(self):
         self.assertEqual(document_links('Example `![text](path/name.png)` and [real](guide.md)'), ["guide.md"])
         self.assertEqual(document_links('[missing](missing.md) ``[x](example.md)``'), ["missing.md"])
@@ -90,7 +105,8 @@ class FoundationTests(unittest.TestCase):
                 dest = url.split("#", 1)[0]
                 if dest:
                     with self.subTest(file=path.name, link=dest):
-                        self.assertTrue(local_document_destination(path, dest))
+                        guide_dir = FORGE_GUIDE_DIR if path.parent == FORGE_GUIDE_DIR else GUIDE_DIR
+                        self.assertTrue(local_document_destination(path, dest, guide_dir))
 
 
 if __name__ == "__main__":

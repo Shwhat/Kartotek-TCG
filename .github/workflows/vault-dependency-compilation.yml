@@ -7,6 +7,7 @@ on:
       - 'docs/baselines/vault-source-package-lock.json'
       - 'docs/baselines/vault-remediated/**'
       - 'docs/vault-remediation-expected-delta.json'
+      - 'tests/phase3-vault-browser-security.mjs'
       - '.github/workflows/vault-dependency-compilation.yml'
 permissions:
   contents: read
@@ -79,6 +80,12 @@ jobs:
           node node_modules/playwright/cli.js install chromium
           printf "export default { testDir: './security-tests', use: { browserName: 'chromium' } };\n" > isolated-playwright.config.mjs
           node node_modules/@playwright/test/cli.js test --config isolated-playwright.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/notes-html-security.log"
+      - name: Verify Vault service worker isolation and login fallback in Chromium
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: ${{ runner.temp }}/vault-candidate
+        run: |
+          cp "$GITHUB_WORKSPACE/tests/phase3-vault-browser-security.mjs" ./phase3-vault-browser-security.mjs
+          node ./phase3-vault-browser-security.mjs
       - name: Compile internal packages and typecheck application
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/vault-candidate

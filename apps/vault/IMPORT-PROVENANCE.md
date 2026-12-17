@@ -423,3 +423,7 @@ PR38 verified 50091328504 foundation 11 passed; 50091328256 application 71 Vites
 - apps/server/src/scan.test.ts: fdfc955d7756bc8497c8f8aa0b482654c0defcc8
 - apps/server/src/scryfall-search.test.ts: c3054e96a343bbb3304cbedb3590f6e99af38d78
 - apps/server/src/sealed-inventory.test.ts: 135393f3e44f6e83c391c53037e23914cb7f69ff
+
+## Reconciliation verification
+
+PR #40 combined candidate run 50115384254 passed 71 original unit tests and 65 expanded backend tests, notes Chromium security regression, TypeScript compilation and Vite build. The original login and worker remediations retain their source identity records above. Added a real Chromium synthetic-origin regression for the worker's exact static allowlist, namespace-scoped cleanup, foreign cache preservation, query and API bypass, non-GET bypass and no-JavaScript login POST fallback. Test is pending at new commit; synthetic responses are not approved brand/icon assets and do not establish production PWA installability. No server activation or deployment.
