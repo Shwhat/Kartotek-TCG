@@ -109,3 +109,15 @@ Seven additional exact original blobs from the same pinned candidate, verified a
 - apps/server/src/trades.ts: 97dd7664d9d94c6b4f9992fbbda73606e4aaefe4
 - apps/server/src/notes.ts: b38ca0ff1837c91f0835e426d25874d0ad1f5632
 - apps/server/src/catalog-updater.ts: 6e7882a98049e9c26e146e3caa7d00577abcc42d
+
+## Catalog ingestion batch
+
+Seven exact original source and test blobs from the pinned candidate; destination identity verified. Preliminary screening only. No network ingestion or provider assets activated or imported. Provider terms, endpoint/redirect validation, resource limits, dependency closure and original test execution remain outstanding.
+
+- apps/server/src/import-cards.ts: 40f8ea1c19af3310db9591bb30ba542e1d93fdfd
+- apps/server/src/import-bulk.ts: fc134b6d74d7966c971f49ac687062de781397dc
+- apps/server/src/mtgjson.ts: 4ed3e310537b2090d53080894db7849e86af4655
+- apps/server/src/sets.ts: e38d83a9d99e4062c7aa832855cf783eeb9ed7f0
+- apps/server/src/catalog-updater.test.ts: c93c4f9100bd6d867815959752f90dfd8542f85e
+- apps/server/src/import-cards.test.ts: 0a728eeb953f9e9a9bb9603421cdb9883f8a7ca4
+- apps/server/src/import-bulk.test.ts: acad06495a1dd21742f59785ae14841ab85c47fc
