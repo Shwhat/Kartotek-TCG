@@ -43,9 +43,20 @@ jobs:
         run: |
           node "$RUNNER_TEMP/kartotek-npm/node_modules/npm/bin/npm-cli.js" audit --json > "$RUNNER_TEMP/vault-evidence/audit.json"
       - name: Install without lifecycle scripts
+        id: install
         working-directory: ${{ runner.temp }}/vault-candidate
         run: node "$RUNNER_TEMP/kartotek-npm/node_modules/npm/bin/npm-cli.js" ci --ignore-scripts --no-audit --no-fund
+      - name: Run original isolated deck converter unit tests
+        continue-on-error: false
+        working-directory: ${{ runner.temp }}/vault-candidate
+        shell: bash
+        run: |
+          set -eo pipefail
+          test -f node_modules/vitest/vitest.mjs
+          printf "export default { test: { environment: 'node' } };\\n" > "$RUNNER_TEMP/vault-candidate/isolated-vitest.config.mjs"
+          node node_modules/vitest/vitest.mjs run apps/server/src/play/deck-converter.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/deck-converter-test.log"
       - name: Compile internal packages and typecheck application
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/vault-candidate
         shell: bash
         run: |
