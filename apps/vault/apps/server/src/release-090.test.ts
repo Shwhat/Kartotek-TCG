@@ -98,9 +98,10 @@ describe("card database updates", () => {
     initializeDatabase(database);
     try {
       expect(await importBulkFile(file, database)).toBe(1);
-      const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000 });
+      const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, allowUnprotectedBootstrap: true });
       const signup = await app.inject({ method: "POST", url: "/api/signup", headers: { "x-mana-vault": "1" }, payload: { name: "ann", password: "correct horse" } });
-      const cookie = String(signup.headers["set-cookie"]).split(";")[0]!;
+      expect(signup.statusCode).toBe(200);
+    const cookie = String(signup.headers["set-cookie"]).split(";")[0]!;
       const status = (await app.inject({ method: "GET", url: "/api/catalog/status", headers: { cookie } })).json();
       await app.close();
       expect(status).toMatchObject({ printingCount: 1, skipped: { count: 1, names: ["Broken Card (HOB) 999"] } });
@@ -380,13 +381,14 @@ describe("proxies", () => {
       return { ok: true, status: 200, headers: { get: () => (url.endsWith(".svg") ? "image/svg+xml" : "image/png") }, arrayBuffer: async () => new TextEncoder().encode(url.endsWith(".svg") ? "<svg></svg>" : "PNG").buffer };
     };
     const database = new DatabaseSync(":memory:");
-    const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, fetcher });
+    const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, fetcher, allowUnprotectedBootstrap: true });
     closers.push(async () => { await app.close(); database.close(); });
     const insert = cardInsertStatement(database);
     insert.run("p1", "o1", "Delver", "{U}", 1, "Creature", "", "U", "U", "{}", "isd", "Innistrad", "51", "common",
       "https://cards.scryfall.io/normal/front/1/1/p1.jpg?123", "2011-09-30", "Artist");
     database.prepare("UPDATE cards SET back_image_url = 'https://cards.scryfall.io/normal/back/1/1/p1.jpg?123' WHERE id = 'p1'").run();
     const signup = await app.inject({ method: "POST", url: "/api/signup", headers: { "x-mana-vault": "1" }, payload: { name: "ann", password: "correct horse" } });
+    expect(signup.statusCode).toBe(200);
     const cookie = String(signup.headers["set-cookie"]).split(";")[0]!;
     const get = (url: string) => app.inject({ method: "GET", url, headers: { cookie } });
     expect((await get("/api/card-images/p1")).body).toBe("PNG");

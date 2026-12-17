@@ -252,7 +252,7 @@ export async function buildApp(
     } else request.user = token ? auth.session(token) : null;
     request.principal = request.user ? resolvePrincipal(database, request.user.id, request.deviceId ? "device" : "session") : null;
     if (!request.principal) request.user = null;
-    if (request.principal?.mustChange && isApi && !["/api/me", "/api/v1/me", "/api/password", "/api/logout", "/api/config", "/api/health"].includes(path)) {
+    if (request.principal?.mustChange && isApi && !(path === "/api/prefs" && request.method === "GET") && !["/api/me", "/api/v1/me", "/api/password", "/api/logout", "/api/config", "/api/health"].includes(path)) {
       if (path.startsWith("/api/v1/")) { const e = errorResponse("FORBIDDEN", randomUUID()); return reply.code(e.status).send(e.body); }
       return reply.code(403).send({ error: "Change your temporary password before continuing." });
     }
@@ -549,7 +549,7 @@ export async function buildApp(
     return startSession(request, reply, user);
   });
 
-  app.get("/api/prefs", async (request) => (request.user ? auth.prefs(request.user.id) : {}));
+  app.get("/api/prefs", async (request) => (request.user && !request.principal?.mustChange ? auth.prefs(request.user.id) : {}));
 
   app.put<{ Body: unknown }>("/api/prefs", { bodyLimit: 1024 * 1024 }, async (request, reply) => {
     if (!request.user) return reply.code(401).send({ error: "You are signed out. Sign in again to continue." });

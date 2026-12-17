@@ -134,6 +134,9 @@ it("denies data and device enrollment with temporary passwords, then permits pas
   const cookie=cookieOf(login);
   expect((await app.inject({url:"/api/me",headers:{cookie}})).json().mustChange).toBe(true);
   expect((await app.inject({url:"/api/collections",headers:{cookie}})).statusCode).toBe(403);
+  const prefs = await app.inject({url:"/api/prefs",headers:{cookie}});
+  expect(prefs.statusCode).toBe(200); expect(prefs.json()).toEqual({});
+  expect((await app.inject({method:"PUT",url:"/api/prefs",headers:{...guard,cookie},payload:{theme:"dark"}})).statusCode).toBe(403);
   expect((await app.inject({method:"POST",url:"/api/devices",headers:guard,payload:{name:"bobby",password:"temporary password"}})).statusCode).toBe(403);
   const changed=await app.inject({method:"POST",url:"/api/password",headers:{...guard,cookie},payload:{old:"temporary password",new:"replacement password"}});
   expect(changed.statusCode).toBe(200);
