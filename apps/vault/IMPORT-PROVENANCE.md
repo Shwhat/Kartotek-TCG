@@ -66,3 +66,18 @@ Eleven original source blobs from the pinned candidate; preliminary screening on
 - apps/web/src/components/ContextMenu.tsx: 5710e9e7e20566ba9e7ba6ea9d455c19517c1e2f
 - apps/web/src/views/HomeView.tsx: 62ee3517e1c634cedb8bab431fb907148d9427b4
 - apps/web/src/views/Views.tsx: 701b1279b8555d5592f2da862febc768a8bace6c
+
+## Backend application and domain services
+
+Ten original source and test blobs from the pinned candidate. Exact target blob identity confirmed at staging. Preliminary screening only; no startup, authentication, database initialization or legacy account/data migration enabled. Full review of security-sensitive operations and dependency closure required before activation. Original tests retained but not yet executed in target.
+
+- apps/server/src/database.ts: 914fb0496341018a36063a51fcc39efdecdbe5f5
+- apps/server/src/app.ts: 791e9be0e3c487907609e3c35aeb622347bf685a
+- apps/server/src/auth.ts: 7f4fe883b929200258885a2d63706eda03c89bfa
+- apps/server/src/index.ts: 2bdb9276c6a9087404d8766e7a3191704daa358e
+- apps/server/src/card-search.ts: 2613a120fc5122999cb243911329657e28a583fe
+- apps/server/src/deck-builder.ts: 62ee46cf0cdd227d5a3cceb46164dc383823b1bd
+- apps/server/src/deck-builder.test.ts: 5cb9751808e6fd8c6863a76fbeb733412f979457
+- apps/server/src/search-visibility.test.ts: 2eb9f477230ba037ff95abb28a00ec3d580facd2
+- apps/server/src/price-context.ts: 9321099c78ed907ffded18f08840f2a568bb0b88
+- apps/server/src/copies.ts: ad68c73c7cf8a642acc04aa390ae55426a37f6c7
