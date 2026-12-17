@@ -254,3 +254,12 @@ Pinned original blobs matched before staging. SymbolPicker uses encoded same-ori
 - apps/web/src/components/NotesPane.tsx: 9227d963451713058d7d4f5d4b390342fd62e745
 - apps/web/src/components/PrintingDialog.tsx: 213f61150f25bbce62f99d76c5d2a75c1d2fc595
 - apps/web/src/components/SymbolPicker.tsx: 24a4000ae7ef672faedcc7a42dd544b465d91f8d
+
+## Additional application views
+
+Pinned original source identities matched before staging; preliminary screening only. Runtime authorization, provider rights and security remain gated.
+
+- apps/web/src/views/ProxiesView.tsx: 77468eaad445271ad3e9a4191c067d96012faeed
+- apps/web/src/views/PurchasesView.tsx: 1ea581f2b5a221415f129784b8b61b1043c99c37
+- apps/web/src/views/AdminView.tsx: de93ab489601ec462ed73f64b23c88320e1097b3
+- apps/web/src/views/PhysicalLibraryView.tsx: 7533663ccdc6129bd1cf3d715922c0f9d67210d6
