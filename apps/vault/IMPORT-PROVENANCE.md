@@ -351,3 +351,13 @@ PR35 workflow 49993359440: all four TypeScript configurations passed, 27 Vitest 
 - apps/web/src/card-layout.test.ts: e5451434fa5c021174c32bc0103efcd121d57c9a
 - apps/web/src/purchase-state.test.ts: b8cdaafd1818a164145e8abbb0f7e8545acd2d90
 - apps/web/src/proxy-print.test.ts: 7427dde291c544b33fc7a7be9f36339f74e5b98b
+
+## Build verification resources
+
+Original static entry and eligible text resources staged; remaining guide pages, login, service worker, manifest and brand assets are not certified complete. Vite runs only in disposable runner with original OCR plugin and candidate dependencies; only logs and checksums retained, not distributable bundle. No license clearance inferred.
+
+- apps/web/index.html: 8fd253831e1ee66012bfe4441ce3a6d6ede3215b
+- apps/web/src/about/01-overview.md: 7263547832c7d07bc5cf3d4bf26a989754f15bcb
+- apps/web/src/about/03-getting-started.md: 7e7a3cdc6dc9dfe07d9f4ea577509c5b8884724c
+- apps/web/src/about/24-glossary.md: b023cc5abb309bb1c37ab3fe0d5021a6cfe0148a
+- apps/web/public/brand.css: f9efad9fea8798680996d2b554442c187bfcd8db
