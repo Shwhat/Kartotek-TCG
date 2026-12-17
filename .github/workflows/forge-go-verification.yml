@@ -1,0 +1,93 @@
+name: Forge isolated Go verification
+on:
+  pull_request:
+    paths:
+      - 'apps/forge/**'
+      - '.github/workflows/forge-go-verification.yml'
+permissions:
+  contents: read
+jobs:
+  go-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/forge/go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify committed Forge provenance
+        run: python3 tools/verify-forge-import.py
+      - name: Materialize exact original OFL fonts from pinned packages
+        run: python3 tools/prepare-forge-fonts.py
+      - name: Reproduce Manifold from locked dependencies
+        working-directory: apps/forge
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
+          npm run build:manifold
+          expected="$(awk -F '\t' '$1 == "ui/vendor/manifold.js" {print $2}' ../../docs/import-forge-triage.tsv)"
+          test -n "$expected" && test "$(git hash-object ui/vendor/manifold.js)" = "$expected"
+      - name: Compile original Go host with staged resources
+        working-directory: apps/forge
+        shell: bash
+        run: |
+          set -euo pipefail
+          go build -o "$RUNNER_TEMP/forge-host" .
+      - name: Execute original Go server regression suite
+        working-directory: apps/forge
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test -count=1 -v ./...
+      - name: Check completeness of original browser assembly inputs
+        if: ${{ !cancelled() }}
+        working-directory: apps/forge
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          while IFS= read -r file; do
+            case "$file" in ''|\#*) continue ;; esac
+            if [ ! -s "ui/$file" ]; then echo "Missing browser input: $file"; missing=1; fi
+          done < ui/manifest.txt
+          exit "$missing"
+      - name: Install Chromium for fallback regression
+        working-directory: apps/forge
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Verify login fallback cannot expose credentials in URL
+        working-directory: apps/forge
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import http from 'node:http';
+          import { chromium } from 'playwright';
+          const html = fs.readFileSync('web/login.html');
+          let received;
+          const server = http.createServer((req,res)=>{
+            if (req.method === 'POST') {
+              let body=''; req.on('data',d=>body+=d); req.on('end',()=>{received={method:req.method,url:req.url,body};res.writeHead(405);res.end('JavaScript required');});
+            } else {res.writeHead(200,{'Content-Type':'text/html'});res.end(html);}
+          });
+          await new Promise(r=>server.listen(0,'127.0.0.1',r));
+          const browser=await chromium.launch();
+          try {
+            const ctx=await browser.newContext({javaScriptEnabled:false});
+            const page=await ctx.newPage();
+            await page.goto('http://127.0.0.1:'+server.address().port+'/login');
+            await page.fill('#name','synthetic-user');
+            await page.fill('#pw','synthetic-password');
+            await Promise.all([page.waitForNavigation(),page.click('#go')]);
+            assert.equal(received.method,'POST');
+            assert.equal(received.url,'/login');
+            assert.equal(new URL(page.url()).search,'');
+            assert.equal(new URLSearchParams(received.body).get('password'),'synthetic-password');
+            console.log('Login fallback uses POST with no URL credentials');
+          } finally { await browser.close(); server.close(); }
+          NODE

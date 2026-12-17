@@ -1,0 +1,29 @@
+{
+  "name": "ManaWorks Forge",
+  "short_name": "Forge",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101D2B",
+  "theme_color": "#101D2B",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

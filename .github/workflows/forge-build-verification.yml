@@ -1,0 +1,265 @@
+name: Forge isolated build and original regressions
+on:
+  pull_request:
+    paths:
+      - 'apps/forge/**'
+      - 'docs/forge-build-import.json'
+      - 'docs/import-forge-triage.tsv'
+      - 'tools/verify-forge-import.py'
+      - '.github/workflows/forge-build-verification.yml'
+permissions:
+  contents: read
+jobs:
+  target-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: Verify exact committed Forge blobs
+        run: python3 tools/verify-forge-import.py
+      - name: Compile committed Go source with synthetic embed placeholder only
+        run: |
+          set -euo pipefail
+          cp -a apps/forge "$RUNNER_TEMP/forge-target"
+          cd "$RUNNER_TEMP/forge-target"
+          mkdir -p assets
+          printf 'Synthetic compile-only fixture; no runtime parity claim.\n' > assets/ci-placeholder.txt
+          go version
+          go vet ./...
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/forge-target-bin" .
+          sha256sum "$RUNNER_TEMP/forge-target-bin"
+      - name: Remove compile-only output
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/forge-target" "$RUNNER_TEMP/forge-target-bin"
+  source-equivalent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kartotek
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Shwhat/TopLabel
+          ref: 419e2e081c33d29c2dab1d0fba8aca16f56d81df
+          fetch-depth: 1
+          path: source
+          persist-credentials: false
+      - name: Verify source and overlay exact target originals
+        working-directory: kartotek
+        run: python3 tools/verify-forge-import.py --baseline ../source
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Record toolchain and run original Go regressions
+        run: |
+          go version
+          node --version
+          npm --version
+          python3 --version
+          go vet ./...
+          go test -v ./...
+      - name: Build source-equivalent Go binary (runner only)
+        run: |
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/forge-source-bin" .
+          sha256sum "$RUNNER_TEMP/forge-source-bin"
+      - name: Install locked development dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+      - name: Audit exact lockfile
+        run: npm audit --audit-level=high
+      - name: Install browser
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Recheck original design and upload regressions
+        run: npm test -- 17-design
+      - name: Run all original browser regressions
+        if: success() || failure()
+        run: npm test
+      - name: Assemble standalone browser build
+        if: success() || failure()
+        run: |
+          npm run build:html
+          sha256sum build/toplabel.html
+      - name: Offline standalone startup and persistence regression
+        if: success() || failure()
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { chromium } from 'playwright';
+          import { pathToFileURL } from 'node:url';
+          import path from 'node:path';
+          const browser = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+          try {
+            const ctx = await browser.newContext({offline:true});
+            const page = await ctx.newPage();
+            const errors = [];
+            page.on('pageerror', e => errors.push(e.message));
+            await page.goto(pathToFileURL(path.resolve('build/toplabel.html')).href);
+            await page.waitForFunction(() => window.TL_READY === true);
+            assert.equal(await page.evaluate(() => host.has), false);
+            await page.evaluate(() => host.write('prefs.json', {ciStandaloneProbe:true}));
+            await page.reload();
+            await page.waitForFunction(() => window.TL_READY === true);
+            assert.equal(await page.evaluate(async () => (await host.read('prefs.json')).ciStandaloneProbe), true);
+            assert.deepEqual(errors, []);
+            const markup = await page.evaluate(() => mdInline('[safe](/about/export) [unsafe](javascript:alert) [external](https://example.invalid) `literal <svg>`'));
+            assert(markup.includes('data-about="export"'));
+            assert(!markup.includes('javascript:'));
+            assert(markup.includes('rel="noopener noreferrer"'));
+            assert(markup.includes('&lt;svg&gt;'));
+            console.log('Standalone offline startup and local storage persistence passed');
+          } finally { await browser.close(); }
+          NODE
+      - name: Remove temporary outputs (no artifacts uploaded)
+        if: always()
+        working-directory: .
+        run: rm -rf source "$RUNNER_TEMP/forge-source-bin"
+  target-standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/forge
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: Verify committed source and vendor identity
+        working-directory: .
+        run: python3 tools/verify-forge-import.py
+      - name: Install audited locked dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
+      - name: Reproduce original Manifold bundle from existing lock
+        run: |
+          npm run build:manifold
+          expected="$(awk -F '\t' '$1 == "ui/vendor/manifold.js" {print $2}' ../../docs/import-forge-triage.tsv)"
+          actual="$(git hash-object ui/vendor/manifold.js)"
+          printf 'Manifold original=%s reproduced=%s\n' "$expected" "$actual"
+          test -n "$expected" && test "$actual" = "$expected"
+      - name: Identify JavaScript inputs in the exact Manifold bundle
+        run: |
+          node --input-type=module <<'NODE'
+          import { build } from 'esbuild';
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const result=await build({
+            entryPoints:['tools/manifold-entry.mjs'], outfile:'ui/vendor/manifold.js',
+            bundle:true, format:'iife', platform:'browser', target:'es2020',
+            external:['node:module'], define:{'import.meta.url':'document.baseURI'},
+            minify:true, loader:{'.wasm':'binary'}, metafile:true, write:false
+          });
+          assert.deepEqual(Buffer.from(result.outputFiles[0].contents),fs.readFileSync('ui/vendor/manifold.js'));
+          const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          for(const [file,detail] of Object.entries(Object.values(result.metafile.outputs)[0].inputs)) {
+            const packageName=file.match(/^(node_modules\/(?:@[^/]+\/)?[^/]+)/)?.[1];
+            if(packageName) {
+              assert(lock.packages[packageName]?.license,'missing license '+file);
+              console.log(file, detail.bytesInOutput, lock.packages[packageName].license);
+            } else { assert(file==='tools/manifold-entry.mjs','unexpected input '+file); console.log(file,detail.bytesInOutput,'first-party'); }
+          }
+          const native = fs.readFileSync('node_modules/manifold-3d/manifold.wasm');
+          const module = new WebAssembly.Module(native);
+          const {createHash}=await import('node:crypto');
+          console.log('Native WASM SHA256', createHash('sha256').update(native).digest('hex'));
+          console.log('Native WASM imports', JSON.stringify(WebAssembly.Module.imports(module)));
+          console.log('Native WASM exports', JSON.stringify(WebAssembly.Module.exports(module)));
+          for (const name of ['producers','name','target_features']) {
+            const sections=WebAssembly.Module.customSections(module,name);
+            console.log('Native WASM custom section',name,sections.map(x=>({bytes:x.byteLength,sha256:createHash('sha256').update(Buffer.from(x)).digest('hex')})));
+            if(name==='producers') for(const x of sections) console.log('Producer metadata',Buffer.from(x).toString('utf8').replace(/[^ -~]/g,' '));
+          }
+          console.log('Exact bundle JavaScript input attribution verified; native WASM link attribution remains separate');
+          NODE
+      - name: Create synthetic asset-free baseline fixtures
+        run: |
+          mkdir -p assets/Cardbacks
+          printf 'Synthetic CI fixture, no card artwork or legacy assets.\n' > assets/Cardbacks/ci-placeholder.txt
+          cat > ui/js/brand-data.js <<'JS'
+          // Synthetic CI-only branding; no original logo or production branding.
+          const BRAND = {name:"Forge CI", workspace:"Forge", tagline:"Synthetic fixture", colors:{obsidian:"#101D2B",teal:"#83DFCA",gold:"#F1BE72",blue:"#9CB9EF",white:"#F4FAF9"},icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="black"/></svg>',symbols:{}};
+          JS
+      - name: Require complete manifest and assemble target-only browser build
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          entries = [line.strip() for line in Path("ui/manifest.txt").read_text().splitlines() if line.strip() and not line.strip().startswith("#")]
+          assert len(entries) == len(set(entries))
+          assert all((Path("ui") / entry).is_file() for entry in entries)
+          PY
+          npm run build:html
+          sha256sum build/toplabel.html
+          go vet ./...
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/forge-target-browser-bin" .
+      - name: Install Chromium
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Target-only offline startup and persistence smoke
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { chromium } from 'playwright';
+          import { pathToFileURL } from 'node:url';
+          import path from 'node:path';
+          const browser = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+          try {
+            const ctx = await browser.newContext({offline:true});
+            const page = await ctx.newPage();
+            const errors = [];
+            page.on('pageerror', e => errors.push(e.message));
+            await page.goto(pathToFileURL(path.resolve('build/toplabel.html')).href);
+            await page.waitForFunction(() => window.TL_READY === true);
+            assert.equal(await page.evaluate(() => host.has), false);
+            await page.evaluate(() => host.write('prefs.json', {ciStandaloneProbe:true}));
+            await page.reload();
+            await page.waitForFunction(() => window.TL_READY === true);
+            assert.equal(await page.evaluate(async () => (await host.read('prefs.json')).ciStandaloneProbe), true);
+            assert.deepEqual(errors, []);
+            const markup = await page.evaluate(() => mdInline('[safe](/about/export) [unsafe](javascript:alert) [external](https://example.invalid) `literal <svg>`'));
+            assert(markup.includes('data-about="export"'));
+            assert(!markup.includes('javascript:'));
+            assert(markup.includes('rel="noopener noreferrer"'));
+            assert(markup.includes('&lt;svg&gt;'));
+            console.log('Target-only synthetic standalone startup and persistence passed');
+          } finally { await browser.close(); }
+          NODE
+      - name: Remove runner-local build and synthetic files
+        if: always()
+        run: rm -rf build node_modules assets/Cardbacks ui/vendor/manifold.js "$RUNNER_TEMP/forge-target-browser-bin"
+  vendor-advisory-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Audit registry equivalents of vendored runtime components
+        run: |
+          mkdir -p "$RUNNER_TEMP/forge-vendor-audit"
+          cd "$RUNNER_TEMP/forge-vendor-audit"
+          printf '%s\n' '{"name":"forge-vendor-advisory-probe","version":"0.0.0","private":true,"dependencies":{"three":"0.147.0","clipper-lib":"6.4.2","opentype.js":"1.3.4","manifold-3d":"3.5.5"}}' > package.json
+          npm install --package-lock-only --ignore-scripts
+          npm audit --audit-level=high
+      - name: Remove audit workspace
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/forge-vendor-audit"

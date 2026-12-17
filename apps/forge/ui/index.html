@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ManaWorks Forge</title>
+<meta name="description" content="Design labels, dividers, drawer systems and engineering drawings for card storage.">
+<meta name="theme-color" content="#101D2B">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/logo.svg">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="app">
+  <div id="menubar">
+    <span id="app-brand"></span>
+    <div class="menu" data-menu="file">File</div>
+    <div class="menu" data-menu="edit">Edit</div>
+    <div class="menu" data-menu="label">Label</div>
+    <div class="menu" data-menu="library">Library</div>
+    <div class="menu" data-menu="export">Export</div>
+    <div class="menu" data-menu="view">View</div>
+    <div class="menu" data-menu="workspace">Workspace</div>
+    <div class="menu" data-menu="help">Help</div>
+    <div id="docname"></div>
+    <div class="menu account hidden" id="accountmenu" data-menu="account"></div>
+  </div>
+  <div id="main">
+    <aside id="dock-left" class="dock" data-dock="left"><div class="dtabs"></div><div id="setspanel" class="dbody" data-panel="left"></div><div class="dedge" data-edge="left"></div></aside>
+    <div id="dockmid">
+      <section id="center">
+        <div id="workhead">
+          <span class="whname" id="whname"></span><span class="whsub" id="whsub"></span>
+          <span class="whsp"></span>
+          <div class="seg" id="workviews" aria-label="Work area"><button data-workview="assembly">Assembly</button><button data-workview="drawers">Drawers</button><button data-workview="label">Labels</button><button data-workview="divider">Dividers</button></div>
+          <div class="seg" id="viewtabs"><button data-view="2d" data-act="view2d">2D layout</button><button data-view="3d" data-act="view3d">3D preview</button><button data-view="both" data-act="viewBoth">Both</button><button id="open-drawings" data-view="drawings" data-act="viewDrawings">Drawings</button></div>
+          <div class="seg hidden" id="sidetabs"><button data-side="front" data-act="side2dFront">Front</button><button data-side="back" data-act="side2dBack">Back</button></div>
+          <button class="btn small" data-act="fitView" title="Fit the label in the view (F)">Fit</button>
+        </div>
+        <div id="work" data-view="3d">
+          <div id="pane2d" class="pane"><svg id="view2d" xmlns="http://www.w3.org/2000/svg"></svg></div>
+          <div id="pane3d" class="pane"><div id="view3d"></div><button type="button" class="btn hidden" data-drawing-capture>Add to drawing page</button></div>
+          <div id="panedrawings" class="pane"><div id="drawing-controls"></div><div id="drawing-status" role="status"></div><div id="drawing-viewport"><div id="drawing-sheet"></div></div></div>
+          <div id="viewerror" class="hidden"></div>
+          <div id="aboutview" class="hidden"></div>
+        </div>
+      </section>
+      <div id="dock-bottom" class="dock" data-dock="bottom"><div class="dtabs"></div><div id="labelspanel" class="dbody" data-panel="bottom"></div><div class="dedge" data-edge="bottom"></div></div>
+    </div>
+    <aside id="dock-right" class="dock" data-dock="right"><div class="dtabs"></div><div id="props" class="dbody" data-panel="right"></div><div class="dedge" data-edge="right"></div></aside>
+    <div id="floating-panels">
+      <div class="floating-panel hidden" data-float="left"><div class="dtabs"></div><div class="float-resize" title="Resize panel"></div></div>
+      <div class="floating-panel hidden" data-float="right"><div class="dtabs"></div><div class="float-resize" title="Resize panel"></div></div>
+      <div class="floating-panel hidden" data-float="bottom"><div class="dtabs"></div><div class="float-resize" title="Resize panel"></div></div>
+    </div>
+  </div>
+  <div id="status">
+    <span id="st-size"></span>
+    <span id="st-parts"></span>
+    <span id="st-warn"></span>
+    <span id="st-lib"></span>
+    <span id="st-msg"></span>
+  </div>
+</div>
+<div id="dropdown" class="hidden"></div>
+<dialog id="dlg"><form method="dialog" id="dlgform"><div class="dlghead" id="dlgtitle"></div><div id="dlgbody"></div><div class="dlgbtns" id="dlgbtns"></div></form></dialog>
+<script id="three-source">/*THREE*/</script>
+<script id="manifold-source">/*MANIFOLD*/</script>
+<script id="clipper-source">/*CLIPPER*/</script>
+<script>/*JS*/</script>
+</body>
+</html>
