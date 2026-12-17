@@ -64,7 +64,7 @@ jobs:
             node node_modules/typescript/bin/tsc -p "$config" --pretty false 2>&1 | tee -a "$RUNNER_TEMP/vault-evidence/compilation.log" || status=1
           done
           exit "$status"
-      - name: Retain private build evidence for review
+      - name: Retain nonpublishing build evidence for review
         if: always()
         uses: actions/upload-artifact@v4
         with:
