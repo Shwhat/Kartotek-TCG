@@ -413,3 +413,13 @@ PR38 CI 50089994273 passed 71 Vitest cases, one Chromium security regression, al
 - apps/web/public/manifest.webmanifest: original a736fceeaf703ba749db1f9fc29558c4830a25be; exact commit a80081b7c517f1c7ab15b8447ee4ffba4306cb43
 - apps/web/public/login.html: original 0d4b93e7aa2d57086ef5b6a5f0bb059d7ba2c231; remediated commit 39401b7159106f74a8a4707ebafee93e42208f45
 - apps/web/public/sw.js: original d52be07c88034d0279c3334568e6ede6847dc818; remediated commit 37c000d51c2d2519ae183e1bfaef11d181d8b179
+
+## Backend regression expansion
+
+PR38 verified 50091328504 foundation 11 passed; 50091328256 application 71 Vitest and one Chromium case passed, compilation and Vite build passed. Additional original backend suites staged for isolated synthetic verification; results pending.
+
+- apps/server/src/insights.test.ts: 158da2cac21618c80d09f4b1ded2be1f9718380d
+- apps/server/src/physical-library.test.ts: bceeb515caabe3ef4c6ebcf8d3b2694784f45b5a
+- apps/server/src/scan.test.ts: fdfc955d7756bc8497c8f8aa0b482654c0defcc8
+- apps/server/src/scryfall-search.test.ts: c3054e96a343bbb3304cbedb3590f6e99af38d78
+- apps/server/src/sealed-inventory.test.ts: 135393f3e44f6e83c391c53037e23914cb7f69ff
