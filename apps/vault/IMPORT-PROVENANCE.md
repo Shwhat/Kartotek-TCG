@@ -239,3 +239,27 @@ Original pinned source identities verified before staging. Preliminary pattern s
 - apps/server/src/svg.ts: 57d0e9427271de33cae7c21cf83c9cdb198b45a1
 - apps/server/src/notes-web.ts: e5f6204cc7b83f84cf5be0d3058e6a6248985d6c
 - apps/server/src/pictures.ts: 8f55a9f58451587539fb23bb18efd6951dea3c6f
+
+## Dialog and printing component closure
+
+Pinned original blobs matched before staging. SymbolPicker uses encoded same-origin symbol requests and canvas drawImage, not raw HTML insertion. PrintingDialog uses React text and image attributes. Security of card-render loadPicture, SVG server sanitization, image URLs and provider rights still requires end-to-end verification; no provider assets or runtime activation authorized.
+
+- apps/web/src/components/TradeDialogs.tsx: 82c58e146a09549948481b8519931d2a5b38d16a
+- apps/web/src/components/LibraryDialogs.tsx: 7005bd7d6531594c778a03dc0ba3cfb8f113d118
+- apps/web/src/components/FileWindows.tsx: 08b73a17a605552e22755f9b50572dcfca70d656
+- apps/web/src/components/ItemMenus.tsx: c4d0544a9a4aee68d52de04e105ca5e9bc6085e4
+- apps/web/src/components/Precons.tsx: 7f8ca609156dfa1ad2db43075fb8f9a79df54245
+- apps/web/src/components/PurchaseDialogs.tsx: 708130a9bc96238d28cc7f17c2d73d933e4d7872
+- apps/web/src/components/DeckDialogs.tsx: 0dace409b287ff0d2c784eeeb764845a75e3a8c0
+- apps/web/src/components/NotesPane.tsx: 9227d963451713058d7d4f5d4b390342fd62e745
+- apps/web/src/components/PrintingDialog.tsx: 213f61150f25bbce62f99d76c5d2a75c1d2fc595
+- apps/web/src/components/SymbolPicker.tsx: 24a4000ae7ef672faedcc7a42dd544b465d91f8d
+
+## Additional application views
+
+Pinned original source identities matched before staging; preliminary screening only. Runtime authorization, provider rights and security remain gated.
+
+- apps/web/src/views/ProxiesView.tsx: 77468eaad445271ad3e9a4191c067d96012faeed
+- apps/web/src/views/PurchasesView.tsx: 1ea581f2b5a221415f129784b8b61b1043c99c37
+- apps/web/src/views/AdminView.tsx: de93ab489601ec462ed73f64b23c88320e1097b3
+- apps/web/src/views/PhysicalLibraryView.tsx: 7533663ccdc6129bd1cf3d715922c0f9d67210d6

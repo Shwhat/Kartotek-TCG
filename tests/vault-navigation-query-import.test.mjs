@@ -345,3 +345,30 @@ for (const [name,sha] of Object.entries(backendServiceSources)) {
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
+
+const dialogClosureSources = {
+  "TradeDialogs": "82c58e146a09549948481b8519931d2a5b38d16a",
+  "LibraryDialogs": "7005bd7d6531594c778a03dc0ba3cfb8f113d118",
+  "FileWindows": "08b73a17a605552e22755f9b50572dcfca70d656",
+  "ItemMenus": "c4d0544a9a4aee68d52de04e105ca5e9bc6085e4",
+  "Precons": "7f8ca609156dfa1ad2db43075fb8f9a79df54245",
+  "PurchaseDialogs": "708130a9bc96238d28cc7f17c2d73d933e4d7872",
+  "DeckDialogs": "0dace409b287ff0d2c784eeeb764845a75e3a8c0",
+  "NotesPane": "9227d963451713058d7d4f5d4b390342fd62e745",
+  "PrintingDialog": "213f61150f25bbce62f99d76c5d2a75c1d2fc595",
+  "SymbolPicker": "24a4000ae7ef672faedcc7a42dd544b465d91f8d"
+};
+for (const [name,sha] of Object.entries(dialogClosureSources)) {
+  test(name+' exact original source',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/apps/web/src/components/'+name+'.tsx',import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+  });
+}
+
+const additionalViewSources = {
+  "apps/web/src/views/ProxiesView.tsx": "77468eaad445271ad3e9a4191c067d96012faeed",
+  "apps/web/src/views/PurchasesView.tsx": "1ea581f2b5a221415f129784b8b61b1043c99c37",
+  "apps/web/src/views/AdminView.tsx": "de93ab489601ec462ed73f64b23c88320e1097b3",
+  "apps/web/src/views/PhysicalLibraryView.tsx": "7533663ccdc6129bd1cf3d715922c0f9d67210d6"
+};
+for(const [name,sha] of Object.entries(additionalViewSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
