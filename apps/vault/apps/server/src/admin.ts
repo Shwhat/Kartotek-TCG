@@ -1,7 +1,8 @@
+import { snapshotAssets } from "./forge-assets.js";
 import { APP_NAME } from "./brand.js";
 // ---------- Administration: accounts, sign-up, devices, security, backups, server, activity ----------
 import { randomBytes } from "node:crypto";
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, rmSync, statSync, statfsSync } from "node:fs";
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, statfsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -109,8 +110,14 @@ export function makeServerBackup(context: AdminContext): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
   const name = `mana-vault-${stamp}.sqlite`;
   const path = join(folder, name);
-  if (existsSync(path)) rmSync(path);
-  context.database.exec(`VACUUM INTO '${path.replace(/'/g, "''")}'`);
+  const stage = path + "." + randomBytes(12).toString("hex");
+  try {
+    context.database.exec(`VACUUM INTO '${stage.replace(/'/g, "''")}'`);
+    const copy = new DatabaseSync(stage);
+    try { snapshotAssets(copy,context.databasePath+".forge-assets",false); }
+    finally { copy.close(); }
+    renameSync(stage,path);
+  } finally { rmSync(stage,{force:true}); }
   const keep = context.settings.get().backupKeep;
   const files = listBackups(context);
   for (const old of files.slice(keep)) rmSync(join(folder, old.name), { force: true });
@@ -151,23 +158,26 @@ export function applyPendingRestore(databasePath: string): boolean {
   const pending = `${databasePath}.restore`;
   if (!existsSync(pending)) return false;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+  const next = databasePath + ".next-" + randomBytes(12).toString("hex");
+  const staged = new DatabaseSync(pending,{readOnly:true});
+  try {
+    if (staged.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" ||
+        staged.prepare("PRAGMA foreign_key_check").get()) throw new Error("Invalid backup");
+    snapshotAssets(staged,databasePath+".forge-assets",true);
+    staged.exec(`VACUUM INTO '${next.replace(/'/g, "''")}'`);
+  } finally { staged.close(); }
+  const restored = new DatabaseSync(next);
+  try { restored.exec("DROP TABLE IF EXISTS forge_backup_v1"); }
+  finally { restored.close(); }
   if (existsSync(databasePath)) {
-    // the database before the restore is kept beside it
-    const kept = `${databasePath}.before-restore-${stamp}`;
+    const kept = databasePath+".before-restore-"+stamp;
     const source = new DatabaseSync(databasePath);
     try {
+      source.exec("PRAGMA wal_checkpoint(TRUNCATE)");
       source.exec(`VACUUM INTO '${kept.replace(/'/g, "''")}'`);
-    } finally {
-      source.close();
-    }
-    for (const suffix of ["", "-wal", "-shm"]) rmSync(`${databasePath}${suffix}`, { force: true });
+    } finally { source.close(); }
   }
-  const restored = new DatabaseSync(pending);
-  try {
-    restored.exec(`VACUUM INTO '${databasePath.replace(/'/g, "''")}'`);
-  } finally {
-    restored.close();
-  }
+  renameSync(next,databasePath);
   rmSync(pending, { force: true });
   return true;
 }
@@ -457,7 +467,7 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
       log(request, "Backup", name);
       return { name, backups: listBackups(context) };
     } catch (error) {
-      return reply.code(500).send({ error: error instanceof Error ? `Could not write the backup: ${error.message}` : "Could not write the backup" });
+      return reply.code(500).send({ error: "Could not write the backup" });
     }
   });
 
@@ -483,7 +493,8 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
   app.addContentTypeParser("application/vnd.sqlite3", (_request, payload, done) => done(null, payload));
   app.post<{ Querystring: { from?: string } }>("/api/admin/restore", { bodyLimit: 64 * 1024 * 1024 * 1024 }, async (request, reply) => {
     if (!admin(request, reply)) return reply;
-    const pending = `${resolve(context.databasePath)}.restore`;
+    const target = `${resolve(context.databasePath)}.restore`;
+    const pending = target + "." + randomBytes(12).toString("hex");
     try {
       if (request.query.from) {
         if (!BACKUP_NAME.test(request.query.from)) return reply.code(404).send({ error: "Backup not found" });
@@ -499,10 +510,13 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
       const check = new DatabaseSync(pending, { readOnly: true });
       try {
         const ok = check.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
+        if (check.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" || check.prepare("PRAGMA foreign_key_check").get()) throw new Error("Invalid backup");
+        snapshotAssets(check,context.databasePath+".forge-assets",true,true);
         if (!ok) throw new Error(`not a ${APP_NAME} backup`);
       } finally {
         check.close();
       }
+      renameSync(pending,target);
     } catch {
       rmSync(pending, { force: true });
       return reply.code(400).send({ error: `That file is not a ${APP_NAME} server backup.` });
