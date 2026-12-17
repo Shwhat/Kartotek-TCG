@@ -405,3 +405,11 @@ PR38 initial CI 50088853077 passed 71 Vitest cases and one Chromium security tes
 - apps/web/src/about/25-play-table.md: 341080de31d1f10f7a3b2fe8bd1e6b125fc61fac
 - apps/web/src/about/26-technical.md: 2974774b0c3fe108127d3c289d95309d40cdecdd
 - apps/web/src/about/27-release-notes.md: 93e57951269dd4e3a62a18d3f8179bbc9ad3af63
+
+## Static resource review
+
+PR38 CI 50089994273 passed 71 Vitest cases, one Chromium security regression, all TypeScript configurations and Vite build. Foundation 50089994359 has one false positive inline-code image example; validator now distinguishes inline code. Login original uses same-origin JSON POST, textContent and origin-checked redirects; added explicit POST form fallback to prevent password in URL if script fails. Server auth/CSRF, CSP and fallback behavior still require runtime tests. Worker restricts cache cleanup to original application namespace and refuses query-bearing static requests; cache only approved static path allowlist, no API or document interception. Missing icons prevent complete worker installation; runtime activation not approved. Manifest exact original with legacy identity pending later authorized branding. No asset rights approval inferred.
+
+- apps/web/public/manifest.webmanifest: original a736fceeaf703ba749db1f9fc29558c4830a25be; exact commit a80081b7c517f1c7ab15b8447ee4ffba4306cb43
+- apps/web/public/login.html: original 0d4b93e7aa2d57086ef5b6a5f0bb059d7ba2c231; remediated commit 39401b7159106f74a8a4707ebafee93e42208f45
+- apps/web/public/sw.js: original d52be07c88034d0279c3334568e6ede6847dc818; remediated commit 37c000d51c2d2519ae183e1bfaef11d181d8b179
