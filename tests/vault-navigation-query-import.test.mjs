@@ -229,3 +229,20 @@ for (const [name,sha] of Object.entries(internalSources)) {
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
+
+const closureSources = {
+  "apps/server/src/scan.ts": "d0b116e78f3a90e72f306e5362e55ba0f5438519",
+  "apps/server/src/insights.ts": "d68546cab451c9a7f72cd8dac7d2f5d4f5fba26e",
+  "apps/server/src/events.ts": "67a8542717a37146072ab94f6fdc766cd5731b71",
+  "apps/server/src/app-updates.ts": "da3b5999231f1bc36a4d9a49dcb0bdc096b58fb9",
+  "apps/server/src/logs.ts": "2e97eb854d0d8a146f2f5aba2615b1832c337ec0",
+  "apps/web/src/vite-env.d.ts": "d5337f4c1962dcb72982418da386113eef3e29fe",
+  "apps/web/src/card-search.ts": "bfb1169793e1bb2b1e472f63001f599026222dda"
+};
+for (const [name,sha] of Object.entries(closureSources)) {
+  test(name+' exact source and TypeScript syntax',()=>{
+    const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    if(!name.endsWith('.d.ts')) stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
+  });
+}
