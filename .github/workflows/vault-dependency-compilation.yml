@@ -46,6 +46,13 @@ jobs:
         id: install
         working-directory: ${{ runner.temp }}/vault-candidate
         run: node "$RUNNER_TEMP/kartotek-npm/node_modules/npm/bin/npm-cli.js" ci --ignore-scripts --no-audit --no-fund
+      - name: Compile internal packages before regression execution
+        working-directory: ${{ runner.temp }}/vault-candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          node node_modules/typescript/bin/tsc -p packages/play-core/tsconfig.build.json --pretty false
+          node node_modules/typescript/bin/tsc -p packages/playmat-protocol/tsconfig.build.json --pretty false
       - name: Run original unit tests and Markdown security regressions
         continue-on-error: false
         working-directory: ${{ runner.temp }}/vault-candidate
