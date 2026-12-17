@@ -27,3 +27,15 @@ Pinned original 419e2e081c33d29c2dab1d0fba8aca16f56d81df; preliminary screening 
 - library.go: c6413e6a9a96acd922023d34c8679a62d10d9098
 - main.go: c7dccf433f77c2a62a39f6e742e52c4c02737434
 - server_test.go: a25a90e27d0834654bbc77d0b12da1f55116a383
+
+## Embedded build resources
+
+Original entry, manifest, core and stylesheet staged for partial Go verification. Login explicit POST fallback prevents URL credential exposure on script failure; original source identity retained below. Brand tokens are original configuration only; public rollout and artwork clearance still gated. No placeholder assets. Full browser assembly not yet complete.
+
+- ui/index.html: original 5f1116902b9d96122b621157739ad31eab4c7252; exact commit 94803671f826a2c8caab4c8480a79cb756193f74
+- ui/manifest.txt: original 51148da5b0c80ba541c1b7dfa19fc00c1f082176; exact commit 5caf6c4ec727d300379634e221c53a8644acecb8
+- web/manifest.webmanifest: original cbd099741adf6a4103ed31d2498a6e2270ce60e9; exact commit e641a89b8cedc1b7287cb876550d417bbd159edc
+- web/login.html: original 2a88011a1b260516307760fb33f27f41717275b4; remediated commit 120dc928fea37b3f8b3f4e40462942a1e89a32df
+- ui/js/core.js: original 46543c6d449fcd8ed005811499d3db2bfd953d7f; exact commit 8cb270cc889b98bc5c600a367b48515db3d39767
+- ui/style.css: original fa07e7bb9762c6f66b824fdd5c476878e8fdd422; exact commit 901d86e867343053d0f7fa2e903786fbe8366c53
+- assets/brand/brand-tokens.json: original 35e0440665a2b1f51c91d1e556d701a30df48fc9; exact commit 61ae1174c4823391d2fa9d56ec494f71aa4729b6
