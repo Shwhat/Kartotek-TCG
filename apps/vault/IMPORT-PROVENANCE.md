@@ -372,3 +372,14 @@ PR36 workflow 50047292992: 71 Vitest cases across 15 suites and one Chromium sec
 - apps/web/src/about/06-collections.md: d3995c2690297b12707e791127989aa21c0c95b1
 - apps/web/src/about/07-set-completion.md: 6bd23749905b30cfe55b7dc6fd097dc1880df875
 - apps/web/src/about/08-decks.md: 63b2b83bf7d1ab1c8c2e7a9626998a373beea2c3
+
+## Additional guide resources
+
+Pinned identities matched; preliminary content screening only, final content rights and branding not approved.
+
+- apps/web/src/about/09-prices-and-statistics.md: 74e34c8a04e3f736ed30b35d5fe344f5f96e30f0
+- apps/web/src/about/10-wishlists-and-trading.md: c8a4eeed99637493f7a95cd7a5df7b62f0e2cb24
+- apps/web/src/about/11-proxies.md: 7c0d4b15facbf97ada7daaa2dee27b9d24b90ed7
+- apps/web/src/about/12-purchases.md: cce911f7bc7856caf22d5ae8427a4c87ca763848
+- apps/web/src/about/14-sending-and-sharing.md: b0ecf1a9821a6a418c4629a4b71e8ba8d02484f1
+- apps/web/src/about/15-import-and-export.md: fdca1f8309dcf34fe793df194160c997a528a8e2
