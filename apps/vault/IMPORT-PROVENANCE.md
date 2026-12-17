@@ -23,3 +23,15 @@ Original paths below are relative to the same pinned ManaVault revision; target 
 - apps/server/src/search-visibility.ts: 869d4f3eba4fabb2e641416b8b206b73e86cc64f
 - apps/web/src/api.ts: a1c728df7b8278cb5e6fcc45d8c54c8ea2c70e5b
 - apps/web/src/android/catalog.ts: 013ff3fce66ccffdb3744152a831f8cca74a6ee4
+
+## Offline dependency batch
+
+Same original revision and target prefix as above. Seven exact blob matches after commit; preliminary inspection only. No runtime activation. Remaining notes/deck/platform dependencies and device-token transport, server address validation, account-scoped IndexedDB and sync security review are outstanding. Original test suites remain unchanged; syntax/integrity checks are not functional parity.
+
+- apps/server/src/foil-types.ts: 89ed7bb1e81e6c7b68b0bf76331e231302549cb3
+- apps/server/src/scan-core.ts: 4e4865e174ad2973fdec7faf060925c24ca49cb8
+- apps/web/src/search-sort.ts: 5afe5a50e9a3564b7d9b43c3186015164f6f01eb
+- apps/web/src/android/idb.ts: ae064a8cac148ccfd389044ba8ef84ac5f9ae488
+- apps/web/src/android/net.ts: 57bd9bff8f30449529ecd274d86a4a418116349b
+- apps/web/src/android/offline.ts: 1f05f33d8f607beed5439d85d4a2ddfe6a50d009
+- apps/web/src/android/platform.ts: 7fdbf57270788a0914e208ab09aa49e9619b0471
