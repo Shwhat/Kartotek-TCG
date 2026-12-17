@@ -31,6 +31,7 @@ jobs:
           set -euo pipefail
           go test -count=1 -v ./...
       - name: Check completeness of original browser assembly inputs
+        if: ${{ !cancelled() }}
         working-directory: apps/forge
         shell: bash
         run: |
