@@ -198,7 +198,7 @@ jobs:
           NODE
       - name: Remove runner-local build and synthetic files
         if: always()
-        run: rm -rf build node_modules assets/Cardbacks ui/js/brand-data.js ui/vendor/manifold.js "$RUNNER_TEMP/forge-target-browser-bin"
+        run: rm -rf build node_modules assets/Cardbacks ui/vendor/manifold.js "$RUNNER_TEMP/forge-target-browser-bin"
   vendor-advisory-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10

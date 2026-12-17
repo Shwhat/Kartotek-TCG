@@ -5,6 +5,146 @@
   "target_prefix": "apps/forge/",
   "files": [
     {
+      "path": "assets/brand/brand-tokens.json",
+      "sha": "35e0440665a2b1f51c91d1e556d701a30df48fc9"
+    },
+    {
+      "path": "assets/fonts/anton/LICENSE",
+      "sha": "9675f14ee0825749e970766a315941ce0c9c3ec2"
+    },
+    {
+      "path": "assets/fonts/archivo-black/LICENSE",
+      "sha": "18a6790c452805d08cee7aa0b089a40712a450a9"
+    },
+    {
+      "path": "assets/fonts/barlow-condensed/LICENSE",
+      "sha": "d2f2fc55612e4559208ad05e8c6ec617e79ba333"
+    },
+    {
+      "path": "assets/fonts/bebas-neue/LICENSE",
+      "sha": "874c22fbf2b1d39e91ce26101e0ccdcff7cbe700"
+    },
+    {
+      "path": "assets/fonts/cinzel-decorative/LICENSE",
+      "sha": "018c2e7177b5ce842f923e6071826eda1e574ec2"
+    },
+    {
+      "path": "assets/fonts/cinzel/LICENSE",
+      "sha": "5649a819c631deba9efdfa74beaf0b84d9d34959"
+    },
+    {
+      "path": "assets/fonts/comic-neue/LICENSE",
+      "sha": "68f2dde02872b62e87273556001008719a87f287"
+    },
+    {
+      "path": "assets/fonts/comic-relief/LICENSE",
+      "sha": "8867d3c74b229e1526dd3cc6fe51bd40f2de14de"
+    },
+    {
+      "path": "assets/fonts/cormorant-garamond/LICENSE",
+      "sha": "ddb0b853d7eeff136646bbb132edcda9e8afd2ef"
+    },
+    {
+      "path": "assets/fonts/fonts.json",
+      "sha": "924f758f64712862f5fce50ac6b8e940f6f4b548"
+    },
+    {
+      "path": "assets/fonts/fredoka/LICENSE",
+      "sha": "d25934e195aded651d90f0b035b1de05ab883ff2"
+    },
+    {
+      "path": "assets/fonts/gochi-hand/LICENSE",
+      "sha": "e6b23c28d239c363b3e62df059c6b0637a0127e8"
+    },
+    {
+      "path": "assets/fonts/im-fell-english/LICENSE",
+      "sha": "046fc66490024a7a8b928e2485f12349e522c936"
+    },
+    {
+      "path": "assets/fonts/inter/LICENSE",
+      "sha": "40589daa9de8bc96606292ea0be712ff0f0626eb"
+    },
+    {
+      "path": "assets/fonts/kalam/LICENSE",
+      "sha": "e35e70532572bafa095f6ac66f087daa8549b4a0"
+    },
+    {
+      "path": "assets/fonts/lato/LICENSE",
+      "sha": "bf01e7a25f77f63cb80cfdb8da5e6644886a75a5"
+    },
+    {
+      "path": "assets/fonts/medievalsharp/LICENSE",
+      "sha": "9258e6b93f6c7041e90eabba9289a226dd0a1960"
+    },
+    {
+      "path": "assets/fonts/merriweather/LICENSE",
+      "sha": "b327be10d8432394f407d504fceca64d04b008d7"
+    },
+    {
+      "path": "assets/fonts/montserrat/LICENSE",
+      "sha": "35ae34c4c51f3836b6afcc05a95bd4bced9e7abc"
+    },
+    {
+      "path": "assets/fonts/nunito/LICENSE",
+      "sha": "ae9dd5a09316226fe60a1874bf41a9760435464a"
+    },
+    {
+      "path": "assets/fonts/open-sans/LICENSE",
+      "sha": "33e322ea27ae9668a612536bd626c1b07ac54ed3"
+    },
+    {
+      "path": "assets/fonts/oswald/LICENSE",
+      "sha": "76a02175dbde6453b8527c9163b904c1a2567c7c"
+    },
+    {
+      "path": "assets/fonts/patrick-hand/LICENSE",
+      "sha": "b441dbd44a4ac8521f75676b3cfd7f4eca227be2"
+    },
+    {
+      "path": "assets/fonts/poppins/LICENSE",
+      "sha": "3c49f41b2d2623a173a5c4f1068168faa3490f8c"
+    },
+    {
+      "path": "assets/fonts/quicksand/LICENSE",
+      "sha": "fcc0a1ae8a4a90bdfcc7c9b7270cabadd638e1f2"
+    },
+    {
+      "path": "assets/fonts/roboto-mono/LICENSE",
+      "sha": "04f5d2a3407a1c725f504955d0a3c5d1ca744c91"
+    },
+    {
+      "path": "assets/fonts/roboto/LICENSE",
+      "sha": "e96f4bc8eab915c7b48213aa6b43406d03b089c8"
+    },
+    {
+      "path": "assets/fonts/rubik/LICENSE",
+      "sha": "b25d078b7bea26d8f632da3ad8fc582bc46c2656"
+    },
+    {
+      "path": "assets/fonts/short-stack/LICENSE",
+      "sha": "8f1cf9493683e172a566d3889a90b90e293ce4ad"
+    },
+    {
+      "path": "assets/fonts/source-sans-3/LICENSE",
+      "sha": "046fc66490024a7a8b928e2485f12349e522c936"
+    },
+    {
+      "path": "assets/fonts/spectral/LICENSE",
+      "sha": "39f134993d04af9c5e4d93ebd5a71279ee20c1bb"
+    },
+    {
+      "path": "assets/fonts/uncial-antiqua/LICENSE",
+      "sha": "d2525544c7aa220c416e4331771f230ea98b1c2f"
+    },
+    {
+      "path": "assets/fonts/varela-round/LICENSE",
+      "sha": "fa37add0ae0902c476dd788ad391f2634f6e8353"
+    },
+    {
+      "path": "assets/fonts/work-sans/LICENSE",
+      "sha": "1addd4401ca03ceb71caa6a21f1a2f1493461489"
+    },
+    {
       "path": "auth.go",
       "sha": "3f946558bcdd97b1ad38d6166f301e886b0cd73c"
     },
@@ -233,6 +373,10 @@
       "sha": "e79277d2c5ff68007239a2482b05a3f333e8ac09"
     },
     {
+      "path": "ui/js/brand-data.js",
+      "sha": "8d7e4a0e1904e44c228a40698356f0dff70ba962"
+    },
+    {
       "path": "ui/js/brand.js",
       "sha": "8ff849b1672432f82448bd8f59c9da44010bba58"
     },
@@ -370,7 +514,9 @@
     },
     {
       "path": "web/login.html",
-      "sha": "2a88011a1b260516307760fb33f27f41717275b4"
+      "sha": "2a88011a1b260516307760fb33f27f41717275b4",
+      "target_sha": "9e570a2ae7627fa6c810d0f86540266fc859ed20",
+      "remediation": "explicit-post-login-fallback"
     },
     {
       "path": "web/manifest.webmanifest",

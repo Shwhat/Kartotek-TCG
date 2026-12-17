@@ -469,3 +469,34 @@ const guideClosureBatch2 = {
   "apps/web/src/about/15-import-and-export.md": "fdca1f8309dcf34fe793df194160c997a528a8e2"
 };
 for(const [name,sha] of Object.entries(guideClosureBatch2)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+
+const guideClosureBatch3 = {
+  "apps/web/src/about/16-scanning-cards.md": "1d41277cee197a27e697c3aa059e11c5f9216945",
+  "apps/web/src/about/17-card-database.md": "41e29e1b14d863a99f2d909cf8156218945af675",
+  "apps/web/src/about/18-accounts.md": "0cf00fffb3f7e02737c268186e290e07f62e5d42",
+  "apps/web/src/about/19-administration.md": "b9cd413a04add05a90f6c8eeff0b3fe38268543d"
+};
+for(const [name,sha] of Object.entries(guideClosureBatch3)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+
+const guideClosureBatch4 = {
+  "apps/web/src/about/13-notes-and-the-wiki.md": "a20c443e9f09235cf2cb9c1c0d0d8b9e1fbe5997",
+  "apps/web/src/about/20-android-app.md": "2eb3c34529d431aa462e36ea71236ef2aeca3be9",
+  "apps/web/src/about/21-storage-and-backups.md": "5c13813cfbfac9f1afcdfd7dc79cf8619096eac2",
+  "apps/web/src/about/22-settings-and-shortcuts.md": "1e1dacd50607805136a7b900386982938abf54a3",
+  "apps/web/src/about/23-messages.md": "a5f40d18b44856fc2c2f98fc444a3ce2471b3f2b",
+  "apps/web/src/about/25-play-table.md": "341080de31d1f10f7a3b2fe8bd1e6b125fc61fac",
+  "apps/web/src/about/26-technical.md": "2974774b0c3fe108127d3c289d95309d40cdecdd",
+  "apps/web/src/about/27-release-notes.md": "93e57951269dd4e3a62a18d3f8179bbc9ad3af63"
+};
+for(const [name,sha] of Object.entries(guideClosureBatch4)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+
+test("Original manifest identity",()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/public/manifest.webmanifest',import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),'a736fceeaf703ba749db1f9fc29558c4830a25be');});
+
+const backendExpansionSources = {
+  "apps/server/src/insights.test.ts": "158da2cac21618c80d09f4b1ded2be1f9718380d",
+  "apps/server/src/physical-library.test.ts": "bceeb515caabe3ef4c6ebcf8d3b2694784f45b5a",
+  "apps/server/src/scan.test.ts": "fdfc955d7756bc8497c8f8aa0b482654c0defcc8",
+  "apps/server/src/scryfall-search.test.ts": "c3054e96a343bbb3304cbedb3590f6e99af38d78",
+  "apps/server/src/sealed-inventory.test.ts": "135393f3e44f6e83c391c53037e23914cb7f69ff"
+};
+for(const [name,sha] of Object.entries(backendExpansionSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});

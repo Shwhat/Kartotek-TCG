@@ -383,3 +383,43 @@ Pinned identities matched; preliminary content screening only, final content rig
 - apps/web/src/about/12-purchases.md: cce911f7bc7856caf22d5ae8427a4c87ca763848
 - apps/web/src/about/14-sending-and-sharing.md: b0ecf1a9821a6a418c4629a4b71e8ba8d02484f1
 - apps/web/src/about/15-import-and-export.md: fdca1f8309dcf34fe793df194160c997a528a8e2
+
+## Route-aware guide closure
+
+PR37 merged; application CI 50069886789 passed, foundation failed. Route checks now resolve only bundled guide slugs and retain strict missing destination checks. Remaining guides not yet complete.
+
+- apps/web/src/about/16-scanning-cards.md: 1d41277cee197a27e697c3aa059e11c5f9216945
+- apps/web/src/about/17-card-database.md: 41e29e1b14d863a99f2d909cf8156218945af675
+- apps/web/src/about/18-accounts.md: 0cf00fffb3f7e02737c268186e290e07f62e5d42
+- apps/web/src/about/19-administration.md: b9cd413a04add05a90f6c8eeff0b3fe38268543d
+
+## Final guide resource batch
+
+PR38 initial CI 50088853077 passed 71 Vitest cases and one Chromium security test, compilation and Vite build. Foundation 50088853299 route fixtures passed; remaining 25 references target missing guide pages. Guide 13 specifically reviewed inline-code image examples (no executable HTML); exception limited to the identified original instructional line, not a general screening relaxation. Final content rights and branding review remains gated.
+
+- apps/web/src/about/13-notes-and-the-wiki.md: a20c443e9f09235cf2cb9c1c0d0d8b9e1fbe5997
+- apps/web/src/about/20-android-app.md: 2eb3c34529d431aa462e36ea71236ef2aeca3be9
+- apps/web/src/about/21-storage-and-backups.md: 5c13813cfbfac9f1afcdfd7dc79cf8619096eac2
+- apps/web/src/about/22-settings-and-shortcuts.md: 1e1dacd50607805136a7b900386982938abf54a3
+- apps/web/src/about/23-messages.md: a5f40d18b44856fc2c2f98fc444a3ce2471b3f2b
+- apps/web/src/about/25-play-table.md: 341080de31d1f10f7a3b2fe8bd1e6b125fc61fac
+- apps/web/src/about/26-technical.md: 2974774b0c3fe108127d3c289d95309d40cdecdd
+- apps/web/src/about/27-release-notes.md: 93e57951269dd4e3a62a18d3f8179bbc9ad3af63
+
+## Static resource review
+
+PR38 CI 50089994273 passed 71 Vitest cases, one Chromium security regression, all TypeScript configurations and Vite build. Foundation 50089994359 has one false positive inline-code image example; validator now distinguishes inline code. Login original uses same-origin JSON POST, textContent and origin-checked redirects; added explicit POST form fallback to prevent password in URL if script fails. Server auth/CSRF, CSP and fallback behavior still require runtime tests. Worker restricts cache cleanup to original application namespace and refuses query-bearing static requests; cache only approved static path allowlist, no API or document interception. Missing icons prevent complete worker installation; runtime activation not approved. Manifest exact original with legacy identity pending later authorized branding. No asset rights approval inferred.
+
+- apps/web/public/manifest.webmanifest: original a736fceeaf703ba749db1f9fc29558c4830a25be; exact commit a80081b7c517f1c7ab15b8447ee4ffba4306cb43
+- apps/web/public/login.html: original 0d4b93e7aa2d57086ef5b6a5f0bb059d7ba2c231; remediated commit 39401b7159106f74a8a4707ebafee93e42208f45
+- apps/web/public/sw.js: original d52be07c88034d0279c3334568e6ede6847dc818; remediated commit 37c000d51c2d2519ae183e1bfaef11d181d8b179
+
+## Backend regression expansion
+
+PR38 verified 50091328504 foundation 11 passed; 50091328256 application 71 Vitest and one Chromium case passed, compilation and Vite build passed. Additional original backend suites staged for isolated synthetic verification; results pending.
+
+- apps/server/src/insights.test.ts: 158da2cac21618c80d09f4b1ded2be1f9718380d
+- apps/server/src/physical-library.test.ts: bceeb515caabe3ef4c6ebcf8d3b2694784f45b5a
+- apps/server/src/scan.test.ts: fdfc955d7756bc8497c8f8aa0b482654c0defcc8
+- apps/server/src/scryfall-search.test.ts: c3054e96a343bbb3304cbedb3590f6e99af38d78
+- apps/server/src/sealed-inventory.test.ts: 135393f3e44f6e83c391c53037e23914cb7f69ff

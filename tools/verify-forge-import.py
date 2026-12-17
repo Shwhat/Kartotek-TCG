@@ -24,7 +24,7 @@ def main():
     manifest = json.loads(MANIFEST.read_text())
     with (ROOT / manifest["source_inventory"]).open() as f:
         inventory = {row["path"]: row for row in csv.DictReader(f, delimiter="\t")}
-    expected = {row["path"]: row["sha"] for row in manifest["files"]}
+    expected = {row["path"]: row for row in manifest["files"]}
     assert len(expected) == len(manifest["files"]), "duplicate manifest entries"
     tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z", "apps/forge"], text=True).split("\0")
     actual = {p.removeprefix("apps/forge/") for p in tracked if p} - DOCS
@@ -34,18 +34,27 @@ def main():
         assert baseline != ROOT and ROOT not in baseline.parents, "baseline must be outside target checkout"
         revision = subprocess.check_output(["git", "-C", str(baseline), "rev-parse", "HEAD"], text=True).strip()
         assert revision == manifest["source_commit"], "unexpected source revision"
-    for path, sha in sorted(expected.items()):
+    for path, entry in sorted(expected.items()):
+        sha = entry["sha"]
+        target_sha = entry.get("target_sha", sha)
+        if target_sha != sha:
+            assert path == "web/login.html" and entry.get("remediation") == "explicit-post-login-fallback", f"unapproved remediation: {path}"
         row = inventory[path]
         assert sha == row["blob_sha"], f"inventory mismatch: {path}"
         assert not row["triage_disposition"].startswith("exclude-"), f"excluded file: {path}"
         target = FORGE / path
-        assert target.is_file() and not target.is_symlink() and blob(target) == sha, f"target mismatch: {path}"
+        assert target.is_file() and not target.is_symlink() and blob(target) == target_sha, f"target mismatch: {path}"
         if args.baseline:
             original = baseline / path
             assert original.is_file() and not original.is_symlink() and blob(original) == sha, f"original mismatch: {path}"
+            if target_sha != sha:
+                before = b'<form class="card" id="f" autocomplete="on">'
+                after = b'<form class="card" id="f" autocomplete="on" method="post" action="/login">'
+                original_bytes = original.read_bytes()
+                assert original_bytes.count(before) == 1 and original_bytes.replace(before, after, 1) == target.read_bytes(), "login fallback differs beyond approved remediation"
             shutil.copyfile(target, original)
-            assert blob(original) == sha
-    print(f"Exact imported blobs: {len(expected)} / {len(inventory)} source inventory entries (not a feature completion percentage)")
+            assert blob(original) == target_sha
+    print(f"Imported inventory entries: {len(expected)} / {len(inventory)}; exact: {sum(e.get('target_sha', e['sha']) == e['sha'] for e in expected.values())}; remediated: {sum(e.get('target_sha', e['sha']) != e['sha'] for e in expected.values())} (not feature completion)")
     remaining = [row for path, row in inventory.items() if path not in expected]
     for disposition in sorted({row["triage_disposition"] for row in remaining}):
         group = [row for row in remaining if row["triage_disposition"] == disposition]
