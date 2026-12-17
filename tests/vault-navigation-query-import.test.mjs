@@ -477,3 +477,15 @@ const guideClosureBatch3 = {
   "apps/web/src/about/19-administration.md": "b9cd413a04add05a90f6c8eeff0b3fe38268543d"
 };
 for(const [name,sha] of Object.entries(guideClosureBatch3)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+
+const guideClosureBatch4 = {
+  "apps/web/src/about/13-notes-and-the-wiki.md": "a20c443e9f09235cf2cb9c1c0d0d8b9e1fbe5997",
+  "apps/web/src/about/20-android-app.md": "2eb3c34529d431aa462e36ea71236ef2aeca3be9",
+  "apps/web/src/about/21-storage-and-backups.md": "5c13813cfbfac9f1afcdfd7dc79cf8619096eac2",
+  "apps/web/src/about/22-settings-and-shortcuts.md": "1e1dacd50607805136a7b900386982938abf54a3",
+  "apps/web/src/about/23-messages.md": "a5f40d18b44856fc2c2f98fc444a3ce2471b3f2b",
+  "apps/web/src/about/25-play-table.md": "341080de31d1f10f7a3b2fe8bd1e6b125fc61fac",
+  "apps/web/src/about/26-technical.md": "2974774b0c3fe108127d3c289d95309d40cdecdd",
+  "apps/web/src/about/27-release-notes.md": "93e57951269dd4e3a62a18d3f8179bbc9ad3af63"
+};
+for(const [name,sha] of Object.entries(guideClosureBatch4)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
