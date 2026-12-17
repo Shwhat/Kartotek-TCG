@@ -312,3 +312,15 @@ Pinned source identities matched before import. Font configuration only, no font
 - apps/web/src/components/CardScanner.tsx: f970769ba32d9086f87829438647ef2617546a59
 - apps/web/src/components/DeckProfile.tsx: 7b50cf033e26b2a1a8a10797356fcb1c34c8570a
 - apps/web/src/views/PriceHistory.tsx: 88f5a7903c9af1857f148ede4684625c011a3995
+
+## Editor and play view closure
+
+Pinned source identities matched before staging. Runtime editor, OCR assets, image handling and multiplayer security remain gated. About original fe28e5e425cbd6111cd679b0bde8e154fbdf1e9e remains held: inline formatting substitutions precede link interpolation, requiring context-safe attribute escaping and URL validation; paragraph loop also fails to advance for a non-table pipe-prefixed line. Notes HTML sanitization remains held.
+
+- apps/web/src/components/NoteEditor.tsx: 22f14e7d721e3b69bb361daad184991faae5809b
+- apps/web/src/components/CustomSets.tsx: 895bdb2f1eba7e270468af10cec298d5b65480e3
+- apps/web/src/components/CardMaker.tsx: e3bf8533ba6bf3b870b604e26d303f32faa2c3fe
+- apps/web/src/views/WikiView.tsx: 21b4d92d241bad6b991b765eb1c156fa193c3e0e
+- apps/web/src/views/PlayView.tsx: 9d9e1194c1ea80232aba28fcb1833a0c1fc78275
+- apps/web/src/recognize.ts: 9b64042495a66234e5c3514a55e0d2834ed82a88
+- apps/web/src/components/PickOpen.tsx: aa0625d38d916c87a1399928a35bce0d274c4821
