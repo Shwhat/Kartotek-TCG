@@ -263,3 +263,16 @@ Pinned original source identities matched before staging; preliminary screening 
 - apps/web/src/views/PurchasesView.tsx: 1ea581f2b5a221415f129784b8b61b1043c99c37
 - apps/web/src/views/AdminView.tsx: de93ab489601ec462ed73f64b23c88320e1097b3
 - apps/web/src/views/PhysicalLibraryView.tsx: 7533663ccdc6129bd1cf3d715922c0f9d67210d6
+
+## Playmat backend closure
+
+Seven implementation modules and one original unit test from the pinned Vault source, matched against inventory before staging. Preliminary pattern screening only. Engine peer identity, resource authorization, hidden game state, reconnect/revocation, WebSocket endpoint configuration and provider rights remain review gates. No engine activation or network deployment.
+
+- apps/server/src/play/deck-converter.ts: 8c489e456544e31323507a340dd753f6e7c3dce3
+- apps/server/src/play/deck-snapshot.ts: 46dbf03c49c640bc12ec129163e61126af99561b
+- apps/server/src/play/engine-identity.ts: 8fda9a33e5d044eb0953346aedd78b0d227e2bac
+- apps/server/src/play/manual-routes.ts: 3494d98e3bf12ffcd4edd9450f6e5c6a3876a898
+- apps/server/src/play/play-sessions.ts: 9fc73c6fbb9e5637092d2e33f506aee74f254c8a
+- apps/server/src/play/playmat-connection.ts: fa3d3faa909df21bb7e3225dc192fdd6b898964c
+- apps/server/src/play/routes.ts: 89319493ffeed5d4a2fb918b8c91ace856a67e56
+- apps/server/src/play/deck-converter.test.ts: d34e53c1748a473ebd98a92899252cb8db2ab0a8
