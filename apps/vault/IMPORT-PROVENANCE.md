@@ -12,3 +12,14 @@ Original prefix `apps/web/src/`; target prefix `apps/vault/apps/web/src/`. First
 - query-match.ts: 3657aaa7657bc58683697ff58605bd85da0f88c1
 - query-match.test.ts: dd129dbbdea41500c18928d17eadeeba6c412004
 - request-cache.ts: ccc5d9e363167d80c7fbe9585d4569434d45eb23
+
+## Dependency source batch
+
+Original paths below are relative to the same pinned ManaVault revision; target prefix `apps/vault/`. Six exact source blob matches. API and catalog remain unactivated; review transport, credentials, offline data scope, and outstanding imports before runtime use. Preliminary content/pattern screening only.
+
+- apps/web/src/types.ts: c7f2bcaf7a75c88b038ad615031ce03047575024
+- apps/web/src/brand.ts: 7f111545a5f9e20b26a5fb0bc788eba5f430b1ce
+- apps/server/src/search-expression.ts: f154ae62c3021bcdf96f4608c2115f344bc23b5b
+- apps/server/src/search-visibility.ts: 869d4f3eba4fabb2e641416b8b206b73e86cc64f
+- apps/web/src/api.ts: a1c728df7b8278cb5e6fcc45d8c54c8ea2c70e5b
+- apps/web/src/android/catalog.ts: 013ff3fce66ccffdb3744152a831f8cca74a6ee4
