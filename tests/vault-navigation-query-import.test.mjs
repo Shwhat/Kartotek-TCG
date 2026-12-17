@@ -449,3 +449,13 @@ const buildVerificationSources = {
   "apps/web/public/brand.css": "f9efad9fea8798680996d2b554442c187bfcd8db"
 };
 for(const [name,sha] of Object.entries(buildVerificationSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(name.endsWith('.ts'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+
+const guideCompletenessSources = {
+  "apps/web/src/about/02-capabilities.md": "88e4ea0b5a2e917d47989a7e8aab0818579058b5",
+  "apps/web/src/about/04-screen-layout.md": "54a2cd909d63896551439085064f8402ec4bed4c",
+  "apps/web/src/about/05-card-search.md": "06ecf0c1172065f5bad5e2350909cf81c2af9250",
+  "apps/web/src/about/06-collections.md": "d3995c2690297b12707e791127989aa21c0c95b1",
+  "apps/web/src/about/07-set-completion.md": "6bd23749905b30cfe55b7dc6fd097dc1880df875",
+  "apps/web/src/about/08-decks.md": "63b2b83bf7d1ab1c8c2e7a9626998a373beea2c3"
+};
+for(const [name,sha] of Object.entries(guideCompletenessSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
