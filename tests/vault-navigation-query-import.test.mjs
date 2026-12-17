@@ -384,3 +384,25 @@ const playBackendSources = {
   "deck-converter.test.ts": "d34e53c1748a473ebd98a92899252cb8db2ab0a8"
 };
 for(const [name,sha] of Object.entries(playBackendSources)) test(name+' exact original Playmat source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/server/src/play/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+
+const notesRenderSources = {
+  "note-files.ts": "292db4c65d9389b51b71e883f5b9e2ca6b645a00",
+  "notes-io.ts": "5f9f4a20029d184d8455c9ff7607047a402ba3d4",
+  "notes-state.ts": "8ff31fb2fec9a78a72c2927032cd57f282fd5467",
+  "physical-library.ts": "3a15eced60e97c91b062000bb1892dacc64fe796",
+  "physical-library.test.ts": "0906e51694aaed7df8474a30bb7d47f044060c7a",
+  "card-render.ts": "e780f3b42d16ef1da119cc7ad26df7630bd3a3ef",
+  "proxy-print.ts": "feb61cc4c878bcb9b7412a9b4807107f7fa1e990",
+  "icons.tsx": "fae155a468a123b509934a11190187fdd6e7b95a"
+};
+for(const [name,sha] of Object.entries(notesRenderSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+
+const sharedClosureSources = {
+  "apps/web/src/components/CollectionPicker.tsx": "25439ec548730c6a8dbde43f142bf0b9fffcdd18",
+  "apps/web/src/components/Switcher.tsx": "037665529f69e9cb66b2a140bd9f6733f7b95743",
+  "apps/web/src/components/WishlistAsk.tsx": "724d2bf2029404986e784638605b621aae7cbd6c",
+  "apps/web/src/components/SealedInventory.tsx": "876d047492d306ad55c55eda1d69d16f82f227e9",
+  "apps/web/src/components/Picks.tsx": "83153b8b9c878087ec45aec4d433d277bd5aacd4",
+  "apps/web/src/android/notes-offline.ts": "a659644b4470151eac138da919ebb1d88d5798a0"
+};
+for(const [name,sha] of Object.entries(sharedClosureSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
