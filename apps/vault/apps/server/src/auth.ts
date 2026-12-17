@@ -1,5 +1,5 @@
 // ---------- sign-in: accounts, sessions, rate limits and the request guard ----------
-import { createHash, pbkdf2Sync, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 
 // PBKDF2-HMAC-SHA256 with the iteration count recommended by OWASP. The count is stored per user so it can be raised later.
@@ -37,10 +37,12 @@ export function initializeAuthTables(database: DatabaseSync): void {
   if (!columns.has("disabled")) database.exec("ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0");
   if (!columns.has("must_change")) database.exec("ALTER TABLE users ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0");
   if (!columns.has("last_sign_in_at")) database.exec("ALTER TABLE users ADD COLUMN last_sign_in_at TEXT");
-  // a server always has an admin: the oldest account becomes one when none is
-  if (!database.prepare("SELECT 1 FROM users WHERE is_admin = 1").get()) {
-    database.exec("UPDATE users SET is_admin = 1 WHERE id = (SELECT id FROM users ORDER BY created_at, id LIMIT 1)");
-  }
+  // Stable public identifiers for fresh Kartotek accounts; numeric IDs remain internal to Vault.
+  if (!columns.has("public_id")) database.exec("ALTER TABLE users ADD COLUMN public_id TEXT");
+  const setPublic = database.prepare("UPDATE users SET public_id = ? WHERE id = ? AND public_id IS NULL");
+  for (const row of database.prepare("SELECT id FROM users WHERE public_id IS NULL").all()) setPublic.run(randomUUID(), Number(row.id));
+  database.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_public_id ON users(public_id)");
+  // Never silently promote a member because an administrator is absent.
 }
 
 function derive(password: string, salt: Buffer, iterations: number): Buffer {
@@ -69,11 +71,10 @@ export class AuthStore {
     if (this.database.prepare("SELECT 1 FROM users WHERE name = ?").get(name)) return null;
     const salt = randomBytes(16);
     const hash = derive(password, salt, this.iterations);
-    // the first account on a server is its admin
-    const admin = this.database.prepare("SELECT 1 FROM users WHERE is_admin = 1").get() ? 0 : 1;
-    const result = this.database.prepare("INSERT INTO users (name, salt, hash, iterations, is_admin) VALUES (?, ?, ?, ?, ?)")
-      .run(name, salt.toString("hex"), hash.toString("hex"), this.iterations, admin);
-    return { id: Number(result.lastInsertRowid), name };
+    // First-account determination and insertion are atomic.
+    const result = this.database.prepare("INSERT INTO users (name, salt, hash, iterations, is_admin, public_id) SELECT ?, ?, ?, ?, CASE WHEN EXISTS (SELECT 1 FROM users) THEN 0 ELSE 1 END, ? WHERE true ON CONFLICT(name) DO NOTHING")
+      .run(name, salt.toString("hex"), hash.toString("hex"), this.iterations, randomUUID());
+    return result.changes ? { id: Number(result.lastInsertRowid), name } : null;
   }
 
   checkPassword(name: string, password: string): User | null {
@@ -115,7 +116,7 @@ export class AuthStore {
     const row = this.database.prepare(
       `SELECT u.id, u.name, u.disabled, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_key = ?`,
     ).get(tokenKey(token));
-    if (!row || Number(row.expires_at) < Date.now() || Number(row.disabled) === 1) return null;
+    if (!row || Number(row.expires_at) <= Date.now() || Number(row.disabled) === 1) return null;
     return { id: Number(row.id), name: String(row.name) };
   }
 
@@ -153,12 +154,19 @@ export class Limiter {
   }
 
   blocked(key: string): boolean {
-    return this.prune(key, Date.now()).length >= this.max;
+    const now = Date.now();
+    if (this.hits.size >= 10000 && !this.hits.has(key)) {
+      for (const existing of this.hits.keys()) this.prune(existing, now);
+      if (this.hits.size >= 10000) return true;
+    }
+    return this.prune(key, now).length >= this.max;
   }
 
   hit(key: string): void {
     const now = Date.now();
-    this.hits.set(key, [...this.prune(key, now), now]);
+    if (!this.hits.has(key) && this.hits.size >= 10000) return;
+    const hits = this.prune(key, now);
+    if (hits.length < this.max) this.hits.set(key, [...hits, now]);
   }
 
   reset(key: string): void {
@@ -168,11 +176,15 @@ export class Limiter {
 
 export function readCookie(header: string | undefined, name: string): string | null {
   if (!header) return null;
+  let token: string | null = null;
   for (const part of header.split(";")) {
     const index = part.indexOf("=");
-    if (index > 0 && part.slice(0, index).trim() === name) return decodeURIComponent(part.slice(index + 1).trim());
+    if (index <= 0 || part.slice(0, index).trim() !== name) continue;
+    if (token !== null) return null;
+    try { token = decodeURIComponent(part.slice(index + 1).trim()); } catch { return null; }
+    if (!/^[a-f0-9]{64}$/.test(token)) return null;
   }
-  return null;
+  return token;
 }
 
 export function sessionCookie(token: string, maxAgeSeconds: number, secure: boolean): string {

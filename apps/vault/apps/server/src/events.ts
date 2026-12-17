@@ -1,6 +1,6 @@
 // ---------- live updates (0.18.0): open pages and the app hear about changes at once, through server-sent events ----------
 import type { DatabaseSync } from "node:sqlite";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 /** What changed, so a page reloads only the parts it shows. */
 export type ChangeArea = "library" | "decks" | "purchases" | "trades" | "inbox" | "prints" | "prefs" | "opening" | "notes" | "other";
@@ -11,7 +11,7 @@ export type OpeningNote = {
   id: string; entryId: string; name: string; collectionId: string | null; packNumber?: number | null; groupIndex?: number; groupSize?: number; hasNext?: boolean;
 } | null;
 
-type Stream = { reply: FastifyReply; client: string | null };
+type Stream = { reply: FastifyReply; client: string | null; authorized: () => boolean };
 
 /** The header each page sends with its changes, so its own changes are not sent back to it. */
 export const CLIENT_HEADER = "x-mana-vault-client";
@@ -43,7 +43,9 @@ export class Events {
   constructor(private readonly database: DatabaseSync) {
     // a comment line every 25 seconds keeps proxies and tunnels from closing a quiet stream
     this.keepAlive = setInterval(() => {
-      for (const set of this.streams.values()) for (const stream of set) stream.reply.raw.write(": keep-alive\n\n");
+      for (const set of this.streams.values()) for (const stream of set) {
+        if (stream.authorized()) stream.reply.raw.write(": keep-alive\n\n"); else stream.reply.raw.end();
+      }
     }, 25_000);
     this.keepAlive.unref();
   }
@@ -61,7 +63,7 @@ export class Events {
     this.streams.set(userId, set);
     return () => {
       set.delete(stream);
-      if (!set.size) this.streams.delete(userId);
+      if (!set.size && this.streams.get(userId) === set) this.streams.delete(userId);
     };
   }
 
@@ -97,6 +99,7 @@ export class Events {
     }
     for (const id of audience) {
       for (const stream of this.streams.get(id) ?? []) {
+        if (!stream.authorized()) { stream.reply.raw.end(); continue; }
         if (client && stream.client === client) continue;
         // the opening note is only for the account itself
         stream.reply.raw.write(id === userId || opening === undefined ? data : `event: change\ndata: ${JSON.stringify({ ...event, opening: undefined })}\n\n`);
@@ -112,10 +115,9 @@ export class Events {
 }
 
 /**
- * GET /api/events: a stream of change events for the signed-in account. The app, which cannot add a header to the
- * stream, signs in with ?device=<token> (checked in the request hook).
+ * GET /api/events: browser sessions use cookies; Android streams use Authorization.
  */
-export function registerEventRoutes(app: FastifyInstance, events: Events, activeOpening: (userId: number) => OpeningNote): void {
+export function registerEventRoutes(app: FastifyInstance, events: Events, activeOpening: (userId: number) => OpeningNote, authorizeStream: (request: FastifyRequest) => () => boolean): void {
   app.get<{ Querystring: { client?: string } }>("/api/events", async (request, reply) => {
     const user = request.user!;
     const client = typeof request.query.client === "string" && /^[\w-]{6,64}$/.test(request.query.client) ? request.query.client : null;
@@ -131,7 +133,7 @@ export function registerEventRoutes(app: FastifyInstance, events: Events, active
     });
     reply.raw.write("retry: 3000\n\n");
     reply.raw.write(`event: hello\ndata: ${JSON.stringify({ opening: activeOpening(user.id), at: Date.now() })}\n\n`);
-    const remove = events.add(user.id, { reply, client });
-    request.raw.on("close", remove);
+    const remove = events.add(user.id, { reply, client, authorized: authorizeStream(request) });
+    reply.raw.on("close", remove);
   });
 }

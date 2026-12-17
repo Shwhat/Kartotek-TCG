@@ -98,7 +98,7 @@ describe("matchScan", () => {
 describe("scan routes", () => {
   it("matches text and lists printings for signed-in users", async () => {
     const db = new DatabaseSync(":memory:");
-    const app = await buildApp(db, undefined, undefined, undefined, { passwordIterations: 1000, addressAttemptLimit: 1000 });
+    const app = await buildApp(db, undefined, undefined, undefined, { passwordIterations: 1000, addressAttemptLimit: 1000, allowUnprotectedBootstrap: true, signup: true });
     seed(db);
     closers.push(() => { void app.close(); });
     const guard = { "x-mana-vault": "1" };

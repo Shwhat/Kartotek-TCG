@@ -42,7 +42,7 @@ function seed(database: DatabaseSync) {
 }
 
 async function server(database = new DatabaseSync(":memory:")) {
-  const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, addressAttemptLimit: 1000 });
+  const app = await buildApp(database, undefined, undefined, undefined, { passwordIterations: 1000, addressAttemptLimit: 1000, allowUnprotectedBootstrap: true, signup: true });
   seed(database);
   closers.push(async () => { await app.close(); database.close(); });
   const guard = { "x-mana-vault": "1" };

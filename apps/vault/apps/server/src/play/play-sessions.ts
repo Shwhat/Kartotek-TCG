@@ -313,7 +313,7 @@ export class PlaySessionManager {
     const session = this.database.prepare(
       "SELECT 1 FROM sessions WHERE user_id = ? AND expires_at > ? LIMIT 1",
     ).get(userId, Date.now());
-    const device = this.database.prepare("SELECT 1 FROM devices WHERE user_id = ? LIMIT 1").get(userId);
+    const device = this.database.prepare("SELECT 1 FROM devices WHERE user_id = ? AND expires_at > ? LIMIT 1").get(userId, Date.now());
     if (account && Number(account.disabled) === 0 && (session || device)) return;
     await this.disconnectUser(userId);
   }

@@ -5,6 +5,25 @@ import {stripTypeScriptTypes} from 'node:module';
 import {RequestCache} from '../apps/vault/apps/web/src/request-cache.ts';
 import {appAddress,appPath,loginPath} from '../apps/vault/apps/web/src/navigation.ts';
 import test from 'node:test';
+// Phase 4 4I-02 deliberately changes a bounded set of original source blobs.
+// Keep every original assertion and use an exact, separately verified target identity.
+const identityRemediations = Object.freeze({
+  "f85dacad054309656dea07ce117811572096d4bf": "63c15f352b98cdd12fbe5249c9041d6d7737de4e",
+  "791e9be0e3c487907609e3c35aeb622347bf685a": "7b144fcb772a654e26a3b2b4bffbc911edd54ae0",
+  "1a55f7d034f7d125401a46a6862d1e877778597c": "2ec9498ba8be57424f3ddb7718e3eab0c96dda2c",
+  "7f4fe883b929200258885a2d63706eda03c89bfa": "6bcb3f1e7426f3790cc1ceaeabc7ba4da9fea819",
+  "67a8542717a37146072ab94f6fdc766cd5731b71": "126497f29c8de657c75761ba6300094a00e8001a",
+  "2bdb9276c6a9087404d8766e7a3191704daa358e": "1518a2b7f90d3ffe0d778b779537af5cc949c584",
+  "158da2cac21618c80d09f4b1ded2be1f9718380d": "67df40b478b57dbbc3629b3d049b5bafdfb85732",
+  "108829f406c834fd1d2269ca4fda68ec2f0974cf": "90a19878bd4c67537d8f411ede2b9f05b3a5c530",
+  "bceeb515caabe3ef4c6ebcf8d3b2694784f45b5a": "d3f4b1661e82f3aa024f77e5dae43d597c85e91b",
+  "9fc73c6fbb9e5637092d2e33f506aee74f254c8a": "4276a599f89069cecf75bd65ed7ab8028800c56f",
+  "fdfc955d7756bc8497c8f8aa0b482654c0defcc8": "e2ebe27cb71117e697bde59bef27fa5b8d8088f5",
+  "656ff875e4f577b8ced95bd45f960825518d838d": "0cac5fdb48c0925833391363a9c7619fc12bc1a2",
+  "e0d865e1f38b383571e294dd172a10ccd32d8356": "b0158e3980c609d2d8acbe264f30bfea9a713d3f"
+});
+const targetIdentity = sha => identityRemediations[sha] ?? sha;
+
 const expected = {
   "navigation.ts": "0be4eb17e578a93bfbb07f2da5a0ae6fb5df79ee",
   "navigation.test.ts": "55d33de9574f8307fde60f26255c77af3fab48f1",
@@ -18,7 +37,7 @@ const expected = {
 for (const [name,sha] of Object.entries(expected)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -53,7 +72,7 @@ const dependencies = {
 for (const [name,sha] of Object.entries(dependencies)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -70,7 +89,7 @@ const offlineDependencies = {
 for (const [name,sha] of Object.entries(offlineDependencies)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -90,7 +109,7 @@ const shellSources = {
 for (const [name,sha] of Object.entries(shellSources)) {
   test(name+' exact source'+(name.endsWith('.tsx')?'':' and TypeScript syntax'),()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     if (!name.endsWith('.tsx')) stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -111,7 +130,7 @@ const uiStateSources = {
 for (const [name,sha] of Object.entries(uiStateSources)) {
   test(name+' exact source',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     if (name.endsWith('.ts')) stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -131,7 +150,7 @@ const backendSources = {
 for (const [name,sha] of Object.entries(backendSources)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -148,7 +167,7 @@ const deckServiceSources = {
 for (const [name,sha] of Object.entries(deckServiceSources)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -165,7 +184,7 @@ const librarySources = {
 for (const [name,sha] of Object.entries(librarySources)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -182,7 +201,7 @@ const catalogSources = {
 for (const [name,sha] of Object.entries(catalogSources)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -206,7 +225,7 @@ const workspaceConfigs = {
 for (const [name,sha] of Object.entries(workspaceConfigs)) {
   test(name+' exact source and JSON syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     JSON.parse(bytes.toString());
   });
 }
@@ -225,7 +244,7 @@ const internalSources = {
 for (const [name,sha] of Object.entries(internalSources)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -242,7 +261,7 @@ const closureSources = {
 for (const [name,sha] of Object.entries(closureSources)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     if(!name.endsWith('.d.ts')) stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -259,7 +278,7 @@ const sealedLayoutSources = {
 for (const [name,sha] of Object.entries(sealedLayoutSources)) {
   test(name+' exact source and TypeScript syntax',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -282,7 +301,7 @@ const frontendClosureSources = {
 for (const [name,sha] of Object.entries(frontendClosureSources)) {
   test(name+' exact original source',()=>{
     const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
   });
 }
 test('retained dependency evidence matches recorded SHA-256',()=>{
@@ -306,7 +325,7 @@ const catalogClosureSources = {
 for (const [name,sha] of Object.entries(catalogClosureSources)) {
   test(name+' exact original source',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -324,7 +343,7 @@ const stateClosureSources = {
 for (const [name,sha] of Object.entries(stateClosureSources)) {
   test(name+' exact original source',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     if(!name.endsWith('.tsx')) stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -341,7 +360,7 @@ const backendServiceSources = {
 for (const [name,sha] of Object.entries(backendServiceSources)) {
   test(name+' exact original source',()=>{
     const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
     stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
   });
 }
@@ -361,7 +380,7 @@ const dialogClosureSources = {
 for (const [name,sha] of Object.entries(dialogClosureSources)) {
   test(name+' exact original source',()=>{
     const bytes=readFileSync(new URL('../apps/vault/apps/web/src/components/'+name+'.tsx',import.meta.url));
-    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));
   });
 }
 
@@ -371,7 +390,7 @@ const additionalViewSources = {
   "apps/web/src/views/AdminView.tsx": "de93ab489601ec462ed73f64b23c88320e1097b3",
   "apps/web/src/views/PhysicalLibraryView.tsx": "7533663ccdc6129bd1cf3d715922c0f9d67210d6"
 };
-for(const [name,sha] of Object.entries(additionalViewSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+for(const [name,sha] of Object.entries(additionalViewSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));});
 
 const playBackendSources = {
   "deck-converter.ts": "8c489e456544e31323507a340dd753f6e7c3dce3",
@@ -383,7 +402,7 @@ const playBackendSources = {
   "routes.ts": "89319493ffeed5d4a2fb918b8c91ace856a67e56",
   "deck-converter.test.ts": "d34e53c1748a473ebd98a92899252cb8db2ab0a8"
 };
-for(const [name,sha] of Object.entries(playBackendSources)) test(name+' exact original Playmat source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/server/src/play/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+for(const [name,sha] of Object.entries(playBackendSources)) test(name+' exact original Playmat source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/server/src/play/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
 
 const notesRenderSources = {
   "note-files.ts": "292db4c65d9389b51b71e883f5b9e2ca6b645a00",
@@ -395,7 +414,7 @@ const notesRenderSources = {
   "proxy-print.ts": "feb61cc4c878bcb9b7412a9b4807107f7fa1e990",
   "icons.tsx": "fae155a468a123b509934a11190187fdd6e7b95a"
 };
-for(const [name,sha] of Object.entries(notesRenderSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+for(const [name,sha] of Object.entries(notesRenderSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
 
 const sharedClosureSources = {
   "apps/web/src/components/CollectionPicker.tsx": "25439ec548730c6a8dbde43f142bf0b9fffcdd18",
@@ -405,7 +424,7 @@ const sharedClosureSources = {
   "apps/web/src/components/Picks.tsx": "83153b8b9c878087ec45aec4d433d277bd5aacd4",
   "apps/web/src/android/notes-offline.ts": "a659644b4470151eac138da919ebb1d88d5798a0"
 };
-for(const [name,sha] of Object.entries(sharedClosureSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+for(const [name,sha] of Object.entries(sharedClosureSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
 
 const finalFrontendSources = {
   "card-fonts.ts": "439e53583573fe5bdbbbc2fbb8e27006f23603ec",
@@ -416,7 +435,7 @@ const finalFrontendSources = {
   "components/DeckProfile.tsx": "7b50cf033e26b2a1a8a10797356fcb1c34c8570a",
   "views/PriceHistory.tsx": "88f5a7903c9af1857f148ede4684625c011a3995"
 };
-for(const [name,sha] of Object.entries(finalFrontendSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+for(const [name,sha] of Object.entries(finalFrontendSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
 
 const editorPlaySources = {
   "components/NoteEditor.tsx": "22f14e7d721e3b69bb361daad184991faae5809b",
@@ -427,14 +446,14 @@ const editorPlaySources = {
   "recognize.ts": "9b64042495a66234e5c3514a55e0d2834ed82a88",
   "components/PickOpen.tsx": "aa0625d38d916c87a1399928a35bce0d274c4821"
 };
-for(const [name,sha] of Object.entries(editorPlaySources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+for(const [name,sha] of Object.entries(editorPlaySources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
 
 const typecheckClosureSources = {
   "components/ArtLibrary.tsx": "d9b8139fefd9bfe309147e31316bbc3e600c8c2b",
   "manual-play.ts": "94f9c2f28cdc454e4757b32bb953d7699225e7cf",
   "manual-play.test.ts": "2da19ab7e8c236643cf5e315a6d1a8176739cd69"
 };
-for(const [name,sha] of Object.entries(typecheckClosureSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+for(const [name,sha] of Object.entries(typecheckClosureSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
 
 const buildVerificationSources = {
   "apps/web/src/deck-rules.test.ts": "045f1f2bf54b7e43cd2998993fdf532423fddfea",
@@ -448,7 +467,7 @@ const buildVerificationSources = {
   "apps/web/src/about/24-glossary.md": "b023cc5abb309bb1c37ab3fe0d5021a6cfe0148a",
   "apps/web/public/brand.css": "f9efad9fea8798680996d2b554442c187bfcd8db"
 };
-for(const [name,sha] of Object.entries(buildVerificationSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(name.endsWith('.ts'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+for(const [name,sha] of Object.entries(buildVerificationSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));if(name.endsWith('.ts'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
 
 const guideCompletenessSources = {
   "apps/web/src/about/02-capabilities.md": "88e4ea0b5a2e917d47989a7e8aab0818579058b5",
@@ -458,7 +477,7 @@ const guideCompletenessSources = {
   "apps/web/src/about/07-set-completion.md": "6bd23749905b30cfe55b7dc6fd097dc1880df875",
   "apps/web/src/about/08-decks.md": "63b2b83bf7d1ab1c8c2e7a9626998a373beea2c3"
 };
-for(const [name,sha] of Object.entries(guideCompletenessSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+for(const [name,sha] of Object.entries(guideCompletenessSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));});
 
 const guideClosureBatch2 = {
   "apps/web/src/about/09-prices-and-statistics.md": "74e34c8a04e3f736ed30b35d5fe344f5f96e30f0",
@@ -468,7 +487,7 @@ const guideClosureBatch2 = {
   "apps/web/src/about/14-sending-and-sharing.md": "b0ecf1a9821a6a418c4629a4b71e8ba8d02484f1",
   "apps/web/src/about/15-import-and-export.md": "fdca1f8309dcf34fe793df194160c997a528a8e2"
 };
-for(const [name,sha] of Object.entries(guideClosureBatch2)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+for(const [name,sha] of Object.entries(guideClosureBatch2)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));});
 
 const guideClosureBatch3 = {
   "apps/web/src/about/16-scanning-cards.md": "1d41277cee197a27e697c3aa059e11c5f9216945",
@@ -476,7 +495,7 @@ const guideClosureBatch3 = {
   "apps/web/src/about/18-accounts.md": "0cf00fffb3f7e02737c268186e290e07f62e5d42",
   "apps/web/src/about/19-administration.md": "b9cd413a04add05a90f6c8eeff0b3fe38268543d"
 };
-for(const [name,sha] of Object.entries(guideClosureBatch3)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+for(const [name,sha] of Object.entries(guideClosureBatch3)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));});
 
 const guideClosureBatch4 = {
   "apps/web/src/about/13-notes-and-the-wiki.md": "a20c443e9f09235cf2cb9c1c0d0d8b9e1fbe5997",
@@ -488,7 +507,7 @@ const guideClosureBatch4 = {
   "apps/web/src/about/26-technical.md": "2974774b0c3fe108127d3c289d95309d40cdecdd",
   "apps/web/src/about/27-release-notes.md": "93e57951269dd4e3a62a18d3f8179bbc9ad3af63"
 };
-for(const [name,sha] of Object.entries(guideClosureBatch4)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
+for(const [name,sha] of Object.entries(guideClosureBatch4)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));});
 
 test("Original manifest identity",()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/public/manifest.webmanifest',import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),'a736fceeaf703ba749db1f9fc29558c4830a25be');});
 
@@ -499,4 +518,17 @@ const backendExpansionSources = {
   "apps/server/src/scryfall-search.test.ts": "c3054e96a343bbb3304cbedb3590f6e99af38d78",
   "apps/server/src/sealed-inventory.test.ts": "135393f3e44f6e83c391c53037e23914cb7f69ff"
 };
-for(const [name,sha] of Object.entries(backendExpansionSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+for(const [name,sha] of Object.entries(backendExpansionSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+
+const identityManifest=JSON.parse(readFileSync(new URL('../docs/phase-4-identity-source.json',import.meta.url),'utf8'));
+test('Phase 4 identity source changes match exact recorded blob identities',()=>{
+  assert.equal(identityManifest.base,'9429faa37cfb1564b48d877f51080adfdbed24e3');
+  assert.equal(identityManifest.files.length,18);
+  for(const entry of identityManifest.files){
+    assert.match(entry.path,/^apps\/vault\//);
+    const bytes=readFileSync(new URL('../'+entry.path,import.meta.url));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),entry.target);
+    if(entry.original&&Object.hasOwn(identityRemediations,entry.original))assert.equal(identityRemediations[entry.original],entry.target);
+    if(entry.path.endsWith('.ts'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
+  }
+});

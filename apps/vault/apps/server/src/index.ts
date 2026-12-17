@@ -44,6 +44,8 @@ const updater = startCatalogUpdater({
 });
 const app = await buildApp(undefined, undefined, updater.getStatus, updater.requestRefresh, {
   settingsEnv,
+  bootstrapToken: process.env.KARTOTEK_BOOTSTRAP_TOKEN,
+  trustedProxyAddresses: (process.env.KARTOTEK_TRUSTED_PROXIES ?? "").split(",").map(x => x.trim()).filter(Boolean),
   secureCookie: secureSetting as "auto" | "always" | "never",
   version,
   databasePath,

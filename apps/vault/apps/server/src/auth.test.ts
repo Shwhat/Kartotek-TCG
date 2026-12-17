@@ -15,7 +15,7 @@ async function setup(options: AppOptions = {}) {
   await writeFile(join(root, "index.html"), "<!doctype html><title>App</title>", "utf8");
   await writeFile(join(root, "login.html"), "<!doctype html><title>Sign in</title>", "utf8");
   const database = new DatabaseSync(":memory:");
-  const app = await buildApp(database, root, undefined, undefined, { passwordIterations: 1000, ...options });
+  const app = await buildApp(database, root, undefined, undefined, { passwordIterations: 1000, allowUnprotectedBootstrap: true, ...options });
   cleanup.push(async () => {
     await app.close();
     database.close();
@@ -63,7 +63,7 @@ describe("sign-in", () => {
   });
 
   it("marks the cookie secure behind an HTTPS proxy", async () => {
-    const app = await setup();
+    const app = await setup({ trustedProxyAddresses: ["127.0.0.1"] });
     const signup = await app.inject({
       method: "POST", url: "/api/signup", headers: { ...guard, "x-forwarded-proto": "https" },
       payload: { name: "devon", password: "correct horse" },
@@ -78,7 +78,7 @@ describe("sign-in", () => {
   });
 
   it("checks names, passwords and duplicates", async () => {
-    const app = await setup();
+    const app = await setup({ signup: true });
     const bad = await app.inject({ method: "POST", url: "/api/signup", headers: guard, payload: { name: "x", password: "correct horse" } });
     expect(bad.statusCode).toBe(400);
     const short = await app.inject({ method: "POST", url: "/api/signup", headers: guard, payload: { name: "devon", password: "short" } });
@@ -125,7 +125,7 @@ describe("sign-in", () => {
   });
 
   it("stores preferences per user", async () => {
-    const app = await setup();
+    const app = await setup({ signup: true });
     const cookie = cookieFrom(await app.inject({ method: "POST", url: "/api/signup", headers: guard, payload: { name: "devon", password: "correct horse" } }));
     expect((await app.inject({ method: "GET", url: "/api/prefs", headers: { cookie } })).json()).toEqual({});
     await app.inject({ method: "PUT", url: "/api/prefs", headers: { ...guard, cookie }, payload: { theme: "dark" } });
