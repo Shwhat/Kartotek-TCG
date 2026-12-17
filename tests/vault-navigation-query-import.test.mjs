@@ -27,8 +27,14 @@ const integrationTargets = Object.freeze({
   "0be4eb17e578a93bfbb07f2da5a0ae6fb5df79ee": "52b8e49d1959020222fd80a96b4b948f258449db",
   "a6314d60e1fd536cc9f1117099819b246dcff8f1": "ba5f01c76aacb1cf7f6857f4630bba0d2e23b58a",
   "4702e43cf25b28deb6b5fa68189c333e4bb956f3": "52fadb4dcc8227ba7dd7622f7116a99943b7c1b2",
+  "7b144fcb772a654e26a3b2b4bffbc911edd54ae0": "c9bcf35416d62a76ac738e1c896783aad120eedc",
+  "63c15f352b98cdd12fbe5249c9041d6d7737de4e": "4c358c0d388a14ce44ce364de20ca17b6a9f038a",
 });
-const targetIdentity = sha => integrationTargets[identityRemediations[sha] ?? sha] ?? identityRemediations[sha] ?? sha;
+const targetIdentity = sha => {
+  let current = identityRemediations[sha] ?? sha;
+  for(let i=0; i<Object.keys(integrationTargets).length && Object.hasOwn(integrationTargets,current); i++) current=integrationTargets[current];
+  return current;
+};
 
 const expected = {
   "navigation.ts": "0be4eb17e578a93bfbb07f2da5a0ae6fb5df79ee",
