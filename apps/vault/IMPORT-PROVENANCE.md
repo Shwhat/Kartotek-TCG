@@ -333,3 +333,11 @@ Pinned Vault revision 68c2f05a0ac5f6a495cb6c2acb3689998f3978d7. About.tsx origin
 - apps/web/src/guide-markdown.ts: remediated/new blob 508da42abc3ad22afe0f948ab1e465c8f94023dd
 - apps/web/src/notes-html-policy.ts: remediated/new blob 2ab28da889b520a02ba64dde634de63f8a3b7c68
 - apps/web/src/notes-html.ts: remediated/new blob 2565436fe5e1132873addb28a76c47f443812b12
+
+## Final compiler dependency batch
+
+Pinned original blob identifiers matched before staging; art rights and gameplay runtime security remain gated. PR 34 workflow 49993076749: 15 Vitest cases passed, Chromium initialization failed on TypeScript default import; harness now uses createRequire, assertions unchanged. No runtime activation.
+
+- apps/web/src/components/ArtLibrary.tsx: d9b8139fefd9bfe309147e31316bbc3e600c8c2b
+- apps/web/src/manual-play.ts: 94f9c2f28cdc454e4757b32bb953d7699225e7cf
+- apps/web/src/manual-play.test.ts: 2da19ab7e8c236643cf5e315a6d1a8176739cd69
