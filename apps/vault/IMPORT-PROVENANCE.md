@@ -312,3 +312,24 @@ Pinned source identities matched before import. Font configuration only, no font
 - apps/web/src/components/CardScanner.tsx: f970769ba32d9086f87829438647ef2617546a59
 - apps/web/src/components/DeckProfile.tsx: 7b50cf033e26b2a1a8a10797356fcb1c34c8570a
 - apps/web/src/views/PriceHistory.tsx: 88f5a7903c9af1857f148ede4684625c011a3995
+
+## Editor and play view closure
+
+Pinned source identities matched before staging. Runtime editor, OCR assets, image handling and multiplayer security remain gated. About original fe28e5e425cbd6111cd679b0bde8e154fbdf1e9e remains held: inline formatting substitutions precede link interpolation, requiring context-safe attribute escaping and URL validation; paragraph loop also fails to advance for a non-table pipe-prefixed line. Notes HTML sanitization remains held.
+
+- apps/web/src/components/NoteEditor.tsx: 22f14e7d721e3b69bb361daad184991faae5809b
+- apps/web/src/components/CustomSets.tsx: 895bdb2f1eba7e270468af10cec298d5b65480e3
+- apps/web/src/components/CardMaker.tsx: e3bf8533ba6bf3b870b604e26d303f32faa2c3fe
+- apps/web/src/views/WikiView.tsx: 21b4d92d241bad6b991b765eb1c156fa193c3e0e
+- apps/web/src/views/PlayView.tsx: 9d9e1194c1ea80232aba28fcb1833a0c1fc78275
+- apps/web/src/recognize.ts: 9b64042495a66234e5c3514a55e0d2834ed82a88
+- apps/web/src/components/PickOpen.tsx: aa0625d38d916c87a1399928a35bce0d274c4821
+
+## Rendering remediation (not exact original blobs)
+
+Pinned Vault revision 68c2f05a0ac5f6a495cb6c2acb3689998f3978d7. About.tsx original fe28e5e425cbd6111cd679b0bde8e154fbdf1e9e; notes-html.ts original 795cb5a8d0dc80781a43e12b9c5afbfbd098373a. Extracted Markdown renderer with destination validation, attribute escaping, selector validation and parser progress. Notes policy introduces tag/attribute allowlists, image scheme and local path validation. New tests are Kartotek-authored. Browser policy test does not certify full editor integration or SSRF prevention. Runtime and independent review remain gated.
+
+- apps/web/src/components/About.tsx: remediated/new blob 152a0f6d36b41a76c7c166f728c15f4d65e1652f
+- apps/web/src/guide-markdown.ts: remediated/new blob 508da42abc3ad22afe0f948ab1e465c8f94023dd
+- apps/web/src/notes-html-policy.ts: remediated/new blob 2ab28da889b520a02ba64dde634de63f8a3b7c68
+- apps/web/src/notes-html.ts: remediated/new blob 2565436fe5e1132873addb28a76c47f443812b12
