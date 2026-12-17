@@ -396,3 +396,13 @@ const notesRenderSources = {
   "icons.tsx": "fae155a468a123b509934a11190187fdd6e7b95a"
 };
 for(const [name,sha] of Object.entries(notesRenderSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+
+const sharedClosureSources = {
+  "apps/web/src/components/CollectionPicker.tsx": "25439ec548730c6a8dbde43f142bf0b9fffcdd18",
+  "apps/web/src/components/Switcher.tsx": "037665529f69e9cb66b2a140bd9f6733f7b95743",
+  "apps/web/src/components/WishlistAsk.tsx": "724d2bf2029404986e784638605b621aae7cbd6c",
+  "apps/web/src/components/SealedInventory.tsx": "876d047492d306ad55c55eda1d69d16f82f227e9",
+  "apps/web/src/components/Picks.tsx": "83153b8b9c878087ec45aec4d433d277bd5aacd4",
+  "apps/web/src/android/notes-offline.ts": "a659644b4470151eac138da919ebb1d88d5798a0"
+};
+for(const [name,sha] of Object.entries(sharedClosureSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
