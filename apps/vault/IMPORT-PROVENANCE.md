@@ -191,3 +191,13 @@ Original pinned blobs matched before staging. Preliminary screening only; runtim
 - apps/web/src/components/GuideSearch.tsx: 8172f9ac20e90202e523ebb3afd64e84dfb96241
 - apps/web/src/components/Options.tsx: 64c46dda54696c2bdca03a2a0ad128afaa473c34
 - apps/web/src/components/Suggest.tsx: 23277452851964c32a1157b9ecb3e2ccbc728fd3
+
+## Frontend view closure
+
+Pinned source identities matched before staging; preliminary screening only. Full runtime security, provider licensing and functional verification remain gated.
+
+- apps/web/src/views/CardPage.tsx: 6c679abae7a12479801981dc4f5b80892c6d0192
+- apps/web/src/views/CollectionView.tsx: 79459f0827eb024ee5b30dc9659917d4880c954f
+- apps/web/src/views/DeckView.tsx: e6117c93037c02aab7061aff1f27eb58a1dba93d
+- apps/web/src/views/StatsView.tsx: 15ef78326c34f21ac4dbd621529fbfa5a66e1a6a
+- apps/web/src/views/TradeView.tsx: cfaeca1d68fd436dcf0907a872adfda2bafce92e
