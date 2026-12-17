@@ -1,0 +1,21 @@
+name: Forge drawing and label source verification
+on:
+  pull_request:
+    paths:
+      - 'apps/forge/**'
+      - 'tests/forge-drawing-label-import.test.mjs'
+      - '.github/workflows/forge-drawing-label-import.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/forge-drawing-label-import.test.mjs
