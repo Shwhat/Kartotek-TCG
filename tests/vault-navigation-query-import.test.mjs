@@ -364,3 +364,11 @@ for (const [name,sha] of Object.entries(dialogClosureSources)) {
     assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);
   });
 }
+
+const additionalViewSources = {
+  "apps/web/src/views/ProxiesView.tsx": "77468eaad445271ad3e9a4191c067d96012faeed",
+  "apps/web/src/views/PurchasesView.tsx": "1ea581f2b5a221415f129784b8b61b1043c99c37",
+  "apps/web/src/views/AdminView.tsx": "de93ab489601ec462ed73f64b23c88320e1097b3",
+  "apps/web/src/views/PhysicalLibraryView.tsx": "7533663ccdc6129bd1cf3d715922c0f9d67210d6"
+};
+for(const [name,sha] of Object.entries(additionalViewSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);});
