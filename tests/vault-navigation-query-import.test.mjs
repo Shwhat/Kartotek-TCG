@@ -417,3 +417,14 @@ const finalFrontendSources = {
   "views/PriceHistory.tsx": "88f5a7903c9af1857f148ede4684625c011a3995"
 };
 for(const [name,sha] of Object.entries(finalFrontendSources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
+
+const editorPlaySources = {
+  "components/NoteEditor.tsx": "22f14e7d721e3b69bb361daad184991faae5809b",
+  "components/CustomSets.tsx": "895bdb2f1eba7e270468af10cec298d5b65480e3",
+  "components/CardMaker.tsx": "e3bf8533ba6bf3b870b604e26d303f32faa2c3fe",
+  "views/WikiView.tsx": "21b4d92d241bad6b991b765eb1c156fa193c3e0e",
+  "views/PlayView.tsx": "9d9e1194c1ea80232aba28fcb1833a0c1fc78275",
+  "recognize.ts": "9b64042495a66234e5c3514a55e0d2834ed82a88",
+  "components/PickOpen.tsx": "aa0625d38d916c87a1399928a35bce0d274c4821"
+};
+for(const [name,sha] of Object.entries(editorPlaySources)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/src/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),sha);if(!name.endsWith('.tsx'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});});
