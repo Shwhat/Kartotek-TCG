@@ -18,6 +18,18 @@ window.addEventListener('message', async function connect(event) {
     }
   };
   const assets = new Map();
+  // Track native ZIP inputs by the exact output Blob, including concurrent exports.
+  const archives = new WeakMap();
+  const nativeZip = makeZip;
+  makeZip = async (files,mime) => {
+    const blob = await nativeZip(files,mime);
+    if (mime === 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml') archives.set(blob,files);
+    return blob;
+  };
+  async function fingerprint(id,bytes) {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    return {id,byteLength:bytes.byteLength,sha256:Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')};
+  }
   port.onmessage = async ({data}) => {
     if (data.asset) {
       const pending = assets.get(data.asset);
@@ -109,7 +121,28 @@ window.addEventListener('message', async function connect(event) {
         if (original !== data.baseline) throw Error();
         const design = clone(L);
         const uploads = new Set();
-        for (const item of design.arr.rows.flatMap(r=>r.items)) {
+        const inputs = new Map();
+        const items = design.arr.rows.flatMap(r=>r.items);
+        if (typeof embeddedFonts !== 'undefined' && items.some(i=>i.t==='text' && resolveLines(design,i.lines).length)) {
+          const font = fontInfo(design.text.font);
+          const key = fontKey(font,design.text.bold,design.text.italic);
+          const path = '/fonts/'+font.id+'/'+font.files[key];
+          if (!Object.hasOwn(embeddedFonts,path)) throw Error();
+          inputs.set(path,await fingerprint(path,await (await fetch(path)).arrayBuffer()));
+        }
+        for (const item of items) {
+          const sets = item.t==='grid' ? item.codes : item.t==='symbol' && item.src==='set' ? [item.set] :
+            item.t==='symbol' && ownSym(item) && design.symbol.src==='set' && design.set ? [design.set.code] : [];
+          for (const code of sets.filter(Boolean)) {
+            const id = 'catalog/'+code;
+            if (inputs.has(id)) continue;
+            const set = SETS_BY_CODE.get(code);
+            const url = set && setIconURL(set);
+            if (!url) throw Error();
+            inputs.set(id,await fingerprint(id,await (await fetch(url)).arrayBuffer()));
+          }
+        }
+        for (const item of items) {
           if (item.t !== 'symbol') continue;
           const symbol = ownSym(item) ? design.symbol : item;
           if (symbol.src !== 'upload') continue;
@@ -124,8 +157,19 @@ window.addEventListener('message', async function connect(event) {
         if (!meshes.length || original !== snapshot()) throw Error();
         const file = await exportFile(design,model,meshes,data.format,null);
         if (original !== snapshot()) throw Error();
-        const parts = meshes.map((mesh,index)=>({id:'part-'+index,slot:mesh.slot,name:mesh.name}));
-        port.postMessage({id:data.id,value:{blob:new Blob([file.blob]),parts,uploads:[...uploads],options,engine:APP_VERSION}});
+        const entries = [];
+        if (data.format==='3mf') {
+          const files = archives.get(file.blob);
+          const expected = new Set(['[Content_Types].xml','_rels/.rels','3D/3dmodel.model']);
+          for (const entry of files) {
+            if (!expected.delete(entry.name)) throw Error();
+            entries.push(await fingerprint(entry.name,typeof entry.data==='string'?enc(entry.data):entry.data));
+          }
+          if (expected.size) throw Error();
+        }
+        const parts = meshes.map((mesh,index)=>({id:'part-'+index,slot:mesh.slot,name:mesh.name,
+          bounds:meshBounds([mesh]),triangles:mesh.idx.length/3,color:slotColor(mesh.slot)}));
+        port.postMessage({id:data.id,value:{blob:new Blob([file.blob]),parts,entries,inputs:[...inputs.values()],uploads:[...uploads],options,engine:APP_VERSION}});
         return;
       } else if (data.action === 'theme') {
         check();

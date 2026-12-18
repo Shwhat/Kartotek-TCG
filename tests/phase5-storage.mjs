@@ -1,6 +1,6 @@
 import {cardInsertStatement} from './apps/server/src/database.js';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import { buildApp } from './apps/server/src/app.js';
 import { chromium } from 'playwright';
 import { DatabaseSync } from 'node:sqlite';
@@ -96,7 +96,11 @@ try {
     assert.equal(manifest.sha256,hash);
     assert.equal(manifest.options.format,format);
     assert.ok(manifest.engine && manifest.partManifest.length>0);
+    assert.ok(manifest.assets.some(a=>a.id.startsWith('/fonts/')&&a.sha256.length===64));
+    assert.equal(manifest.entries.length,format==='3mf'?3:0);
+    assert.ok(manifest.entries.every(e=>e.sha256.length===64 && e.byteLength>0));
     assert.equal(assigned(),4);
+    if(evidence)writeFileSync(resolve(evidence,'storage-sample.'+format+'.json'),JSON.stringify(manifest,null,2));
     if(evidence)await download.saveAs(resolve(evidence,'storage-sample.'+format));
   }
   assert.deepEqual(errors,[]);
