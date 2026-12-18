@@ -45,7 +45,7 @@ execute(npm, "run", "build:manifold", cwd=forge)
 execute(sys.executable, "scripts/assemble-forge.py")
 execute("node", "scripts/build-forge-workspace.mjs")
 copytree(forge / "build/workspace", vault / "apps/web/dist/forge")
-for suite in ("hosted", "phone"):
+for suite in ("catalog", "hosted", "phone"):
     name = "phase4-" + suite + ".mjs"
     copyfile(target / "tests" / name, vault / name)
 print("Vault Fastify verification root", vault)

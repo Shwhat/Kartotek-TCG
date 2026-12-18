@@ -73,7 +73,10 @@ export function registerForge(server: FastifyInstance, db: DatabaseSync, directo
     registerAssets(app,db,directory);
     // Read only the canonical, already cached Vault catalog. Never proxy a URL.
     app.get("/catalog/symbols", async req => {
-      const {cursor} = c.parseDesignListRequest(req.query);
+      // Fastify's parsed query is not a plain object; copy it as /designs does.
+      const q = req.query as Record<string,unknown>;
+      if (q.limit !== undefined) fail("INVALID_INPUT");
+      const {cursor} = c.parseDesignListRequest({...q});
       const rows = db.prepare(`SELECT s.code,s.name,s.set_type AS type,s.released_at AS date,
         CASE WHEN length(CAST(y.svg AS BLOB))<=262144 THEN y.svg END AS svg, y.saved_at AS cachedAt
         FROM sets s LEFT JOIN set_symbols y ON y.code=s.code AND y.uri=s.icon_svg_uri

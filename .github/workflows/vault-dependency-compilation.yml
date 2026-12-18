@@ -150,8 +150,9 @@ jobs:
         run: |
           set -euo pipefail
           cp -R apps/forge/build/workspace apps/vault/apps/web/dist/forge
-          cp tests/phase4-{hosted,phone}.mjs apps/vault/
+          cp tests/phase4-{catalog,hosted,phone}.mjs apps/vault/
           cd apps/vault
+          node --import tsx phase4-catalog.mjs
           node --import tsx phase4-hosted.mjs
           node --import tsx phase4-phone.mjs
       - name: Retain nonpublishing build evidence for review
