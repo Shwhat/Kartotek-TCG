@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' about:; script-src 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'unsafe-inline'; worker-src blob:; connect-src data: blob:; font-src data:; img-src blob: data:; form-action 'none'; base-uri 'none'">
+<title>Forge · Local projects</title>
+<style>
+:root{font:15px system-ui;color-scheme:light dark}
+body{display:flex;flex-direction:column;height:100dvh;margin:0}
+nav{display:flex;align-items:center;gap:8px;padding:8px;flex-wrap:wrap}
+button,select,input{font:inherit;border:1px solid #8888;border-radius:6px;padding:7px;max-width:16em}
+main{flex:1;min-height:0;overflow:auto}
+</style>
+<nav><strong>Forge · Local only</strong>
+<select aria-label="Open project"><option value="">New project</option></select>
+<input aria-label="Project name" maxlength="160" value="Untitled">
+<button id="save" disabled>Save locally</button>
+<button id="theme">Change theme</button>
+<span role="status">Opening…</span></nav>
+<main></main>
+<script>
+/*WORKSPACE*/
+const editorHTML = /*EDITOR*/;
+const host = Forge.createLocalHost();
+const root = document.querySelector('main'), picker = document.querySelector('select');
+const title = document.querySelector('input'), statusLine = document.querySelector('[role=status]');
+const saveButton = document.querySelector('#save');
+let editor, current = '', original = 'Untitled', prefs, busy = false;
+function saved(doc) {
+  current = doc.id;
+  title.value = original = doc.name;
+  let option = [...picker.options].find(o=>o.value===current);
+  if (!option) { option = new Option(doc.name,doc.id); picker.add(option); }
+  option.textContent = doc.name;
+  picker.value = current;
+  statusLine.textContent = 'Saved in this browser';
+}
+function applyTheme() {
+  document.documentElement.style.colorScheme = prefs.theme;
+  editor?.setTheme(prefs.theme);
+}
+async function open(id) {
+  if (editor) {
+    if (original!==title.value && confirm('Save the project name and edits before leaving?')) await editor.save(title.value.trim());
+    else if (original!==title.value && !confirm('Discard the name change?')) return;
+    title.value = original;
+    if (await editor.canLeave()==='cancel') return;
+  }
+  const next = id ? (await host.getDesign(id)).name : 'Untitled';
+  await editor?.dispose();
+  editor = null;
+  current = id;
+  title.value = original = next;
+  editor = await Forge.mountForge({root,mode:'standalone',host,signal:new AbortController().signal,
+    designId:id||null,theme:prefs.theme,editorHTML,get name(){return title.value.trim();},
+    onSave:saved,navigate(){}});
+  statusLine.textContent = 'Stored only in this browser when saved';
+}
+async function run(fn) {
+  if (busy) return;
+  busy = true;
+  for (const control of document.querySelectorAll('nav input,nav select,nav button')) control.disabled = true;
+  try { await fn(); }
+  catch { statusLine.textContent = 'Could not complete this action. Check the name, local storage and available space.'; }
+  finally {
+    busy = false;
+    picker.value = current;
+    for (const control of document.querySelectorAll('nav input,nav select,nav button')) control.disabled = false;
+    saveButton.disabled = !editor;
+  }
+}
+picker.onchange = ()=>run(()=>open(picker.value));
+saveButton.onclick = ()=>run(()=>editor.save(title.value.trim()));
+document.querySelector('#theme').onclick = ()=>run(async()=>{
+  prefs = await host.savePreferences({expectedRevision:prefs.revision,changes:{theme:prefs.theme==='dark'?'light':'dark'}});
+  applyTheme();
+});
+addEventListener('beforeunload',e=>{
+  if (editor?.isDirty() || title.value!==original) { e.preventDefault(); e.returnValue=true; }
+});
+run(async()=>{
+  prefs = await host.getPreferences();
+  applyTheme();
+  let cursor;
+  do {
+    const page = await host.listDesigns(cursor?{limit:100,cursor}:{limit:100});
+    for (const doc of page.items) picker.add(new Option(doc.name,doc.id));
+    cursor = page.nextCursor;
+  } while (cursor);
+  await open('');
+});
+</script>
+</html>

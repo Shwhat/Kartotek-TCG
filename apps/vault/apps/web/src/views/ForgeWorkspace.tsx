@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Cursor, DesignDocument, DesignPage, DesignSummary } from "../../../../../../packages/shared-contracts/src/index";
 import { forgeAddress, type ForgeAddress } from "../navigation";
 import { useApp } from "../store";
-import { type Editor, type HostedHost, loadForge } from "./forge-runtime";
+import { type Editor, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
 
 const projects = "/app/forge/projects";
 const theme = () => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -22,7 +22,8 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
   const [name, setName] = useState("New project");
   const currentName = useRef(name);
   const originalName = useRef(name);
-  const session = useRef<{host:HostedHost; signal:AbortSignal} | null>(null);
+  const [uploads,setUploads] = useState<Library["uploads"]>([]);
+  const session = useRef<{transport:typeof fetch;host:HostedHost; signal:AbortSignal} | null>(null);
   const access = useRef<AbortController | null>(null);
   currentName.current = name;
   const id = route.page === "editor" ? route.id : null;
@@ -33,6 +34,7 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
     access.current?.abort();
     session.current = null;
     setPage(undefined);
+    setUploads([]);
     const handle = editor.current;
     editor.current = null;
     void handle?.dispose();
@@ -65,6 +67,40 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function updateSymbol(file?:File,id?:string) {
+    const active = session.current;
+    if (!active || busy) return;
+    if (id && !confirm("Delete this private symbol? Projects using it will lose its geometry.")) return;
+    if (file && (!file.size || file.size>2097152 || !file.name.toLowerCase().endsWith(".svg"))) {
+      setError("Choose a geometric SVG file up to 2 MiB.");
+      return;
+    }
+    if (file && !confirm("Do you have permission to store and use this SVG?")) return;
+    setBusy(true);
+    try {
+      let body;
+      if (file) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+        const sha256 = Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
+        let data = "";
+        for(let i=0;i<bytes.length;i+=16384) data+=String.fromCharCode(...bytes.subarray(i,i+16384));
+        body = JSON.stringify({metadata:{name:file.name,contentType:"image/svg+xml",size:file.size,sha256},
+          base64:btoa(data),rights:"Uploader confirmed permission for private use"});
+      }
+      const response = await active.transport("/api/v1/assets"+(id?"/"+encodeURIComponent(id):""),{
+        method:id?"DELETE":"POST",body,signal:active.signal,redirect:"error",
+        headers:{"x-mana-vault":"1",...(file?{"content-type":"application/json"}:{})}});
+      if (!response.ok) throw Object.assign(new Error(),{status:response.status});
+      if (!active.signal.aborted) retry(value=>value+1);
+    } catch (reason) {
+      if (active.signal.aborted) return;
+      // Another tab may already have removed it: refresh instead of closing the workspace.
+      if (id && reason instanceof Error && "status" in reason && reason.status===404) retry(value=>value+1);
+      else if (!accessLost(reason)) setError("Symbol change failed. Use static SVG shapes without scripts, styles or links.");
+    } finally { setBusy(false); }
   }
 
   async function remove(item:DesignSummary) {
@@ -125,14 +161,18 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
       }
       const account = await identity();
       if (signal.aborted) return;
-      const host = runtime.createHostedHost((url,options) => {
+      const transport:typeof fetch = (url,options) => {
         const headers = new Headers(options?.headers);
         headers.set("x-kartotek-account",account);
         return fetch(url,{...options,headers});
-      });
+      };
+      const host = runtime.createHostedHost(transport);
       await host.getPreferences(signal);
       if (signal.aborted) return;
-      session.current = {host,signal};
+      const library = await loadLibrary(transport,signal,!list);
+      if (signal.aborted) return;
+      setUploads(library.uploads);
+      session.current = {transport,host,signal};
       const checkAccess = async () => {
         if (signal.aborted || document.hidden) return;
         try {
@@ -159,7 +199,7 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
           return doc;
         };
         const handle = await runtime.mountForge({
-          mode: "hosted", host, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id,
+          mode: "hosted", host, library, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id,
           navigate: target => { if (!signal.aborted) void leave(target); }, onSave: saved,
         });
         if (signal.aborted) return handle.dispose();
@@ -229,6 +269,15 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
           {cursor && <button className="btn" onClick={() => setCursor(undefined)}>First page</button>}
           {page?.nextCursor && <button className="btn" onClick={() => setCursor(page.nextCursor!)}>Next page</button>}
         </section>
+        {ready && <section className="homesec">
+          <h2>Private symbols</h2>
+          <label>Upload geometric SVG (2 MiB maximum) <input type="file" accept=".svg" disabled={busy}
+            onChange={event=>{const file=event.target.files?.[0]; event.target.value=""; if(file) void updateSymbol(file);}} /></label>
+          {uploads.map(asset=><div className="wsrow" key={asset.id}>
+            <span style={{overflowWrap:"anywhere"}}>{asset.name}</span>
+            <button className="btn" disabled={busy} onClick={()=>void updateSymbol(undefined,asset.id)}>Delete symbol</button>
+          </div>)}
+        </section>}
       </div> : <div ref={root} style={{ flex: 1, minHeight: 0, height: "100%" }} />}
     </main>
   );

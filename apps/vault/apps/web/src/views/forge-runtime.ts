@@ -1,10 +1,40 @@
-import type { DesignDocument, ForgeHost, MountContext, Theme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
+import type { AssetMetadata, DesignDocument, ForgeHost, MountContext, Theme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
 
 export type Editor = WorkspaceHandle & { save(name?: string): Promise<DesignDocument>; isDirty(): boolean };
 export type HostedHost = ForgeHost & { readonly mode: "hosted" };
+export type SymbolEntry = {code:string;name:string;type:string;date:string;svg:string|null};
+export type Library = {sets:SymbolEntry[];uploads:AssetMetadata[]};
+
+export async function loadLibrary(transport:typeof fetch, signal:AbortSignal, includeSets:boolean):Promise<Library> {
+  async function all<T>(path:string) {
+    const rows:T[] = [];
+    let cursor = "", bytes = 0;
+    do {
+      const response = await transport("/api/v1/"+path+(cursor?"?cursor="+encodeURIComponent(cursor):""),
+        {signal,cache:"no-store",redirect:"error"});
+      if (!response.ok) throw Object.assign(new Error("Library unavailable"),{status:response.status});
+      const text = await response.text();
+      bytes += text.length;
+      if (bytes>32*1024*1024) throw new Error("Catalog exceeds display limits");
+      const page = JSON.parse(text);
+      rows.push(...page.items);
+      cursor = page.nextCursor;
+    } while(cursor);
+    return rows;
+  }
+  const uploads = await all<AssetMetadata>("assets");
+  // The editor still opens without catalog icons if the catalog is unavailable.
+  const sets = includeSets ? await all<SymbolEntry>("catalog/symbols").catch(error=>{
+    if (signal.aborted || error?.status === 401 || error?.status === 403) throw error;
+    return [];
+  }) : [];
+  return {uploads,sets};
+}
+
 export interface ForgeRuntime {
   createHostedHost(transport: typeof fetch): HostedHost;
   mountForge(context: Extract<MountContext, { mode: "hosted" }> & {
+    library: Library;
     name?: string;
     designId: string | null;
     theme: Theme;
