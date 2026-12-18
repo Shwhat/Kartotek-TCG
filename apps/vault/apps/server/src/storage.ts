@@ -28,7 +28,11 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       PRIMARY KEY(collection_id,user_id));
     CREATE TRIGGER IF NOT EXISTS storage_revoke AFTER DELETE ON members WHEN OLD.kind='collection'
-      BEGIN DELETE FROM storage_editors WHERE collection_id=OLD.item_id AND user_id=OLD.user_id; END;
+      BEGIN
+        DELETE FROM storage_editors WHERE collection_id=OLD.item_id AND user_id=OLD.user_id;
+        INSERT INTO storage_epochs(collection_id,revision) SELECT id,1 FROM collections WHERE id=OLD.item_id
+          ON CONFLICT(collection_id) DO UPDATE SET revision=revision+1;
+      END;
     CREATE TRIGGER IF NOT EXISTS storage_unshare AFTER UPDATE OF shared ON physical_library_settings
       WHEN NEW.shared=0 BEGIN DELETE FROM storage_editors WHERE collection_id=NEW.collection_id; END;
     CREATE TRIGGER IF NOT EXISTS storage_owner AFTER UPDATE OF owner_id ON collections

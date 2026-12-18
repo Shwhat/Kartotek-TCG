@@ -59,5 +59,21 @@ it("isolates snapshots, preserves occupied locations and rechecks grants",async(
     db.prepare("DELETE FROM members WHERE user_id=?").run(b.id);
     expect((await request(b.cookie,root+"/snapshots/"+member.snapshotId)).statusCode).toBe(404);
     expect(db.prepare("SELECT * FROM storage_editors").all()).toHaveLength(0);
+    db.prepare("INSERT INTO members(kind,item_id,user_id) VALUES('collection',?,?)").run(collectionId,b.id);
+    const viewer=(await snap(b.cookie)).json();
+    db.prepare("DELETE FROM members WHERE user_id=?").run(b.id);
+    db.prepare("INSERT INTO members(kind,item_id,user_id) VALUES('collection',?,?)").run(collectionId,b.id);
+    expect((await request(b.cookie,root+"/snapshots/"+viewer.snapshotId)).statusCode).toBe(409);
+    const insert=db.prepare("INSERT INTO collection_cards(collection_id,card_id,foil,condition,language,proxy,quantity) VALUES(?,?,0,'NM',?,0,1)");
+    for(let i=0;i<100;i++) insert.run(collectionId,'sage','en-x'+i);
+    const batch=(await snap()).json();
+    expect(batch.rows).toHaveLength(100);
+    const more={collectionId,cursor:batch.nextCursor};
+    expect((await request(a.cookie,root+"/snapshots",more)).json().rows).toHaveLength(1);
+    expect((await request(a.cookie,root+"/snapshots",{...more,classCode:"530"})).statusCode).toBe(400);
+    db.prepare("UPDATE collection_cards SET quantity=13 WHERE language='en'").run();
+    expect((await request(a.cookie,root+"/snapshots",more)).statusCode).toBe(409);
+    db.prepare("UPDATE collections SET kind='wishlist' WHERE id=?").run(collectionId);
+    expect((await snap()).statusCode).toBe(404);
   } finally {await app.close();db.close();}
 });
