@@ -14,7 +14,8 @@ const files = import.meta.glob("../about/*.md", { query: "?raw", import: "defaul
 export const aboutPages: AboutPage[] = Object.keys(files)
   .sort()
   .map((path) => {
-    const body = files[path] ?? "";
+    const original = files[path] ?? "";
+    const body = path.includes("27-release-notes") ? original : original.replaceAll("ManaWorks Vault", APP_NAME);
     const slug = path.replace(/^.*\/\d+-/, "").replace(/\.md$/, "");
     const title = body.match(/^# (.+)$/m)?.[1]?.trim() || slug;
     return { slug, title, body };
@@ -57,6 +58,12 @@ function Guide({ slug, open, target }: { slug: string; open: (slug: string) => v
             {current ? (
               <>
                 <div dangerouslySetInnerHTML={{ __html: renderMarkdown(current.body) }} />
+                {current.slug === "overview" && <section aria-label="Font licenses">
+                  <h2>Interface font licenses</h2>
+                  <a href="/kartotek/OFL-libre-caslon-display.txt" target="_blank" rel="noreferrer">Libre Caslon Display</a> ·{" "}
+                  <a href="/kartotek/OFL-libre-caslon-text.txt" target="_blank" rel="noreferrer">Libre Caslon Text</a> ·{" "}
+                  <a href="/kartotek/OFL-courier-prime.txt" target="_blank" rel="noreferrer">Courier Prime</a>
+                </section>}
                 <div className="abpager">
                   {previous ? <a href={`/about/${previous.slug}`}>Previous: {previous.title}</a> : <span />}
                   {next ? <a className="nx" href={`/about/${next.slug}`}>Next: {next.title}</a> : <span />}

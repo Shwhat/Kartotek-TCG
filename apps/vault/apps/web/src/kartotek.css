@@ -1,0 +1,40 @@
+/* Shared control surfaces only. Card art, filament and preview colors stay independent. */
+:root, :root[data-theme=dark] {
+  --bg:var(--kartotek-bg); --panel:var(--kartotek-panel); --panel2:var(--kartotek-panel);
+  --text:var(--kartotek-text); --muted:var(--kartotek-muted); --accent:var(--kartotek-accent);
+  --accent-text:var(--kartotek-accent-text); --sel:var(--accent);
+  --line:var(--kartotek-line); --line2:var(--line); --err:var(--kartotek-err);
+  --accent-soft:var(--kartotek-soft); --on-line:var(--kartotek-focus); --on-text:var(--text);
+  --hover:color-mix(in srgb,var(--panel),var(--accent) 10%); --hover2:var(--hover);
+}
+:root[data-theme=dark] { --err:#ffaaa3; --warn:#ffcd8e; }
+#titlebar, #pbar, #menubar:has(#app-brand) {
+  background:var(--kartotek-header); color:var(--brand-white);
+  --kartotek-focus:var(--brand-teal);
+}
+#titlebar .apptitle, #app-brand { font:700 15px "Libre Caslon Text",Georgia,serif; }
+#app-brand { color:var(--brand-white); }
+.abpage h1 { font:400 27px/1.2 "Libre Caslon Display",Georgia,serif; }
+.abpage h2, .abpage h3 { font-family:"Libre Caslon Text",Georgia,serif; }
+.abpage code, #status .note { font-family:"Courier Prime",Consolas,monospace; }
+:root .btn, :root input:not([type=checkbox],[type=radio],[type=color]), :root select, :root textarea {
+  border-color:var(--kartotek-focus);
+}
+:root .btn.primary, :root[data-theme=dark] .btn.primary {
+  background:var(--accent); color:var(--accent-text); border-color:var(--accent);
+}
+:root .btn:disabled { opacity:.8; cursor:not-allowed; border-style:dashed; }
+:root :focus-visible { outline:2px solid var(--kartotek-focus); outline-offset:1px; }
+:root .seg button.on, :root .navitem.active, :root .abtoc a.on {
+  background:var(--accent-soft); color:var(--text); font-weight:600;
+  box-shadow:inset 0 -2px var(--kartotek-focus);
+}
+:root #modetabs, :root[data-theme=dark] #modetabs,
+:root #status, :root[data-theme=dark] #status {
+  background:var(--panel); color:var(--muted);
+}
+:root #modetabs .mtab { color:var(--text); }
+:root #modetabs .mtab:hover { background:var(--hover); }
+:root #modetabs .mtab.active { background:var(--bg); box-shadow:inset 0 2px var(--accent); }
+:root .btn:hover:not(:disabled) { border-color:var(--kartotek-focus); }
+:root #titlebar :focus-visible, :root #pbar :focus-visible { outline-offset:-2px; }

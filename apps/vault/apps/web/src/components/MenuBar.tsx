@@ -71,7 +71,7 @@ export function TitleBar({ actions }: { actions: Record<string, Action> }) {
   };
   return (
     <div id="titlebar">
-      <img className="brand" src="/icon.svg" alt="" />
+      <img className="brand" src="/kartotek/favicon.svg" alt="" />
       <span className="apptitle">{APP_NAME}</span>
       {store.serverName && <span className="servername">{store.serverName}</span>}
       <nav id="menubar" role="menubar" aria-label="Menus">

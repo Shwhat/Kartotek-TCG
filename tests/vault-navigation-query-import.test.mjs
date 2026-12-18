@@ -39,10 +39,29 @@ const integrationTargets = Object.freeze({
   "7b144fcb772a654e26a3b2b4bffbc911edd54ae0": "c9bcf35416d62a76ac738e1c896783aad120eedc",
   "63c15f352b98cdd12fbe5249c9041d6d7737de4e": "4c358c0d388a14ce44ce364de20ca17b6a9f038a",
 });
+// Phase 6 visual identity. Pin every changed imported source to its new Git blob.
+const brandTargets = Object.freeze({
+  "a8c782f9fbc7b833575ef2ae211f1efd9714a6b8": "d0acf3423d4b27a93fd8e795df740d0ed4ef6474",
+  "7f111545a5f9e20b26a5fb0bc788eba5f430b1ce": "2cfc01e7e9ad6782f39b181b2699bfddad7b49fb",
+  "b38ca0ff1837c91f0835e426d25874d0ad1f5632": "deaed1bfeb3eb13dce5d0fba7e664369ef4cde29",
+  "8fd253831e1ee66012bfe4441ce3a6d6ede3215b": "3ac9f0a8a77c85a0028547ef02b5f00c849da2d6",
+  "f9efad9fea8798680996d2b554442c187bfcd8db": "e4b53bfcbbd36b5b04b1c56942fe6a30ef992dc8",
+  "27ad84ae01cc185a9f199df9ab1891ec68ee2873": "d67da713a11f4975889826c666e7939bbe70e7b1",
+  "a130ceb8a6d279345c6ff9852bb6536218533834": "97383d26d971305c0a2d6c7e8236e8d3ce0f68ca",
+  "a736fceeaf703ba749db1f9fc29558c4830a25be": "6c59c7b64031a31b7808b6fb94ef88144a8fa864",
+  "57973c16c16fc94df73efc1ae7f08a04cae7c501": "e1cb955d8875a2c975b5818b60413ef5dd89ec32",
+  "7263547832c7d07bc5cf3d4bf26a989754f15bcb": "d7845ea2df6a2ac078fcc70ff3a7dc8c6f5a10e4",
+  "2eb3c34529d431aa462e36ea71236ef2aeca3be9": "da00bf7eca0d07c68bbdc4ebb8fa6b77a78f8563",
+  "2974774b0c3fe108127d3c289d95309d40cdecdd": "f1c2ad2095c6c464690aabe81c90859525938440",
+  "152a0f6d36b41a76c7c166f728c15f4d65e1652f": "930aa6e8a5509ed30cfc5801603c0e2b8a83b367",
+  "9e25540662ac1b633fa49006134efefb37e5cef2": "40510dc9bfa8d94fbc6fd3bec7a5520572760f79",
+  "ba5f01c76aacb1cf7f6857f4630bba0d2e23b58a": "32426182f4e4f90684f500bd567decc3a9aea1a5",
+  "8ff31fb2fec9a78a72c2927032cd57f282fd5467": "82a0899f51e05bf4d8a51ed92b8327ee0128437e"
+});
 const targetIdentity = sha => {
   let current = identityRemediations[sha] ?? sha;
   for(let i=0; i<Object.keys(integrationTargets).length && Object.hasOwn(integrationTargets,current); i++) current=integrationTargets[current];
-  return current;
+  return brandTargets[current] ?? current;
 };
 
 const expected = {
@@ -530,7 +549,7 @@ const guideClosureBatch4 = {
 };
 for(const [name,sha] of Object.entries(guideClosureBatch4)) test(name+' exact original source',()=>{const bytes=readFileSync(new URL('../apps/vault/'+name,import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(sha));});
 
-test("Original manifest identity",()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/public/manifest.webmanifest',import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),'a736fceeaf703ba749db1f9fc29558c4830a25be');});
+test("Manifest identity follows reviewed branding changes",()=>{const bytes=readFileSync(new URL('../apps/vault/apps/web/public/manifest.webmanifest',import.meta.url));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity('a736fceeaf703ba749db1f9fc29558c4830a25be'));});
 
 const backendExpansionSources = {
   "apps/server/src/insights.test.ts": "158da2cac21618c80d09f4b1ded2be1f9718380d",

@@ -1,8 +1,14 @@
 # Overview
 
-Part of [ManaWorks](https://github.com/Shwhat/ManaWorks). Collect. Create. Organize. Build.
+**Your cards, catalogued.**
 
-ManaWorks Vault is a self-hosted Magic: The Gathering collection and deck manager for one household or a small group, run on your own server and used from a desktop browser, a phone browser or the Android app. Each person signs in to their own account with their own collections and decks.
+Kartotek TCG is a self-hosted Magic: The Gathering fan application. It is independent of Wizards of the Coast. Magic and its card artwork belong to their respective rights holders.
+
+Sign in to your server to manage collections and decks in Vault. The shared catalog describes cards, while your collection tracks individual printings and variants. Catalog refreshes and live providers may need a network connection.
+
+Forge designs labels, dividers and drawers. A suggested class or call number may apply to multiple printings. An unknown acquisition date stays unknown. Only a confirmed inventory assignment moves stock. Saving or exporting a label leaves your collection unchanged.
+
+The standalone Forge file works locally without an account. Hosted projects require your server. The Android client is under development.
 
 | Area | What it holds |
 |---|---|
@@ -50,7 +56,7 @@ Card search is where cards are found. From a search result a card is added to th
 | [Card database](/about/card-database) | Where card data comes from and how it is updated |
 | [Accounts and access](/about/accounts) | Sign-in, accounts, passwords, sessions and devices |
 | [Administration](/about/administration) | First-run setup, accounts, sign-up and invite codes, card database, pictures, server backups, devices, security, server and activity |
-| [Android app](/about/android-app) | Installing the app, signing in a phone, offline use and sync, scanning, notifications and updates |
+| [Android app](/about/android-app) | Native client status and mobile workflow reference |
 | [Storage and backups](/about/storage-and-backups) | What is stored, how to back up and restore |
 | [Settings and shortcuts](/about/settings-and-shortcuts) | Preferences, themes, undo and every keyboard shortcut |
 | [Messages](/about/messages) | Every message ManaWorks Vault shows, its cause and what to do |

@@ -1,0 +1,6 @@
+<resources>
+    <style name="LaunchTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/catalog_cream</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/launcher</item>
+    </style>
+</resources>

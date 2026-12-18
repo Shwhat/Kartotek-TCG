@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.shwhat.kartotek">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+    <application android:debuggable="true" android:label="@string/app_name"
+        android:icon="@mipmap/launcher" android:roundIcon="@mipmap/launcher"
+        android:theme="@style/LaunchTheme" android:hasCode="false" />
+</manifest>

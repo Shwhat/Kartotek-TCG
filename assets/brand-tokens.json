@@ -26,7 +26,11 @@
       "muted": "ink-soft",
       "accent": "oak",
       "accent-text": "cream",
-      "focus": "brass-dark"
+      "focus": "brass-dark",
+      "line": "line",
+      "err": "red",
+      "header": "dark-oak",
+      "soft": "line"
     },
     "dark": {
       "bg": "ink",
@@ -35,7 +39,10 @@
       "muted": "polished-brass",
       "accent": "polished-brass",
       "accent-text": "ink",
-      "focus": "polished-brass"
+      "focus": "polished-brass",
+      "line": "oak-highlight",
+      "header": "ink",
+      "soft": "oak"
     }
   },
   "fonts": [
@@ -141,6 +148,22 @@
       "blobSha": "a6c8de5e3ca40a2306fec10b2d15b7ea4ee821a0",
       "file": "favicon.svg",
       "sha256": "57268e089e0c0d26874a65277ccf6cf250546b5593d8779ba43bc3024ea01809"
+    }
+  ],
+  "derivatives": [
+    {
+      "file": "icon-192.png",
+      "source": "logo-mark.svg",
+      "width": 192,
+      "renderer": "@resvg/resvg-js 2.6.2",
+      "sha256": "0b3c58a76d346c962e6cc2e66ce9e9b10f5154ebfaa8c9b409a9a2b309d8ab43"
+    },
+    {
+      "file": "icon-512.png",
+      "source": "logo-mark.svg",
+      "width": 512,
+      "renderer": "@resvg/resvg-js 2.6.2",
+      "sha256": "956329e220d3d1a4cd45cb8dce22d00489d2c11ca42e33759562df704fe439d9"
     }
   ]
 }

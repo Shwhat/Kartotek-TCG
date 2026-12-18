@@ -11,6 +11,7 @@ on:
       - 'scripts/forge-local.html'
       - 'tests/phase4-*'
       - 'tests/phase5-*'
+      - 'tests/phase6-*'
       - 'packages/card-providers/**'
       - 'tests/forge-local.mjs'
       - 'tests/forge-parity.mjs'
@@ -154,12 +155,13 @@ jobs:
           set -euo pipefail
           cp -R apps/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/phase4-{catalog,hosted,phone}.mjs tests/phase5-storage.mjs apps/vault/
+          cp tests/phase4-{catalog,hosted,phone}.mjs tests/phase5-storage.mjs tests/phase6-brand.mjs apps/vault/
           cd apps/vault
           node --import tsx phase4-catalog.mjs
           node --import tsx phase4-hosted.mjs
           node --import tsx phase4-phone.mjs
           node --import tsx phase5-storage.mjs
+          node --import tsx phase6-brand.mjs
       - name: Retain nonpublishing build evidence for review
         if: always()
         uses: actions/upload-artifact@v4

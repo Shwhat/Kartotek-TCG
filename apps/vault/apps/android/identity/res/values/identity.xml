@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Kartotek TCG</string>
+    <color name="catalog_cream">#F3EAD7</color>
+    <style name="LaunchTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash</item>
+    </style>
+</resources>

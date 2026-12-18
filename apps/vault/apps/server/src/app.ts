@@ -114,6 +114,13 @@ declare module "fastify" {
 
 // Paths anyone may load without signing in.
 const PUBLIC_PATHS = new Set([
+  "/kartotek/tokens.css", "/kartotek/favicon.svg", "/kartotek/logo-lockup.svg", "/kartotek/logo-lockup-light.svg",
+  "/kartotek/courier-prime-latin-400-normal.woff2",
+  "/kartotek/courier-prime-latin-700-normal.woff2",
+  "/kartotek/libre-caslon-display-latin-400-normal.woff2",
+  "/kartotek/libre-caslon-text-latin-400-italic.woff2",
+  "/kartotek/libre-caslon-text-latin-400-normal.woff2",
+  "/kartotek/libre-caslon-text-latin-700-normal.woff2",
   "/login", "/login.html", "/brand.css", "/icon.svg", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest", "/sw.js",
   "/api/health", "/api/config", "/api/login", "/api/signup", "/api/logout",
   // the app for this server version (0.17.0): the same file as on the public releases page

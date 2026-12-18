@@ -1,0 +1,6 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/catalog_cream" />
+    <foreground>
+        <inset android:drawable="@drawable/drawer_mark" android:inset="26%" />
+    </foreground>
+</adaptive-icon>

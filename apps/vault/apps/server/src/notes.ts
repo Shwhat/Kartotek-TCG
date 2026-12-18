@@ -1,4 +1,4 @@
-import { APP_NAME, LEGACY_ABOUT_TITLE } from "./brand.js";
+import { APP_NAME, LEGACY_ABOUT_TITLES } from "./brand.js";
 // ---------- notes and the Wiki (0.22.0): pages of markdown in trees, on decks, on collections and on their own ----------
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply } from "fastify";
@@ -149,14 +149,14 @@ const READABLE = `p.deleted_at IS NULL AND (
 const ABOUT_TITLE = `About ${APP_NAME}`;
 const ABOUT_BODY = `[Open the ${ABOUT_TITLE} guide](/about)\n`;
 // Recognize only the original generated text on built-in pages. Keep the stored values for rollback and links.
-const LEGACY_ABOUT_BODY = `[Open the ${LEGACY_ABOUT_TITLE} guide](/about)\n`;
+const LEGACY_ABOUT_BODIES = LEGACY_ABOUT_TITLES.map(title => `[Open the ${title} guide](/about)\n`);
 
 function displayTitle(row: Row) {
-  return row.builtin === "about" && row.title === LEGACY_ABOUT_TITLE ? ABOUT_TITLE : String(row.title);
+  return row.builtin === "about" && LEGACY_ABOUT_TITLES.some(alias => row.title === alias) ? ABOUT_TITLE : String(row.title);
 }
 
 function displayBody(row: Row) {
-  return row.builtin === "about" && row.body === LEGACY_ABOUT_BODY ? ABOUT_BODY : String(row.body);
+  return row.builtin === "about" && LEGACY_ABOUT_BODIES.includes(String(row.body)) ? ABOUT_BODY : String(row.body);
 }
 
 type Page = {
@@ -382,8 +382,9 @@ function pageDetail(database: DatabaseSync, page: Page, userId: number) {
   const top = isTop(page);
   const title = top && page.kind && page.item_id ? itemName(database, page.kind, page.item_id) ?? page.title : displayTitle(page);
   const backlinks = database.prepare(
-    `SELECT p.id, p.title, p.kind, p.item_id, p.parent_id FROM note_pages p WHERE ${READABLE} AND p.id != :id AND (instr(lower(p.body), lower(:link)) > 0 OR instr(lower(p.body), lower(:storedLink)) > 0) ORDER BY p.title COLLATE NOCASE`,
-  ).all({ me: userId, id: page.id, link: `[[${title}]]`, storedLink: `[[${page.builtin === "about" && title === ABOUT_TITLE ? LEGACY_ABOUT_TITLE : title}]]` }).map((row) => {
+    `SELECT p.id, p.title, p.kind, p.item_id, p.parent_id FROM note_pages p WHERE ${READABLE} AND p.id != :id AND (instr(lower(p.body), lower(:link)) > 0 OR instr(lower(p.body), lower(:storedLink)) > 0 OR instr(lower(p.body), lower(:previousLink)) > 0) ORDER BY p.title COLLATE NOCASE`,
+  ).all({ me: userId, id: page.id, link: `[[${title}]]`, storedLink: `[[${page.builtin === "about" && title === ABOUT_TITLE ? LEGACY_ABOUT_TITLES[0] : title}]]`,
+    previousLink: `[[${page.builtin === "about" && title === ABOUT_TITLE ? LEGACY_ABOUT_TITLES[1] : title}]]` }).map((row) => {
     const rowTop = row.item_id !== null && row.parent_id === null;
     return { id: String(row.id), title: rowTop ? itemName(database, row.kind as NoteKind, String(row.item_id)) ?? String(row.title) : String(row.title) };
   });
@@ -403,7 +404,7 @@ export function searchNotes(database: DatabaseSync, userId: number, query: strin
     const top = row.item_id !== null && row.parent_id === null;
     const title = top ? itemName(database, row.kind as NoteKind, String(row.item_id)) ?? displayTitle(row) : displayTitle(row);
     const text = plainText(displayBody(row));
-    const legacyTitle = row.builtin === "about" && row.title === LEGACY_ABOUT_TITLE ? LEGACY_ABOUT_TITLE : "";
+    const legacyTitle = row.builtin === "about" && displayTitle(row) === ABOUT_TITLE ? LEGACY_ABOUT_TITLES.join(" ") : "";
     const hay = `${title} ${text} ${legacyTitle}`.toLowerCase();
     if (!words.every((word) => hay.includes(word))) continue;
     const inTitle = words.filter((word) => title.toLowerCase().includes(word)).length;

@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 const publicDir = 'apps/web/public';
 const worker = fs.readFileSync(publicDir + '/sw.js');
 const login = fs.readFileSync(publicDir + '/login.html');
-const cacheName = 'mana-vault-shell-v4';
+const cacheName = 'kartotek-shell-v1';
 const staticPaths = ['/manifest.webmanifest','/brand.css','/icon.svg','/icon-192.png','/icon-512.png'];
 let requests = [];
 let networkVersion = 'install';

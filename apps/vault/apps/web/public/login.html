@@ -3,29 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101D2B">
-<title>ManaWorks Vault - Sign in</title>
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#3F2812">
+<title>Kartotek TCG - Sign in</title>
+<link rel="icon" href="/kartotek/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/brand.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
-:root { --bg: #e9ebee; --card: #fff; --fg: #1d232c; --muted: #5d6775; --line: #c9ced6; --acc: var(--brand-blue-ink); --err: #b3261e; }
-@media (prefers-color-scheme: dark) { :root { --bg: var(--brand-obsidian); --card: #22272e; --fg: var(--brand-white); --muted: #9aa5b3; --line: #3a424d; --acc: var(--brand-blue); --err: #f28b82; } }
+:root { --bg:var(--kartotek-bg); --card:var(--kartotek-panel); --fg:var(--kartotek-text); --muted:var(--kartotek-muted); --line:var(--kartotek-focus); --acc:var(--kartotek-accent); --err:var(--kartotek-err); color-scheme:light dark; }
+@media (prefers-color-scheme:dark) { :root { --err:#ffaaa3; } }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg); font: 14px/1.4 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; padding: 16px; }
-.card { width: 100%; max-width: 360px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 28px 28px 22px; }
-.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-.brand img { width: 36px; height: 36px; }
-.brand h1 { font-size: 20px; margin: 0; font-weight: 600; }
+.card { width: 100%; max-width: 396px; box-shadow:0 8px 32px #28160012; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 28px 28px 22px; }
+.brand { text-align:center; margin-bottom:20px; }
+.brand img { width:82%; max-width:245px; margin:16px auto 8px; }
+.brand h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.brand p { margin:6px 0 0; font:400 24px/1.2 "Libre Caslon Display",Georgia,serif; color:var(--muted); }
+button:focus-visible { outline:2px solid var(--kartotek-focus); outline-offset:3px; }
 .tabs { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
 .tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 0; color: var(--muted); font: inherit; cursor: pointer; }
 .tabs button.on { color: var(--fg); border-bottom-color: var(--acc); font-weight: 600; }
 label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
 input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); font: inherit; font-size: 16px; }
 input:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
-.go { width: 100%; margin-top: 18px; padding: 10px; border: 0; border-radius: 4px; background: var(--acc); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-@media (prefers-color-scheme: dark) { .go { color: #0b1220; } }
-.go:disabled { opacity: .6; cursor: default; }
+.go { width: 100%; margin-top: 18px; padding: 10px; border: 0; border-radius: 4px; background: var(--acc); color: var(--kartotek-accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+
+.go:disabled { opacity: .85; cursor: default; }
 #msg { min-height: 20px; margin-top: 10px; color: var(--err); font-size: 13px; }
 .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
 .hidden { display: none; }
@@ -33,7 +35,10 @@ input:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
 </head>
 <body>
 <form class="card" id="f" autocomplete="on" method="post" action="/login">
-  <div class="brand"><img src="/icon.svg" alt=""><h1>ManaWorks Vault</h1></div>
+  <div class="brand"><picture>
+    <source media="(prefers-color-scheme:dark)" srcset="/kartotek/logo-lockup-light.svg">
+    <img src="/kartotek/logo-lockup.svg" alt="">
+  </picture><h1>Kartotek TCG</h1><p>Your cards, catalogued.</p></div>
   <div class="tabs" id="tabs"><button type="button" data-t="in" class="on">Sign in</button><button type="button" data-t="up">Create account</button></div>
   <label for="name">User name</label>
   <input id="name" name="username" autocomplete="username" autocapitalize="none" required autofocus>

@@ -20,6 +20,7 @@ import type { User } from "./types";
 import { startOpeningScan, useLiveUpdates } from "./live";
 import { reloadOpening } from "./purchase-state";
 import "./style.css";
+import "./kartotek.css";
 
 import { forgeAddress } from "./navigation";
 

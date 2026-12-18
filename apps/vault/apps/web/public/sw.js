@@ -1,6 +1,6 @@
-// The service worker makes ManaWorks Vault installable. Pages always come from the server, so sign-in and
+// The service worker makes Kartotek TCG installable. Pages always come from the server, so sign-in and
 // updates take effect at once; only the install metadata and artwork are kept for offline use.
-const CACHE_NAME = "mana-vault-shell-v4";
+const CACHE_NAME = "kartotek-shell-v1";
 const STATIC_FILES = ["/manifest.webmanifest", "/brand.css", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -12,7 +12,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("mana-vault-shell-") && key !== CACHE_NAME).map((key) => caches.delete(key)))),
+    caches.keys().then((keys) => Promise.all(keys.filter((key) => (key.startsWith("mana-vault-shell-") || key.startsWith("kartotek-shell-")) && key !== CACHE_NAME).map((key) => caches.delete(key)))),
   );
   self.clients.claim();
 });
