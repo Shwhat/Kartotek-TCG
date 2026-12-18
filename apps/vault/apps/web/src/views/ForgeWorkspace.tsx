@@ -96,7 +96,10 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
       if (!response.ok) throw Object.assign(new Error(),{status:response.status});
       if (!active.signal.aborted) retry(value=>value+1);
     } catch (reason) {
-      if (!active.signal.aborted && !accessLost(reason)) setError("Symbol change failed. Use static SVG shapes without scripts, styles or links.");
+      if (active.signal.aborted) return;
+      // Another tab may already have removed it: refresh instead of closing the workspace.
+      if (id && reason instanceof Error && "status" in reason && reason.status===404) retry(value=>value+1);
+      else if (!accessLost(reason)) setError("Symbol change failed. Use static SVG shapes without scripts, styles or links.");
     } finally { setBusy(false); }
   }
 

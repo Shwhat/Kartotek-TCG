@@ -23,7 +23,11 @@ export async function loadLibrary(transport:typeof fetch, signal:AbortSignal, in
     return rows;
   }
   const uploads = await all<AssetMetadata>("assets");
-  const sets = includeSets ? await all<SymbolEntry>("catalog/symbols") : [];
+  // The editor still opens without catalog icons if the catalog is unavailable.
+  const sets = includeSets ? await all<SymbolEntry>("catalog/symbols").catch(error=>{
+    if (signal.aborted) throw error;
+    return [];
+  }) : [];
   return {uploads,sets};
 }
 

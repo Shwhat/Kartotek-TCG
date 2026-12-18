@@ -49,18 +49,18 @@ window.addEventListener('message', async function connect(event) {
         host.library = async () => {
           LIB.ready = true;
           LIB.sets = (data.library?.sets || []).map(({svg,...entry})=>{
-            if (svg) icons.set(entry.code,'data:image/svg+xml;base64,'+svg);
+            if (svg) icons.set(entry.code.toLowerCase(),'data:image/svg+xml;base64,'+svg);
             return {...entry,icon:entry.code,src:svg?'scryfall':'none'};
           });
           SETS_BY_CODE = new Map(LIB.sets.map(s=>[s.code,s]));
           UPLOADS = (data.library?.uploads || []).map(({id,name})=>({id,name,kind:'svg',file:id}));
         };
-        setIconURL = s => icons.get(s.code) || '';
+        setIconURL = s => icons.get(String(s.code).toLowerCase()) || '';
         const source = symbolURL, text = fetchText;
         symbolURL = (l,it) => {
           const url = source(l,it);
           const icon = /^\/api\/library\/icon\/([a-z0-9_-]+)\.svg$/i.exec(url);
-          return icon ? icons.get(icon[1]) || '' : url;
+          return icon ? icons.get(icon[1].toLowerCase()) || '' : url;
         };
         fetchText = url => {
           if (!url.startsWith('/api/uploads/')) return text(url);
@@ -69,7 +69,7 @@ window.addEventListener('message', async function connect(event) {
           if (!FILE_CACHE.has(url)) FILE_CACHE.set(url,new Promise((resolve,reject)=>{
             assets.set(id,{resolve,reject});
             port.postMessage({asset:id});
-          }));
+          }).catch(e=>{ FILE_CACHE.delete(url); assetLoadFailures++; throw e; }));
           return FILE_CACHE.get(url);
         };
         MENUS.library = () => [['Fonts and notices...', 'fontsDlg'],['Show sets','showSets'],['Library information...', 'libraryInfo']];

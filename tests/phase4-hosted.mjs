@@ -75,6 +75,10 @@ try {
   const fetchingAsset = page.waitForResponse(r => r.request().method() === 'GET' && new URL(r.url()).pathname.startsWith('/api/v1/assets/'+asset.id));
   await frame.locator('select[data-if="up"]').first().selectOption(asset.id);
   assert.equal((await fetchingAsset).status(),200);
+  const inner = await (await editor.elementHandle()).contentFrame();
+  assert.equal(await inner.evaluate(id=>fetchText('/api/uploads/'+id),asset.id),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0L10 0L5 10Z"/></svg>');
+  await assert.rejects(inner.evaluate(()=>fetchText('/api/uploads/not-permitted')));
   await label.fill('Demo label');
   await label.press('Tab');
   const prompts = [];
