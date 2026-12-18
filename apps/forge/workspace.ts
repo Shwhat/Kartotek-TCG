@@ -1,5 +1,16 @@
 import * as c from '../../packages/shared-contracts/dist/index.js';
 
+// The Vault caller supplies an authorized projection. Never send the inventory to the iframe.
+export function suggestStorageText(page:c.StorageSnapshot,rowId:string,includeQuantity=false,locationId?:string) {
+  const row=page.rows.find(r=>r.rowId===rowId);
+  if (!row) throw new c.ContractError('NOT_FOUND');
+  const location=locationId===undefined?undefined:page.locations.find(l=>l.id===locationId);
+  if (locationId!==undefined && !location) throw new c.ContractError('NOT_FOUND');
+  const text=[row.classCode,row.name??row.printingId,row.setCode,location?.label,
+    includeQuantity?String(row.quantity):null].filter(Boolean).join(' / ');
+  return Object.freeze({...c.parseLabelProposal({text,snapshotId:page.snapshotId}),rowId:row.rowId});
+}
+
 function object(value: unknown): value is c.JsonObject {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -161,7 +172,7 @@ export async function mountForge(ctx:EditorContext) {
   frame.style.cssText = 'display:block;border:0;width:100%;height:100%;min-height:320px';
   const {port1:port,port2} = new MessageChannel();
   let serial = 0, dirty = false, baseline = '', changes = 0;
-  const pending = new Map<number,(value?:string)=>void>();
+  const pending = new Map<number,(value?:unknown)=>void>();
   function dispose() {
     if (signal.aborted) return Promise.resolve();
     controller.abort();
@@ -174,9 +185,15 @@ export async function mountForge(ctx:EditorContext) {
     return Promise.resolve();
   }
   ctx.signal.addEventListener('abort',dispose,{once:true});
-  function ask(action:string, params:Record<string,unknown>={}) {
+  function ask(action:string, params:Record<string,unknown>={}):Promise<string> {
+    return request(action,params).then(value=>{
+      if(typeof value!=='string') throw new Error('Invalid editor response.');
+      return value;
+    });
+  }
+  function request(action:string,params:Record<string,unknown>) {
     signal.throwIfAborted();
-    return new Promise<string>((resolve,reject)=>{
+    return new Promise<unknown>((resolve,reject)=>{
       const id = ++serial;
       const timer = setTimeout(()=>pending.get(id)?.(),30000);
       pending.set(id,value=>{
@@ -256,6 +273,27 @@ export async function mountForge(ctx:EditorContext) {
     }
     return {
       save, dispose, isDirty:()=>dirty,
+      async appendStorageText(kind:'label'|'divider',text:string) {
+        const proposal=c.parseLabelProposal({text});
+        await ask('appendStorageText',{kind,text:proposal.text});
+      },
+      async exportStorage(format:'stl'|'3mf') {
+        if (!doc || saving || dirty) throw new Error('Save the project before exporting.');
+        const pinned=doc, version=changes;
+        const result=await request('storageExport',{format,baseline}) as
+          {blob:Blob,parts:{id:string,slot:number,name:string}[]};
+        if (!(result.blob instanceof Blob) || !Array.isArray(result.parts)) throw new Error('Invalid export.');
+        const bytes=await result.blob.arrayBuffer();
+        const hash=await crypto.subtle.digest('SHA-256',bytes);
+        const sha256=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+        const metadata=c.parseStorageExport({designId:pinned.id,designRevision:pinned.revision,format,
+          units:'mm',parts:result.parts.map(p=>p.id),sha256,byteLength:bytes.byteLength});
+        const current=await ask('snapshot');
+        signal.throwIfAborted();
+        if (current!==baseline || doc!==pinned || version!==changes || saving || dirty)
+          throw new c.ContractError('REVISION_CONFLICT');
+        return {metadata,blob:result.blob,parts:result.parts};
+      },
       setTheme(theme:c.Theme) { if (!signal.aborted) void ask('theme',{theme}).catch(()=>{dirty=true;}); },
       async canLeave():Promise<c.LeaveDecision> {
         if (saving) await saving;
