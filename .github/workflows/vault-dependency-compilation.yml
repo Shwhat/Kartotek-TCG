@@ -10,6 +10,8 @@ on:
       - 'scripts/build-forge-workspace.mjs'
       - 'scripts/forge-local.html'
       - 'tests/phase4-*'
+      - 'tests/phase5-*'
+      - 'packages/card-providers/**'
       - 'tests/forge-local.mjs'
       - 'tests/forge-parity.mjs'
       - 'scripts/reproduce-vault-lock.sh'
@@ -43,6 +45,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/kartotek-candidate/apps/vault" "$RUNNER_TEMP/vault-evidence"
           cp -R apps/vault/. "$RUNNER_TEMP/kartotek-candidate/apps/vault/"
           mkdir -p "$RUNNER_TEMP/kartotek-candidate/packages/shared-contracts"
+          cp -R packages/card-providers "$RUNNER_TEMP/kartotek-candidate/packages/"
           cp -R packages/shared-contracts/. "$RUNNER_TEMP/kartotek-candidate/packages/shared-contracts/"
           cp -R "$BASE/." "$RUNNER_TEMP/vault-evidence/"
           for path in package-lock.json package.json apps/server/package.json apps/web/package.json apps/android/package.json packages/play-core/package.json packages/playmat-protocol/package.json; do
@@ -81,7 +84,7 @@ jobs:
         shell: bash
         run: |
           set -eo pipefail
-          node node_modules/vitest/vitest.mjs run apps/server/src/catalog-updater.test.ts apps/server/src/deck-builder.test.ts apps/server/src/import-bulk.test.ts apps/server/src/import-cards.test.ts apps/server/src/library.test.ts apps/server/src/release-090.test.ts apps/server/src/search-visibility.test.ts apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/phase4-identity.test.ts apps/server/src/forge.test.ts apps/server/src/forge-assets.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
+          node node_modules/vitest/vitest.mjs run apps/server/src/catalog-updater.test.ts apps/server/src/deck-builder.test.ts apps/server/src/import-bulk.test.ts apps/server/src/import-cards.test.ts apps/server/src/library.test.ts apps/server/src/release-090.test.ts apps/server/src/search-visibility.test.ts apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/storage.test.ts apps/server/src/assignments.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/phase4-identity.test.ts apps/server/src/forge.test.ts apps/server/src/forge-assets.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
       - name: Run isolated notes HTML security regression in Chromium
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
@@ -150,11 +153,13 @@ jobs:
         run: |
           set -euo pipefail
           cp -R apps/forge/build/workspace apps/vault/apps/web/dist/forge
-          cp tests/phase4-{catalog,hosted,phone}.mjs apps/vault/
+          node --test packages/card-providers/provider.test.mjs
+          cp tests/phase4-{catalog,hosted,phone}.mjs tests/phase5-storage.mjs apps/vault/
           cd apps/vault
           node --import tsx phase4-catalog.mjs
           node --import tsx phase4-hosted.mjs
           node --import tsx phase4-phone.mjs
+          node --import tsx phase5-storage.mjs
       - name: Retain nonpublishing build evidence for review
         if: always()
         uses: actions/upload-artifact@v4

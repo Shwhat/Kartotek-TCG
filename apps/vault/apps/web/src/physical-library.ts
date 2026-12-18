@@ -8,7 +8,7 @@ export type LibraryClassification = {
 };
 export type PhysicalLocation = { label: string; quantity: number };
 export type LibraryCollection = {
-  id: string; name: string; ownerId: number; canEdit: boolean; shared: boolean; revision: number; taxonomy: TaxonomyNode[];
+  id: string; name: string; ownerId: number; canEdit: boolean; storageEditor?: boolean; shared: boolean; revision: number; taxonomy: TaxonomyNode[];
 };
 export type LibraryEntry = CollectionEntry & {
   oracle_text: string | null; color_identity: string; collection_id: string; collection_name: string;

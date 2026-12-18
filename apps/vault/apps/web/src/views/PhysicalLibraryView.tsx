@@ -1,3 +1,4 @@
+import { StorageTools } from "./StorageTools";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { request } from "../api";
 import { closeDialog, confirmDialog, customDialog } from "../components/Dialog";
@@ -90,6 +91,7 @@ export function PhysicalLibraryView() {
     <section className="view physical-library" id="view-library">
       <header className="library-head">
         <h2>Physical Library</h2>
+        <StorageTools initial={filters.collection} refresh={reload} />
         <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings(!settings)}>Library settings</button>
         <button type="button" className="btn" onClick={() => void reload()}>Refresh Library</button>
         <OptionsButton title="Library options">
@@ -254,7 +256,7 @@ function EntryEditor({ entry, collection, onSaved }: { entry: LibraryEntry; coll
         <label><input type="checkbox" checked={staple} onChange={(event) => setStaple(event.target.checked)} /> Staple: suggest rare-tier CCNC binder</label>
         <button type="button" className="btn primary" onClick={() => void saveClassification()}>Save classifications</button>
       </fieldset>
-      {store.prefs.libraryTracking && <fieldset disabled={busy}>
+      {store.prefs.libraryTracking && <fieldset disabled={busy || !collection.storageEditor}>
         <legend>Allocate actual copies</legend>
         <p className="note">Record physical places such as a binder, drawer or deck box. Clear or reconcile allocations before changing those copies in Collections, sales or moves.</p>
         {locations.map((place, index) => <div className="library-allocation" key={index}>
@@ -312,7 +314,7 @@ function TaxonomyEditor({ collection, onSaved }: { collection: LibraryCollection
     if (changedCodes.length || shared !== collection.shared) {
       const ok = await confirmDialog("Confirm Library settings", <>
         {changedCodes.length > 0 && <span>{changedCodes.map((node) => `${node.label}: ${collection.taxonomy.find((item) => item.id === node.id)?.code} to ${node.code}`).join("; ")}. Suggested dividers change; recorded places do not. Relabel dividers or physically move cards yourself. </span>}
-        {shared !== collection.shared && <span>{shared ? "Share this collection's classifications, taxonomy and recorded locations with all its collection collaborators, who can edit them." : "Hide Library data from collection collaborators."}</span>}
+        {shared !== collection.shared && <span>{shared ? "Share this collection's classifications, taxonomy and recorded locations with all its collection collaborators, who can edit classifications. Grant permission to move cards in Storage & labels." : "Hide Library data from collection collaborators."}</span>}
       </>, "Save settings");
       if (!ok) return;
     }

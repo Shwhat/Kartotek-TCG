@@ -73,7 +73,7 @@ try {
       const bytes=await blob.arrayBuffer();
       const hash=await crypto.subtle.digest('SHA-256',bytes);
       const hex=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
-      if(metadata.sha256!==hex || metadata.designRevision!==saved.revision ||
+      if(!metadata.engine || metadata.options.format!==format || metadata.partManifest.length!==parts.length || metadata.sha256!==hex || metadata.designRevision!==saved.revision ||
          metadata.byteLength!==bytes.byteLength || !parts.length || metadata.units!=='mm') throw Error('Export mismatch');
       if(format==='3mf' && new Uint8Array(bytes)[0]!==80) throw Error('Missing 3MF archive');
       if(format==='stl' && new DataView(bytes).getUint32(80,true)*50+84!==bytes.byteLength) throw Error('Bad STL');
@@ -96,6 +96,13 @@ try {
     try { await editor.exportStorage('stl'); return false; } catch { return true; }
   }),true);
   assert.equal(await frame().evaluate(()=>L.name),'Edited during export');
+  await frame().evaluate(()=>{
+    L.arr.rows.push(row({...symItem(),src:'upload',up:'deleted-svg'}));
+  });
+  await page.evaluate(()=>editor.save());
+  assert.equal(await page.evaluate(async()=>{
+    try { await editor.exportStorage('3mf'); return false; } catch { return true; }
+  }),true);
   await frame().evaluate(()=>switchDesign('divider'));
   await page.evaluate(()=>editor.appendStorageText('divider','Box B'));
   assert.equal(await frame().evaluate(()=>L.arr.rows.at(-1).items[0].lines[0].text),'Box B');

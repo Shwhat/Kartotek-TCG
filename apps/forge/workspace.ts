@@ -281,13 +281,27 @@ export async function mountForge(ctx:EditorContext) {
         if (!doc || saving || dirty) throw new Error('Save the project before exporting.');
         const pinned=doc, version=changes;
         const result=await request('storageExport',{format,baseline}) as
-          {blob:Blob,parts:{id:string,slot:number,name:string}[]};
+          {blob:Blob,parts:{id:string,slot:number,name:string}[],uploads:string[],engine:string,options:c.JsonObject};
         if (!(result.blob instanceof Blob) || !Array.isArray(result.parts)) throw new Error('Invalid export.');
         const bytes=await result.blob.arrayBuffer();
         const hash=await crypto.subtle.digest('SHA-256',bytes);
         const sha256=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
-        const metadata=c.parseStorageExport({designId:pinned.id,designRevision:pinned.revision,format,
+        // A cached SVG may have been deleted or access revoked since mount.
+        const assets=[];
+        for (const raw of result.uploads) {
+          const id=c.parseAssetId(raw);
+          const expected=ctx.library?.uploads.find(a=>a.id===id);
+          if(!expected) throw new c.ContractError('NOT_FOUND');
+          const {metadata}=await ctx.host.getAsset(id,signal);
+          if(metadata.sha256!==expected.sha256) throw new c.ContractError('REVISION_CONFLICT');
+          assets.push({id,sha256:metadata.sha256});
+        }
+        const latest=await ctx.host.getDesign(pinned.id,signal);
+        c.assertRevision(pinned.revision,latest.revision);
+        const artifact=c.parseStorageExport({designId:pinned.id,designRevision:pinned.revision,format,
           units:'mm',parts:result.parts.map(p=>p.id),sha256,byteLength:bytes.byteLength});
+        const metadata={...artifact,engine:result.engine,exporter:result.engine,
+          assets,options:result.options,partManifest:result.parts};
         const current=await ask('snapshot');
         signal.throwIfAborted();
         if (current!==baseline || doc!==pinned || version!==changes || saving || dirty)

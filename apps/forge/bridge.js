@@ -108,13 +108,24 @@ window.addEventListener('message', async function connect(event) {
         const original = snapshot();
         if (original !== data.baseline) throw Error();
         const design = clone(L);
+        const uploads = new Set();
+        for (const item of design.arr.rows.flatMap(r=>r.items)) {
+          if (item.t !== 'symbol') continue;
+          const symbol = ownSym(item) ? design.symbol : item;
+          if (symbol.src !== 'upload') continue;
+          if (!uploadById(symbol.up)) throw Error();
+          uploads.add(symbol.up);
+        }
+        const failures = assetLoadFailures;
+        const options = {bed:PREFS.bed,format:data.format,design:PROJECT.active};
         const model = await buildLabel(design);
+        if (failures !== assetLoadFailures) throw Error();
         const meshes = partMeshes(model);
         if (!meshes.length || original !== snapshot()) throw Error();
         const file = await exportFile(design,model,meshes,data.format,null);
         if (original !== snapshot()) throw Error();
         const parts = meshes.map((mesh,index)=>({id:'part-'+index,slot:mesh.slot,name:mesh.name}));
-        port.postMessage({id:data.id,value:{blob:new Blob([file.blob]),parts}});
+        port.postMessage({id:data.id,value:{blob:new Blob([file.blob]),parts,uploads:[...uploads],options,engine:APP_VERSION}});
         return;
       } else if (data.action === 'theme') {
         check();
