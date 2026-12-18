@@ -1,4 +1,4 @@
-# Kartotek shared contracts — Phase 4 / 4I-01
+# Kartotek shared contracts
 
 Private dependency-free contract package, not a server or an activated workspace. Version 1
 wire envelopes; existing Vault and Forge code is unchanged. The package lives outside the
@@ -50,3 +50,22 @@ Initial PR #41 workflow 50141547681: all 12 runtime test groups and locked compi
 | Transport/resource bounds | Bounded parsed JSON, canonical safe errors | Raw body limits before parse; no actual authorization or rate limiting in this package |
 
 No protected assets or source changes. No claim that aggregate contract tests certify the hosted application. Owner acceptance of Phase 3 evidence gaps is recorded in merged Agents #43; it does not waive any listed security or rights requirements.
+
+## Phase 5 storage contracts (5I-01)
+
+Each snapshot page describes one authorized actual collection. Vault projects the
+allowed rows and locations before serialization. Convert database counters to
+opaque revision strings, including zero. The reader derives allocated and
+unassigned counts from per-row allocations. Timestamps are UTC ISO strings with
+milliseconds. The service enforces expiry, cursor scope and revocation.
+
+A move identifies a row within the command collection. Each endpoint is a
+location ID and revision, or null for unassigned stock. A snapshot reference
+requires the taxonomy revision. Preview and confirmation have separate parsers.
+Confirmation adds confirmed=true and an idempotency key. The server must still
+authenticate, recheck grants, compare revisions, enforce aggregate stock limits
+and persist the receipt atomically. Never accept a snapshot as inventory truth.
+
+Provider references retain their namespace. Label suggestions may precede a
+saved design. Export metadata identifies immutable design revisions and parts.
+The exporter must hash actual bytes and validate geometry separately.

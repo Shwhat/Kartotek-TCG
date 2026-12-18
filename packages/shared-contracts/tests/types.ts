@@ -32,3 +32,11 @@ const invalidPatch:PreferencePatch={expectedRevision:revision,changes:{ownerId:'
 // @ts-expect-error arbitrary strings cannot replace a theme literal
 const invalidTheme:Theme='auto';
 void [patch,theme,invalidPatch,invalidTheme];
+
+import type {AssignmentConfirmation,StorageSnapshot,LocationId} from '../src/index.ts';
+declare const command:AssignmentConfirmation;
+declare const snapshot:StorageSnapshot;
+// @ts-expect-error row IDs cannot identify locations
+const wrongLocation:LocationId=command.moves[0].rowId;
+// @ts-expect-error snapshots are immutable
+snapshot.rows[0].allocations[0].quantity=0;

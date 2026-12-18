@@ -7,6 +7,7 @@ const errorDefinitions = {
   UNAUTHENTICATED: [401, 'Authentication required.'],
   FORBIDDEN: [403, 'Access denied.'],
   NOT_FOUND: [404, 'Resource not found.'],
+  INSUFFICIENT_STOCK: [409, 'Insufficient available stock.'],
   REVISION_CONFLICT: [409, 'Resource revision changed.'],
   IDEMPOTENCY_CONFLICT: [409, 'Operation key already used for a different request.'],
   LIMIT_EXCEEDED: [413, 'Request exceeds permitted limits.'],
@@ -274,3 +275,142 @@ export interface ForgeHost {
 export type MountContext=Readonly<{root:HTMLElement;signal:AbortSignal;navigate:(route:string)=>void}> & (
   Readonly<{mode:'hosted';host:ForgeHost & {readonly mode:'hosted'}}>|Readonly<{mode:'standalone';host:ForgeHost & {readonly mode:'standalone'}}>);
 export type MountForge=(context:MountContext)=>Promise<WorkspaceHandle>;
+
+// Storage wire values. Vault resolves grants and current balances inside its transaction.
+export type CollectionId = Token<'collection'>;
+export type RowId = Token<'row'>;
+export type LocationId = Token<'location'>;
+export type SnapshotId = Token<'snapshot'>;
+export const parseCollectionId = (v:unknown):CollectionId => token<'collection'>(v);
+export const parseRowId = (v:unknown):RowId => token<'row'>(v);
+export const parseLocationId = (v:unknown):LocationId => token<'location'>(v);
+export const parseSnapshotId = (v:unknown):SnapshotId => token<'snapshot'>(v);
+const count = (v:unknown, min=0) => int(v,min,Number.MAX_SAFE_INTEGER);
+function distinct<T>(items:readonly T[]):readonly T[] {
+  if(new Set(items).size !== items.length) invalid();
+  return Object.freeze(items);
+}
+
+export function parseProviderReference(input:unknown) {
+  const o=shape(input,['franchise','provider','entityType','externalId']);
+  return Object.freeze({
+    franchise:token<'franchise'>(o.franchise), provider:token<'provider'>(o.provider),
+    entityType:token<'entityType'>(o.entityType), externalId:str(o.externalId)
+  });
+}
+
+function storageRow(input:unknown) {
+  const o=shape(input,['rowId','printingId','finish','language','condition','proxy','quantity',
+    'rowRevision','allocationRevision','allocations'],['classCode','name','setCode','variantId']);
+  const quantity=count(o.quantity,1);
+  let unassigned=quantity;
+  const allocations=list(o.allocations,LIMITS.page).map(item=>{
+    const a=shape(item,['locationId','quantity']);
+    const amount=count(a.quantity,1);
+    if(amount>unassigned) invalid();
+    unassigned-=amount;
+    return Object.freeze({locationId:parseLocationId(a.locationId),quantity:amount});
+  });
+  distinct(allocations.map(a=>a.locationId));
+  return Object.freeze({
+    rowId:parseRowId(o.rowId), printingId:token<'printing'>(o.printingId),
+    ...('variantId' in o ? {variantId:token<'variant'>(o.variantId)} : {}),
+    finish:choice(o.finish,['regular','foil','etched'] as const),
+    language:str(o.language), condition:str(o.condition), proxy:bool(o.proxy),
+    ...('classCode' in o ? {classCode:str(o.classCode)} : {}),
+    ...('name' in o ? {name:str(o.name)} : {}), ...('setCode' in o ? {setCode:str(o.setCode)} : {}),
+    rowRevision:parseRevision(o.rowRevision), allocationRevision:parseRevision(o.allocationRevision),
+    quantity, allocated:quantity-unassigned, unassigned, allocations:Object.freeze(allocations)
+  });
+}
+
+// One authorized collection per page. Only projected public-to-the-reader fields belong here.
+export function parseStorageSnapshot(input:unknown) {
+  const o=shape(parseBoundedJsonObject(input),['snapshotId','collectionId','collectionRevision','taxonomyRevision',
+    'createdAt','expiresAt','locations','rows'],['nextCursor']);
+  const createdAt=timestamp(o.createdAt), expiresAt=timestamp(o.expiresAt);
+  if(expiresAt<=createdAt) invalid();
+  const locations=list(o.locations,LIMITS.page).map(item=>{
+    const l=shape(item,['id','label','revision']);
+    return Object.freeze({id:parseLocationId(l.id),label:str(l.label),revision:parseRevision(l.revision)});
+  });
+  const ids=distinct(locations.map(l=>l.id));
+  const rows=list(o.rows,LIMITS.page).map(storageRow);
+  distinct(rows.map(r=>r.rowId));
+  for(const row of rows) for(const a of row.allocations) if(!ids.includes(a.locationId)) invalid();
+  return Object.freeze({
+    snapshotId:parseSnapshotId(o.snapshotId), collectionId:parseCollectionId(o.collectionId),
+    collectionRevision:parseRevision(o.collectionRevision), taxonomyRevision:parseRevision(o.taxonomyRevision),
+    createdAt,expiresAt,locations:Object.freeze(locations),rows:Object.freeze(rows),
+    ...('nextCursor' in o ? {nextCursor:parseCursor(o.nextCursor)} : {})
+  });
+}
+export type StorageSnapshot = ReturnType<typeof parseStorageSnapshot>;
+
+function endpoint(input:unknown) {
+  if(input===null) return null; // unassigned
+  const o=shape(input,['id','revision']);
+  return Object.freeze({id:parseLocationId(o.id),revision:parseRevision(o.revision)});
+}
+function reviewedMoves(input:unknown) {
+  const revisions=new Map<string,Revision>();
+  function observe(key:string,revision:Revision) {
+    if(revisions.has(key) && revisions.get(key)!==revision) invalid();
+    revisions.set(key,revision);
+  }
+  const moves=list(input,LIMITS.page).map(item=>{
+    const o=shape(item,['rowId','rowRevision','allocationRevision','source','destination','quantity']);
+    const rowId=parseRowId(o.rowId), rowRevision=parseRevision(o.rowRevision);
+    const allocationRevision=parseRevision(o.allocationRevision);
+    observe('row:'+rowId,rowRevision);
+    observe('allocation:'+rowId,allocationRevision);
+    const source=endpoint(o.source), destination=endpoint(o.destination);
+    if(source?.id===destination?.id) invalid();
+    for(const location of [source,destination]) if(location) observe('location:'+location.id,location.revision);
+    return Object.freeze({rowId,rowRevision,allocationRevision,source,destination,quantity:count(o.quantity,1)});
+  });
+  if(!moves.length) invalid();
+  distinct(moves.map(m=>JSON.stringify([m.rowId,m.source?.id,m.destination?.id])));
+  return Object.freeze(moves);
+}
+function assignment(o:DataRecord) {
+  return {
+    collectionId:parseCollectionId(o.collectionId), collectionRevision:parseRevision(o.collectionRevision),
+    ...('snapshotId' in o ? {snapshotId:parseSnapshotId(o.snapshotId),taxonomyRevision:parseRevision(o.taxonomyRevision)} : {}),
+    moves:reviewedMoves(o.moves)
+  };
+}
+const assignmentKeys=['collectionId','collectionRevision','moves'];
+function assignmentShape(input:unknown,extra:string[]) {
+  const o=shape(input,[...assignmentKeys,...extra],['snapshotId','taxonomyRevision']);
+  if(('snapshotId' in o)!==('taxonomyRevision' in o)) invalid();
+  return o;
+}
+export function parseAssignmentPreview(input:unknown) {
+  return Object.freeze(assignment(assignmentShape(input,[])));
+}
+export function parseAssignmentConfirmation(input:unknown) {
+  const o=assignmentShape(input,['confirmed','idempotencyKey']);
+  if(o.confirmed!==true) invalid();
+  return Object.freeze({...assignment(o),confirmed:true as const,idempotencyKey:parseIdempotencyKey(o.idempotencyKey)});
+}
+export type AssignmentConfirmation = ReturnType<typeof parseAssignmentConfirmation>;
+
+export function parseLabelProposal(input:unknown) {
+  const o=shape(input,['text'],['designId','designRevision','snapshotId']);
+  if(('designId' in o)!==('designRevision' in o)) invalid();
+  return Object.freeze({
+    ...('designId' in o ? {designId:parseDesignId(o.designId),designRevision:parseRevision(o.designRevision)} : {}),
+    text:str(o.text,2048),...('snapshotId' in o ? {snapshotId:parseSnapshotId(o.snapshotId)} : {})});
+}
+export function parseStorageExport(input:unknown) {
+  const o=shape(input,['designId','designRevision','format','units','parts','sha256','byteLength'],['snapshotId']);
+  const parts=distinct(list(o.parts,LIMITS.page).map(id=>token<'part'>(id)));
+  if(!parts.length || (o.units==='px' && o.format!=='png')) invalid();
+  return Object.freeze({
+    designId:parseDesignId(o.designId),designRevision:parseRevision(o.designRevision),
+    format:choice(o.format,['stl','3mf','obj','svg','dxf','pdf','png','zip'] as const),
+    units:choice(o.units,['mm','px'] as const),parts,sha256:hash(o.sha256),byteLength:count(o.byteLength,1),
+    ...('snapshotId' in o ? {snapshotId:parseSnapshotId(o.snapshotId)} : {})
+  });
+}
