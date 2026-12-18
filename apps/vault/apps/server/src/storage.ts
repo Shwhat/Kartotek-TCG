@@ -189,7 +189,7 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
       }
       const allocations=Array.from(stock,([locationId,quantity])=>({locationId,quantity}))
         .filter(a=>a.locationId!==null&&a.quantity>0);
-      if(allocations.length>100) fail("LIMIT_EXCEEDED");
+      if(allocations.length>c.LIMITS.page) fail("LIMIT_EXCEEDED");
       const remaining=stock.get(null)!;
       if(!Number.isSafeInteger(owned)||remaining<0||remaining>owned) fail("INSUFFICIENT_STOCK");
       plans.push({key,before,result:{rowId,owned,unassigned:remaining,allocated:owned-remaining,allocations,
@@ -345,7 +345,6 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
       c.assertRevision(data.collectionRevision,grant.revision);
       const label=labelOf(data.label);
       if(typeof data.kind!=="string"||!["box","drawer","binder","case","other"].includes(data.kind)) fail("INVALID_INPUT");
-      if(locations(id).length>=100) fail("LIMIT_EXCEEDED");
       const locationId=randomUUID();
       if(!db.prepare("INSERT OR IGNORE INTO storage_locations(id,collection_id,label,kind) VALUES(?,?,?,?)")
         .run(locationId,id,label,data.kind).changes) fail("REVISION_CONFLICT");

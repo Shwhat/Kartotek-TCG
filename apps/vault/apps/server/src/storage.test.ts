@@ -73,7 +73,14 @@ it("isolates snapshots, preserves occupied locations and rechecks grants",async(
     db.exec("UPDATE collection_cards SET quantity=60");
     db.prepare("INSERT INTO collection_cards(collection_id,card_id,foil,condition,language,proxy,quantity) VALUES(?,?,1,'NM','en',0,60)").run(collectionId,"sage");
     const allocate=db.prepare("INSERT INTO physical_library_locations VALUES(?,?,?,'NM','en',0,?,1)");
-    for(let i=0;i<100;i++) allocate.run(collectionId,"sage",i<49?0:1,"Legacy-"+i);
+    for(let i=0;i<98;i++) allocate.run(collectionId,"sage",i<49?0:1,"Legacy-"+i);
+    const hundred=await list();
+    expect(hundred.locations).toHaveLength(100);
+    const extra=await request(a.cookie,root+"/locations",{...create,label:"Box 101",collectionRevision:hundred.revision});
+    expect(extra.statusCode,extra.body).toBe(200);
+    expect((await list()).locations).toHaveLength(101);
+    allocate.run(collectionId,"sage",1,"Legacy-98");
+    allocate.run(collectionId,"sage",1,"Legacy-99");
     const split=(await snap()).json();
     expect(split.rows).toHaveLength(1);
     const second=(await request(a.cookie,root+"/snapshots",{collectionId,cursor:split.nextCursor})).json();
