@@ -26,6 +26,8 @@ try {
   await ready();
   await page.locator('select').selectOption({label:'Offline sample'});
   await ready();
+  // Save is enabled before the reopened project finishes loading; wait for it.
+  await frame().waitForFunction(()=>L.size.w===84,null,{timeout:12000});
   assert.equal(await frame().evaluate(()=>L.size.w),84);
   assert.ok(await frame().evaluate(async()=>{
     const output = await standard3MF(partMeshes(await buildLabel(clone(L))),{bed:'h2d',name:'local'});
