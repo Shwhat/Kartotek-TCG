@@ -48,7 +48,23 @@ fontsDlg = function() {
 `;
 const html = read('build/toplabel.html').replace(/<link rel="manifest"[^>]*>/g,'').replace('href="/logo.svg"','href="data:,"');
 assert.ok(html.includes('Synthetic fixture'), 'Only assemble from the neutral verification build');
-const editor = html.replace(/\nstart\(\);\s*<\/script>\s*<\/body>/,()=> '\n'+assets+read('bridge.js')+'\n</script></body>');
+const narrowLayout = `
+  @media (max-width:900px) {
+    #main {flex-direction:column; overflow-y:auto; overflow-x:hidden}
+    #dockmid {order:-2;flex:none;height:max(470px,75vh)}
+    #dock-right {order:-1}
+    #dock-left,#dock-right {width:100%!important;height:65vh;flex:none}
+    #dock-bottom {height:105px!important}
+    .dedge {display:none}
+    #workhead {flex-wrap:wrap;gap:4px}
+    #workviews {overflow:auto;max-width:100%}
+    #app-brand img {display:none}
+    #menubar .menu {min-height:32px}
+    dialog {max-width:95vw}
+    #status {overflow-x:auto}
+  }
+`;
+const editor = html.replace('</style>',narrowLayout+'</style>').replace(/\nstart\(\);\s*<\/script>\s*<\/body>/,()=> '\n'+assets+read('bridge.js')+'\n</script></body>');
 assert.notEqual(editor,html,'Forge start boundary changed');
 const options = {entryPoints:[resolve(forge,'workspace.ts')],bundle:true,write:false,target:'es2022'};
 const standalone = (await build({...options,globalName:'Forge'})).outputFiles[0].text;

@@ -16,7 +16,17 @@ window.addEventListener('message', async function connect(event) {
       port.postMessage({changed:true});
     }
   };
+  const assets = new Map();
   port.onmessage = async ({data}) => {
+    if (data.asset) {
+      const pending = assets.get(data.asset);
+      if (pending) {
+        assets.delete(data.asset);
+        if (data.error) pending.reject(new Error('Asset unavailable'));
+        else pending.resolve(data.svg);
+      }
+      return;
+    }
     try {
       if (data.action === 'hello') {
         port.postMessage({id:data.id,value:document.querySelector('meta[name=kartotek-handshake]').content});
@@ -33,7 +43,39 @@ window.addEventListener('message', async function connect(event) {
         };
         host.read = async name => clone(records[name] ?? null);
         host.write = async (name,value) => { records[name] = clone(value); };
-        host.library = async () => {};
+        // Only inert cached catalog data crosses the port. No arbitrary URL
+        // or filesystem requests are delegated to the authenticated parent.
+        const icons = new Map();
+        host.library = async () => {
+          LIB.ready = true;
+          LIB.sets = (data.library?.sets || []).map(({svg,...entry})=>{
+            if (svg) icons.set(entry.code,'data:image/svg+xml;base64,'+svg);
+            return {...entry,icon:entry.code,src:svg?'scryfall':'none'};
+          });
+          SETS_BY_CODE = new Map(LIB.sets.map(s=>[s.code,s]));
+          UPLOADS = (data.library?.uploads || []).map(({id,name})=>({id,name,kind:'svg',file:id}));
+        };
+        setIconURL = s => icons.get(s.code) || '';
+        const source = symbolURL, text = fetchText;
+        symbolURL = (l,it) => {
+          const url = source(l,it);
+          const icon = /^\/api\/library\/icon\/([a-z0-9_-]+)\.svg$/i.exec(url);
+          return icon ? icons.get(icon[1]) || '' : url;
+        };
+        fetchText = url => {
+          if (!url.startsWith('/api/uploads/')) return text(url);
+          const id = url.slice('/api/uploads/'.length);
+          if (!uploadById(id)) return Promise.reject(new Error('Missing private asset'));
+          if (!FILE_CACHE.has(url)) FILE_CACHE.set(url,new Promise((resolve,reject)=>{
+            assets.set(id,{resolve,reject});
+            port.postMessage({asset:id});
+          }));
+          return FILE_CACHE.get(url);
+        };
+        MENUS.library = () => [['Fonts and notices...', 'fontsDlg'],['Show sets','showSets'],['Library information...', 'libraryInfo']];
+        ACTIONS.libraryInfo = () => flash(data.library ? 'Uses the Vault catalog. Manage private SVGs in Projects.' : 'Local mode uses embedded fonts. No online library.');
+        ACTIONS.uploadSvg = () => flash(data.library ? 'Manage private symbols in Projects.' : 'Uploads require a hosted account.');
+        ACTIONS.refreshLibrary = ACTIONS.libraryInfo;
         currentTheme = theme;
         toggleTheme = () => flash('Change the theme in workspace settings.');
         await start();

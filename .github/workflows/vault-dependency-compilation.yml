@@ -3,6 +3,15 @@ on:
   pull_request:
     paths:
       - 'apps/vault/**'
+      - 'apps/forge/**'
+      - 'packages/shared-contracts/**'
+      - 'docs/forge-license-review/**'
+      - 'scripts/assemble-forge.py'
+      - 'scripts/build-forge-workspace.mjs'
+      - 'scripts/forge-local.html'
+      - 'tests/phase4-*'
+      - 'tests/forge-local.mjs'
+      - 'tests/forge-parity.mjs'
       - 'scripts/reproduce-vault-lock.sh'
       - 'docs/baselines/vault-source-package-lock.json'
       - 'docs/baselines/vault-remediated/**'
@@ -111,6 +120,40 @@ jobs:
           test -f dist/index.html
           find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/vault-evidence/vite-output.sha256"
           # Build output stays in the disposable runner; no bundled assets uploaded.
+      - name: Assemble and verify standalone Forge and export parity
+        working-directory: ${{ runner.temp }}/kartotek-candidate
+        shell: bash
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_GC: '1'
+        run: |
+          set -euo pipefail
+          mkdir -p docs
+          cp -R "$GITHUB_WORKSPACE"/{scripts,tests} .
+          cp -R "$GITHUB_WORKSPACE/docs/forge-license-review" docs/
+          cp -R "$GITHUB_WORKSPACE/apps/forge" apps/
+          (
+            cd apps/forge
+            npm ci --ignore-scripts
+            npm run build:manifold
+            node node_modules/playwright/cli.js install chromium
+          )
+          python3 scripts/assemble-forge.py
+          node scripts/build-forge-workspace.mjs
+          node tests/forge-local.mjs
+          node tests/forge-parity.mjs
+          (cd apps/forge && node workspace.test.mjs)
+      - name: Verify integrated hosted Forge and phone journeys in Chromium
+        working-directory: ${{ runner.temp }}/kartotek-candidate
+        shell: bash
+        env:
+          NODE_ENV: test
+        run: |
+          set -euo pipefail
+          cp -R apps/forge/build/workspace apps/vault/apps/web/dist/forge
+          cp tests/phase4-{hosted,phone}.mjs apps/vault/
+          cd apps/vault
+          node --import tsx phase4-hosted.mjs
+          node --import tsx phase4-phone.mjs
       - name: Retain nonpublishing build evidence for review
         if: always()
         uses: actions/upload-artifact@v4

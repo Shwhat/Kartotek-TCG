@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import * as c from "../../../../../packages/shared-contracts/dist/index.js";
+import { cleanSvg } from "./svg.js";
 import { registerAssets } from "./forge-assets.js";
 
 function fail(code: c.ErrorCode): never { throw new c.ContractError(code); }
@@ -70,6 +71,27 @@ export function registerForge(server: FastifyInstance, db: DatabaseSync, directo
       const expected = req.headers["x-kartotek-account"];
       if (expected !== undefined && expected !== user(req)) fail("FORBIDDEN"); });
     registerAssets(app,db,directory);
+    // Read only the canonical, already cached Vault catalog. Never proxy a URL.
+    app.get("/catalog/symbols", async req => {
+      const {cursor} = c.parseDesignListRequest(req.query);
+      const rows = db.prepare(`SELECT s.code,s.name,s.set_type AS type,s.released_at AS date,
+        CASE WHEN length(CAST(y.svg AS BLOB))<=262144 THEN y.svg END AS svg, y.saved_at AS cachedAt
+        FROM sets s LEFT JOIN set_symbols y ON y.code=s.code AND y.uri=s.icon_svg_uri
+        WHERE s.set_type!='custom' AND s.code>? AND length(s.code) BETWEEN 1 AND 64
+        AND s.code NOT GLOB '*[^a-zA-Z0-9_-]*' AND s.code GLOB '[a-zA-Z0-9]*'
+        ORDER BY s.code LIMIT 101`).all(cursor ?? "");
+      const items = [];
+      let size = 0;
+      for (const row of rows.slice(0,100)) {
+        const svg = typeof row.svg==="string" && cleanSvg(row.svg);
+        const encoded = svg ? Buffer.from(svg).toString("base64") : null;
+        if (size+(encoded?.length??0)>c.LIMITS.jsonBytes) break;
+        size += encoded?.length??0;
+        items.push({code:String(row.code),name:String(row.name).slice(0,256),type:String(row.type).slice(0,64),
+          date:String(row.date??"").slice(0,10),svg:encoded,provider:"scryfall",cachedAt:row.cachedAt});
+      }
+      return {items,nextCursor:items.length<rows.length ? items.at(-1)?.code : null};
+    });
     app.get("/designs",async req => {
       const q = req.query as Record<string,string>;
       if (q.limit !== undefined && (typeof q.limit !== "string" || !/^\d+$/.test(q.limit))) fail("INVALID_INPUT");

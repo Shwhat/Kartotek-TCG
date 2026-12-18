@@ -144,6 +144,10 @@ type EditorContext = c.MountContext & {
   designId?:string|null; name?:string; theme?:c.Theme;
   onSave?:(doc:c.DesignDocument)=>void;
   editorHTML?:string;
+  library?: {
+    sets: {code:string;name:string;type:string;date:string;svg:string|null}[];
+    uploads: c.AssetMetadata[];
+  };
 };
 
 export async function mountForge(ctx:EditorContext) {
@@ -184,7 +188,20 @@ export async function mountForge(ctx:EditorContext) {
       port.postMessage({id,action,...params});
     });
   }
+  const permitted = new Set(ctx.library?.uploads.map(asset=>asset.id));
+  const requests = new Set<string>();
   port.onmessage = ({data}) => {
+    if (data.asset && ctx.mode==='hosted' && permitted.has(data.asset)) {
+      const id = c.parseAssetId(data.asset);
+      if (requests.has(id)) return;
+      requests.add(id);
+      void ctx.host.getAsset(id,signal).then(asset=>{
+        if (asset.metadata.contentType!=='image/svg+xml') throw new Error('Unsupported asset');
+        if (!signal.aborted) port.postMessage({asset:id,svg:new TextDecoder().decode(asset.bytes)});
+      }).catch(()=>{ if (!signal.aborted) port.postMessage({asset:id,error:true}); })
+        .finally(()=>requests.delete(id));
+      return;
+    }
     if (data.changed) { dirty = true; changes++; }
     else pending.get(data.id)?.(data.value);
   };
@@ -208,7 +225,7 @@ export async function mountForge(ctx:EditorContext) {
     frame.addEventListener('load',()=>frame.contentWindow?.postMessage('kartotek-editor','*',[port2]),{once:true});
     ctx.root.append(frame);
     if (await ask('hello') !== nonce) throw new Error('Could not verify editor.');
-    baseline = await ask('init',{project:doc?.parameters,theme:ctx.theme??'light'});
+    baseline = await ask('init',{project:doc?.parameters,theme:ctx.theme??'light',library:ctx.library});
     signal.throwIfAborted();
     let retry: {key:c.IdempotencyKey; body:string}|undefined;
     let saving:Promise<c.DesignDocument>|undefined;
