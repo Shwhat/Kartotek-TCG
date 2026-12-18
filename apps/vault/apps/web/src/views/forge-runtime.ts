@@ -25,7 +25,7 @@ export async function loadLibrary(transport:typeof fetch, signal:AbortSignal, in
   const uploads = await all<AssetMetadata>("assets");
   // The editor still opens without catalog icons if the catalog is unavailable.
   const sets = includeSets ? await all<SymbolEntry>("catalog/symbols").catch(error=>{
-    if (signal.aborted) throw error;
+    if (signal.aborted || error?.status === 401 || error?.status === 403) throw error;
     return [];
   }) : [];
   return {uploads,sets};

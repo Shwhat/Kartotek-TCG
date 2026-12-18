@@ -84,14 +84,16 @@ export function registerForge(server: FastifyInstance, db: DatabaseSync, directo
         AND s.code NOT GLOB '*[^a-zA-Z0-9_-]*' AND s.code GLOB '[a-zA-Z0-9]*'
         ORDER BY s.code LIMIT 101`).all(cursor ?? "");
       const items = [];
-      let size = 0;
+      // Reserve the envelope and a maximum-length ASCII set code as cursor.
+      let size = Buffer.byteLength(JSON.stringify({items:[],nextCursor:"x".repeat(64)}));
       for (const row of rows.slice(0,100)) {
         const svg = typeof row.svg==="string" && cleanSvg(row.svg);
         const encoded = svg ? Buffer.from(svg).toString("base64") : null;
-        if (size+(encoded?.length??0)>c.LIMITS.jsonBytes) break;
-        size += encoded?.length??0;
-        items.push({code:String(row.code),name:String(row.name).slice(0,256),type:String(row.type).slice(0,64),
-          date:String(row.date??"").slice(0,10),svg:encoded,provider:"scryfall",cachedAt:row.cachedAt});
+        const item = {code:String(row.code),name:String(row.name).slice(0,256),type:String(row.type).slice(0,64),
+          date:String(row.date??"").slice(0,10),svg:encoded,provider:"scryfall",cachedAt:String(row.cachedAt??"").slice(0,64)||null};
+        size += Buffer.byteLength(JSON.stringify(item)) + (items.length ? 1 : 0);
+        if (size>c.LIMITS.jsonBytes) break;
+        items.push(item);
       }
       return {items,nextCursor:items.length<rows.length ? items.at(-1)?.code : null};
     });

@@ -1,5 +1,6 @@
 // Catalog symbols route: authentication, cursor paging, sanitizing and exclusions.
 // Run from a disposable Vault candidate with NODE_ENV=test.
+import { loadLibrary } from './apps/web/src/views/forge-runtime.ts';
 import { buildApp } from './apps/server/src/app.js';
 import { DatabaseSync } from 'node:sqlite';
 import { resolve } from 'node:path';
@@ -56,6 +57,23 @@ try {
   assert.ok(scripted === null || !Buffer.from(scripted, 'base64').toString().includes('script'));
   assert.equal((await get('/api/v1/catalog/symbols?cursor=')).statusCode, 400);
   assert.equal((await get('/api/v1/catalog/symbols?url=https://example.invalid')).statusCode, 400);
+  // Six icons fit by base64 length alone, but the metadata pushes them over 2 MiB.
+  const large = svg.replace('</svg>', ' '.repeat(262000-svg.length)+'</svg>');
+  for (let i=0;i<6;i++) {
+    const code = 'yy'+i;
+    set.run(code, 'A'.repeat(256), 'expansion', '2026-01-01', code);
+    symbol.run(code, code, large);
+  }
+  const response = await get('/api/v1/catalog/symbols?cursor=xss');
+  assert.ok(Buffer.byteLength(response.body)<=2097152);
+  assert.equal(response.json().nextCursor,'yy4');
+  assert.equal((await get('/api/v1/catalog/symbols?cursor=yy4')).json().items[0].code,'yy5');
+  // Access can change after the private asset list, before the catalog response.
+  const library = status => loadLibrary(async url=>url.endsWith('/assets') ?
+    Response.json({items:[{name:'private'}],nextCursor:null}) : new Response(null,{status}),
+    new AbortController().signal,true);
+  for (const status of [401,403]) await assert.rejects(library(status),{status});
+  assert.deepEqual((await library(503)).sets,[]);
   console.log('Catalog symbols paging, exclusions, sanitizing and authentication passed');
 } finally {
   await app.close();
