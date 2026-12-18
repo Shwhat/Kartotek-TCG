@@ -1,0 +1,10 @@
+{
+  "appId": "com.shwhat.kartotek",
+  "appName": "Kartotek TCG",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

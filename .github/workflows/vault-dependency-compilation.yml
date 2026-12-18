@@ -12,6 +12,8 @@ on:
       - 'tests/phase4-*'
       - 'tests/phase5-*'
       - 'tests/phase6-*'
+      - 'scripts/android-debug.sh'
+      - 'tests/android-signin.mjs'
       - 'packages/card-providers/**'
       - 'tests/forge-local.mjs'
       - 'tests/forge-parity.mjs'
@@ -155,13 +157,26 @@ jobs:
           set -euo pipefail
           cp -R apps/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/phase4-{catalog,hosted,phone}.mjs tests/phase5-storage.mjs tests/phase6-brand.mjs apps/vault/
+          cp tests/phase4-{catalog,hosted,phone}.mjs tests/phase5-storage.mjs tests/phase6-brand.mjs tests/android-signin.mjs apps/vault/
           cd apps/vault
           node --import tsx phase4-catalog.mjs
           node --import tsx phase4-hosted.mjs
           node --import tsx phase4-phone.mjs
           node --import tsx phase5-storage.mjs
           node --import tsx phase6-brand.mjs
+          node --import tsx android-signin.mjs
+      - name: Build and verify the Android debug package locally on the runner
+        working-directory: ${{ runner.temp }}/kartotek-candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$RUNNER_TEMP/gradle-8.14.3/bin:$PATH"
+          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.14.3-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          echo "bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531  $RUNNER_TEMP/gradle.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'build-tools;35.0.0'
+          sh scripts/android-debug.sh
       - name: Retain nonpublishing build evidence for review
         if: always()
         uses: actions/upload-artifact@v4

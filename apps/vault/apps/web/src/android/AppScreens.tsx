@@ -2,20 +2,19 @@ import { APP_NAME } from "../brand.js";
 // ---------- screens and windows that only the Android app has ----------
 import { Icon } from "../icons";
 import { useEffect, useState, type FormEvent } from "react";
-import { APP_VERSION, request } from "../api";
+import { APP_VERSION } from "../api";
 import { customDialog } from "../components/Dialog";
 import { idbWipe } from "./idb";
 import { appFetch, readJson } from "./net";
 import { onSyncStatus, syncNow, syncStatus, type SyncProblem, type SyncStatus } from "./offline";
-import { apiUrl, clearSettings, isApp, native, normalizeServer, saveSettings } from "./platform";
+import { clearSettings, isApp, native, normalizeServer, saveSettings } from "./platform";
 
-type ServerInfo = { server: string; version: string | null; signup: boolean };
+type ServerInfo = { server: string; version: string | null; signup: boolean; invite: boolean };
 
 async function checkServer(text: string): Promise<ServerInfo> {
   const server = normalizeServer(text);
   if (!server) throw new Error("Enter the server address, for example https://vault.example.com.");
-  // 0.17.0: the app connects over https only (the phone's own address, used for testing, is the one exception)
-  if (server.startsWith("http:") && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(server)) {
+  if (!server.startsWith("https://")) {
     throw new Error("The app connects over https only. Enter the https address of the server.");
   }
   let health: { status?: string; version?: string | null };
@@ -26,8 +25,8 @@ async function checkServer(text: string): Promise<ServerInfo> {
     throw new Error(`No ${APP_NAME} server answered at that address.`);
   }
   if (health.status !== "ok") throw new Error(`No ${APP_NAME} server answered at that address.`);
-  const config = await fetch(`${server}/api/config`, { credentials: "omit" }).then((response) => response.json() as Promise<{ signup?: boolean }>).catch(() => ({ signup: false }));
-  return { server, version: health.version ?? null, signup: !!config.signup };
+  const config = await fetch(`${server}/api/config`, { credentials: "omit" }).then((response) => response.json() as Promise<{ signup?: boolean; signupMode?: string }>).catch(() => ({ signup: false, signupMode: "closed" }));
+  return { server, version: health.version ?? null, signup: !!config.signup, invite: config.signupMode === "invite" };
 }
 
 /** The first screen in the app: server address, then sign in or create an account. */
@@ -37,6 +36,7 @@ export function AppSignIn({ onDone }: { onDone: () => void }) {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [invite, setInvite] = useState("");
   const [repeat, setRepeat] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -60,11 +60,11 @@ export function AppSignIn({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setMessage("");
     const post = (path: string, body: unknown) => fetch(`${info.server}${path}`, {
-      method: "POST", credentials: "omit", headers: { "content-type": "application/json", "x-mana-vault": "1" }, body: JSON.stringify(body),
+      method: "POST", redirect: "error", credentials: "omit", headers: { "content-type": "application/json", "x-mana-vault": "1" }, body: JSON.stringify(body),
     });
     try {
       if (mode === "up") {
-        const created = await post("/api/signup", { name: name.trim(), password });
+        const created = await post("/api/signup", { name: name.trim(), password, invite: info.invite ? invite.trim() : undefined });
         if (!created.ok) throw new Error(((await created.json().catch(() => ({}))) as { error?: string }).error ?? "The account could not be created.");
       }
       const device = (await native().appInfo().catch(() => ({ device: "Android phone" }))).device;
@@ -111,10 +111,16 @@ export function AppSignIn({ onDone }: { onDone: () => void }) {
             <>
               <label htmlFor="pw2">Repeat password</label>
               <input id="pw2" type="password" value={repeat} onChange={(event) => setRepeat(event.target.value)} autoComplete="new-password" required />
+              {info.invite && <>
+                <label htmlFor="invite">Invite code</label>
+                <input id="invite" autoComplete="off" value={invite} onChange={event => setInvite(event.target.value)} required />
+              </>}
             </>
           )}
           <button type="submit" className="btn primary go" disabled={busy}>{mode === "up" ? "Create account" : "Sign in"}</button>
-          <button type="button" className="lnk" onClick={() => { setInfo(null); setMessage(""); }}>Change server</button>
+          <button type="button" className="lnk" disabled={busy} onClick={() => {
+            setInfo(null); setMode("in"); setName(""); setPassword(""); setRepeat(""); setInvite(""); setMessage("");
+          }}>Change server</button>
           <div className="appmsg" role="alert">{message}</div>
         </form>
       )}
@@ -215,42 +221,11 @@ export function DeviceList() {
   );
 }
 
-const UPDATE_KEY = "mana-vault.updateCheck";
-
-/** True when version a is newer than version b (both X.Y.Z). */
-export function newerVersion(a: string, b: string): boolean {
-  const parse = (value: string) => value.replace(/^v/, "").split(".").map((part) => Number.parseInt(part, 10) || 0);
-  const [x, y] = [parse(a), parse(b)];
-  for (let index = 0; index < 3; index++) if ((x[index] ?? 0) !== (y[index] ?? 0)) return (x[index] ?? 0) > (y[index] ?? 0);
-  return false;
-}
-
-/** Looks for a newer app on GitHub. Without `always`, checks at most once a day and stays quiet when there is none. */
+/** Debug builds have no public update channel. */
 export async function checkForUpdate(always = false): Promise<void> {
-  const last = Number(localStorage.getItem(UPDATE_KEY) ?? 0);
-  if (!always && Date.now() - last < 86_400_000) return;
-  localStorage.setItem(UPDATE_KEY, String(Date.now()));
-  // 0.17.0: the app asks its own server, which offers the app that matches the server's version
-  let latest: { version: string; url: string } | null = null;
-  try {
-    latest = await request<{ version: string; url: string }>("/api/app/latest");
-  } catch {
-    latest = null;
-  }
-  const version = latest?.version ?? "";
-  if (version && newerVersion(version, APP_VERSION)) {
-    customDialog("Update available", () => (
-      <div>
-        <p>Your server runs {APP_NAME} {version}. This phone has {APP_VERSION}.</p>
-        <p><a className="lnk" href={apiUrl(latest!.url)} target="_blank" rel="noreferrer">Download the app for {version}</a></p>
-      </div>
-    ), 400);
-  } else if (always) {
+  if (always) {
     customDialog("Check for updates", () => (
-      <div>
-        <p>{version ? `This phone has the app for the server's version (${APP_VERSION}).` : "The server could not be reached."}</p>
-      </div>
+      <p>This phone runs {APP_NAME} {APP_VERSION}. Android releases are not available yet.</p>
     ), 400);
   }
 }
-

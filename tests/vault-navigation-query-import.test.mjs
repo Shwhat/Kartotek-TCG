@@ -58,10 +58,17 @@ const brandTargets = Object.freeze({
   "ba5f01c76aacb1cf7f6857f4630bba0d2e23b58a": "32426182f4e4f90684f500bd567decc3a9aea1a5",
   "8ff31fb2fec9a78a72c2927032cd57f282fd5467": "82a0899f51e05bf4d8a51ed92b8327ee0128437e"
 });
+const androidTargets = Object.freeze({
+  "da3b5999231f1bc36a4d9a49dcb0bdc096b58fb9": "0715a88e210ca9deebb7d1e62d022da1a86df592",
+  "d0acf3423d4b27a93fd8e795df740d0ed4ef6474": "9e8330a1317242ccd18a4e3fc3664a9881be3c18",
+  "ab8425a5c0b6a46164f95a4d37c6e9160f7e1b8c": "ce53697a111365861fd8efcb8836fd4641984969",
+  "091f1375b59f04a58ec17a6561c4414996f82057": "52d939b79a35cd1059643344f47ef1bc507fddb3"
+});
 const targetIdentity = sha => {
   let current = identityRemediations[sha] ?? sha;
   for(let i=0; i<Object.keys(integrationTargets).length && Object.hasOwn(integrationTargets,current); i++) current=integrationTargets[current];
-  return brandTargets[current] ?? current;
+  current = brandTargets[current] ?? current;
+  return androidTargets[current] ?? current;
 };
 
 const expected = {

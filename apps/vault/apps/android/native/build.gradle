@@ -1,0 +1,59 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.13.0' }
+}
+apply plugin: 'com.android.application'
+allprojects {
+    repositories { google(); mavenCentral() }
+}
+
+def web = file('../../web/dist')
+def identity = file('../identity/res')
+def version = new groovy.json.JsonSlurper().parse(file('../../../package.json')).version
+
+android {
+    namespace 'com.shwhat.kartotek'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.shwhat.kartotek'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName version
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    sourceSets.main {
+        res.srcDirs += [identity, file('build/generated/identity')]
+        assets.srcDirs += [file('build/generated/site')]
+    }
+}
+
+tasks.register('stageWeb', Sync) {
+    into 'build/generated/site/public'
+    from web
+    exclude 'sw.js', 'login.html'
+    doFirst {
+        ['index.html', 'kartotek/tokens.css', 'forge/editor.json', 'forge/workspace.js'].each {
+            if (!new File(web, it).isFile()) throw new GradleException("Missing web asset: " + it)
+        }
+    }
+}
+tasks.register('stageMark', Sync) {
+    into 'build/generated/identity/drawable-nodpi'
+    from new File(web, 'icon-512.png')
+    rename 'icon-512.png', 'drawer_mark.png'
+}
+preBuild.dependsOn stageWeb, stageMark
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.core:core-splashscreen:1.2.0'
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'androidx.work:work-runtime:2.12.0'
+    implementation 'androidx.security:security-crypto:1.1.0'
+}
