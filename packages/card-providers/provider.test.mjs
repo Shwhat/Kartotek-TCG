@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {identity,price,mtgPrices} from './index.mjs';
+import {identity,crosswalk,price,mtgPrices} from './index.mjs';
 const reference={franchise:'mtg',provider:'mtgjson',entityType:'printing',externalId:'same'};
-const query={reference,scope:'account-a',locale:'en',selected:'cardkingdom'};
+const query={reference,finish:'regular',language:'en',scope:'account-a',locale:'en',selected:'cardkingdom'};
 const prices={tcgplayer:125,scryfall:130};
 const policy={provider:'mtgjson',rights:'synthetic-only',attribution:'fixture'};
 test('P5-T01 distinct references and actual fallback source',()=>{
@@ -33,4 +33,19 @@ test('conditional refresh, isolated scope, bounded failure and stale last good q
   assert.equal((await adapter.lookup({...query,scope:'other'})).state,'unknown');
   assert.equal((await adapter.lookup({...query,capability:'images'})).state,'unsupported');
   assert.equal(calls,8);
+});
+test('printing variants and explicit crosswalk provenance',async()=>{
+  const target={...reference,provider:'scryfall'};
+  assert.throws(()=>crosswalk(reference,target,''));
+  assert.throws(()=>crosswalk(reference,{...target,entityType:'concept'},'fixture'));
+  assert.equal(crosswalk(reference,target,'fixture').origin,'fixture');
+  let calls=0;
+  const adapter=mtgPrices({...policy,sleep:async()=>{},read:async({variant})=>{
+    calls++;
+    return {prices:{tcgplayer:variant.finish==='foil'?200:125}};
+  }});
+  assert.equal((await adapter.lookup(query)).quote.minor,125);
+  assert.equal((await adapter.lookup({...query,finish:'foil'})).quote.minor,200);
+  assert.equal((await adapter.lookup({...query,language:'ja'})).variant.language,'ja');
+  assert.equal(calls,3);
 });
