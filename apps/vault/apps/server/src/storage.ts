@@ -19,6 +19,18 @@ function labelOf(input:unknown){
 
 export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req:FastifyRequest)=>()=>boolean){
   db.exec(`
+    CREATE TABLE IF NOT EXISTS storage_receipts(
+      collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+      actor INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      operation TEXT NOT NULL, payload_hash TEXT NOT NULL, created_at INTEGER NOT NULL,
+      receipt TEXT NOT NULL, PRIMARY KEY(collection_id,actor,operation));
+    CREATE TABLE IF NOT EXISTS storage_audit(
+      receipt_id TEXT PRIMARY KEY, collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+      actor INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at INTEGER NOT NULL,
+      row_count INTEGER NOT NULL, payload_hash TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS storage_stock_versions(
+      collection_id TEXT PRIMARY KEY REFERENCES collections(id) ON DELETE CASCADE,
+      revision INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS storage_locations(
       id TEXT PRIMARY KEY, collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
       label TEXT COLLATE NOCASE NOT NULL, kind TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
@@ -56,15 +68,25 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
           ON CONFLICT(collection_id) DO UPDATE SET revision=revision+1; END;`);
     }
   }
+  // Full page epochs include allocations. Commands compare stock and the
+  // affected rows separately so independent assignments can share a drawer.
+  for(const event of ["INSERT","UPDATE","DELETE"]){
+    const ref=event==="DELETE"?"OLD":"NEW";
+    db.exec(`CREATE TRIGGER IF NOT EXISTS storage_stock_${event} AFTER ${event} ON collection_cards
+      BEGIN INSERT INTO storage_stock_versions(collection_id,revision)
+        SELECT id,1 FROM collections WHERE id=${ref}.collection_id
+        ON CONFLICT(collection_id) DO UPDATE SET revision=revision+1; END;`);
+  }
   function permission(id:string,user:number){
     const grant=access(db,"collection",id,user);
-    const row=db.prepare(`SELECT s.shared,s.taxonomy,s.revision,coalesce(e.revision,0) AS epoch
+    const row=db.prepare(`SELECT s.shared,s.taxonomy,s.revision,coalesce(v.revision,0) AS stock,coalesce(e.revision,0) AS epoch
       FROM collections c LEFT JOIN physical_library_settings s ON s.collection_id=c.id
-      LEFT JOIN storage_epochs e ON e.collection_id=c.id WHERE c.id=? AND c.kind='collection'`).get(id);
+      LEFT JOIN storage_stock_versions v ON v.collection_id=c.id LEFT JOIN storage_epochs e ON e.collection_id=c.id WHERE c.id=? AND c.kind='collection'`).get(id);
     if(!row || !grant || (grant.role!=="owner" && !row.shared)) fail("NOT_FOUND");
     const owner=grant.role==="owner";
-    const editor=owner || !!db.prepare("SELECT 1 FROM storage_editors WHERE collection_id=? AND user_id=?").get(id,user);
-    return {owner,editor,revision:String(row.epoch),taxonomyRevision:String(row.revision??0),
+    const editors=db.prepare("SELECT user_id FROM storage_editors WHERE collection_id=? ORDER BY user_id").all(id);
+    const editor=owner || editors.some(e=>e.user_id===user);
+    return {owner,editor,epoch:row.epoch,revision:digest(id,grant.ownerId,row.stock,row.revision,editors,locations(id)),taxonomyRevision:String(row.revision??0),
       taxonomy:(row.taxonomy?JSON.parse(String(row.taxonomy)):defaultTaxonomy()) as TaxonomyNode[]};
   }
   function locations(id:string){
@@ -77,13 +99,122 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
     catch(error){db.exec("ROLLBACK");throw error;}
   }
   const requests=new Map<number,{start:number,count:number}>();
-  const pages=new Map<string,{user:number,page:c.StorageSnapshot,scope:string,offset:number}>();
+  const pages=new Map<string,{user:number,epoch:unknown,page:c.StorageSnapshot,scope:string,offset:number}>();
   function getPage(key:unknown,user:number){
     const entry=pages.get(c.parseSnapshotId(key));
     if(!entry || entry.user!==user || Date.parse(entry.page.expiresAt)<=Date.now()) fail("NOT_FOUND");
     const page=entry.page;
-    c.assertRevision(page.collectionRevision,permission(page.collectionId,user).revision);
+    const current=permission(page.collectionId,user);
+    if(entry.epoch!==current.epoch) fail("REVISION_CONFLICT");
+    c.assertRevision(page.collectionRevision,current.revision);
     return page;
+  }
+  type Preview=ReturnType<typeof c.parseAssignmentPreview>;
+  function assign(user:number,command:Preview|c.AssignmentConfirmation,replayed?:()=>void){
+    const id=command.collectionId;
+    const grant=permission(id,user);
+    const confirm="idempotencyKey" in command;
+    if(confirm&&!grant.editor) fail("FORBIDDEN");
+    const payloadHash=digest(command);
+    const now=Date.now();
+    if(confirm){
+      const prior=db.prepare(`SELECT payload_hash,created_at,receipt FROM storage_receipts
+        WHERE collection_id=? AND actor=? AND operation=?`).get(id,user,command.idempotencyKey);
+      if(prior){
+        if(prior.payload_hash!==payloadHash || now-Number(prior.created_at)>=86400000) fail("IDEMPOTENCY_CONFLICT");
+        replayed?.();
+        return JSON.parse(String(prior.receipt));
+      }
+    }
+    c.assertRevision(command.collectionRevision,grant.revision);
+    if(command.snapshotId){
+      const page=getPage(command.snapshotId,user);
+      if(page.collectionId!==id || command.moves.some(m=>!page.rows.some(r=>r.rowId===m.rowId))) fail("INVALID_INPUT");
+      c.assertRevision(command.taxonomyRevision,grant.taxonomyRevision);
+    }
+    const targets=new Map(locations(id).map(l=>[l.id,l]));
+    const grouped=new Map<c.RowId,Preview["moves"][number][]>();
+    for(const move of command.moves){
+      for(const end of [move.source,move.destination]){
+        if(!end) continue;
+        const target=targets.get(end.id);
+        if(!target) fail("NOT_FOUND");
+        c.assertRevision(end.revision,target.revision);
+      }
+      const moves=grouped.get(move.rowId)??[];
+      moves.push(move);
+      grouped.set(move.rowId,moves);
+    }
+
+    const match="collection_id=? AND card_id=? AND foil=? AND condition=? AND language=? AND proxy=?";
+    const read=db.prepare(`SELECT s.id,l.quantity FROM physical_library_locations l
+      JOIN storage_locations s ON s.collection_id=l.collection_id AND s.label=l.label
+      WHERE l.collection_id=? AND l.card_id=? AND l.foil=? AND l.condition=? AND l.language=? AND l.proxy=?`);
+    const plans=[];
+    // Resolve the opaque copy IDs from the authenticated collection only.
+    // Close the read cursor before changing any allocations.
+    const inventory=db.prepare(`SELECT i.card_id,i.foil,i.condition,i.language,i.proxy,i.quantity,
+      a.revision AS classification_revision FROM collection_cards i JOIN cards k ON k.id=i.card_id
+      LEFT JOIN physical_library_classifications a ON a.collection_id=i.collection_id AND a.oracle_id=k.oracle_id
+      WHERE i.collection_id=?`);
+    for(const row of inventory.iterate(id)){
+      const key=[id,String(row.card_id),Number(row.foil),String(row.condition),String(row.language),Number(row.proxy)];
+      const rowId=c.parseRowId(digest(...key));
+      const moves=grouped.get(rowId);
+      if(!moves) continue;
+      const revision=db.prepare("SELECT revision FROM physical_library_location_revisions WHERE "+match).get(...key);
+      const before=Number(revision?.revision??0);
+      const owned=Number(row.quantity);
+      const stock=new Map<string|null,number>();
+      let unassigned=owned;
+      for(const a of read.all(...key)){
+        stock.set(String(a.id),Number(a.quantity));
+        unassigned-=Number(a.quantity);
+      }
+      stock.set(null,unassigned);
+      // Incoming stock cannot fund another outgoing move in this batch.
+      for(const move of moves){
+        c.assertRevision(move.rowRevision,digest(rowId,owned,row.classification_revision));
+        c.assertRevision(move.allocationRevision,String(before));
+        const from=move.source?.id??null;
+        const available=stock.get(from)??0;
+        if(move.quantity>available) fail("INSUFFICIENT_STOCK");
+        stock.set(from,available-move.quantity);
+      }
+      for(const move of moves){
+        const to=move.destination?.id??null;
+        stock.set(to,(stock.get(to)??0)+move.quantity);
+      }
+      const allocations=Array.from(stock,([locationId,quantity])=>({locationId,quantity}))
+        .filter(a=>a.locationId!==null&&a.quantity>0);
+      if(allocations.length>100) fail("LIMIT_EXCEEDED");
+      const remaining=stock.get(null)!;
+      if(!Number.isSafeInteger(owned)||remaining<0||remaining>owned) fail("INSUFFICIENT_STOCK");
+      plans.push({key,before,result:{rowId,owned,unassigned:remaining,allocated:owned-remaining,allocations,
+        allocationRevision:String(before+(confirm?1:0))}});
+      if(plans.length===grouped.size) break;
+    }
+    if(plans.length!==grouped.size) fail("NOT_FOUND");
+    const rows=plans.map(p=>p.result);
+    if(!confirm) return {collectionId:id,rows};
+    const cas=db.prepare(`INSERT INTO physical_library_location_revisions
+      (collection_id,card_id,foil,condition,language,proxy,revision) VALUES(?,?,?,?,?,?,?)
+      ON CONFLICT(collection_id,card_id,foil,condition,language,proxy)
+      DO UPDATE SET revision=excluded.revision WHERE revision=?`);
+    const clear=db.prepare("DELETE FROM physical_library_locations WHERE "+match);
+    const insert=db.prepare(`INSERT INTO physical_library_locations
+      (collection_id,card_id,foil,condition,language,proxy,label,quantity) VALUES(?,?,?,?,?,?,?,?)`);
+    for(const {key,before,result} of plans){
+      if(cas.run(...key,before+1,before).changes!==1) fail("REVISION_CONFLICT");
+      clear.run(...key);
+      for(const a of result.allocations) insert.run(...key,targets.get(a.locationId!)!.label,a.quantity);
+    }
+    const receipt={receiptId:randomUUID(),collectionId:id,confirmedAt:new Date(now).toISOString(),rows};
+    db.prepare(`INSERT INTO storage_receipts(collection_id,actor,operation,payload_hash,created_at,receipt)
+      VALUES(?,?,?,?,?,?)`).run(id,user,command.idempotencyKey,payloadHash,now,JSON.stringify(receipt));
+    db.prepare(`INSERT INTO storage_audit(receipt_id,collection_id,actor,created_at,row_count,payload_hash)
+      VALUES(?,?,?,?,?,?)`).run(receipt.receiptId,id,user,now,rows.length,payloadHash);
+    return receipt;
   }
   server.register(async app=>{
     app.setErrorHandler((err,_,reply)=>{
@@ -101,6 +232,12 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
       if(++window.count>120) fail("RATE_LIMITED");
       const expected=req.headers["x-kartotek-account"];
       if(expected!==undefined && expected!==req.principal?.identity.userId) fail("FORBIDDEN");
+    });
+    app.post("/assignment-previews",{bodyLimit:131072},async req=>
+      atomic(()=>assign(req.user!.id,c.parseAssignmentPreview(req.body))));
+    app.post("/assignments/confirm",{bodyLimit:131072},async (req,reply)=>{
+      const command=c.parseAssignmentConfirmation(req.body);
+      return atomic(()=>assign(req.user!.id,command,()=>{reply.header("Idempotency-Replayed","true");}));
     });
     app.get<{Params:{id:string}}>("/snapshots/:id",async req=>getPage(req.params.id,req.user!.id));
     app.post("/snapshots",{bodyLimit:16384},async req=>atomic(()=>{
@@ -155,7 +292,7 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
         ...(records.length>100?{nextCursor:snapshotId}:{})});
       for(const [key,value] of pages) if(Date.parse(value.page.expiresAt)<=now) pages.delete(key);
       if(pages.size>=128) pages.delete(pages.keys().next().value!);
-      pages.set(page.snapshotId,{user,page,scope,offset:offset+100});
+      pages.set(page.snapshotId,{user,epoch:grant.epoch,page,scope,offset:offset+100});
       return page;
     }));
     app.get<{Params:{id:string}}>("/collections/:id/locations",async req=>{
