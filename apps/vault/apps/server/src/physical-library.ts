@@ -149,6 +149,9 @@ export function registerPhysicalLibraryRoutes(app: FastifyInstance, database: Da
           name: collection.name,
           ownerId: permission.ownerId,
           canEdit,
+          storageEditor: permission.role === "owner" || (shared && !!database.prepare(
+            "SELECT 1 FROM storage_editors WHERE collection_id=? AND user_id=?",
+          ).get(collection.id, userId)),
           shared,
           revision: settings.revision,
           taxonomy: settings.taxonomy,

@@ -1,3 +1,5 @@
+import {cachedQuote} from "../../../../../packages/card-providers/quotes.mjs";
+import {activeSource} from "./price-context.js";
 import {createHash,randomUUID} from "node:crypto";
 import type {DatabaseSync} from "node:sqlite";
 import type {FastifyInstance,FastifyRequest} from "fastify";
@@ -86,7 +88,7 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
     const owner=grant.role==="owner";
     const editors=db.prepare("SELECT user_id FROM storage_editors WHERE collection_id=? ORDER BY user_id").all(id);
     const editor=owner || editors.some(e=>e.user_id===user);
-    return {owner,editor,epoch:row.epoch,revision:digest(id,grant.ownerId,row.stock,row.revision,editors,locations(id)),taxonomyRevision:String(row.revision??0),
+    return {owner,editor,editorIds:owner?editors.map(e=>e.user_id):[],epoch:row.epoch,revision:digest(id,grant.ownerId,row.stock,row.revision,editors,locations(id)),taxonomyRevision:String(row.revision??0),
       taxonomy:(row.taxonomy?JSON.parse(String(row.taxonomy)):defaultTaxonomy()) as TaxonomyNode[]};
   }
   function locations(id:string){
@@ -99,7 +101,7 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
     catch(error){db.exec("ROLLBACK");throw error;}
   }
   const requests=new Map<number,{start:number,count:number}>();
-  const pages=new Map<string,{user:number,epoch:unknown,page:c.StorageSnapshot,scope:string,offset:number}>();
+  const pages=new Map<string,{user:number,epoch:unknown,page:c.StorageSnapshot,scope:string,start:number,offset:number}>();
   function getPage(key:unknown,user:number){
     const entry=pages.get(c.parseSnapshotId(key));
     if(!entry || entry.user!==user || Date.parse(entry.page.expiresAt)<=Date.now()) fail("NOT_FOUND");
@@ -187,7 +189,7 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
       }
       const allocations=Array.from(stock,([locationId,quantity])=>({locationId,quantity}))
         .filter(a=>a.locationId!==null&&a.quantity>0);
-      if(allocations.length>100) fail("LIMIT_EXCEEDED");
+      if(allocations.length>c.LIMITS.page) fail("LIMIT_EXCEEDED");
       const remaining=stock.get(null)!;
       if(!Number.isSafeInteger(owned)||remaining<0||remaining>owned) fail("INSUFFICIENT_STOCK");
       plans.push({key,before,result:{rowId,owned,unassigned:remaining,allocated:owned-remaining,allocations,
@@ -240,9 +242,16 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
       return atomic(()=>assign(req.user!.id,command,()=>{reply.header("Idempotency-Replayed","true");}));
     });
     app.get<{Params:{id:string}}>("/snapshots/:id",async req=>getPage(req.params.id,req.user!.id));
+    app.get<{Params:{id:string}}>("/snapshots/:id/quotes",async req=>{
+      const page=getPage(req.params.id,req.user!.id);
+      const card=db.prepare(`SELECT price_usd,price_usd_foil,price_usd_etched,tcg_r,tcg_rf,tcg_re,
+        ck_r,ck_rf,ck_re,cs_r,cs_rf,cs_re FROM cards WHERE id=? AND custom=0`);
+      const source=activeSource();
+      return Object.fromEntries(page.rows.map(row=>[row.rowId,cachedQuote(row,source,card.get(row.printingId))]));
+    });
     app.post("/snapshots",{bodyLimit:16384},async req=>atomic(()=>{
       const user=req.user!.id;
-      const data=fields(req.body,["collectionId","cursor","locationId","classCode","rowIds"]);
+      const data=fields(req.body,["collectionId","cursor","resume","locationId","classCode","rowIds"]);
       const id=c.parseCollectionId(data.collectionId);
       const grant=permission(id,user);
       const all=locations(id);
@@ -256,7 +265,11 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
       const previous=cursor?pages.get(cursor.snapshotId):null;
       const scope=digest(id,filter,code,ids);
       if(cursor && (!cursor.nextCursor || previous?.scope!==scope)) fail("INVALID_INPUT");
-      const offset=previous?.offset??0;
+      // A refresh may reuse only the offset of the caller's former page.
+      // Authorize again and project fresh rows even when its old epoch is stale.
+      const resume=data.resume===undefined?null:pages.get(c.parseSnapshotId(data.resume));
+      if(resume && (cursor||resume.user!==user||resume.scope!==scope)) fail("INVALID_INPUT");
+      const offset=resume?.start??previous?.offset??0;
       const records=db.prepare(`SELECT i.*,c.name,c.set_code,c.type_line,c.oracle_text,
         a.roles,a.primary_mode,a.primary_id,a.staple,a.revision AS classification_revision,
         coalesce(r.revision,0) AS allocation_revision
@@ -267,7 +280,11 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
       const allocations=db.prepare(`SELECT s.id,l.quantity FROM physical_library_locations l JOIN storage_locations s
         ON s.collection_id=l.collection_id AND s.label=l.label
         WHERE l.collection_id=? AND l.card_id=? AND l.foil=? AND l.condition=? AND l.language=? AND l.proxy=?`);
+      let consumed=0, full=false;
+      const referenced=new Set<string>();
       const rows=records.slice(0,100).flatMap(r=>{
+        if(full) return [];
+        consumed++;
         const key=[id,String(r.card_id),Number(r.foil),String(r.condition),String(r.language),Number(r.proxy)];
         const rowId=digest(...key);
         if(ids&&!ids.includes(c.parseRowId(rowId))) return [];
@@ -278,6 +295,14 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
            primaryId:r.primary_id?String(r.primary_id):null,staple:!!r.staple,revision:Number(r.classification_revision??0)});
         const classCode=grant.taxonomy.find(n=>n.id===primary)?.code;
         if(code&&code!==classCode) return [];
+        const additions=assigned.filter(a=>!referenced.has(a.locationId));
+        if(referenced.size+additions.length>c.LIMITS.page){
+          if(consumed===1) fail("LIMIT_EXCEEDED");
+          full=true;
+          consumed--;
+          return [];
+        }
+        for(const a of additions) referenced.add(a.locationId);
         return [{rowId,printingId:r.card_id,finish:["regular","foil","etched"][Number(r.foil)],language:r.language,
           condition:r.condition,proxy:!!r.proxy,quantity:r.quantity,allocations:assigned,name:r.name,setCode:r.set_code,
           ...(classCode?{classCode}:{}),rowRevision:digest(rowId,r.quantity,r.classification_revision),
@@ -289,16 +314,16 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
         taxonomyRevision:grant.taxonomyRevision,createdAt:new Date(now).toISOString(),expiresAt:new Date(now+300000).toISOString(),
         locations:all.filter(l=>all.length<=100||rows.some(r=>r.allocations.some(a=>a.locationId===l.id)))
           .map(({id,label,revision})=>({id,label,revision})),rows,
-        ...(records.length>100?{nextCursor:snapshotId}:{})});
+        ...(records.length>consumed?{nextCursor:snapshotId}:{})});
       for(const [key,value] of pages) if(Date.parse(value.page.expiresAt)<=now) pages.delete(key);
       if(pages.size>=128) pages.delete(pages.keys().next().value!);
-      pages.set(page.snapshotId,{user,epoch:grant.epoch,page,scope,offset:offset+100});
+      pages.set(page.snapshotId,{user,epoch:grant.epoch,page,scope,start:offset,offset:offset+consumed});
       return page;
     }));
     app.get<{Params:{id:string}}>("/collections/:id/locations",async req=>{
       const id=c.parseCollectionId(req.params.id);
-      const {owner,editor,revision}=permission(id,req.user!.id);
-      return {owner,editor,revision,locations:locations(id)};
+      const {owner,editor,editorIds,revision}=permission(id,req.user!.id);
+      return {owner,editor,editorIds,revision,locations:locations(id)};
     });
     app.put("/editors",async req=>atomic(()=>{
       const data=fields(req.body,["collectionId","userId","editor","collectionRevision"]);
@@ -320,7 +345,6 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
       c.assertRevision(data.collectionRevision,grant.revision);
       const label=labelOf(data.label);
       if(typeof data.kind!=="string"||!["box","drawer","binder","case","other"].includes(data.kind)) fail("INVALID_INPUT");
-      if(locations(id).length>=100) fail("LIMIT_EXCEEDED");
       const locationId=randomUUID();
       if(!db.prepare("INSERT OR IGNORE INTO storage_locations(id,collection_id,label,kind) VALUES(?,?,?,?)")
         .run(locationId,id,label,data.kind).changes) fail("REVISION_CONFLICT");

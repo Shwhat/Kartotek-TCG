@@ -1,6 +1,9 @@
-import type { AssetMetadata, DesignDocument, ForgeHost, MountContext, Theme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
+import type { StorageSnapshot, AssetMetadata, DesignDocument, ForgeHost, MountContext, Theme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
 
-export type Editor = WorkspaceHandle & { save(name?: string): Promise<DesignDocument>; isDirty(): boolean };
+export type Editor = WorkspaceHandle & { save(name?: string): Promise<DesignDocument>; isDirty(): boolean;
+  appendStorageText(kind:"label"|"divider",text:string):Promise<void>;
+  exportStorage(format:"3mf"|"stl"):Promise<{blob:Blob;metadata:{designRevision:string;parts:string[];byteLength:number;sha256:string}}>;
+};
 export type HostedHost = ForgeHost & { readonly mode: "hosted" };
 export type SymbolEntry = {code:string;name:string;type:string;date:string;svg:string|null};
 export type Library = {sets:SymbolEntry[];uploads:AssetMetadata[]};
@@ -32,6 +35,7 @@ export async function loadLibrary(transport:typeof fetch, signal:AbortSignal, in
 }
 
 export interface ForgeRuntime {
+  suggestStorageText(page:StorageSnapshot,rowId:string,quantity:boolean,locationId?:string):{text:string};
   createHostedHost(transport: typeof fetch): HostedHost;
   mountForge(context: Extract<MountContext, { mode: "hosted" }> & {
     library: Library;

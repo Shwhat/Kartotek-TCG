@@ -1,3 +1,4 @@
+import { StorageTools } from "./StorageTools";
 import { useEffect, useRef, useState } from "react";
 import type { Cursor, DesignDocument, DesignPage, DesignSummary } from "../../../../../../packages/shared-contracts/src/index";
 import { forgeAddress, type ForgeAddress } from "../navigation";
@@ -240,6 +241,7 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
         {list && <a className="btn primary" href="/app/forge/new">New project</a>}
         {!list && <input disabled={!ready || busy} aria-label="Project name" value={name} style={{maxWidth:"100%",minWidth:0}} maxLength={160} onChange={event => setName(event.target.value)} />}
         {!list && <button className="btn primary" disabled={busy || !ready || !name.trim()} onClick={() => void save()}>Save</button>}
+        {!list && ready && editor.current && <StorageTools editor={editor.current} disabled={busy}/>}
         <select disabled={!ready || busy} aria-label="Vault theme" value={store.prefs.theme}
           onChange={async event => {
             const active = session.current;
