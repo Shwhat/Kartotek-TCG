@@ -52,6 +52,51 @@ try {
   });
   assert.equal(await frame().evaluate(()=>L.size.w),81);
   assert.deepEqual(await geometry(),before);
+  // The real offline editor must retain existing rows and dimensions.
+  const oldRows = await frame().evaluate(()=>structuredClone(L.arr.rows));
+  await page.evaluate(async ()=>{
+    const proposal=Forge.suggestStorageText({snapshotId:'snap-1',locations:[],
+      rows:[{rowId:'r1',name:'Sage',classCode:'530',setCode:'SYN',quantity:12}]},'r1',true);
+    if(proposal.text!=='530 / Sage / SYN / 12') throw Error('Bad suggestion');
+    await editor.appendStorageText('label','Sage');
+    try { await editor.exportStorage('stl'); } catch { return; }
+    throw Error('Unsaved export accepted');
+  });
+  assert.deepEqual(await frame().evaluate(()=>L.arr.rows.slice(0,-1)),oldRows);
+  assert.equal(await frame().evaluate(()=>L.size.w),81);
+  await page.evaluate(async ()=>{
+    window.saved=await editor.save();
+    for(const format of ['stl','3mf']){
+      const {blob,metadata,parts}=await editor.exportStorage(format);
+      const bytes=await blob.arrayBuffer();
+      const hash=await crypto.subtle.digest('SHA-256',bytes);
+      const hex=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+      if(metadata.sha256!==hex || metadata.designRevision!==saved.revision ||
+         metadata.byteLength!==bytes.byteLength || !parts.length || metadata.units!=='mm') throw Error('Export mismatch');
+      if(format==='3mf' && new Uint8Array(bytes)[0]!==80) throw Error('Missing 3MF archive');
+      if(format==='stl' && new DataView(bytes).getUint32(80,true)*50+84!==bytes.byteLength) throw Error('Bad STL');
+    }
+    await editor.dispose();
+    window.editor=await Forge.mountForge({...setup,designId:saved.id});
+  });
+  assert.equal(await frame().evaluate(()=>L.arr.rows.at(-1).items[0].lines[0].text),'Sage');
+  // Force a real edit while the native exporter is in flight.
+  await frame().evaluate(()=>{
+    const original=exportFile;
+    exportFile=async (...args)=>{
+      const file=await original(...args);
+      L.name='Edited during export';
+      exportFile=original;
+      return file;
+    };
+  });
+  assert.equal(await page.evaluate(async()=>{
+    try { await editor.exportStorage('stl'); return false; } catch { return true; }
+  }),true);
+  assert.equal(await frame().evaluate(()=>L.name),'Edited during export');
+  await frame().evaluate(()=>switchDesign('divider'));
+  await page.evaluate(()=>editor.appendStorageText('divider','Box B'));
+  assert.equal(await frame().evaluate(()=>L.arr.rows.at(-1).items[0].lines[0].text),'Box B');
   await page.evaluate(async ()=>{
     await editor.dispose();
     const requests = [];

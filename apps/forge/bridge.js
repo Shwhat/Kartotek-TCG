@@ -88,6 +88,31 @@ window.addEventListener('message', async function connect(event) {
         for (const name of ['input','change','click','keyup','pointerup'])
           document.addEventListener(name,check);
 
+      } else if (data.action === 'appendStorageText') {
+        if (!['label','divider'].includes(data.kind) || PROJECT.active !== data.kind ||
+            typeof data.text !== 'string' || !data.text.trim() || data.text.length > 2048) throw Error();
+        const item = textItem('custom',L.text.slot);
+        item.lines[0].text = data.text;
+        commit(() => {
+          L.arr.rows.push(row(item));
+          L.arr.id = 'custom';
+          L.arr.name = 'Custom';
+        });
+        if (!L.arr.rows.some(r=>r.items.includes(item))) throw Error();
+        check();
+      } else if (data.action === 'storageExport') {
+        if (!['label','divider'].includes(PROJECT.active) || !['stl','3mf'].includes(data.format)) throw Error();
+        const original = snapshot();
+        if (original !== data.baseline) throw Error();
+        const design = clone(L);
+        const model = await buildLabel(design);
+        const meshes = partMeshes(model);
+        if (!meshes.length || original !== snapshot()) throw Error();
+        const file = await exportFile(design,model,meshes,data.format,null);
+        if (original !== snapshot()) throw Error();
+        const parts = meshes.map((mesh,index)=>({id:'part-'+index,slot:mesh.slot,name:mesh.name}));
+        port.postMessage({id:data.id,value:{blob:new Blob([file.blob]),parts}});
+        return;
       } else if (data.action === 'theme') {
         check();
         currentTheme = data.theme;
