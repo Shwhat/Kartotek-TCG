@@ -45,10 +45,12 @@ try {
   cardInsertStatement(db).run('sage','oracle','Sage','{G}',1,'Creature','Destroy target artifact.',
     'G','G','{}','tst','Test Set','1','uncommon',null,'2024-01-01',null);
   db.prepare("INSERT INTO collection_cards(collection_id,card_id,foil,condition,language,proxy,quantity) VALUES(?,?,0,'NM','en',0,12)").run(id,'sage');
+  db.prepare("UPDATE cards SET price_usd=1.25 WHERE id='sage'").run();
   const assigned=()=>db.prepare('SELECT coalesce(sum(quantity),0) n FROM physical_library_locations').get().n;
   await page.goto('/app/library');
   await button('Storage & labels').click();
   await get('Collection').selectOption(id);
+  await dialog.getByText(/USD 1.25 from scryfall/).waitFor();
   await dialog.locator('summary').click();
   await get('Location name').fill('Box A');
   await button('Create location').click();

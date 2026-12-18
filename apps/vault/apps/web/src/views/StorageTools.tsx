@@ -251,7 +251,7 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
           {row&&<>
             <div className="storage-counts">{[["Owned",row.quantity],["Assigned",row.allocated],["Unassigned",row.unassigned]].map(([title,value])=>
               <div key={title}><strong>{value}</strong>{title}</div>)}</div>
-            {quote&&<div className="note">Cached price ? USD {(quote.minor/100).toFixed(2)} ? {quote.source}</div>}
+            {quote&&<div className="note">Cached price &middot; USD {(quote.minor/100).toFixed(2)} from {quote.source}</div>}
             {row.allocations.length>0&&<div>{row.allocations.map(a=><span key={a.locationId}>{nameOf(a.locationId)} × {a.quantity}　</span>)}</div>}
             {!editor&&<>
               <div className="storage-line">
