@@ -83,6 +83,9 @@ window.addEventListener('message', async function connect(event) {
         toggleTheme = () => flash('Change the theme in workspace settings.');
         await start();
         if (project) { initProject(project); render(); applyView(); }
+        // The asynchronous preview supplies this same default. Capture it
+        // before the baseline so the first render cannot dirty a new project.
+        if (!PREFS.workView) PREFS.workView = workViewKind();
         previous = snapshot();
         timer = setInterval(check,500);
         for (const name of ['input','change','click','keyup','pointerup'])

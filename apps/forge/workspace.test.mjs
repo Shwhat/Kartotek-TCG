@@ -25,6 +25,8 @@ try {
     window.editor = await Forge.mountForge(setup);
   },editorHTML);
   const frame = () => page.frames()[1];
+  await frame().waitForFunction(()=>MODEL && !building && !pendingBuild);
+  assert.equal(await page.evaluate(()=>editor.canLeave()),'clean');
   const geometry = async (target=frame()) => target.evaluate(async ()=>{
     const meshes = partMeshes(await buildLabel(clone(L)));
     const output = await standard3MF(meshes,{bed:'h2d',name:'baseline'});
