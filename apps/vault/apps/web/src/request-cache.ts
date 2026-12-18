@@ -1,5 +1,11 @@
 type Entry = { promise: Promise<unknown>; expires: number };
 
+// This cache stores JSON responses. Older Android WebViews lack structuredClone.
+function copyResponse<T>(value: T): T {
+  if (typeof structuredClone === "function") return structuredClone(value);
+  return value == null ? value : JSON.parse(JSON.stringify(value)) as T;
+}
+
 /** Page-local JSON reads only. Invalidation also detaches pre-change in-flight reads. */
 export class RequestCache {
   private entries = new Map<string, Entry>();
@@ -17,7 +23,7 @@ export class RequestCache {
 
   async read<T>(key: string, load: () => Promise<T>, ttl = 0): Promise<T> {
     const found = this.entries.get(key);
-    if (found && found.expires > Date.now()) return structuredClone(await found.promise) as T;
+    if (found && found.expires > Date.now()) return copyResponse(await found.promise) as T;
     const entry: Entry = { promise: Promise.resolve(), expires: Infinity };
     entry.promise = load().then((value) => {
       if (this.entries.get(key) === entry) {
@@ -34,6 +40,6 @@ export class RequestCache {
     });
     this.entries.set(key, entry);
     this.prune();
-    return structuredClone(await entry.promise) as T;
+    return copyResponse(await entry.promise) as T;
   }
 }

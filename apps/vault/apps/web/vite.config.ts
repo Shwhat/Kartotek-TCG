@@ -43,6 +43,8 @@ const ocrAssets: Plugin = {
 };
 
 export default defineConfig({
+  // Android 11 ships a WebView that cannot parse logical assignment operators.
+  build: { target: "chrome83" },
   plugins: [react(), loginPage, ocrAssets],
   define: { __APP_VERSION__: JSON.stringify(version) },
   server: {

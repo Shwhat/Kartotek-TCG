@@ -13,7 +13,7 @@ type ServerInfo = { server: string; version: string | null; signup: boolean; inv
 
 async function checkServer(text: string): Promise<ServerInfo> {
   const server = normalizeServer(text);
-  if (!server) throw new Error("Enter the server address, for example https://vault.example.com.");
+  if (!server) throw new Error("Enter the server address, for example https://kartotek.example.com.");
   if (!server.startsWith("https://")) {
     throw new Error("The app connects over https only. Enter the https address of the server.");
   }
@@ -88,7 +88,7 @@ export function AppSignIn({ onDone }: { onDone: () => void }) {
           <div className="appbrand"><img className="brand" src="/icon.svg" alt="" /><h1>{APP_NAME}</h1></div>
           <label htmlFor="server">Server address</label>
           <input id="server" value={address} onChange={(event) => setAddress(event.target.value)} autoCapitalize="none" autoCorrect="off"
-            inputMode="url" placeholder="https://vault.example.com" required autoFocus />
+            inputMode="url" placeholder="https://kartotek.example.com" required autoFocus />
           <button type="submit" className="btn primary go" disabled={busy}>Continue</button>
           <div className="appmsg" role="alert">{message}</div>
         </form>

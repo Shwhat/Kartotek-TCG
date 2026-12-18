@@ -1,3 +1,4 @@
+import {newUuid} from "../uuid";
 import {useEffect, useRef, useState} from "react";
 import type {StorageSnapshot} from "../../../../../../packages/shared-contracts/src/index";
 import type {Collection} from "../types";
@@ -174,7 +175,7 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
       source:endpoint(from),destination:endpoint(to),quantity
     }]};
     const result=await call<{rows:{unassigned:number}[]}>(base+"/assignment-previews",draft);
-    setReview({draft,key:crypto.randomUUID(),remaining:result.rows[0]!.unassigned});
+    setReview({draft,key:newUuid(),remaining:result.rows[0]!.unassigned});
   }
   async function confirmMove(){
     if(!review)return;

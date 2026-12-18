@@ -38,3 +38,8 @@
 :root #modetabs .mtab.active { background:var(--bg); box-shadow:inset 0 2px var(--accent); }
 :root .btn:hover:not(:disabled) { border-color:var(--kartotek-focus); }
 :root #titlebar :focus-visible, :root #pbar :focus-visible { outline-offset:-2px; }
+
+/* Use margins on Android WebViews that predate flex gap support. */
+.appbrand { gap:0; }
+.appbrand h1 { margin-inline-start:10px; font:700 20px "Libre Caslon Text",Georgia,serif; }
+.appcard input:focus { box-shadow:0 0 0 2px var(--kartotek-focus); }

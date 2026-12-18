@@ -1,0 +1,4 @@
+<resources>
+    <string name="renderer_lost">Android System WebView stopped. Unsaved edits may be lost. Try again, or update Android System WebView if this keeps happening.</string>
+    <string name="retry">Try again</string>
+</resources>

@@ -206,7 +206,7 @@ function compileTerm(input: string, query: string, context: QueryContext): Test 
         push((card) => !!card.oracle_id && owned.has(card.oracle_id));
         continue;
       }
-      if (Object.hasOwn(IS_WORDS, word)) { push(IS_WORDS[word]!); continue; }
+      if (Object.prototype.hasOwnProperty.call(IS_WORDS, word)) { push(IS_WORDS[word]!); continue; }
       if (/^[a-z0-9_-]{2,60}$/.test(word) && (searchPromoType(word) || context.promoTypes?.has(word))) { push((card) => has(card.promo_types, word)); continue; }
       throw new Error(`Unsupported card kind "${value}". Use Scryfall online search for more is: filters.`);
     }
