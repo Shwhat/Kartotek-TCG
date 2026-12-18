@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'apps/vault/**'
+      - 'assets/brand-tokens.json'
+      - 'scripts/brand.mjs'
+      - 'tests/brand.test.mjs'
       - 'tests/vault-navigation-query-import.test.mjs'
       - '.github/workflows/vault-partial-import.yml'
 permissions:
@@ -18,4 +21,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test tests/vault-navigation-query-import.test.mjs
+      - run: node --test tests/vault-navigation-query-import.test.mjs tests/brand.test.mjs

@@ -3,15 +3,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' about:; script-src 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'unsafe-inline'; worker-src blob:; connect-src data: blob:; font-src data:; img-src blob: data:; form-action 'none'; base-uri 'none'">
-<title>Forge · Local projects</title>
+<!--FAVICON-->
+<title>Kartotek Forge · Local projects</title>
 <style>
 :root{font:15px system-ui;color-scheme:light dark}
 body{display:flex;flex-direction:column;height:100dvh;margin:0}
 nav{display:flex;align-items:center;gap:8px;padding:8px;flex-wrap:wrap}
 button,select,input{font:inherit;border:1px solid #8888;border-radius:6px;padding:7px;max-width:16em}
 main{flex:1;min-height:0;overflow:auto}
+/*IDENTITY*/
+body {background:var(--kartotek-bg);color:var(--kartotek-text)}
+nav {background:var(--kartotek-panel);border-bottom:1px solid var(--kartotek-line)}
+strong {font:700 16px "Libre Caslon Text",Georgia,serif}
+button,select,input {color:inherit;background:var(--kartotek-bg);border-color:var(--kartotek-focus);max-width:min(100%,16em)}
+#save {background:var(--kartotek-accent);color:var(--kartotek-accent-text)}
+:focus-visible {outline:2px solid var(--kartotek-focus);outline-offset:2px}
 </style>
-<nav><strong>Forge · Local only</strong>
+<nav><strong>Kartotek Forge · Local only</strong>
 <select aria-label="Open project"><option value="">New project</option></select>
 <input aria-label="Project name" maxlength="160" value="Untitled">
 <button id="save" disabled>Save locally</button>
@@ -36,6 +44,7 @@ function saved(doc) {
   statusLine.textContent = 'Saved in this browser';
 }
 function applyTheme() {
+  document.documentElement.dataset.theme = prefs.theme;
   document.documentElement.style.colorScheme = prefs.theme;
   editor?.setTheme(prefs.theme);
 }

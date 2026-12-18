@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "name": "Kartotek TCG",
+  "shortName": "Kartotek",
+  "tagline": "Your cards, catalogued.",
+  "palette": {
+    "oak": "#6B4423",
+    "brass": "#B08D57",
+    "ink": "#1C1A17",
+    "cream": "#F3EAD7",
+    "dark-oak": "#3F2812",
+    "polished-brass": "#D9BF86",
+    "red": "#A8322D",
+    "paper": "#FAF5EA",
+    "oak-highlight": "#8A5D35",
+    "brass-dark": "#7A5E33",
+    "ink-soft": "#4A443C",
+    "line": "#D9CBB0",
+    "blue-line": "#B9C6CF"
+  },
+  "themes": {
+    "light": {
+      "bg": "cream",
+      "panel": "paper",
+      "text": "ink",
+      "muted": "ink-soft",
+      "accent": "oak",
+      "accent-text": "cream",
+      "focus": "brass-dark",
+      "line": "line",
+      "err": "red",
+      "header": "dark-oak",
+      "soft": "line"
+    },
+    "dark": {
+      "bg": "ink",
+      "panel": "dark-oak",
+      "text": "cream",
+      "muted": "polished-brass",
+      "accent": "polished-brass",
+      "accent-text": "ink",
+      "focus": "polished-brass",
+      "line": "oak-highlight",
+      "header": "ink",
+      "soft": "oak"
+    }
+  },
+  "fonts": [
+    {
+      "file": "courier-prime-latin-400-normal.woff2",
+      "family": "Courier Prime",
+      "weight": 400,
+      "style": "normal",
+      "source": "@fontsource/courier-prime@5.3.1/files/courier-prime-latin-400-normal.woff2",
+      "sha256": "f09844e1f4fe9e67df2cc77474519e68756d559b4648278b9dd4f03c8ac9c31f",
+      "license": "OFL-courier-prime.txt",
+      "noticeSha256": "195bfcfb42f32343efc8475e902c3c4936cda7a9c435c39634e03c1e85fa862b",
+      "copyright": "Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime). CourierPrime-Italic.ttf: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime). CourierPrime-Bold.ttf: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime). CourierPrime-BoldItalic.ttf: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime)."
+    },
+    {
+      "file": "courier-prime-latin-700-normal.woff2",
+      "family": "Courier Prime",
+      "weight": 700,
+      "style": "normal",
+      "source": "@fontsource/courier-prime@5.3.1/files/courier-prime-latin-700-normal.woff2",
+      "sha256": "5c7ae1cc9aae183453565c836b74a1b988f5f2e52b65098decb909b3930957ec",
+      "license": "OFL-courier-prime.txt",
+      "noticeSha256": "195bfcfb42f32343efc8475e902c3c4936cda7a9c435c39634e03c1e85fa862b",
+      "copyright": "Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime). CourierPrime-Italic.ttf: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime). CourierPrime-Bold.ttf: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime). CourierPrime-BoldItalic.ttf: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime)."
+    },
+    {
+      "file": "libre-caslon-display-latin-400-normal.woff2",
+      "family": "Libre Caslon Display",
+      "weight": 400,
+      "style": "normal",
+      "source": "@fontsource/libre-caslon-display@5.3.1/files/libre-caslon-display-latin-400-normal.woff2",
+      "sha256": "84267e937417f10dff37df818c5ef7f1e9f2e6a703e03c2dd286d3320af53269",
+      "license": "OFL-libre-caslon-display.txt",
+      "noticeSha256": "78c9f56e0d8a7ad7b9d26842a8eae728337a8671d8ddc6e889fa10645935dc7b",
+      "copyright": "Copyright 2012 The Libre Caslon Display Authors (https://github.com/impallari/Libre-Caslon-Display)"
+    },
+    {
+      "file": "libre-caslon-text-latin-400-italic.woff2",
+      "family": "Libre Caslon Text",
+      "weight": 400,
+      "style": "italic",
+      "source": "@fontsource/libre-caslon-text@5.3.1/files/libre-caslon-text-latin-400-italic.woff2",
+      "sha256": "20eac03c053229ce982a337fce41f12e42e18d33c4e29d8e89188ef4fa970425",
+      "license": "OFL-libre-caslon-text.txt",
+      "noticeSha256": "f655e804b05a2ed71ec88ef3006394e51972ec20546d4a14328a43c53ccd2607",
+      "copyright": "Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text) LibreCaslonText-Italic.ttf: Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text) LibreCaslonText-Bold.ttf: Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text)"
+    },
+    {
+      "file": "libre-caslon-text-latin-400-normal.woff2",
+      "family": "Libre Caslon Text",
+      "weight": 400,
+      "style": "normal",
+      "source": "@fontsource/libre-caslon-text@5.3.1/files/libre-caslon-text-latin-400-normal.woff2",
+      "sha256": "29310efc1007f608549e29ff78fa5ce8dffe0c1aa82c21b082d1de9dfc7334f0",
+      "license": "OFL-libre-caslon-text.txt",
+      "noticeSha256": "f655e804b05a2ed71ec88ef3006394e51972ec20546d4a14328a43c53ccd2607",
+      "copyright": "Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text) LibreCaslonText-Italic.ttf: Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text) LibreCaslonText-Bold.ttf: Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text)"
+    },
+    {
+      "file": "libre-caslon-text-latin-700-normal.woff2",
+      "family": "Libre Caslon Text",
+      "weight": 700,
+      "style": "normal",
+      "source": "@fontsource/libre-caslon-text@5.3.1/files/libre-caslon-text-latin-700-normal.woff2",
+      "sha256": "2819c345e64c715cc4235a5e9c3576351d28b4c0bbbeb934fcbd50ceab0406a0",
+      "license": "OFL-libre-caslon-text.txt",
+      "noticeSha256": "f655e804b05a2ed71ec88ef3006394e51972ec20546d4a14328a43c53ccd2607",
+      "copyright": "Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text) LibreCaslonText-Italic.ttf: Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text) LibreCaslonText-Bold.ttf: Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text)"
+    }
+  ],
+  "source": {
+    "repository": "Shwhat/Kartotek-Site",
+    "commit": "ad420b399ea92b55810fb0c48ad417c6bcab261f",
+    "brandGuideVersion": "1.0"
+  },
+  "marks": [
+    {
+      "path": "assets/logo-lockup.svg",
+      "blobSha": "d68182ecc7e241e77921b79cc6c8b956431b7c1d",
+      "file": "logo-lockup.svg",
+      "sha256": "61c1cc9e026070e0cfc3b1ba73263fb987dcbcc69c552b30d7ae004137ccb646"
+    },
+    {
+      "path": "assets/logo-lockup-light.svg",
+      "blobSha": "e176c441fc3c7d46a6e41e9c187a67bd6fae7a5b",
+      "file": "logo-lockup-light.svg",
+      "sha256": "76692e5c9579d3e6ae816f661bd1019922895a13bb226e432e21551ab291d113"
+    },
+    {
+      "path": "assets/logo-mark.svg",
+      "blobSha": "b0ce511478c9bffebb2e1fd31f7ccef229098ca9",
+      "file": "logo-mark.svg",
+      "sha256": "48c005466ca81eecf13d75222b4efd451cdbfad0b5ada256b11ce395b5702f11"
+    },
+    {
+      "path": "assets/wordmark.svg",
+      "blobSha": "2883466bd99f237a0828ebf41e0c26124a12492d",
+      "file": "wordmark.svg",
+      "sha256": "66c3bb88ebc4c4947a0e79b65a56c75886af2e1cbec2bab73080b699f1349a03"
+    },
+    {
+      "path": "favicon.svg",
+      "blobSha": "a6c8de5e3ca40a2306fec10b2d15b7ea4ee821a0",
+      "file": "favicon.svg",
+      "sha256": "57268e089e0c0d26874a65277ccf6cf250546b5593d8779ba43bc3024ea01809"
+    }
+  ],
+  "derivatives": [
+    {
+      "file": "icon-192.png",
+      "source": "logo-mark.svg",
+      "width": 192,
+      "renderer": "@resvg/resvg-js 2.6.2",
+      "sha256": "0b3c58a76d346c962e6cc2e66ce9e9b10f5154ebfaa8c9b409a9a2b309d8ab43"
+    },
+    {
+      "file": "icon-512.png",
+      "source": "logo-mark.svg",
+      "width": 512,
+      "renderer": "@resvg/resvg-js 2.6.2",
+      "sha256": "956329e220d3d1a4cd45cb8dce22d00489d2c11ca42e33759562df704fe439d9"
+    }
+  ]
+}

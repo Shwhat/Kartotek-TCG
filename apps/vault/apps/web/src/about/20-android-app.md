@@ -1,14 +1,6 @@
 # Android app
 
-The ManaWorks Vault app for Android phones works with your ManaWorks Vault server. It has everything the phone layout has, plus scanning with the phone's own text recognition, use without a connection to the server, and notifications for new offers in your Inbox.
-
-## Installing
-
-1. On the phone, open the releases page of the ManaWorks Vault repository (github.com/Shwhat/mana-vault/releases) and download `mana-vault-<version>.apk` from the newest release.
-2. Open the downloaded file. Android asks once to allow installing apps from the browser or file manager; allow it, then choose **Install**.
-3. Open **ManaWorks Vault** from the app list.
-
-The app needs Android 8.0 or newer. Updates install over the old app and keep its sign-in and its copy of your library.
+The native Kartotek TCG client is under development. No signed download is offered here. Use your phone browser to sign in to your server. The following reference describes the inherited mobile workflows. Native scanning, synchronization and notifications still need device verification.
 
 ## First run
 
@@ -144,16 +136,3 @@ ManaWorks Vault is offered in Android's share menu for lists, CSV files, picture
 |---|---|
 | A CSV or text file, or shared text | The Import window opens with the file, to choose a collection or deck and import it |
 | A picture or PDF | The window **Shared file** asks "What do you want to do with file?"; **Read receipt...** reads it as a purchase receipt (see [Purchases](/about/purchases)) |
-
-## Updates
-
-Once a day, when the app opens, it asks your ManaWorks Vault server which version it runs. When the server is newer, the window **Update available** shows both versions and **Download the app for** the server's version. The download comes from your server, which fetches the app for its version from the GitHub release once and keeps it. **Check for updates...** (Menu, Account) checks at once, and says "This phone has the app for the server's version" or "The server could not be reached".
-
-The app's version always matches the server version it was released with. An app and a server of different versions work together as long as both are 0.5.0 or newer.
-
-## Live updates and openings
-
-- While the app is open it hears about changes made on the web page or another phone at once, and loads them.
-- When an opening is started on another device while the app is open, the app asks "Start scanning the cards into it?" with **Start scanning**.
-- With Inbox notifications on, the background check (about every 15 minutes) also shows **Opening started** with a **Start scanning** button for an opening started elsewhere. Tapping it opens the scanner on the opening. Each opening is offered once.
-- In the Search screen a tap on a collection or deck picks it as where cards go, and a double tap opens it. In the Collection and Decks screens one tap opens it.

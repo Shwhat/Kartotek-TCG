@@ -1,0 +1,4 @@
+apps/vault/apps/web/public/kartotek/*.svg -text
+apps/vault/apps/web/public/kartotek/*.woff2 -text
+apps/vault/apps/web/public/kartotek/*.txt text eol=lf
+scripts/verify-android-identity.sh text eol=lf

@@ -1,14 +1,14 @@
 {
-  "name": "ManaWorks Vault",
-  "short_name": "Vault",
-  "description": "A local-first Magic: The Gathering collection manager.",
+  "name": "Kartotek TCG",
+  "short_name": "Kartotek",
+  "description": "Your cards, catalogued.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#101D2B",
-  "theme_color": "#101D2B",
+  "background_color": "#F3EAD7",
+  "theme_color": "#3F2812",
   "icons": [
     {
       "src": "/icon-192.png",

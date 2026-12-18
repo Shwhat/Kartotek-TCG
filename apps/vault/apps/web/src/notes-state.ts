@@ -1,4 +1,4 @@
-import { APP_NAME, LEGACY_ABOUT_TITLE } from "./brand.js";
+import { APP_NAME, LEGACY_ABOUT_TITLES } from "./brand.js";
 // ---------- notes (0.22.0): the page tree shared by the Wiki tab and the Notes tabs, and the calls to the server ----------
 import { useEffect, useSyncExternalStore } from "react";
 import { request } from "./api";
@@ -96,7 +96,7 @@ export function findByTitle(pages: PageMeta[], title: string, near?: { kind: Not
   const wanted = title.trim().toLowerCase();
   const same = pages.filter((page) => page.title.toLowerCase() === wanted);
   return same.find((page) => near && page.kind === near.kind && page.itemId === near.itemId) ?? same[0]
-    ?? (wanted === LEGACY_ABOUT_TITLE.toLowerCase() ? pages.find((page) => page.builtin === "about" && page.title === `About ${APP_NAME}`) : undefined)
+    ?? (LEGACY_ABOUT_TITLES.some(alias => wanted === alias.toLowerCase()) ? pages.find((page) => page.builtin === "about" && page.title === `About ${APP_NAME}`) : undefined)
     ?? null;
 }
 
