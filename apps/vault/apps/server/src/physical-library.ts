@@ -311,6 +311,9 @@ export function registerPhysicalLibraryRoutes(app: FastifyInstance, database: Da
           const permission = editable(database, collectionId, userId);
           if (!permission) throw new RouteError(404, "Collection not found");
           if (!permission.canEdit) throw new RouteError(403, "The collection owner has not shared Library data");
+          if (permission.role !== "owner" && !database.prepare(
+            "SELECT 1 FROM storage_editors WHERE collection_id=? AND user_id=?",
+          ).get(collectionId, userId)) throw new RouteError(403, "Storage editor access required");
           const copy = database.prepare(
             `SELECT quantity FROM collection_cards
              WHERE collection_id = ? AND card_id = ? AND foil = ? AND condition = ? AND language = ? AND proxy = ?`,

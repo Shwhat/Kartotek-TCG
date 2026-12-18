@@ -1,3 +1,4 @@
+import { registerStorage } from "./storage.js";
 import { registerForge } from "./forge.js";
 import { APP_NAME } from "./brand.js";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
@@ -198,6 +199,7 @@ export async function buildApp(
   app.decorate("events", events);
   const activeOpening = (userId: number): OpeningNote => activeOpeningOf(database, userId);
   app.addHook("onResponse", async (request, reply) => {
+    if (request.url.split("?")[0] === "/api/v1/storage/snapshots") return;
     if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS" && reply.statusCode < 400 && request.url.startsWith("/api/")) {
       revision.bump();
       if (!request.user) return;
@@ -519,6 +521,7 @@ export async function buildApp(
     return { ok: true };
   });
 
+  registerStorage(app, database, credentialLive);
   registerForge(app, database, database.prepare("PRAGMA database_list").get()?.file ? databasePath + ".forge-assets" : "", credentialLive);
   app.get("/api/v1/me", async (request, reply) => {
     reply.header("cache-control", "no-store");
