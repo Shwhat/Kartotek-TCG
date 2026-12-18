@@ -1,9 +1,10 @@
 // Replaces app.js start() only in the sandboxed editor build. No cookies,
 // localStorage, server credentials, URL navigation or host RPC in this realm.
 window.addEventListener('message', async function connect(event) {
-  if (event.source !== parent || event.data !== 'kartotek-editor' || !event.ports[0]) return;
+  if (window === parent || !document.querySelector('meta[name=kartotek-handshake]') || event.source !== parent || event.data !== 'kartotek-editor' || !event.ports[0]) return;
   window.removeEventListener('message',connect);
   const port = event.ports[0];
+  let verified = false;
   let currentTheme, previous, timer;
   const snapshot = () => {
     const {autosave,theme,...settings} = PREFS;
@@ -29,9 +30,11 @@ window.addEventListener('message', async function connect(event) {
     }
     try {
       if (data.action === 'hello') {
+        verified = true;
         port.postMessage({id:data.id,value:document.querySelector('meta[name=kartotek-handshake]').content});
         return;
       }
+      if (!verified) return;
       if (data.action === 'init') {
         const {project,theme} = data;
         const library = project?.library;

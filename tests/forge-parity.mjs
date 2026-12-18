@@ -9,11 +9,15 @@ const {chromium} = require('playwright');
 process.chdir('apps/forge');
 
 const html = readFileSync('build/toplabel.html','utf8');
-const editorHTML = readFileSync('build/workspace/editor.html','utf8');
+const editorHTML = JSON.parse(readFileSync('build/workspace/editor.json','utf8'));
 const {outputFiles} = await build({entryPoints:[resolve('workspace.ts')],bundle:true,write:false,globalName:'Forge'});
 const browser = await chromium.launch();
 try {
+  // The 3MF ZIP writer stamps every entry with the wall clock. Fix only Date
+  // in both realms so byte equality remains strict and performance.now advances.
+  const stamp = new Date('2026-01-01T12:00:00Z');
   const page = await browser.newPage();
+  await page.clock.setFixedTime(stamp);
   page.on('pageerror',e=>console.error(e.message));
   await page.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<main></main>'}));
   await page.goto('http://localhost/');
@@ -28,6 +32,7 @@ try {
   },editorHTML);
   const frame = () => page.frames()[1];
   const baseline = await browser.newPage();
+  await baseline.clock.setFixedTime(stamp);
   await baseline.context().setOffline(true);
   await baseline.route('**/*',r=>r.fulfill({contentType:'text/html',body:html}));
   await baseline.goto('http://localhost/baseline');

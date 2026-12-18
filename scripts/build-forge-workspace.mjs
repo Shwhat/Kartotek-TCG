@@ -65,12 +65,12 @@ const narrowLayout = `
   }
 `;
 const editor = html.replace('</style>',narrowLayout+'</style>').replace(/\nstart\(\);\s*<\/script>\s*<\/body>/,()=> '\n'+assets+read('bridge.js')+'\n</script></body>');
-assert.notEqual(editor,html,'Forge start boundary changed');
+assert.ok(editor.includes('kartotek-editor'),'Forge start boundary changed');
 const options = {entryPoints:[resolve(forge,'workspace.ts')],bundle:true,write:false,target:'es2022'};
 const standalone = (await build({...options,globalName:'Forge'})).outputFiles[0].text;
 const output = resolve(forge,'build/workspace');
 mkdirSync(output,{recursive:true});
-writeFileSync(output+'/editor.html',editor);
+writeFileSync(output+'/editor.json',encode(editor));
 writeFileSync(output+'/workspace.js',(await build({...options,format:'esm'})).outputFiles[0].text);
 const local = readFileSync(new URL('forge-local.html',import.meta.url),'utf8');
 writeFileSync(resolve(forge,'build/forge-local.html'),local.replace('/*WORKSPACE*/',()=>standalone)

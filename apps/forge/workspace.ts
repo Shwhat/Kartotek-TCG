@@ -212,14 +212,14 @@ export async function mountForge(ctx:EditorContext) {
     let html = ctx.editorHTML;
     if (!html) {
       if (ctx.mode === 'standalone') throw new Error('Standalone requires an embedded Forge editor.');
-      const r = await fetch('/forge/editor.html',{signal,credentials:'same-origin',redirect:'error'});
+      const r = await fetch('/forge/editor.json',{signal,credentials:'same-origin',redirect:'error'});
       if (!r.ok) throw new Error('Forge editor unavailable.');
-      html = await r.text();
+      html = await r.json();
     }
     signal.throwIfAborted();
     // Never inject user content into HTML. Only the initial, data-free
     // handshake targets the sandbox's opaque origin. No global listener.
-    if (!html.includes('<head>') || !html.includes('kartotek-editor')) throw new Error('Invalid editor build.');
+    if (typeof html !== 'string' || !html.includes('<head>') || !html.includes('kartotek-editor')) throw new Error('Invalid editor build.');
     const nonce = crypto.randomUUID();
     frame.srcdoc = html.replace('<head>',`<head><meta name="kartotek-handshake" content="${nonce}"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; worker-src blob:; connect-src data: blob:; form-action 'none'; base-uri 'none'">`);
     frame.addEventListener('load',()=>frame.contentWindow?.postMessage('kartotek-editor','*',[port2]),{once:true});

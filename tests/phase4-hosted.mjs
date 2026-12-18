@@ -75,6 +75,11 @@ try {
   const fetchingAsset = page.waitForResponse(r => r.request().method() === 'GET' && new URL(r.url()).pathname.startsWith('/api/v1/assets/'+asset.id));
   await frame.locator('select[data-if="up"]').first().selectOption(asset.id);
   assert.equal((await fetchingAsset).status(),200);
+  assert.equal((await page.request.get('/forge/editor.html')).status(),404);
+  const editorSource = await page.request.get('/forge/editor.json');
+  assert.match(editorSource.headers()['content-type'],/^application\/json/);
+  assert.equal(editorSource.headers()['x-content-type-options'],'nosniff');
+  assert.equal(await editor.evaluate(el=>el.sandbox.contains('allow-same-origin')),false);
   const inner = await (await editor.elementHandle()).contentFrame();
   assert.equal(await inner.evaluate(id=>fetchText('/api/uploads/'+id),asset.id),
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0L10 0L5 10Z"/></svg>');
