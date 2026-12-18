@@ -510,11 +510,11 @@ function PurchaseEditor({ store, list, start, close, onSaved, reopen }: {
   const shareOf = (total: string) => (subtotal > 0 ? extra * (num(total) || 0) / subtotal : count ? extra / count : 0);
   const productOptions = list.products.filter((product: Product) => product.id !== "single").map((product: Product) => ({ value: product.id, label: product.label }));
   const addCard = (card: Printing, finish: FinishCode) => {
-    setSingles([...singles, singleFrom(card, finish, singles.at(-1)?.collectionId || defaultCollection)]);
+    setSingles([...singles, singleFrom(card, finish, singles[singles.length - 1]?.collectionId || defaultCollection)]);
     store.flash(`${card.name} added to the purchase`);
   };
   const addScanned = (items: ScanItem[]) => {
-    const collectionId = singles.at(-1)?.collectionId || defaultCollection;
+    const collectionId = singles[singles.length - 1]?.collectionId || defaultCollection;
     setSingles([...singles, ...items.map((item) => singleFrom(item.card, finishCode(item), collectionId, { condition: item.condition ?? "NM", language: item.language ?? "en", quantity: String(item.quantity) }))]);
     setPanel("");
   };
@@ -608,7 +608,7 @@ function PurchaseEditor({ store, list, start, close, onSaved, reopen }: {
         setLines([...lines, ...matching.map((row) => lineFromReceipt(row.line))]);
         setMatching(null);
       }} onContinue={(rows) => {
-        const collectionId = singles.at(-1)?.collectionId || defaultCollection;
+        const collectionId = singles[singles.length - 1]?.collectionId || defaultCollection;
         setSingles([...singles, ...rows.filter((row) => row.kind === "card" && row.card).map((row) => singleFrom(row.card!, row.finish, collectionId, {
           condition: row.condition, quantity: String(row.line.quantity), each: fixed(row.line.cost / Math.max(1, row.line.quantity)), total: fixed(row.line.cost),
         }))]);

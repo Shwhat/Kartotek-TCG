@@ -234,7 +234,7 @@ export function samePrefs(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   const left = Object.entries(a);
   const right = Object.entries(b);
-  return left.length === right.length && left.every(([key, value]) => Object.hasOwn(b, key) && samePrefs(value, (b as Record<string, unknown>)[key]));
+  return left.length === right.length && left.every(([key, value]) => Object.prototype.hasOwnProperty.call(b, key) && samePrefs(value, (b as Record<string, unknown>)[key]));
 }
 
 /** Serializes saves so a slower, older write cannot replace the latest preferences. */

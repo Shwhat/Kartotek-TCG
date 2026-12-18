@@ -167,3 +167,14 @@ it("revalidates a live bearer stream before delivering data after revocation",as
     expect(rest).not.toContain("event: change");
   }finally {clearTimeout(timer);controller.abort();await reader?.cancel().catch(()=>undefined);}
 });
+
+it("does not download a legacy Android package or advertise it as a Kartotek update", async () => {
+  let calls = 0;
+  const {app} = await setup({version:"0.64.0", fetcher:async () => {
+    calls++;
+    throw new Error("Unexpected remote request");
+  }});
+  expect((await app.inject("/api/app/latest")).json()).toEqual({version:"0.64.0",apk:null,url:null});
+  expect((await app.inject("/api/app/apk")).statusCode).toBe(404);
+  expect(calls).toBe(0);
+});

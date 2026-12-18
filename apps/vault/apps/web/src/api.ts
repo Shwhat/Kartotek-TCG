@@ -157,7 +157,7 @@ export function downloadText(filename: string, content: string, type: string) {
 
 export function csvCell(value: string | number | boolean | null): string {
   const text = value === null ? "" : String(value);
-  return `"${text.replaceAll('"', '""')}"`;
+  return `"${text.replace(/"/g, '""')}"`;
 }
 
 export const slugify = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "deck";

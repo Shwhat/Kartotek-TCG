@@ -15,3 +15,11 @@ build/
 *.sqlite-shm
 *.pem
 *.key
+
+# Android development only
+.gradle/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore

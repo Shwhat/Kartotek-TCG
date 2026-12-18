@@ -119,7 +119,7 @@ function gameView(event: EngineEvent | undefined): Record<string, unknown> | nul
 function eventMessage(event: EngineEvent): string {
   const data = record(event.event.data);
   const text = data?.message ?? data?.text ?? data?.prompt ?? data?.question;
-  return typeof text === "string" ? text : event.event.method.replaceAll("_", " ").toLowerCase();
+  return typeof text === "string" ? text : event.event.method.replace(/_/g, " ").toLowerCase();
 }
 
 function cardPicture(card: Pick<ManualCard, "name" | "imageUrl" | "custom" | "token" | "faceDown">) {

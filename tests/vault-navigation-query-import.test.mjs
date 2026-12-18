@@ -58,10 +58,31 @@ const brandTargets = Object.freeze({
   "ba5f01c76aacb1cf7f6857f4630bba0d2e23b58a": "32426182f4e4f90684f500bd567decc3a9aea1a5",
   "8ff31fb2fec9a78a72c2927032cd57f282fd5467": "82a0899f51e05bf4d8a51ed92b8327ee0128437e"
 });
+const androidTargets = Object.freeze({
+  "da3b5999231f1bc36a4d9a49dcb0bdc096b58fb9": "0715a88e210ca9deebb7d1e62d022da1a86df592",
+  "d0acf3423d4b27a93fd8e795df740d0ed4ef6474": "9e8330a1317242ccd18a4e3fc3664a9881be3c18",
+  "ab8425a5c0b6a46164f95a4d37c6e9160f7e1b8c": "ce53697a111365861fd8efcb8836fd4641984969",
+  "091f1375b59f04a58ec17a6561c4414996f82057": "52d939b79a35cd1059643344f47ef1bc507fddb3"
+});
+const webviewTargets = Object.freeze({
+  "52d939b79a35cd1059643344f47ef1bc507fddb3": "ae3fcecb2a396bf108308e98b8e24e2fac1702c5",
+  "a1c728df7b8278cb5e6fcc45d8c54c8ea2c70e5b": "d42cf4714850afef49027d7dcc0b33bc2b39eb7c",
+  "930aa6e8a5509ed30cfc5801603c0e2b8a83b367": "caa3d2f8eb1d0d578e690951be5674b77ff6a328",
+  "708130a9bc96238d28cc7f17c2d73d933e4d7872": "3fcafc13869b19b355f5af6fb5e15f23f3b151f2",
+  "6d89009def59c7589f90f032fa29bb4b45d053f9": "9aba572736abb5b45213d71ba070ab32dab498a0",
+  "c385a3d6b99265b35861af03ffee15e98c315b13": "7192ad1513e62240ad5f1a4fb5b9b3f07476ef53",
+  "3657aaa7657bc58683697ff58605bd85da0f88c1": "b3633f472892f540995402d209058680cd616bc0",
+  "ccc5d9e363167d80c7fbe9585d4569434d45eb23": "22692f46978cec4e0d883ed07cadac71c259d811",
+  "9d9e1194c1ea80232aba28fcb1833a0c1fc78275": "ff6e19ea84ae9153e5161fdb87e39602ce71ec94",
+  "3f7769b8b5b57764338fc7324f24e4acbb2af20c": "c443851bd86d7d0a125e97a90d8219e294e66577",
+  "a4595275c866b8cd915c678cb14bb543918f1544": "c95c4353463913449e3cc97122849475fa925915"
+});
 const targetIdentity = sha => {
   let current = identityRemediations[sha] ?? sha;
   for(let i=0; i<Object.keys(integrationTargets).length && Object.hasOwn(integrationTargets,current); i++) current=integrationTargets[current];
-  return brandTargets[current] ?? current;
+  current = brandTargets[current] ?? current;
+  current = androidTargets[current] ?? current;
+  return webviewTargets[current] ?? current;
 };
 
 const expected = {
@@ -570,5 +591,21 @@ test('Phase 4 identity source changes match exact recorded blob identities',()=>
     assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),targetIdentity(entry.target));
     if(entry.original&&Object.hasOwn(identityRemediations,entry.original))assert.equal(identityRemediations[entry.original],entry.target);
     if(entry.path.endsWith('.ts'))stripTypeScriptTypes(bytes.toString(),{mode:'transform'});
+  }
+});
+
+test('older WebView JSON cache reads remain independent without structuredClone', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'structuredClone');
+  try {
+    Object.defineProperty(globalThis,'structuredClone',{configurable:true,value:undefined});
+    const cache = new RequestCache();
+    const first = await cache.read('row',async () => ({copies:[{quantity:2}]}),10000);
+    first.copies[0].quantity = 0;
+    const second = await cache.read('row',async () => assert.fail('cache miss'));
+    assert.equal(second.copies[0].quantity,2);
+    assert.equal(await cache.read('empty',async () => null),null);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis,'structuredClone',descriptor);
+    else delete globalThis.structuredClone;
   }
 });

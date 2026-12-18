@@ -509,7 +509,7 @@ export async function buildApp(
   registerMobileRoutes(app, database, revision, signIn, disconnectPlaySessionIfUnauthorized);
   registerPlayRoutes(app, database, playSessions);
   registerManualPlayRoutes(app, database);
-  registerAppUpdateRoutes(app, { version: options.version ?? "", databasePath, fetcher: options.fetcher });
+  registerAppUpdateRoutes(app, options.version ?? "");
 
   app.post("/api/logout", async (request, reply) => {
     const token = readCookie(request.headers.cookie, COOKIE_NAME);
