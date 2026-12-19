@@ -1,0 +1,51 @@
+# syntax=docker/dockerfile:1
+FROM node:24-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS build
+WORKDIR /src
+COPY docs/baselines/vault-remediated/ /locks/
+# Validate the reviewed candidate before materializing it. Git on Windows
+# may have checked out these text files with CRLF line endings.
+RUN cd /locks && find . -type f -exec sed -i 's/\r$//' {} + && sha256sum --strict -c SHA256SUMS && \
+    mkdir -p /src/apps/vault && cp -r apps packages package*.json /src/apps/vault/
+COPY apps/forge/package*.json apps/forge/
+RUN --mount=type=cache,target=/root/.npm \
+    cd apps/vault && npm ci --ignore-scripts --no-fund --no-audit && \
+    cd ../forge && npm ci --ignore-scripts --no-fund --no-audit
+COPY packages/card-providers/ packages/card-providers/
+COPY packages/shared-contracts/ packages/shared-contracts/
+COPY apps/vault/tsconfig.base.json apps/vault/
+COPY apps/vault/packages/ apps/vault/packages/
+COPY apps/vault/apps/server/ apps/vault/apps/server/
+COPY apps/vault/apps/web/ apps/vault/apps/web/
+RUN cd apps/vault && cp -r /locks/apps /locks/packages . && \
+    for pkg in ../../packages/shared-contracts packages/play-core packages/playmat-protocol apps/server; do \
+      node node_modules/typescript/bin/tsc -p "$pkg/tsconfig.build.json" || exit 1; done && \
+    cd apps/web && node ../../node_modules/vite/bin/vite.js build
+COPY apps/forge/ apps/forge/
+COPY docs/forge-license-review/ docs/forge-license-review/
+COPY scripts/ scripts/
+RUN cd apps/forge && npm run build:manifold && cd ../.. && \
+    python3 scripts/assemble-forge.py && node scripts/build-forge-workspace.mjs && \
+    cp -r apps/forge/build/workspace apps/vault/apps/web/dist/forge
+RUN --mount=type=cache,target=/root/.npm \
+    cd apps/vault && npm ci --omit=dev --workspace @mana-vault/server --ignore-scripts --no-fund --no-audit
+
+FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+WORKDIR /src/apps/vault
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATABASE_PATH=/data/kartotek.sqlite SCRYFALL_DATA_PATH=/data/default-cards.json
+RUN mkdir /data && chown node:node /data && chmod 700 /data
+COPY --from=build /src/packages/card-providers/*.mjs /src/packages/card-providers/
+COPY --from=build /src/packages/shared-contracts/dist/ /src/packages/shared-contracts/dist/
+COPY --from=build /src/packages/shared-contracts/package.json /src/packages/shared-contracts/
+COPY --from=build /src/apps/vault/node_modules/ node_modules/
+COPY --from=build /src/apps/vault/packages/playmat-protocol/dist/ packages/playmat-protocol/dist/
+COPY --from=build /src/apps/vault/packages/playmat-protocol/package.json packages/playmat-protocol/
+COPY --from=build /src/apps/vault/packages/play-core/dist/ packages/play-core/dist/
+COPY --from=build /src/apps/vault/packages/play-core/package.json packages/play-core/
+COPY --from=build /src/apps/vault/apps/server/package.json apps/server/
+COPY --from=build /src/apps/vault/apps/server/dist/ apps/server/dist/
+COPY --from=build /src/apps/vault/apps/web/dist/ apps/web/dist/
+COPY deploy/local/start.mjs .
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=4 CMD ["node","apps/server/dist/index.js","-healthcheck"]
+CMD ["node","start.mjs"]

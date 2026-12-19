@@ -97,7 +97,7 @@ const fileSize = (path: string) => {
   }
 };
 
-const BACKUP_NAME = /^mana-vault-\d{8}-\d{6}\.sqlite$/;
+const BACKUP_NAME = /^mana-vault-\d{8}-\d{6}(?:-\d{6})?\.sqlite$/;
 
 export function backupFolder(context: AdminContext): string {
   return context.settings.get().backupDir || join(dirname(resolve(context.databasePath)), "backups");
@@ -108,7 +108,11 @@ export function makeServerBackup(context: AdminContext): string {
   const folder = backupFolder(context);
   mkdirSync(folder, { recursive: true });
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
-  const name = `mana-vault-${stamp}.sqlite`;
+  let name = `mana-vault-${stamp}.sqlite`;
+  // One synchronous writer. Preserve distinct snapshots even within a second.
+  for (let i = 1; existsSync(join(folder, name)); i++) {
+    name = `mana-vault-${stamp}-${String(i).padStart(6, "0")}.sqlite`;
+  }
   const path = join(folder, name);
   const stage = path + "." + randomBytes(12).toString("hex");
   try {
@@ -132,7 +136,7 @@ export function listBackups(context: AdminContext): Array<{ name: string; size: 
       const stats = statSync(join(folder, name));
       return { name, size: stats.size, at: stats.mtime.toISOString() };
     })
-    .sort((a, b) => b.name.localeCompare(a.name));
+    .sort((a, b) => b.at.localeCompare(a.at) || b.name.localeCompare(a.name, "en", { numeric: true }));
 }
 
 /** Starts the backup schedule; returns a function that stops it. */
@@ -153,31 +157,45 @@ export function startBackupSchedule(context: AdminContext): () => void {
   return () => clearInterval(timer);
 }
 
+function validateSnapshot(db: DatabaseSync): void {
+  if (db.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" ||
+      db.prepare("PRAGMA foreign_key_check").get() ||
+      !db.prepare("SELECT id, name, salt, hash, iterations FROM users WHERE is_admin = 1 AND disabled = 0 LIMIT 1").get()) {
+    throw new Error("Invalid backup");
+  }
+  db.prepare("SELECT id, name FROM collections LIMIT 0").all();
+  db.prepare("SELECT token_key FROM sessions LIMIT 0").all();
+}
+
 /** Puts a restored database in place of the current one, before the server opens it. Called at startup. */
 export function applyPendingRestore(databasePath: string): boolean {
   const pending = `${databasePath}.restore`;
   if (!existsSync(pending)) return false;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
   const next = databasePath + ".next-" + randomBytes(12).toString("hex");
-  const staged = new DatabaseSync(pending,{readOnly:true});
   try {
-    if (staged.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" ||
-        staged.prepare("PRAGMA foreign_key_check").get()) throw new Error("Invalid backup");
-    snapshotAssets(staged,databasePath+".forge-assets",true);
-    staged.exec(`VACUUM INTO '${next.replace(/'/g, "''")}'`);
-  } finally { staged.close(); }
-  const restored = new DatabaseSync(next);
-  try { restored.exec("DROP TABLE IF EXISTS forge_backup_v1"); }
-  finally { restored.close(); }
-  if (existsSync(databasePath)) {
-    const kept = databasePath+".before-restore-"+stamp;
-    const source = new DatabaseSync(databasePath);
+    const staged = new DatabaseSync(pending,{readOnly:true});
     try {
-      source.exec("PRAGMA wal_checkpoint(TRUNCATE)");
-      source.exec(`VACUUM INTO '${kept.replace(/'/g, "''")}'`);
-    } finally { source.close(); }
-  }
-  renameSync(next,databasePath);
+      validateSnapshot(staged);
+      snapshotAssets(staged,databasePath+".forge-assets",true);
+      staged.exec(`VACUUM INTO '${next.replace(/'/g, "''")}'`);
+    } finally { staged.close(); }
+    const restored = new DatabaseSync(next);
+    try { restored.exec("DROP TABLE IF EXISTS forge_backup_v1"); }
+    finally { restored.close(); }
+    if (existsSync(databasePath)) {
+      const kept = databasePath+".before-restore-"+stamp+"-"+randomBytes(8).toString("hex");
+      const source = new DatabaseSync(databasePath);
+      try {
+        source.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+        source.exec(`VACUUM INTO '${kept.replace(/'/g, "''")}'`);
+      } finally { source.close(); }
+      const rollback = new DatabaseSync(kept);
+      try { snapshotAssets(rollback, databasePath+".forge-assets", false); }
+      finally { rollback.close(); }
+    }
+    renameSync(next,databasePath);
+  } finally { rmSync(next, { force: true }); }
   rmSync(pending, { force: true });
   return true;
 }
@@ -498,7 +516,9 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
     try {
       if (request.query.from) {
         if (!BACKUP_NAME.test(request.query.from)) return reply.code(404).send({ error: "Backup not found" });
-        const source = new DatabaseSync(join(backupFolder(context), request.query.from));
+        const file = join(backupFolder(context), request.query.from);
+        if (!existsSync(file)) return reply.code(404).send({ error: "Backup not found" });
+        const source = new DatabaseSync(file, { readOnly: true });
         try {
           source.exec(`VACUUM INTO '${pending.replace(/'/g, "''")}'`);
         } finally {
@@ -509,10 +529,8 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
       }
       const check = new DatabaseSync(pending, { readOnly: true });
       try {
-        const ok = check.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
-        if (check.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" || check.prepare("PRAGMA foreign_key_check").get()) throw new Error("Invalid backup");
+        validateSnapshot(check);
         snapshotAssets(check,context.databasePath+".forge-assets",true,true);
-        if (!ok) throw new Error(`not a ${APP_NAME} backup`);
       } finally {
         check.close();
       }
