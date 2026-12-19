@@ -31,16 +31,16 @@ function remove() {
   if (running) docker("rm","-f",prefix);
   running = false;
 }
-async function call(cookie, path, data, status=200) {
+async function call(cookie, path, data, status) {
   const binary = Buffer.isBuffer(data);
   const r = await fetch(url+"/api/"+path,{
     headers:{cookie,"x-mana-vault":"1",...(data && {"content-type":binary?"application/vnd.sqlite3":"application/json"})},
     method:data?"POST":"GET",body:binary?data:JSON.stringify(data),signal:AbortSignal.timeout(30000)
   });
-  assert.equal(r.status,status,path+" got "+r.status);
+  assert.ok(status ? r.status===status : r.ok,path+" got "+r.status);
   if (path==="signup" || path==="login") return r.headers.get("set-cookie").split(";")[0];
   if (path.startsWith("admin/backups/")) return Buffer.from(await r.arrayBuffer());
-  return r.json();
+  return r.status===204 ? undefined : r.json();
 }
 const bootstrap = name => call("","signup",{name,password,invite:docker("exec",prefix,"cat","/data/first-admin-code")});
 const login = name => call("","login",{name,password});
@@ -58,6 +58,37 @@ try {
   let admin = await bootstrap("alice");
   const invite = (await call(admin,"admin/invites",{note:"test"})).code;
   let member = await call("","signup",{name:"bobby",password,invite});
+  // Seed a single reference printing offline. All user records go through HTTP.
+  docker("exec",prefix,"node","--input-type=module","-e",`
+    import {DatabaseSync} from 'node:sqlite';
+    import {cardInsertStatement} from './apps/server/dist/database.js';
+    const db = new DatabaseSync(process.env.DATABASE_PATH);
+    cardInsertStatement(db).run("sage","oracle","Sage","{G}",1,"Creature","Test.",
+      "G","G","{}","tst","Test Set","1","uncommon",null,"2024-01-01",null);
+    db.close();
+  `);
+  const collectionId = (await call(member,"collections",{name:"Binder"})).id;
+  const cards = "collections/"+collectionId+"/cards";
+  await call(member,cards,{cardId:"sage",quantity:12,foil:false});
+  const deck = "decks/"+(await call(member,"decks",{name:"Test deck",format:"commander"})).id;
+  await call(member,deck+"/cards",{cardId:"sage",quantity:2,zone:"main"});
+  const note = "notes/pages/"+(await call(member,"notes/pages",{title:"Test note",body:"Synthetic"})).id;
+  const storage = "v1/storage/";
+  const locations = storage+"collections/"+collectionId+"/locations";
+  const {id,revision} = await call(member,storage+"locations",{
+    collectionId,collectionRevision:(await call(member,locations)).revision,label:"Box",kind:"box"
+  });
+  const snapshot = () => call(member,storage+"snapshots",{collectionId});
+  const page = await snapshot();
+  const {rowId,rowRevision,allocationRevision} = page.rows[0];
+  await call(member,storage+"assignments/confirm",{
+    collectionId,collectionRevision:page.collectionRevision,confirmed:true,idempotencyKey:"move",
+    moves:[{rowId,rowRevision,allocationRevision,source:null,destination:{id,revision},quantity:8}]
+  });
+  const records = async () => Promise.all([cards,deck,note,locations].map(key=>call(member,key)));
+  const expected = await records();
+  assert.equal(expected[0][0].quantity,12);
+  const rows = (await snapshot()).rows;
   const doc = {kind:"label",size:{w:76,h:100,t:1}};
   const design = {kind:"project",schemaVersion:1,units:"mm",name:"Test",
     parameters:{schema:1,active:"label",tabs:{label:{doc}},lists:{}}};
@@ -76,6 +107,10 @@ try {
   admin = await login("alice");
   member = await login("bobby");
   async function verify() {
+    assert.deepEqual(await records(),expected);
+    assert.deepEqual((await snapshot()).rows,rows);
+    await call(admin,cards,undefined,404);
+    await call(admin,note,undefined,404);
     await call(admin,path,undefined,404);
     await call(admin,asset,undefined,404);
     assert.deepEqual(await call(member,path),saved);
@@ -88,6 +123,21 @@ try {
   assert.notEqual(first.name,second.name);
   const bytes = await call(admin,"admin/backups/"+first.name);
   await call(admin,"admin/restore",bytes.subarray(0,512),400);
+  // Simulate damage after staging but before startup, away from the live DB.
+  docker("exec",prefix,"node","--input-type=module","-e",`
+    import assert from 'node:assert/strict';
+    import {DatabaseSync} from 'node:sqlite';
+    import {readFileSync, writeFileSync} from 'node:fs';
+    import {applyPendingRestore} from './apps/server/dist/admin.js';
+    const file = '/tmp/recovery.sqlite';
+    const db = new DatabaseSync(file);
+    db.exec("CREATE TABLE untouched(id INTEGER PRIMARY KEY)");
+    db.close();
+    const before = readFileSync(file);
+    writeFileSync(file+'.restore', Buffer.alloc(512,1));
+    assert.throws(()=>applyPendingRestore(file));
+    assert.deepEqual(readFileSync(file),before);
+  `);
   await verify();
   await call(admin,"admin/restore?from="+second.name,{});
   await restart(volumes[0]);
