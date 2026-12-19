@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'apps/forge/**'
+      - 'deploy/local/Dockerfile'
+      - 'scripts/assemble-forge.py'
+      - 'scripts/build-forge-workspace.mjs'
       - 'docs/forge-build-import.json'
       - 'docs/import-forge-triage.tsv'
       - 'tools/verify-forge-import.py'

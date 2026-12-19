@@ -77,12 +77,16 @@ const webviewTargets = Object.freeze({
   "3f7769b8b5b57764338fc7324f24e4acbb2af20c": "c443851bd86d7d0a125e97a90d8219e294e66577",
   "a4595275c866b8cd915c678cb14bb543918f1544": "c95c4353463913449e3cc97122849475fa925915"
 });
+const recoveryTargets = Object.freeze({
+  "4c358c0d388a14ce44ce364de20ca17b6a9f038a": "745b8a7b68a3cf018d60e9e3b9687c8139db5217",
+});
 const targetIdentity = sha => {
   let current = identityRemediations[sha] ?? sha;
   for(let i=0; i<Object.keys(integrationTargets).length && Object.hasOwn(integrationTargets,current); i++) current=integrationTargets[current];
   current = brandTargets[current] ?? current;
   current = androidTargets[current] ?? current;
-  return webviewTargets[current] ?? current;
+  current = webviewTargets[current] ?? current;
+  return recoveryTargets[current] ?? current;
 };
 
 const expected = {

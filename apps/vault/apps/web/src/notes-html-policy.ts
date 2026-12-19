@@ -1,5 +1,5 @@
 // Security boundary for HTML imported into the notes editor.
-const TAGS = new Set("a abbr b blockquote br caption code dd del div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img li mark ol p pre s small span strong sub sup table tbody td th thead tfoot tr u ul".split(" "));
+const TAGS = new Set("a abbr article b blockquote br caption code dd del div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img li main mark ol p pre s section small span strong sub sup table tbody td th thead tfoot tr u ul".split(" "));
 const RASTER = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+={0,2}$/i;
 export function safeNoteImage(source: string): boolean {
   if (RASTER.test(source)) return true;

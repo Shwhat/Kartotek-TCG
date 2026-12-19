@@ -12,10 +12,10 @@ A planned unified trading-card collection management and physical storage design
 | [Card providers](packages/card-providers/README.md) | Franchise/provider adapters after contract approval |
 | [Shared contracts](packages/shared-contracts/README.md) | Versioned integration contracts after approval |
 | [Assets](assets/README.md) | Reviewed branding and other assets |
-| [Deployment](deploy/README.md) | Future self-contained deployment; not yet implemented |
+| [Deployment](deploy/README.md) | Local Docker Compose preview and recovery guide |
 | [Development](docs/DEVELOPMENT.md) | Current foundation commands and technical boundaries |
 
-Existing sources: [mana-vault](https://github.com/Shwhat/mana-vault) and [TopLabel](https://github.com/Shwhat/TopLabel). They remain independently maintained and deployable. [Source provenance](docs/source-baseline.json) records the inspected revisions, not an automatic import instruction. No source code, production data, credentials, private specifications, or unreviewed assets are included in this repository.
+Existing sources: [mana-vault](https://github.com/Shwhat/mana-vault) and [TopLabel](https://github.com/Shwhat/TopLabel). They remain independently maintained and deployable. [Source provenance](docs/source-baseline.json) records the inspected revisions, not an automatic import instruction. No production data, credentials, private specifications, or unreviewed assets are included in this repository.
 
 ## Development
 
@@ -27,7 +27,7 @@ Run the foundation checks with Python 3 (developer tooling only):
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-The Foundation CI workflow validates repository structure and nonpublishing CI. It does not build Vault or Forge, upload packages, deploy Pages or publish releases. [Source baseline verification](docs/SOURCE-BASELINE.md) separately checks exact public source revisions in disposable runners before import; no application source is committed. Application-specific tests will be added when implementations are imported and verified.
+The Foundation CI workflow validates repository structure and nonpublishing CI. It does not build Vault or Forge, upload packages, deploy Pages or publish releases. [Source baseline verification](docs/SOURCE-BASELINE.md) separately checks exact public source revisions in disposable runners before import. Separate workflows verify Vault and Forge.
 
 ## Licensing
 

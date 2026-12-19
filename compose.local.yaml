@@ -1,0 +1,25 @@
+name: kartotek-phase7
+services:
+  kartotek:
+    image: kartotek-tcg:phase7-local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: deploy/local/Dockerfile
+    ports:
+      - "127.0.0.1:${KARTOTEK_LOCAL_PORT:-4313}:3000"
+    volumes:
+      - library:/data
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=256m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 4g
+    pids_limit: 256
+    stop_grace_period: 30s
+volumes:
+  library:
