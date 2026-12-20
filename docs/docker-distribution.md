@@ -20,6 +20,10 @@ Using the exact current npm locks with scripts disabled, Forge's esbuild bundle 
 
 The pinned Canvas 1.2.0 SBOMs for both architectures identify the same 137 nonbinary components. Every 123 registry crate archive was downloaded and hash-checked, and exact pinned Skia vendor notices were retrieved. The reviewed component notice bundle, four variant SBOM/binary digests, and exact MPL source archive manifest are retained in [supplemental notices](distribution-notices/README.md). Docker distribution-mode builds fetch and embed the exact four MPL source archives, and reject changed variant/bundle/source evidence. The native link-map limitation and libaom wrapper provenance limitation are recorded; Debian/Node base redistribution and other applicable rights are still part of owner activation review. No legal clearance is inferred from a green automated check.
 
+## Base-image corresponding source
+
+The distribution workflow obtains the exact binary/source inventory from each actual candidate, retrieves every Debian source package version from the Debian Snapshot content-addressed archive (not merely the current package version), verifies its source descriptor identity and all declared SHA-256 archive checksums, and copies the full source archives into a separate layer at `/usr/share/kartotek/corresponding-source/`. The pinned multi-platform Node base identifies Node 24.24.0 and Yarn 1.22.22; the exact Node source archive is checked against the upstream published SHA-256. The Node image recipe revision and Yarn MIT source reference are recorded. The final image checks the source manifest and compares its inventory against the runtime inventory before the application recovery test. Missing or changed sources prevent publication. Local development builds remain unchanged. The source layer increases image size but keeps copies accessible with the same binary distribution rather than relying on temporary CI artifacts. The checks do not prove a reproducible upstream native rebuild, or legal clearance of unrelated content.
+
 ## Activation
 
 1. Merge the reviewed implementation only after PR checks pass on both architectures.

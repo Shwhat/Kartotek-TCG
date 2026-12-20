@@ -34,7 +34,7 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +48,21 @@ jobs:
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             -f deploy/local/Dockerfile -t kartotek-tcg:local .
           test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' kartotek-tcg:local)" = "linux/$ARCH"
+      - name: Include exact base-image corresponding source
+        run: |
+          set -euo pipefail
+          id=$(docker create kartotek-tcg:local)
+          trap 'docker rm "$id" >/dev/null' EXIT
+          mkdir -p "$RUNNER_TEMP/source-context"
+          docker cp "$id:/usr/share/kartotek/third-party/debian-packages.tsv" "$RUNNER_TEMP/debian-packages.tsv"
+          node_version=$(docker run --rm --entrypoint node kartotek-tcg:local -p 'process.versions.node')
+          python3 scripts/collect-debian-sources.py "$RUNNER_TEMP/debian-packages.tsv" "$RUNNER_TEMP/source-context/sources" --node-version "$node_version"
+          # Deterministic file metadata permits reuse of the source layer across unchanged bases.
+          find "$RUNNER_TEMP/source-context/sources" -exec touch -h -d '@0' {} +
+          printf '%s\n' 'FROM kartotek-tcg:local' 'COPY sources/ /usr/share/kartotek/corresponding-source/' > "$RUNNER_TEMP/source-context/Dockerfile"
+          docker build --pull=false -t kartotek-tcg:source-complete "$RUNNER_TEMP/source-context"
+          docker tag kartotek-tcg:source-complete kartotek-tcg:local
+          docker run --rm --entrypoint sh kartotek-tcg:local -c 'cd /usr/share/kartotek/corresponding-source && sha256sum -c SHA256SUMS >/dev/null && cmp debian-packages.tsv /usr/share/kartotek/third-party/debian-packages.tsv'
       - name: Exercise recovery and application integration
         run: node tests/container-recovery.mjs kartotek-tcg:local
       - name: Check candidate notice files and inventory
@@ -79,7 +94,7 @@ jobs:
     needs: [foundation, candidate]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.KARTOTEK_PUBLISH_LATEST == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     concurrency:
       group: kartotek-ghcr-latest
       cancel-in-progress: false
