@@ -7,8 +7,11 @@ on:
       - 'apps/forge/**'
       - 'packages/shared-contracts/**'
       - 'docs/forge-license-review/**'
+      - 'docs/distribution-notices/**'
       - 'scripts/assemble-forge.py'
       - 'scripts/build-forge-workspace.mjs'
+      - 'scripts/collect-third-party-notices.mjs'
+      - 'docs/forge-dependency-integrity.tsv'
       - 'scripts/forge-local.html'
       - 'tests/catalog-integration.mjs'
       - 'tests/hosted-forge.mjs'
@@ -138,6 +141,8 @@ jobs:
           mkdir -p docs
           cp -R "$GITHUB_WORKSPACE"/{scripts,tests} .
           cp -R "$GITHUB_WORKSPACE/docs/forge-license-review" docs/
+          cp -R "$GITHUB_WORKSPACE/docs/distribution-notices" docs/
+          cp "$GITHUB_WORKSPACE/docs/forge-dependency-integrity.tsv" docs/
           cp -R "$GITHUB_WORKSPACE/apps/forge" apps/
           (
             cd apps/forge
@@ -145,6 +150,8 @@ jobs:
             npm run build:manifold
             node node_modules/playwright/cli.js install chromium
           )
+          node scripts/collect-third-party-notices.mjs web
+          node scripts/collect-third-party-notices.mjs forge
           python3 scripts/assemble-forge.py
           node scripts/build-forge-workspace.mjs
           node tests/forge-local.mjs
@@ -191,6 +198,8 @@ jobs:
           cp "$native/build/outputs/apk/debug/Kartotek-debug.apk" "$out/Kartotek-debug.apk"
           cp "$native/build/identity.txt" "$out/identity.txt"
           cp "$GITHUB_WORKSPACE/docs/LICENSES.md" "$out/notices/"
+          cp -R "$GITHUB_WORKSPACE/docs/distribution-notices" "$out/notices/"
+          cp -R apps/vault/apps/web/dist/third-party "$out/notices/built-browser"
           cp "$GITHUB_WORKSPACE/docs/forge-license-review/"*.txt "$out/notices/forge-runtime/"
           cp "$GITHUB_WORKSPACE/docs/forge-license-review/README.md" "$out/notices/forge-runtime/"
           cp "$GITHUB_WORKSPACE/apps/vault/dependencies/licenses.json" "$out/notices/vault-dependency-licenses.json"

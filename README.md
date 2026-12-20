@@ -69,6 +69,10 @@ By default, the named Docker volume `kartotek_library` keeps your accounts, coll
 
 See the [deployment and recovery guide](deploy/local/README.md) for changing the port, exporting the volume, restoring a backup, and rolling back a restore.
 
+## Registry-based development updates (planned)
+
+[Docker continuous delivery](docs/docker-distribution.md) defines AMD64 and ARM64 GHCR publishing and Watchtower use once attribution review and main CI pass and the owner enables the channel. Until activation, use the local build above.
+
 ## Development
 
 Explore [Vault](apps/vault/), [Forge](apps/forge/), [card providers](packages/card-providers/), and [shared contracts](packages/shared-contracts/). See [verification and limitations](docs/VERIFICATION.md) and [AGENTS.md](AGENTS.md) for contributor guidance.

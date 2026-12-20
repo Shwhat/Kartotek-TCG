@@ -1,6 +1,8 @@
 **
 !apps/vault/dependencies/**
 !docs/forge-license-review/**
+!docs/distribution-notices/**
+!docs/forge-dependency-integrity.tsv
 !apps/vault/apps/server/**
 !apps/vault/apps/web/**
 !apps/vault/packages/**
@@ -16,6 +18,7 @@
 !packages/card-providers/quotes.mjs
 !packages/card-providers/quotes.d.mts
 !scripts/assemble-forge.py
+!scripts/collect-third-party-notices.mjs
 !scripts/build-forge-workspace.mjs
 !scripts/forge-local.html
 !deploy/local/start.mjs
