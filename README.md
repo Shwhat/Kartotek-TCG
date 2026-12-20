@@ -1,34 +1,84 @@
 # Kartotek TCG
 
-A planned unified trading-card collection management and physical storage design application, bringing together Vault and Forge.
+Kartotek TCG is a self-hosted app for managing a Magic: The Gathering collection and designing the labels, dividers, and drawers that organize it. **Vault** manages cards, decks, notes, and storage locations. **Forge** lets you edit designs and export them for printing.
 
-**Status: repository foundation only.** No application code has been imported; no installable product, version or release is available. Vault and Forge are provisional workspace labels.
+**Local preview** · Use test data and keep the preview on your computer. The included Docker Compose configuration binds to `127.0.0.1` and supports Linux containers on AMD64 and ARM64.
 
-| Area | Purpose |
+## Quick start
+
+Install Docker with the Compose plugin, or use Docker Desktop in Linux container mode. The first build needs internet access. Docker provides the application runtime and build tools.
+
+Clone the repository with Git, or download and extract the repository ZIP. If you already have the files, open a terminal in the folder containing `compose.local.yaml` and skip the clone step.
+
+```sh
+git clone https://github.com/Shwhat/Kartotek-TCG.git
+cd Kartotek-TCG
+```
+
+Build and start the preview from the repository root.
+
+```sh
+docker compose -f compose.local.yaml up -d --build --wait
+```
+
+Open [Kartotek TCG on this computer](http://127.0.0.1:4313/login). If you already have an account on this installation, sign in.
+
+### Create the first administrator account
+
+On a fresh installation, Kartotek generates a private setup code. You enter it in the **Invite code** field. The first account becomes the server administrator.
+
+1. Get the setup code from the running container using one of the commands below.
+2. On the [sign-in page](http://127.0.0.1:4313/login), choose **Create account**.
+3. Enter a username and password, confirm the password, and paste the code into **Invite code**.
+4. Choose **Create account** and follow the setup wizard. You can skip the card catalog download and run it later from **Administration**.
+
+**Windows PowerShell** copies the code to your clipboard.
+
+```powershell
+docker compose -f compose.local.yaml exec -T kartotek cat /data/first-admin-code | Set-Clipboard
+```
+
+**macOS or Linux** users can run this in a private terminal, then copy the displayed code.
+
+```sh
+docker compose -f compose.local.yaml exec -T kartotek cat /data/first-admin-code
+```
+
+Keep the setup code private. It only works while the installation has no accounts.
+
+### Invite another user
+
+Sign in as an administrator and open **Administration → Sign-up**. Select **Invite codes**, then choose **New invite code…** and **Create**. Share the new code privately. The recipient uses it under **Create account** on the same installation. The default local address only works on the computer running Kartotek.
+
+## Try a storage workflow
+
+Open **Library → Storage & labels**. Create a location, choose a printing you own, and select **Create label in Forge**. Edit the label, save the design, and preview the export. To record a physical move, review the source, destination, and quantity and confirm the move separately. Saving or printing a label leaves inventory counts unchanged.
+
+## Manage the preview
+
+Run these commands from the repository root.
+
+| Task | Command |
 | --- | --- |
-| [Vault](apps/vault/README.md) | Existing collection, deck and physical library functionality (planned import) |
-| [Forge](apps/forge/README.md) | Existing label, divider, drawer and manufacturing functionality (planned import) |
-| [Shared UI](packages/shared-ui/README.md) | Shared navigation and components after architecture approval |
-| [Card providers](packages/card-providers/README.md) | Franchise/provider adapters after contract approval |
-| [Shared contracts](packages/shared-contracts/README.md) | Versioned integration contracts after approval |
-| [Assets](assets/README.md) | Reviewed branding and other assets |
-| [Deployment](deploy/README.md) | Local Docker Compose preview and recovery guide |
-| [Development](docs/DEVELOPMENT.md) | Current foundation commands and technical boundaries |
+| Check service health | `docker compose -f compose.local.yaml ps` |
+| Inspect startup logs | `docker compose -f compose.local.yaml logs --tail 50` |
+| Stop the app | `docker compose -f compose.local.yaml stop` |
+| Start it again | `docker compose -f compose.local.yaml up -d --wait` |
 
-Existing sources: [mana-vault](https://github.com/Shwhat/mana-vault) and [TopLabel](https://github.com/Shwhat/TopLabel). They remain independently maintained and deployable. [Source provenance](docs/source-baseline.json) records the inspected revisions, not an automatic import instruction. No production data, credentials, private specifications, or unreviewed assets are included in this repository.
+The named Docker volume `kartotek-phase7_library` keeps your accounts, collection, and designs between restarts. **Deleting the volume deletes that data.** Before updating, create a whole-server backup in **Administration** and download a copy outside Docker. After updating the source files, repeat the build and start command above.
+
+See the [deployment and recovery guide](deploy/local/README.md) for changing the port, exporting the volume, restoring a backup, and rolling back a restore.
 
 ## Development
 
-See [AGENTS.md](AGENTS.md) for the central guidance entry point. Authorized contributors can access the private Agents consolidation specification through that entry point. The central spec is not mirrored here. Independently assigned development, including website source, follows the central task contract and nonpublishing CI; consolidation gates remain applicable to consolidation work.
+Explore [Vault](apps/vault/), [Forge](apps/forge/), [card providers](packages/card-providers/), and [shared contracts](packages/shared-contracts/). See the [Phase 7 verification report](docs/PHASE-7.md) for tested workflows and limitations, and [AGENTS.md](AGENTS.md) for contributor guidance.
 
-Run the foundation checks with Python 3 (developer tooling only):
+Run the repository structure checks with Python 3.
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-The Foundation CI workflow validates repository structure and nonpublishing CI. It does not build Vault or Forge, upload packages, deploy Pages or publish releases. [Source baseline verification](docs/SOURCE-BASELINE.md) separately checks exact public source revisions in disposable runners before import. Separate workflows verify Vault and Forge.
+## Sources and licensing
 
-## Licensing
-
-No new project license is selected in this foundation. Verify source and asset rights, attribution and provider terms before importing or distributing implementation material. Repository visibility alone does not grant permission to redistribute third-party assets.
+Kartotek TCG draws on [mana-vault](https://github.com/Shwhat/mana-vault) and [TopLabel](https://github.com/Shwhat/TopLabel). The [source baseline](docs/source-baseline.json) records the inspected revisions. No new project-wide license has been selected. Review [source and asset rights](docs/IMPORT-RIGHTS.md), attribution requirements, and provider terms before redistribution.
