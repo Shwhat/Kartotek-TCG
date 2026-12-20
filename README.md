@@ -73,6 +73,8 @@ See the [deployment and recovery guide](deploy/local/README.md) for changing the
 
 Explore [Vault](apps/vault/), [Forge](apps/forge/), [card providers](packages/card-providers/), and [shared contracts](packages/shared-contracts/). See [verification and limitations](docs/VERIFICATION.md) and [AGENTS.md](AGENTS.md) for contributor guidance.
 
+For Android development testing, see the [debug APK build and download guide](docs/android-build.md). The expiring Actions test artifact is not a production release.
+
 Run the repository and build-preparation checks with Python 3.
 
 ```sh
