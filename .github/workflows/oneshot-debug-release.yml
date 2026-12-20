@@ -1,0 +1,28 @@
+name: One-shot debug APK release
+on:
+  push:
+    branches: [oneshot/debug-release]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kartotek-debug-apk-50597261614-1
+          run-id: 50597261614
+          github-token: ${{ github.token }}
+          path: art
+      - name: Verify and publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd art
+          sha256sum -c SHA256SUMS
+          gh release create debug-0.64.0 Kartotek-debug.apk SHA256SUMS \
+            -R "$GITHUB_REPOSITORY" --target d3d36e56cd2911b56621c2935aee9ab53f9042b0 \
+            --prerelease --title "Debug build 0.64.0" \
+            --notes "Development debug build from main (d3d36e5), Actions run 50597261614."
