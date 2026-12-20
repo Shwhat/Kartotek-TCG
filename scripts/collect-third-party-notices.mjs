@@ -122,6 +122,31 @@ for (const path of [...selected].sort()) {
       }
     }
   }
+  if (actual.name==='tesseract.js-core' || actual.name==='pdfjs-dist') {
+    const review=json('docs/distribution-notices/ocr-pdf-review.json');
+    const digest=data=>createHash('sha256').update(data).digest('hex');
+    const same=(file,expected)=>existsSync(join(directory,file)) && digest(readFileSync(join(directory,file)))===expected;
+    if (actual.name==='tesseract.js-core') {
+      const bundle=readFileSync('docs/distribution-notices/ocr-native-NOTICES.txt');
+      if (entry.version!==review.ocrVersion || digest(bundle)!==review.noticeSHA256 ||
+          !Object.entries(review.ocrFiles).every(([file,sha])=>same(file,sha))) {
+        issues.push('OCR native payload or attribution changed: '+path);
+      } else {
+        addEvidence('ocr-native-NOTICES.txt',bundle);
+        addEvidence('ocr-pdf-review.json',readFileSync('docs/distribution-notices/ocr-pdf-review.json'));
+      }
+    } else {
+      if (entry.version!==review.pdfVersion ||
+          !Object.entries(review.liberationFontFiles).every(([file,sha])=>same(file,sha)) ||
+          !Object.entries(review.pdfNotices).every(([file,sha])=>same(file,sha))) {
+        issues.push('PDF nested license or Liberation font changed: '+path);
+      } else {
+        for (const file of Object.keys(review.pdfNotices)) addEvidence(file.replaceAll('/','-'),readFileSync(join(directory,file)));
+        addEvidence('pdf-font-provenance.txt',Buffer.from('PDF.js 6.5.438 external/standard_fonts/README.md: Foxit PFBs extracted from PDFium, original code copyright 2014 Foxit Software Inc.; Liberation Sans 1.07.4 files are unmodified upstream GPLv2 with font exception. Docker distribution includes exact upstream 1.07.4 SFD source archive at /usr/share/kartotek/corresponding-source/debian/fonts-liberation/1_1.07.4-11/. https://github.com/mozilla/pdf.js/blob/v6.5.438/external/standard_fonts/README.md\n'));
+        addEvidence('ocr-pdf-review.json',readFileSync('docs/distribution-notices/ocr-pdf-review.json'));
+      }
+    }
+  }
   if (actual.version !== entry.version || (typeof actual.license === 'string' && actual.license !== entry.license)) issues.push('Installed metadata mismatch: '+path);
   if (!known.has(entry.license)) issues.push('License needs specific distribution review: '+path+' ('+entry.license+')');
   if (!files.length) issues.push('No package license/notice text located: '+path);

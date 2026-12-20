@@ -139,6 +139,15 @@ def main():
     expected = inventory(args.inventory)
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         list(pool.map(lambda pv: collect(*pv, root), expected))
+    # PDF.js 6.5.438 ships the unmodified GPLv2 Liberation Sans 1.07.4
+    # fonts. Debian retains the exact upstream source tarball with SFDs.
+    font = ("fonts-liberation", "1:1.07.4-11")
+    if font not in expected:
+        collect(*font, root)
+    original = root / "debian/fonts-liberation/1_1.07.4-11/fonts-liberation_1.07.4.orig.tar.gz"
+    with original.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != "ad98b7498dc2992f7f0868f79b65ce4a720a3acdb63ab3f1f1cb6881117a5406":
+            raise ValueError("Liberation 1.07.4 upstream source changed")
     node = root / "node"
     node.mkdir()
     name = f"node-v{NODE_VERSION}.tar.xz"
@@ -150,6 +159,11 @@ def main():
         f"Node image recipe: https://github.com/nodejs/docker-node/tree/{NODE_RECIPE}/24/bookworm-slim\n"
         "Yarn 1.22.22 (MIT) source: https://github.com/yarnpkg/yarn/tree/v1.22.22\n"
         "Debian sources: https://snapshot.debian.org/ (exact source versions from dpkg).\n"
+    )
+    (root / "PDF-Liberation-source.txt").write_text(
+        "PDF.js 6.5.438 ships unmodified Liberation Sans 1.07.4 (GPLv2 with font exception).\n"
+        "The verified upstream 1.07.4 original archive, including SFD files and build scripts, is in debian/fonts-liberation/1_1.07.4-11/.\n"
+        "Upstream evidence: https://github.com/mozilla/pdf.js/blob/v6.5.438/external/standard_fonts/README.md\n"
     )
     (root / "debian-packages.tsv").write_bytes(args.inventory.read_bytes())
     manifest = []
