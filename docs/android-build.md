@@ -1,6 +1,6 @@
 # Android debug build
 
-The application uses com.shwhat.kartotek, the approved product name and the existing Vault web build. This is a debug candidate. Keep release signing, registration and distribution separate. Never install this build over an existing Vault app or import its accounts. No signed production channel exists. The server no longer downloads or serves older Vault APKs.
+The application uses com.shwhat.kartotek, the approved product name and the existing Vault web build. This is a debug candidate. Local debug builds, emulator/test-device verification and the owner-authorized, expiring Actions test APK are development operations, not a production release. Keep release signing, registration, general redistribution and deployment separate. Never install this build over an existing Vault app or import its accounts. No signed production channel exists. The server no longer downloads or serves older Vault APKs.
 
 ## Native app
 
@@ -15,9 +15,17 @@ The application uses com.shwhat.kartotek, the approved product name and the exis
 Use a clean LF checkout with Node 24, Python, JDK 21, Gradle 8.14.3 and Android SDK 36 with build tools 35.0.0 and 36.0.0. The Gradle distribution SHA-256 is bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531. Set ANDROID_HOME and put Gradle on PATH. The candidate workflow downloads Gradle and checks this digest.
 
 1. Run `python scripts/build-verification.py` at the repository root. It assembles the reviewed dependencies, server, web files and Forge workspace in a temporary directory from the Git index (staged files).
-2. In that isolated root run `sh scripts/android-debug.sh`. It checks the APK signature, alignment, package identity, launcher, SDK levels, archive integrity and bundled assets. Output is `apps/vault/apps/android/native/build/outputs/apk/debug/Kartotek-debug.apk`. It is excluded from workflow artifacts.
+2. In that isolated root run `sh scripts/android-debug.sh`. It checks the APK signature, alignment, package identity, launcher, SDK levels, archive integrity and bundled assets. Output is `apps/vault/apps/android/native/build/outputs/apk/debug/Kartotek-debug.apk`. The verified APK is downloadable as a GitHub Actions test artifact (see below).
 3. For synthetic login verification copy `tests/android-signin.mjs` into the isolated apps/vault directory. There run `NODE_ENV=test node --import tsx android-signin.mjs` with Chromium installed. This uses the built UI, mock native bridge and actual Fastify signup and device routes. The separate phone journey tests offline replay.
 4. Use only a disposable emulator or an approved test device with a current WebView and a trusted HTTPS test server. Check sign-in, camera scan, airplane mode, reconnect, revocation, sharing and notifications before release. A resource-only fixture is still available through scripts/verify-android-identity.sh.
+
+## Download a debug APK from GitHub Actions
+
+1. Open [Vault dependency candidate and compilation](https://github.com/Shwhat/Kartotek-TCG/actions/workflows/vault-dependency-compilation.yml). Run it manually on main, or open the successful run for a same-repository PR that triggers this workflow.
+2. Under **Artifacts**, download `kartotek-debug-apk-RUN_ID-ATTEMPT` within seven days and extract the archive. It contains `Kartotek-debug.apk`, the checksum, source commit, identity verification and retained third-party notices. Verify the APK with `sha256sum -c SHA256SUMS` (or compare `Get-FileHash Kartotek-debug.apk -Algorithm SHA256` on Windows).
+3. Sideload on an approved test device or emulator, e.g. `adb install Kartotek-debug.apk`. Do not overwrite a production or legacy installation, use production data, or distribute as a stable/preview release. Runner-generated debug signing keys may differ between runs; use a separate disposable test installation if update signing does not match.
+
+The artifact is uploaded only when the existing build, security, integration and package verification checks succeed, for same-repository PRs or manual main runs; fork PRs still validate but do not upload an APK. GitHub Actions artifacts in this public repository are not private. No GitHub Release, tag, public update channel, registry upload, version bump, production key or deployment is involved. Retained notices are included in the editor and alongside the test APK; dependency/notice review and definitive native attribution and physical-device verification remain outstanding for general distribution or production release. Do not claim they are complete.
 
 ## Emulator observations
 
