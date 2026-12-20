@@ -100,8 +100,27 @@ for (const path of [...selected].sort()) {
   if (/^node_modules\/@napi-rs\/canvas-(linux|darwin|win32|android)/.test(path)) {
     const license=readFileSync('docs/distribution-notices/canvas-LICENSE.txt');
     if (entry.version==='1.2.0' && blob(license)==='cad741fe3657a8688a2b701ffd3e194081ae4da2') addEvidence('canvas-upstream-LICENSE.txt',license);
-    if (existsSync(join(directory,'sbom.cdx.json'))) addEvidence('sbom.cdx.json',readFileSync(join(directory,'sbom.cdx.json')));
-    issues.push('Native Canvas/Skia SBOM and corresponding-source/notice review remains open: '+path+'@'+entry.version);
+    const nativeManifest=json('docs/distribution-notices/canvas-native-review.json');
+    const bundle=readFileSync('docs/distribution-notices/canvas-native-NOTICES.txt');
+    const variant=nativeManifest.variants[actual.name];
+    const digest=data=>createHash('sha256').update(data).digest('hex');
+    const sbomPath=join(directory,'sbom.cdx.json');
+    if (existsSync(sbomPath)) addEvidence('sbom.cdx.json',readFileSync(sbomPath));
+    if (!variant || entry.version!==nativeManifest.version || entry.integrity!==variant.packageIntegrity ||
+        !existsSync(sbomPath) || digest(readFileSync(sbomPath))!==variant.sbomSHA256 ||
+        !existsSync(join(directory,variant.binaryName)) || digest(readFileSync(join(directory,variant.binaryName)))!==variant.binarySHA256 ||
+        digest(bundle)!==nativeManifest.noticeBundleSHA256 || nativeManifest.components.length!==nativeManifest.componentCount) {
+      issues.push('Native Canvas evidence changed or unknown: '+path+'@'+entry.version);
+    } else {
+      addEvidence('canvas-native-NOTICES.txt',bundle);
+      addEvidence('canvas-native-review.json',readFileSync('docs/distribution-notices/canvas-native-review.json'));
+      if (mode==='runtime') for (const archive of nativeManifest.mplSourceArchives) {
+        const source=join('build/canvas-sources',archive.filename);
+        if (!existsSync(source) || digest(readFileSync(source))!==archive.sha256) {
+          issues.push('Missing exact Canvas MPL source archive (distribution build required): '+archive.filename);
+        } else addEvidence(archive.filename,readFileSync(source));
+      }
+    }
   }
   if (actual.version !== entry.version || (typeof actual.license === 'string' && actual.license !== entry.license)) issues.push('Installed metadata mismatch: '+path);
   if (!known.has(entry.license)) issues.push('License needs specific distribution review: '+path+' ('+entry.license+')');

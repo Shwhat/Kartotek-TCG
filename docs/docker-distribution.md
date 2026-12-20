@@ -1,6 +1,6 @@
 # Docker continuous delivery and attribution
 
-Local Docker builds and debug APK builds do not require completed release review. This project has a separately owner-authorized plan for a Docker continuous delivery channel on main, rather than a versioned production GitHub Release. No APK publication, app-store signing, Git tag, GitHub Release or deployment is part of this workflow. The proposed publishing workflow is a separate integration change. Publication is disabled unless the repository owner sets the Actions variable `KARTOTEK_PUBLISH_LATEST` to `true` after reviewing passing candidate checks and resolving remaining distribution obligations.
+Local Docker builds and debug APK builds do not require completed release review. This project has a separately owner-authorized plan for a Docker continuous delivery channel on main, rather than a versioned production GitHub Release. No APK publication, app-store signing, Git tag, GitHub Release or deployment is part of this workflow. The publishing workflow is a separately scoped change. Publication is disabled unless the repository owner sets the Actions variable `KARTOTEK_PUBLISH_LATEST` to `true` after reviewing passing candidate checks and resolving remaining distribution obligations.
 
 ## Attribution evidence
 
@@ -15,6 +15,10 @@ The distribution checker fails on missing package notice files, unrecognized dec
 ## Locally reproduced evidence
 
 Using the exact current npm locks with scripts disabled, Forge's esbuild bundle matched the tracked vendor blob; only manifold-3d contributed npm inputs, and the seven retained native notices matched their recorded blobs. Native WASM SHA-256: b172438703ef72dea983481a9a0328d43a9f09e224f6ab093e7bbc99f4372314. This resolves the JavaScript bundle-input question for that pinned artifact. It does not prove a native link map. The Vault npm installation on Linux AMD64 identified missing notices for Canvas native variants, the English OCR model, abstract-logging and tr46. The OCR model attribution and Canvas parent notice are supplemented using exact upstream evidence; the linked abstract-logging MIT notice was retrieved, and tr46's generated Unicode 8 mapping was independently reproduced byte-for-byte with MIT/Unicode notices collected; see [supplemental notices and remaining findings](distribution-notices/README.md). The AMD64 lock-based web scan had 162 packages and the pruned runtime scan 92, both with only the two Canvas native variant findings remaining after the supplemental notices were collected. The web scan used a placeholder chunk-input list (the actual Vite metadata is produced during CI); final image and ARM64 audits remain CI work. Do not interpret this inventory as legal clearance.
+
+## Native Canvas follow-up
+
+The pinned Canvas 1.2.0 SBOMs for both architectures identify the same 137 nonbinary components. Every 123 registry crate archive was downloaded and hash-checked, and exact pinned Skia vendor notices were retrieved. The reviewed component notice bundle, four variant SBOM/binary digests, and exact MPL source archive manifest are retained in [supplemental notices](distribution-notices/README.md). Docker distribution-mode builds fetch and embed the exact four MPL source archives, and reject changed variant/bundle/source evidence. The native link-map limitation and libaom wrapper provenance limitation are recorded; Debian/Node base redistribution and other applicable rights are still part of owner activation review. No legal clearance is inferred from a green automated check.
 
 ## Activation
 

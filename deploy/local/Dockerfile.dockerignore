@@ -19,6 +19,7 @@
 !packages/card-providers/quotes.d.mts
 !scripts/assemble-forge.py
 !scripts/collect-third-party-notices.mjs
+!scripts/collect-canvas-sources.py
 !scripts/build-forge-workspace.mjs
 !scripts/forge-local.html
 !deploy/local/start.mjs

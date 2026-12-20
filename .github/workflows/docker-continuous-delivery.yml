@@ -43,7 +43,7 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
         run: |
-          docker build --platform "linux/$ARCH" \
+          docker build --build-arg KARTOTEK_DISTRIBUTION=1 --platform "linux/$ARCH" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             -f deploy/local/Dockerfile -t kartotek-tcg:local .

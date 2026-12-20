@@ -30,9 +30,12 @@ RUN node scripts/collect-third-party-notices.mjs web && \
     node scripts/collect-third-party-notices.mjs forge && \
     python3 scripts/assemble-forge.py && node scripts/build-forge-workspace.mjs && \
     cp -r apps/forge/build/workspace apps/vault/apps/web/dist/forge
+ARG KARTOTEK_DISTRIBUTION=0
 RUN --mount=type=cache,target=/root/.npm \
     cd apps/vault && npm ci --omit=dev --workspace @mana-vault/server --ignore-scripts --no-fund --no-audit && \
-    cd ../.. && node scripts/collect-third-party-notices.mjs runtime
+    cd ../.. && \
+    if [ "$KARTOTEK_DISTRIBUTION" = 1 ]; then python3 scripts/collect-canvas-sources.py; fi && \
+    node scripts/collect-third-party-notices.mjs runtime
 
 FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 WORKDIR /src/apps/vault
