@@ -7,7 +7,7 @@ import { buildApp } from "./app.js";
 import { cardInsertStatement } from "./database.js";
 import { defaultTaxonomy } from "./physical-library-model.js";
 
-it("P5-T04 through T08 and T12: assignments are explicit, atomic and replay-safe",async()=>{
+it("assignments are explicit, atomic and replay-safe",async()=>{
   const db=new DatabaseSync(":memory:");
   const app=await buildApp(db,undefined,undefined,undefined,{passwordIterations:1000,allowUnprotectedBootstrap:true,
     signup:true,pictureDownloads:false,mtgjsonSchedule:false});

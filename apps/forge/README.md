@@ -1,3 +1,3 @@
 # Forge workspace
 
-Reserved for the reviewed Forge source import. No implementation here yet. Preserve saved projects, browser geometry, standalone behavior and manufacturing exports. See [source baseline](../../docs/source-baseline.json).
+Forge contains the design editor, browser geometry and manufacturing exports. It is assembled into the hosted application by the [local Docker build](../../deploy/local/README.md). Preserve saved projects and standalone behavior when changing it. See [licenses](../../docs/LICENSES.md) and [verification](../../docs/VERIFICATION.md).

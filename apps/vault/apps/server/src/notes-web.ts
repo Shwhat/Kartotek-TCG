@@ -62,7 +62,7 @@ function getOnce(url: URL, limit: number): Promise<{ status: number; location?: 
     const client = url.protocol === "https:" ? https : http;
     const request = client.get(url, {
       lookup: guardedLookup as never,
-      headers: { "user-agent": "Mana Vault notes (+https://github.com/Shwhat/mana-vault)", accept: "text/html,application/xhtml+xml,image/*;q=0.9,*/*;q=0.5" },
+      headers: { "user-agent": "Kartotek TCG notes (+https://github.com/Shwhat/Kartotek-TCG)", accept: "text/html,application/xhtml+xml,image/*;q=0.9,*/*;q=0.5" },
       timeout: TIMEOUT_MS,
     }, (response) => {
       const status = response.statusCode ?? 0;

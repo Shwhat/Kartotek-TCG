@@ -9,19 +9,18 @@ on:
       - 'scripts/assemble-forge.py'
       - 'scripts/build-forge-workspace.mjs'
       - 'scripts/forge-local.html'
-      - 'tests/phase4-*'
-      - 'tests/phase5-*'
-      - 'tests/phase6-*'
+      - 'tests/catalog-integration.mjs'
+      - 'tests/hosted-forge.mjs'
+      - 'tests/android-offline.mjs'
+      - 'tests/storage-integration.mjs'
+      - 'tests/branding-integration.mjs'
       - 'scripts/android-debug.sh'
       - 'tests/android-signin.mjs'
       - 'packages/card-providers/**'
       - 'tests/forge-local.mjs'
       - 'tests/forge-parity.mjs'
-      - 'scripts/reproduce-vault-lock.sh'
-      - 'docs/baselines/vault-source-package-lock.json'
-      - 'docs/baselines/vault-remediated/**'
-      - 'docs/vault-remediation-expected-delta.json'
-      - 'tests/phase3-vault-browser-security.mjs'
+      - 'apps/vault/dependencies/**'
+      - 'tests/service-worker-security.mjs'
       - '.github/workflows/vault-dependency-compilation.yml'
 permissions:
   contents: read
@@ -40,10 +39,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="$GITHUB_WORKSPACE/docs/baselines/vault-remediated"
+          BASE="$GITHUB_WORKSPACE/apps/vault/dependencies"
           (cd "$BASE" && sha256sum --strict --check SHA256SUMS)
           (cd "$BASE" && echo '0a23c52e34f6dad8fd3c8fcf2b692db8df16e3f28684075a2ff9b03e2f809907  package-lock.json' | sha256sum --check)
-          cmp "$BASE/delta.json" "$GITHUB_WORKSPACE/docs/vault-remediation-expected-delta.json"
           npm install --prefix "$RUNNER_TEMP/kartotek-npm" --ignore-scripts --no-audit --no-fund --save-exact npm@11.6.2
           mkdir -p "$RUNNER_TEMP/kartotek-candidate/apps/vault" "$RUNNER_TEMP/vault-evidence"
           cp -R apps/vault/. "$RUNNER_TEMP/kartotek-candidate/apps/vault/"
@@ -87,7 +85,7 @@ jobs:
         shell: bash
         run: |
           set -eo pipefail
-          node node_modules/vitest/vitest.mjs run apps/server/src/catalog-updater.test.ts apps/server/src/deck-builder.test.ts apps/server/src/import-bulk.test.ts apps/server/src/import-cards.test.ts apps/server/src/library.test.ts apps/server/src/release-090.test.ts apps/server/src/search-visibility.test.ts apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/storage.test.ts apps/server/src/assignments.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/phase4-identity.test.ts apps/server/src/forge.test.ts apps/server/src/forge-assets.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
+          node node_modules/vitest/vitest.mjs run apps/server/src/catalog-updater.test.ts apps/server/src/deck-builder.test.ts apps/server/src/import-bulk.test.ts apps/server/src/import-cards.test.ts apps/server/src/library.test.ts apps/server/src/release-090.test.ts apps/server/src/search-visibility.test.ts apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/storage.test.ts apps/server/src/assignments.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/hosted-identity.test.ts apps/server/src/forge.test.ts apps/server/src/forge-assets.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
       - name: Run isolated notes HTML security regression in Chromium
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
@@ -102,8 +100,8 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
         run: |
-          cp "$GITHUB_WORKSPACE/tests/phase3-vault-browser-security.mjs" ./phase3-vault-browser-security.mjs
-          node ./phase3-vault-browser-security.mjs
+          cp "$GITHUB_WORKSPACE/tests/service-worker-security.mjs" ./service-worker-security.mjs
+          node ./service-worker-security.mjs
       - name: Compile internal packages and typecheck application
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
@@ -157,13 +155,13 @@ jobs:
           set -euo pipefail
           cp -R apps/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/phase4-{catalog,hosted,phone}.mjs tests/phase5-storage.mjs tests/phase6-brand.mjs tests/android-signin.mjs apps/vault/
+          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs apps/vault/
           cd apps/vault
-          node --import tsx phase4-catalog.mjs
-          node --import tsx phase4-hosted.mjs
-          node --import tsx phase4-phone.mjs
-          node --import tsx phase5-storage.mjs
-          node --import tsx phase6-brand.mjs
+          node --import tsx catalog-integration.mjs
+          node --import tsx hosted-forge.mjs
+          node --import tsx android-offline.mjs
+          node --import tsx storage-integration.mjs
+          node --import tsx branding-integration.mjs
           node --import tsx android-signin.mjs
       - name: Build and verify the Android debug package locally on the runner
         working-directory: ${{ runner.temp }}/kartotek-candidate

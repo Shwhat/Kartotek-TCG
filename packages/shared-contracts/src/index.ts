@@ -1,4 +1,4 @@
-/** Phase 4 wire contracts. No runtime dependencies, transport, storage or DOM effects. */
+/** Shared wire contracts. No runtime dependencies, transport, storage or DOM effects. */
 export const CONTRACT_VERSION = 1;
 export const API_ROOT = '/api/v1';
 export const LIMITS = Object.freeze({ id:128, name:160, cursor:512, page:100, depth:32, nodes:50000, string:262144, jsonBytes:2097152, svgBytes:2097152, fontBytes:8388608 });

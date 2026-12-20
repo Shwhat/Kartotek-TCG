@@ -2,7 +2,7 @@
 
 Kartotek TCG is a self-hosted app for managing a Magic: The Gathering collection and designing the labels, dividers, and drawers that organize it. **Vault** manages cards, decks, notes, and storage locations. **Forge** lets you edit designs and export them for printing.
 
-**Local preview** · Use test data and keep the preview on your computer. The included Docker Compose configuration binds to `127.0.0.1` and supports Linux containers on AMD64 and ARM64.
+**Local installation** · Use test data and keep the installation on your computer. The included Docker Compose configuration binds to `127.0.0.1` and supports Linux containers on AMD64 and ARM64.
 
 ## Quick start
 
@@ -15,7 +15,7 @@ git clone https://github.com/Shwhat/Kartotek-TCG.git
 cd Kartotek-TCG
 ```
 
-Build and start the preview from the repository root.
+Build and start the application from the repository root.
 
 ```sh
 docker compose -f compose.local.yaml up -d --build --wait
@@ -54,7 +54,7 @@ Sign in as an administrator and open **Administration → Sign-up**. Select **In
 
 Open **Library → Storage & labels**. Create a location, choose a printing you own, and select **Create label in Forge**. Edit the label, save the design, and preview the export. To record a physical move, review the source, destination, and quantity and confirm the move separately. Saving or printing a label leaves inventory counts unchanged.
 
-## Manage the preview
+## Manage the installation
 
 Run these commands from the repository root.
 
@@ -65,20 +65,20 @@ Run these commands from the repository root.
 | Stop the app | `docker compose -f compose.local.yaml stop` |
 | Start it again | `docker compose -f compose.local.yaml up -d --wait` |
 
-The named Docker volume `kartotek-phase7_library` keeps your accounts, collection, and designs between restarts. **Deleting the volume deletes that data.** Before updating, create a whole-server backup in **Administration** and download a copy outside Docker. After updating the source files, repeat the build and start command above.
+By default, the named Docker volume `kartotek_library` keeps your accounts, collection, and designs between restarts. **Deleting the volume deletes that data.** Before updating, create a whole-server backup in **Administration** and download a copy outside Docker. After updating the source files, repeat the build and start command above.
 
 See the [deployment and recovery guide](deploy/local/README.md) for changing the port, exporting the volume, restoring a backup, and rolling back a restore.
 
 ## Development
 
-Explore [Vault](apps/vault/), [Forge](apps/forge/), [card providers](packages/card-providers/), and [shared contracts](packages/shared-contracts/). See the [Phase 7 verification report](docs/PHASE-7.md) for tested workflows and limitations, and [AGENTS.md](AGENTS.md) for contributor guidance.
+Explore [Vault](apps/vault/), [Forge](apps/forge/), [card providers](packages/card-providers/), and [shared contracts](packages/shared-contracts/). See [verification and limitations](docs/VERIFICATION.md) and [AGENTS.md](AGENTS.md) for contributor guidance.
 
-Run the repository structure checks with Python 3.
+Run the repository and build-preparation checks with Python 3.
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-## Sources and licensing
+## Licensing
 
-Kartotek TCG draws on [mana-vault](https://github.com/Shwhat/mana-vault) and [TopLabel](https://github.com/Shwhat/TopLabel). The [source baseline](docs/source-baseline.json) records the inspected revisions. No new project-wide license has been selected. Review [source and asset rights](docs/IMPORT-RIGHTS.md), attribution requirements, and provider terms before redistribution.
+No project-wide open-source license has been selected. Review [third-party licenses and asset rights](docs/LICENSES.md) and provider terms before redistribution.

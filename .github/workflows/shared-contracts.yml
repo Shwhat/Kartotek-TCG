@@ -32,7 +32,7 @@ jobs:
           import fs from 'node:fs';
           import path from 'node:path';
           import assert from 'node:assert/strict';
-          const source=JSON.parse(fs.readFileSync('docs/baselines/vault-remediated/package-lock.json','utf8'));
+          const source=JSON.parse(fs.readFileSync('apps/vault/dependencies/package-lock.json','utf8'));
           const compiler=source.packages['node_modules/typescript'];
           assert(compiler?.version && compiler.integrity && compiler.license==='Apache-2.0');
           const dir=path.join(process.env.RUNNER_TEMP,'kartotek-contract-tools');

@@ -14,17 +14,11 @@
   "workspaces": {
     "vault": {
       "name": "Vault",
-      "legacy": "Mana Vault",
-      "repo": "Shwhat/mana-vault",
-      "accent": "#9CB9EF",
-      "proposedSlug": "manaworks-vault"
+      "accent": "#9CB9EF"
     },
     "forge": {
       "name": "Forge",
-      "legacy": "TopLabel",
-      "repo": "Shwhat/TopLabel",
-      "accent": "#F1BE72",
-      "proposedSlug": "manaworks-forge"
+      "accent": "#F1BE72"
     }
   },
   "builtinSymbols": [

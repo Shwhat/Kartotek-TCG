@@ -11,14 +11,14 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "apps/forge/assets/fonts"
-with (ROOT / "docs/import-forge-triage.tsv").open() as stream:
+with (ROOT / "docs/forge-dependency-integrity.tsv").open() as stream:
     inv = {r["path"]: r for r in csv.DictReader(stream, delimiter="\t")}
 
 def verify(name, data):
     row = inv["assets/fonts/" + name]
     digest = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
     if digest != row["blob_sha"] or len(data) != int(row["bytes"]):
-        raise ValueError("Font provenance mismatch: " + name)
+        raise ValueError("Font integrity mismatch: " + name)
 
 def member(archive, name):
     entry = archive.getmember(name)

@@ -5,7 +5,7 @@ const reference={franchise:'mtg',provider:'mtgjson',entityType:'printing',extern
 const query={reference,finish:'regular',language:'en',scope:'account-a',locale:'en',selected:'cardkingdom'};
 const prices={tcgplayer:125,scryfall:130};
 const policy={provider:'mtgjson',rights:'synthetic-only',attribution:'fixture'};
-test('P5-T01 distinct references and actual fallback source',()=>{
+test('distinct references and actual fallback source',()=>{
   assert.equal(new Set([reference,{...reference,provider:'scryfall'},
     {...reference,franchise:'synthetic-other',provider:'fixture'}].map(identity)).size,3);
   assert.deepEqual(price(query.selected,prices),{source:'tcgplayer',minor:125,currency:'USD'});

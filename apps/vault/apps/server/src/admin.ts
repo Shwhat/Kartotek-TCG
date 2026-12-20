@@ -200,13 +200,6 @@ export function applyPendingRestore(databasePath: string): boolean {
   return true;
 }
 
-function compareVersions(a: string, b: string): number {
-  const parts = (value: string) => value.replace(/^v/, "").split(/[.-]/).map((part) => Number(part) || 0);
-  const [x, y] = [parts(a), parts(b)];
-  for (let index = 0; index < 3; index += 1) if ((x[index] ?? 0) !== (y[index] ?? 0)) return (x[index] ?? 0) - (y[index] ?? 0);
-  return 0;
-}
-
 export function registerAdminRoutes(app: FastifyInstance, context: AdminContext): void {
   const { database, auth, settings } = context;
   initializeAdminTables(database);
@@ -446,21 +439,14 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
     if (!admin(request, reply)) return reply;
     const check = async (url: string) => {
       try {
-        const response = await context.fetcher(url, { headers: { "User-Agent": `ManaVault/${context.version}`, Accept: "application/json" }, signal: AbortSignal.timeout(6000) });
+        const response = await context.fetcher(url, { headers: { "User-Agent": `Kartotek-TCG/${context.version}`, Accept: "application/json" }, signal: AbortSignal.timeout(6000) });
         return response;
       } catch {
         return null;
       }
     };
     const scryfall = await check("https://api.scryfall.com/sets/lea");
-    let update: { latest: string | null; newer: boolean; error?: string } = { latest: null, newer: false };
-    const releases = await check("https://api.github.com/repos/Shwhat/mana-vault/releases?per_page=20");
-    if (!releases || !releases.ok) update = { latest: null, newer: false, error: "Could not reach GitHub" };
-    else {
-      const list = await releases.json() as Array<{ tag_name?: string; draft?: boolean; prerelease?: boolean }>;
-      const latest = list.find((release) => !release.draft && !release.prerelease && typeof release.tag_name === "string")?.tag_name ?? null;
-      update = { latest, newer: latest ? compareVersions(latest, context.version) > 0 : false };
-    }
+    const update = { latest: null, newer: false, error: "Update checks are not available yet" };
     return { version: context.version, uptimeSeconds: Math.round((Date.now() - context.startedAt) / 1000), scryfall: !!scryfall?.ok, update, log: logLines() };
   });
 

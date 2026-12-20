@@ -250,46 +250,46 @@ The installed version is shown at the top of the in-app guide.
 - Read playable object IDs from the pinned Playmat `canPlayObjects.objects` map and prefer the active prompt's current view over older game state.
 - During `GAME_PLAY_MANA`, show Tap for mana actions for battlefield objects the current engine view marks playable. Submit the selected object UUID against the active prompt.
 - Extend the UI regression to verify prompt-bound battlefield selection and mana-source responses.
-- Keep Phase 2 open: the mocked interaction does not establish a completed real game, all prompt support, targeting or combat.
+- The mocked interaction does not establish a completed real game, all prompt support, targeting or combat.
 
 ## 0.33.0 (2026-11-27): Native Engine AI battlefield choices
 
 - Add the initial Choose action for battlefield cards listed in `canPlayObjects` during `GAME_SELECT`, and browser coverage for the prompt-bound UUID response.
-- The private-engine check found the ID map is nested under `canPlayObjects.objects`; the 0.34.0 update corrects the lookup before merge.
-- Keep Phase 2 open: this does not verify a non-concession win, all prompts, targeting or combat.
+- The private-engine check found the ID map is nested under `canPlayObjects.objects`; the 0.34.0 update corrects the lookup.
+- This does not verify a non-concession win, all prompts, targeting or combat.
 
 ## 0.32.2 (2026-11-27): Native Engine AI priority control
 
 - Add a prompt-bound action to pass priority until the next main phase in the Engine AI workspace.
 - Extend the private-engine browser flow to submit the priority action and wait for the next prompt.
-- Keep Phase 2 open: this does not verify a non-concession win, all prompts, targeting or combat.
+- This does not verify a non-concession win, all prompts, targeting or combat.
 
 ## 0.32.1 (2026-11-27): Multiplayer game-end acceptance
 
 - Extend the two-player and four-player browser scenarios through concession, verifying that each game closes and connected players and spectators receive the ended state.
-- These manual-table tests do not enforce Magic rules or complete Phase 4 acceptance.
+- These manual-table tests do not enforce Magic rules.
 
 ## 0.32.0 (2026-11-27): Native Engine AI card play
 
 - Show Play buttons for hand cards the Playmat engine marks playable during the player's selection prompt. Send the selected card ID as the prompt-bound response.
 - Extend the private-engine browser flow to play an engine-approved Mountain before conceding.
-- Keep Phase 2 open: this does not verify a non-concession win, all prompts, targeting or combat.
+- This does not verify a non-concession win, all prompts, targeting or combat.
 
 ## 0.31.1 (2026-11-27): Multiplayer play acceptance
 
 - Expand the two-player browser flow to reload both seated players and complete a shared turn cycle with hidden-hand assertions. The four-player flow also exercises each seat's turn and hand privacy. Verify original custom-card solo play while the browser is offline.
-- Keep the overall Phase 4 gate open until full-game and reconnect acceptance is complete.
+- Full-game and reconnect acceptance remained unverified.
 
 ## 0.31.0 (2026-11-27): Native Play engine controls
 
 - Add a native concession control to current Playmat prompts and a browser acceptance flow that starts a saved-deck game, answers the opening-hand prompt and observes the engine-reported terminal result.
 - Run the browser acceptance flow against the pinned private Playmat service in the Play engine integration workflow.
-- This does not complete Phase 2: the acceptance flow ends by concession and does not verify a non-concession win, all prompts, spell casting, targeting or combat.
+- The acceptance flow ends by concession and does not verify a non-concession win, all prompts, spell casting, targeting or combat.
 
 ## 0.30.1 (2026-11-27): Play Table acceptance coverage
 
 - Add browser coverage for moving an original custom card through an offline manual game and completing a four-player turn cycle with viewer-specific hand visibility.
-- Keep the Play Table phases 2 through 4 status explicit; this test coverage does not complete their acceptance gates.
+- This test coverage does not establish complete Play Table acceptance.
 
 ## 0.30.0 (2026-11-27): Native Play workspace and manual tables
 
@@ -297,14 +297,14 @@ The installed version is shown at the top of the in-app guide.
 - Add server-stored two- and four-player tables with invitation codes, revision-checked actions, reconnect polling, read-only spectators and player-specific views that omit opponents' hands and libraries.
 - Add manual actions for drawing, shuffling, zone movement, taps, counters, tokens, life, poison, commander damage, turn changes and concession. Manual play does not enforce Magic rules.
 - Keep the Play mode tabs compact on phones. Add offline custom-card coverage and two- and four-player browser flows for reloads, hidden hands, battlefield actions, turn changes, and phone layout.
-- The Play workspace is an initial implementation, not completion of Play Table phases 2 through 4. Engine AI requires a separately configured Playmat service and supports only the prompts shown in the UI. Match history, full manual interactions, production deployment and engine reconnect or outage recovery remain unimplemented or unverified. PR CI validated the private Compose profile, unpublished engine ports, saved-deck hidden-state behavior and trusted-header isolation.
+- The Play workspace is an initial implementation. Engine AI requires a separately configured Playmat service and supports only the prompts shown in the UI. Match history, full manual interactions, production deployment and engine reconnect or outage recovery remain unimplemented or unverified. PR CI validated the private Compose profile, unpublished engine ports, saved-deck hidden-state behavior and trusted-header isolation.
 
 ## 0.29.0 (2026-11-26): Server-side Playmat game integration
 
 - Add authenticated per-user Playmat sessions and server routes for engine discovery, exact-printing saved-deck validation, private AI table startup, player game events and fresh prompt responses.
 - Close engine sessions on logout, account deletion or disablement, password reset, sign-out everywhere, and removal of the last valid device or session.
 - A live integration test completed an AI game from a saved exact-printing deck and verified the saved deck stayed unchanged. The event wait race is fixed.
-- This is not a playable user interface. The live test used a session-local engine on loopback; Docker, private-network identity isolation, hidden-state isolation and reconnect behavior remain unverified. Phase 1 is not complete, and later phases remain gated.
+- This is not a playable user interface. The live test used a session-local engine on loopback; Docker, private-network identity isolation, hidden-state isolation and reconnect behavior remain unverified.
 
 ## 0.28.0 (2026-11-26): Play engine integration foundations
 

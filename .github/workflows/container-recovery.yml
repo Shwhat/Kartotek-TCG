@@ -6,9 +6,9 @@ on:
       - "packages/**"
       - "deploy/local/**"
       - "compose.local.yaml"
-      - "docs/baselines/vault-remediated/**"
+      - "apps/vault/dependencies/**"
       - "scripts/**"
-      - "tests/phase7-docker.mjs"
+      - "tests/container-recovery.mjs"
       - ".github/workflows/container-recovery.yml"
   workflow_dispatch:
 permissions:
@@ -31,7 +31,7 @@ jobs:
           docker compose -f compose.local.yaml up -d --wait --wait-timeout 120
           curl -fsS http://127.0.0.1:4313/api/health
       - name: Exercise disposable installations
-        run: node tests/phase7-docker.mjs
+        run: node tests/container-recovery.mjs
       - name: Stop the CI preview
         if: always()
         run: docker compose -f compose.local.yaml down

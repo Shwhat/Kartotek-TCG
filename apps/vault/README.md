@@ -1,3 +1,3 @@
 # Vault workspace
 
-Reserved for the reviewed Vault source import. No implementation here yet. Preserve collection, deck, library, mobile and optional engine behavior. See [source baseline](../../docs/source-baseline.json).
+Vault contains the server and web application for collections, decks, notes and storage. The [local Docker build](../../deploy/local/README.md) serves Vault and Forge together. Preserve existing data and application behavior when changing it; the optional engine is not bundled in the local installation.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run from the isolated build root after scripts/build-phase4.py.
+# Run from the isolated build root after scripts/build-verification.py.
 # No publishing, release credentials or production signing configuration.
 set -eu
 : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK root}"

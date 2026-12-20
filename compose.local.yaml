@@ -1,7 +1,7 @@
-name: kartotek-phase7
+name: kartotek
 services:
   kartotek:
-    image: kartotek-tcg:phase7-local
+    image: kartotek-tcg:local
     pull_policy: never
     build:
       context: .

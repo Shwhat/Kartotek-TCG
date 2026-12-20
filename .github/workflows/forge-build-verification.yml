@@ -1,4 +1,4 @@
-name: Forge isolated build and original regressions
+name: Forge build verification
 on:
   pull_request:
     paths:
@@ -6,9 +6,8 @@ on:
       - 'deploy/local/Dockerfile'
       - 'scripts/assemble-forge.py'
       - 'scripts/build-forge-workspace.mjs'
-      - 'docs/forge-build-import.json'
-      - 'docs/import-forge-triage.tsv'
-      - 'tools/verify-forge-import.py'
+      - 'docs/forge-dependency-integrity.tsv'
+      - 'tools/verify-forge-dependencies.py'
       - '.github/workflows/forge-build-verification.yml'
 permissions:
   contents: read
@@ -24,8 +23,8 @@ jobs:
         with:
           go-version: '1.24'
           cache: false
-      - name: Verify exact committed Forge blobs
-        run: python3 tools/verify-forge-import.py
+      - name: Verify bundled Forge dependencies
+        run: python3 tools/verify-forge-dependencies.py
       - name: Compile committed Go source with synthetic embed placeholder only
         run: |
           set -euo pipefail
@@ -40,96 +39,6 @@ jobs:
       - name: Remove compile-only output
         if: always()
         run: rm -rf "$RUNNER_TEMP/forge-target" "$RUNNER_TEMP/forge-target-bin"
-  source-equivalent:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: source
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: kartotek
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: Shwhat/TopLabel
-          ref: 419e2e081c33d29c2dab1d0fba8aca16f56d81df
-          fetch-depth: 1
-          path: source
-          persist-credentials: false
-      - name: Verify source and overlay exact target originals
-        working-directory: kartotek
-        run: python3 tools/verify-forge-import.py --baseline ../source
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.24'
-          cache: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Record toolchain and run original Go regressions
-        run: |
-          go version
-          node --version
-          npm --version
-          python3 --version
-          go vet ./...
-          go test -v ./...
-      - name: Build source-equivalent Go binary (runner only)
-        run: |
-          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/forge-source-bin" .
-          sha256sum "$RUNNER_TEMP/forge-source-bin"
-      - name: Install locked development dependencies without lifecycle scripts
-        run: npm ci --ignore-scripts
-      - name: Audit exact lockfile
-        run: npm audit --audit-level=high
-      - name: Install browser
-        run: npx --no-install playwright install --with-deps chromium
-      - name: Recheck original design and upload regressions
-        run: npm test -- 17-design
-      - name: Run all original browser regressions
-        if: success() || failure()
-        run: npm test
-      - name: Assemble standalone browser build
-        if: success() || failure()
-        run: |
-          npm run build:html
-          sha256sum build/toplabel.html
-      - name: Offline standalone startup and persistence regression
-        if: success() || failure()
-        run: |
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import { chromium } from 'playwright';
-          import { pathToFileURL } from 'node:url';
-          import path from 'node:path';
-          const browser = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
-          try {
-            const ctx = await browser.newContext({offline:true});
-            const page = await ctx.newPage();
-            const errors = [];
-            page.on('pageerror', e => errors.push(e.message));
-            await page.goto(pathToFileURL(path.resolve('build/toplabel.html')).href);
-            await page.waitForFunction(() => window.TL_READY === true);
-            assert.equal(await page.evaluate(() => host.has), false);
-            await page.evaluate(() => host.write('prefs.json', {ciStandaloneProbe:true}));
-            await page.reload();
-            await page.waitForFunction(() => window.TL_READY === true);
-            assert.equal(await page.evaluate(async () => (await host.read('prefs.json')).ciStandaloneProbe), true);
-            assert.deepEqual(errors, []);
-            const markup = await page.evaluate(() => mdInline('[safe](/about/export) [unsafe](javascript:alert) [external](https://example.invalid) `literal <svg>`'));
-            assert(markup.includes('data-about="export"'));
-            assert(!markup.includes('javascript:'));
-            assert(markup.includes('rel="noopener noreferrer"'));
-            assert(markup.includes('&lt;svg&gt;'));
-            console.log('Standalone offline startup and local storage persistence passed');
-          } finally { await browser.close(); }
-          NODE
-      - name: Remove temporary outputs (no artifacts uploaded)
-        if: always()
-        working-directory: .
-        run: rm -rf source "$RUNNER_TEMP/forge-source-bin"
   target-standalone:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -147,19 +56,19 @@ jobs:
         with:
           go-version: '1.24'
           cache: false
-      - name: Verify committed source and vendor identity
+      - name: Verify bundled Forge dependencies
         working-directory: .
-        run: python3 tools/verify-forge-import.py
+        run: python3 tools/verify-forge-dependencies.py
       - name: Install audited locked dependencies
         run: |
           npm ci --ignore-scripts
           npm audit --audit-level=high
-      - name: Reproduce original Manifold bundle from existing lock
+      - name: Reproduce Manifold bundle from existing lock
         run: |
           npm run build:manifold
-          expected="$(awk -F '\t' '$1 == "ui/vendor/manifold.js" {print $2}' ../../docs/import-forge-triage.tsv)"
+          expected="$(awk -F '\t' '$1 == "ui/vendor/manifold.js" {print $2}' ../../docs/forge-dependency-integrity.tsv)"
           actual="$(git hash-object ui/vendor/manifold.js)"
-          printf 'Manifold original=%s reproduced=%s\n' "$expected" "$actual"
+          printf 'Manifold expected=%s reproduced=%s\n' "$expected" "$actual"
           test -n "$expected" && test "$actual" = "$expected"
       - name: Identify JavaScript inputs in the exact Manifold bundle
         run: |

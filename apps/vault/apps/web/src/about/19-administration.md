@@ -125,7 +125,7 @@ The secure cookie setting is shown as automatic, or as set by MANAVAULT_SECURE_C
 
 ## Server
 
-Shows the version, whether a newer version is published on GitHub ("Version N is available. Update the stack in Dockhand.", "Up to date" or "Could not reach GitHub"), how long the server has been running and whether Scryfall can be reached.
+Shows the version, how long the server has been running and whether Scryfall can be reached. Update checks are not available yet.
 
 - **Server name**: up to 60 characters, shown in the title bar beside ManaWorks Vault and in the sign-in page's title.
 - **Recent server log**: the newest server log lines. **Refresh** reads them again.

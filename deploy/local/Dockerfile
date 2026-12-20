@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 FROM node:24-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS build
 WORKDIR /src
-COPY docs/baselines/vault-remediated/ /locks/
+COPY apps/vault/dependencies/ /locks/
 # Validate the reviewed candidate before materializing it. Git on Windows
 # may have checked out these text files with CRLF line endings.
 RUN cd /locks && find . -type f -exec sed -i 's/\r$//' {} + && sha256sum --strict -c SHA256SUMS && \

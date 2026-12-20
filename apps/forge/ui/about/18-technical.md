@@ -4,13 +4,13 @@
 
 | Part | Technology |
 |---|---|
-| Server | Go, standard library only, one static binary with the interface, fonts and sign-in page built in |
-| Interface | HTML, CSS and JavaScript in the browser, no build step |
+| Server | Kartotek serves Forge through its Node.js server; a standalone Go server is also available |
+| Interface | HTML, CSS and JavaScript in the browser |
 | Label and drawer geometry | Built in the browser: SVG and font outlines are turned into polygons, combined, fitted and extruded; drawer meshes use dimension-driven geometry and the bundled Manifold WebAssembly engine for solid operations |
 | 3D preview | three.js |
 | Exports | Written in the browser (3MF, STL, OBJ, AMF, SVG, DXF, PNG and zip) |
-| Data | JSON files in the data folder; uploads as files in `shared/uploads` |
-| Container | `FROM scratch` image, runs as user 65532, data in `/data`, built-in health check |
+| Data | Hosted projects are stored by Kartotek; the standalone Go server keeps JSON and uploaded files in its data folder |
+| Container | Kartotek's local container runs as a non-root user and stores data in `/data` |
 
 Drawer preview geometry is reused when only drawer filament slots, assigned label or divider base, symbol or grid slots, text or mana group slots that preserve membership, unused default text colors, or card appearance change. Splitting or merging groups still rebuilds the assembly. Legacy layouts retain their default text color dependency. Identical label designs assigned to multiple drawers share outline and mesh generation within the same assembly build, while each placed mesh remains independent. One matching label template and one project-divider template are retained across builds and invalidated by changes to their documents, short names or available assets. A tray template and shaped-front and handle results are reused when their inputs match, including after edits to embedded or project labels. Row, column and pull-out changes also reuse the tray template.
 
@@ -29,25 +29,19 @@ For optional developer measurements, append `?geometryDiagnostics=1` to the URL 
 
 ## Installation
 
-ManaWorks Forge runs as a Docker Compose stack, normally deployed with Dockhand as a Git stack from github.com/Shwhat/TopLabel (compose file `docker-compose.yml`). The README has the full steps for Dockhand and for the command line. In short:
-
-1. On the Docker host: `sudo mkdir -p /opt/toplabel/data` and `sudo chown -R 65532:65532 /opt/toplabel/data`.
-2. Check that the port is free: `sudo ss -ltnp | grep ':8431 '`.
-3. Deploy the stack, then check `curl -I http://127.0.0.1:8431`.
-4. Open ManaWorks Forge and create the first account. The library downloads by itself.
+Forge is included in the Kartotek TCG local installation. Follow the installation instructions in the Kartotek TCG repository README, then open **Forge projects** from Home.
 
 ## Updates
 
-- New versions are published as images by GitHub Actions. Dockhand pulls them on its schedule (automatic image updates) or when the stack is pulled and redeployed.
-- Updates never change the data folder layout in a way that needs a migration, and never require deleting the data folder.
+- Back up the server before rebuilding the local installation. Follow the update instructions in the Kartotek TCG deployment guide.
 - The version is shown at the top of this guide.
 
 ## Configuration
 
+These variables configure the standalone Go server, not the Kartotek local container.
+
 | Variable | Default | Meaning |
 |---|---|---|
-| `TOPLABEL_PORT` | `8431` | Host port the app is published on (compose file) |
-| `TOPLABEL_DATA_DIR` | `/opt/toplabel/data` | Host folder for the data (compose file) |
 | `TOPLABEL_SIGNUP` | `false` | Allow new accounts to sign up; the first account can always be created |
 | `TOPLABEL_SECURE_COOKIE` | `auto` | `auto` marks the sign-in cookie secure when the request arrives over HTTPS (directly or through a proxy that sets X-Forwarded-Proto, such as Cloudflare Tunnel); `always` or `never` force it |
 | `TOPLABEL_VECTORS_REPO` | `Investigamer/mtg-vectors` | GitHub repository the symbols are downloaded from |
@@ -59,7 +53,7 @@ ManaWorks Forge runs as a Docker Compose stack, normally deployed with Dockhand 
 
 ## Network
 
-The server contacts api.github.com and codeload.github.com (symbols), api.scryfall.com (set list and mana symbols) and svgs.scryfall.io (icons and mana symbols), only during a library refresh. The browser talks only to the ManaWorks Forge server.
+The standalone Go server contacts api.github.com and codeload.github.com (symbols), api.scryfall.com (set list and mana symbols) and svgs.scryfall.io (icons and mana symbols) during a library refresh. The browser talks to its server.
 
 ## Limits
 

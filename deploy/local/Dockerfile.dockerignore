@@ -1,5 +1,5 @@
 **
-!docs/baselines/vault-remediated/**
+!apps/vault/dependencies/**
 !docs/forge-license-review/**
 !apps/vault/apps/server/**
 !apps/vault/apps/web/**

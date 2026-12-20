@@ -1,5 +1,4 @@
 """Foundation smoke checks; not application feature tests."""
-import json
 from pathlib import Path
 import re
 import unittest
@@ -36,21 +35,12 @@ class FoundationTests(unittest.TestCase):
             "apps/vault/README.md", "apps/forge/README.md",
             "packages/shared-ui/README.md", "packages/card-providers/README.md",
             "packages/shared-contracts/README.md", "assets/README.md",
-            "docs/DEVELOPMENT.md", "docs/source-baseline.json",
+            "docs/DEVELOPMENT.md",
             "deploy/README.md", ".github/workflows/ci.yml",
         ]
         for name in paths:
             with self.subTest(name=name):
                 self.assertTrue((ROOT / name).is_file())
-
-    def test_source_provenance(self):
-        manifest = json.loads((ROOT / "docs/source-baseline.json").read_text())
-        self.assertEqual({item["workspace"] for item in manifest["sources"]},
-                         {"vault", "forge"})
-        for item in manifest["sources"]:
-            self.assertRegex(item["commit"], r"^[0-9a-f]{40}$")
-            self.assertRegex(item["version"], r"^\d+\.\d+\.\d+$")
-            self.assertTrue(item["repository"].startswith("https://github.com/Shwhat/"))
 
     def test_foundation_ci_read_only(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()

@@ -731,7 +731,7 @@ function SecurityTab({ overview, save }: TabProps) {
 }
 
 function ServerTab({ overview, save }: TabProps) {
-  const [info, setInfo] = useState<{ version: string; uptimeSeconds: number; scryfall: boolean; update: { latest: string | null; newer: boolean; error?: string }; log: string[] } | null>(null);
+  const [info, setInfo] = useState<{ version: string; uptimeSeconds: number; scryfall: boolean; update: { error: string }; log: string[] } | null>(null);
   const [name, setName] = useState(overview.settings.serverName);
   const load = useCallback(() => { void request<typeof info>("/api/admin/server").then(setInfo).catch(() => setInfo(null)); }, []);
   useEffect(load, [load]);
@@ -740,7 +740,7 @@ function ServerTab({ overview, save }: TabProps) {
       <h1>Server</h1>
       <table className="admtable kv"><tbody>
         <tr><th>Version</th><td>{overview.version}</td></tr>
-        <tr><th>Updates</th><td>{!info ? "Checking" : info.update.error ? info.update.error : info.update.newer ? `Version ${info.update.latest} is available. Update the stack in Dockhand.` : info.update.latest ? "Up to date" : "No release published yet"}</td></tr>
+        <tr><th>Updates</th><td>{info ? info.update.error : "Checking"}</td></tr>
         <tr><th>Running for</th><td>{duration(info?.uptimeSeconds ?? overview.uptimeSeconds)}</td></tr>
         <tr><th>Scryfall</th><td>{!info ? "Checking" : info.scryfall ? "Reachable" : "Not reachable"}</td></tr>
       </tbody></table>

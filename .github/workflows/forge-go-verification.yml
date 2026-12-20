@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'apps/forge/**'
+      - 'docs/forge-dependency-integrity.tsv'
+      - 'tools/verify-forge-dependencies.py'
+      - 'tools/prepare-forge-fonts.py'
       - '.github/workflows/forge-go-verification.yml'
 permissions:
   contents: read
@@ -21,8 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Verify committed Forge provenance
-        run: python3 tools/verify-forge-import.py
+      - name: Verify bundled Forge dependencies
+        run: python3 tools/verify-forge-dependencies.py
       - name: Materialize exact original OFL fonts from pinned packages
         run: python3 tools/prepare-forge-fonts.py
       - name: Reproduce Manifold from locked dependencies
@@ -31,7 +34,7 @@ jobs:
           npm ci --ignore-scripts
           npm audit --audit-level=high
           npm run build:manifold
-          expected="$(awk -F '\t' '$1 == "ui/vendor/manifold.js" {print $2}' ../../docs/import-forge-triage.tsv)"
+          expected="$(awk -F '\t' '$1 == "ui/vendor/manifold.js" {print $2}' ../../docs/forge-dependency-integrity.tsv)"
           test -n "$expected" && test "$(git hash-object ui/vendor/manifold.js)" = "$expected"
       - name: Compile original Go host with staged resources
         working-directory: apps/forge

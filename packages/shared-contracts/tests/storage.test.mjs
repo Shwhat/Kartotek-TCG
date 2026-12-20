@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import * as c from '../src/index.ts';
 
 const invalid=fn=>assert.throws(fn,{code:'INVALID_INPUT'});
-// Synthetic P5-T01/02/04/09 values. Vault counters become opaque wire revisions.
+// Synthetic values; Vault counters become opaque wire revisions.
 const snapshot={
   snapshotId:'snap-1',collectionId:'col-a',collectionRevision:'5',taxonomyRevision:'2',
   createdAt:'2026-12-17T00:00:00.000Z',expiresAt:'2026-12-17T00:10:00.000Z',
@@ -25,12 +25,12 @@ const moves=snapshot.rows.slice(0,2).map(({rowId,rowRevision,allocationRevision}
 const preview={collectionId:'col-a',collectionRevision:'5',moves};
 const confirmation={...preview,confirmed:true,idempotencyKey:'synthetic-key-1'};
 
-test('P5-T01 identical external IDs stay namespaced',()=>{
+test('identical external IDs stay namespaced',()=>{
   const refs=[['mtg','scryfall'],['mtg','mtgjson'],['synthetic-other','fixture']].map(
     ([franchise,provider])=>c.parseProviderReference({franchise,provider,entityType:'printing',externalId:'same'}));
   assert.equal(new Set(refs.map(ref=>JSON.stringify(ref))).size,3);
 });
-test('P5-T02 immutable projection distinguishes variants and derives balances',()=>{
+test('immutable projection distinguishes variants and derives balances',()=>{
   const input=structuredClone(snapshot);
   const {rows}=c.parseStorageSnapshot(input);
   input.rows[0].allocations[0].quantity=9;
@@ -44,7 +44,7 @@ test('P5-T02 immutable projection distinguishes variants and derives balances',(
   invalid(()=>c.parseStorageSnapshot({...snapshot,rows:Array(2).fill(snapshot.rows[0])}));
   invalid(()=>c.parseStorageSnapshot({...snapshot,expiresAt:snapshot.createdAt}));
 });
-test('P5-T03/04 preview and label cannot act as confirmations',()=>{
+test('preview and label cannot act as confirmations',()=>{
   const label={designId:'label',designRevision:'1',text:'530 Synthetic card',snapshotId:'snap-1'};
   assert.deepEqual(c.parseLabelProposal(label),label);
   invalid(()=>c.parseAssignmentConfirmation(label));
@@ -55,7 +55,7 @@ test('P5-T03/04 preview and label cannot act as confirmations',()=>{
   const reverse={...moves[0],source:moves[0].destination,destination:null};
   assert.deepEqual(c.parseAssignmentPreview({...preview,moves:[reverse]}).moves,[reverse]);
 });
-test('P5-T05/07/08 reject ambiguous revisions, duplicates and client authority',()=>{
+test('reject ambiguous revisions, duplicates and client authority',()=>{
   for(const patch of [{confirmed:false},{confirmed:1},{idempotencyKey:''},{owner:'user-b'},
     {role:'editor'},{snapshotId:'snap-1'},{moves:[]},{moves:[moves[0],moves[0]]},
     {moves:[moves[0],{...moves[1],destination:{id:'slot-a',revision:'2'}}]},
@@ -70,7 +70,7 @@ test('P5-T05/07/08 reject ambiguous revisions, duplicates and client authority',
     assert.deepEqual(c.parseApiError(body),body);
   }
 });
-test('P5-T09 pinned metadata for hash-test bytes only, no mesh or readiness assertion',()=>{
+test('export metadata pins bytes without asserting mesh readiness',()=>{
   const data={designId:'drawer',designRevision:'3',format:'stl',units:'mm',parts:['drawer-1'],
     sha256:createHash('sha256').update('abc').digest('hex'),byteLength:3};
   assert.equal(c.parseStorageExport(data).sha256,'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
