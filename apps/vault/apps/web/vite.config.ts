@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -37,7 +38,17 @@ const ocrAssets: Plugin = {
       response.end(readFileSync(path));
     });
   },
-  generateBundle() {
+  generateBundle(_options, bundle) {
+    // Record actual chunk inputs and separately copied offline OCR assets, not absolute host paths.
+    const root = fileURLToPath(new URL("../../", import.meta.url));
+    const inputs = new Set<string>();
+    for (const chunk of Object.values(bundle)) if (chunk.type === "chunk") {
+      for (const id of Object.keys(chunk.modules)) if (id.includes("node_modules")) {
+        inputs.add(relative(root, id.replace(/^\0/, "").split("?")[0]).replaceAll("\\", "/"));
+      }
+    }
+    for (const path of Object.values(ocrFiles)) inputs.add(relative(root, path).replaceAll("\\", "/"));
+    this.emitFile({ type: "asset", fileName: "license-inputs.json", source: JSON.stringify([...inputs].sort()) });
     for (const [name, path] of Object.entries(ocrFiles)) this.emitFile({ type: "asset", fileName: `ocr/${name}`, source: readFileSync(path) });
   },
 };

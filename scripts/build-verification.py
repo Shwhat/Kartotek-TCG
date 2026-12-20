@@ -41,7 +41,9 @@ for app in ("server", "web"):
 execute("node", compiler, "--strict", "--noEmit", "--target", "ES2022", "--module", "ESNext",
         "--moduleResolution", "bundler", "--skipLibCheck", "workspace.ts", cwd=forge)
 execute("node", "../../node_modules/vite/bin/vite.js", "build", cwd=vault / "apps/web")
+execute("node", "scripts/collect-third-party-notices.mjs", "web")
 execute(npm, "run", "build:manifold", cwd=forge)
+execute("node", "scripts/collect-third-party-notices.mjs", "forge")
 execute(sys.executable, "scripts/assemble-forge.py")
 execute("node", "scripts/build-forge-workspace.mjs")
 copytree(forge / "build/workspace", vault / "apps/web/dist/forge")

@@ -22,12 +22,17 @@ RUN cd apps/vault && cp -r /locks/apps /locks/packages . && \
     cd apps/web && node ../../node_modules/vite/bin/vite.js build
 COPY apps/forge/ apps/forge/
 COPY docs/forge-license-review/ docs/forge-license-review/
+COPY docs/distribution-notices/ docs/distribution-notices/
+COPY docs/forge-dependency-integrity.tsv docs/forge-dependency-integrity.tsv
 COPY scripts/ scripts/
-RUN cd apps/forge && npm run build:manifold && cd ../.. && \
+RUN node scripts/collect-third-party-notices.mjs web && \
+    cd apps/forge && npm run build:manifold && cd ../.. && \
+    node scripts/collect-third-party-notices.mjs forge && \
     python3 scripts/assemble-forge.py && node scripts/build-forge-workspace.mjs && \
     cp -r apps/forge/build/workspace apps/vault/apps/web/dist/forge
 RUN --mount=type=cache,target=/root/.npm \
-    cd apps/vault && npm ci --omit=dev --workspace @mana-vault/server --ignore-scripts --no-fund --no-audit
+    cd apps/vault && npm ci --omit=dev --workspace @mana-vault/server --ignore-scripts --no-fund --no-audit && \
+    cd ../.. && node scripts/collect-third-party-notices.mjs runtime
 
 FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 WORKDIR /src/apps/vault
@@ -44,7 +49,11 @@ COPY --from=build /src/apps/vault/packages/play-core/package.json packages/play-
 COPY --from=build /src/apps/vault/apps/server/package.json apps/server/
 COPY --from=build /src/apps/vault/apps/server/dist/ apps/server/dist/
 COPY --from=build /src/apps/vault/apps/web/dist/ apps/web/dist/
+COPY --from=build /src/build/runtime-notices/ /usr/share/kartotek/third-party/
 COPY deploy/local/start.mjs .
+# Retain native base-image notices and an exact Debian binary/source package inventory.
+RUN mkdir -p /usr/share/kartotek/third-party && \
+    dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' > /usr/share/kartotek/third-party/debian-packages.tsv
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=4 CMD ["node","apps/server/dist/index.js","-healthcheck"]
