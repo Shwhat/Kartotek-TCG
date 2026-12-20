@@ -44,7 +44,7 @@ const ocrAssets: Plugin = {
     const inputs = new Set<string>();
     for (const chunk of Object.values(bundle)) if (chunk.type === "chunk") {
       for (const id of Object.keys(chunk.modules)) if (id.includes("node_modules")) {
-        inputs.add(relative(root, id.replace(/^\0/, "").split("?")[0]).replaceAll("\\", "/"));
+        inputs.add(relative(root, id.replace(/^\0/, "").replace(/\?.*$/, "")).replaceAll("\\", "/"));
       }
     }
     for (const path of Object.values(ocrFiles)) inputs.add(relative(root, path).replaceAll("\\", "/"));
