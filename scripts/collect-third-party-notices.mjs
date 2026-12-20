@@ -100,8 +100,52 @@ for (const path of [...selected].sort()) {
   if (/^node_modules\/@napi-rs\/canvas-(linux|darwin|win32|android)/.test(path)) {
     const license=readFileSync('docs/distribution-notices/canvas-LICENSE.txt');
     if (entry.version==='1.2.0' && blob(license)==='cad741fe3657a8688a2b701ffd3e194081ae4da2') addEvidence('canvas-upstream-LICENSE.txt',license);
-    if (existsSync(join(directory,'sbom.cdx.json'))) addEvidence('sbom.cdx.json',readFileSync(join(directory,'sbom.cdx.json')));
-    issues.push('Native Canvas/Skia SBOM and corresponding-source/notice review remains open: '+path+'@'+entry.version);
+    const nativeManifest=json('docs/distribution-notices/canvas-native-review.json');
+    const bundle=readFileSync('docs/distribution-notices/canvas-native-NOTICES.txt');
+    const variant=nativeManifest.variants[actual.name];
+    const digest=data=>createHash('sha256').update(data).digest('hex');
+    const sbomPath=join(directory,'sbom.cdx.json');
+    if (existsSync(sbomPath)) addEvidence('sbom.cdx.json',readFileSync(sbomPath));
+    if (!variant || entry.version!==nativeManifest.version || entry.integrity!==variant.packageIntegrity ||
+        !existsSync(sbomPath) || digest(readFileSync(sbomPath))!==variant.sbomSHA256 ||
+        !existsSync(join(directory,variant.binaryName)) || digest(readFileSync(join(directory,variant.binaryName)))!==variant.binarySHA256 ||
+        digest(bundle)!==nativeManifest.noticeBundleSHA256 || nativeManifest.components.length!==nativeManifest.componentCount) {
+      issues.push('Native Canvas evidence changed or unknown: '+path+'@'+entry.version);
+    } else {
+      addEvidence('canvas-native-NOTICES.txt',bundle);
+      addEvidence('canvas-native-review.json',readFileSync('docs/distribution-notices/canvas-native-review.json'));
+      if (mode==='runtime') for (const archive of nativeManifest.mplSourceArchives) {
+        const source=join('build/canvas-sources',archive.filename);
+        if (!existsSync(source) || digest(readFileSync(source))!==archive.sha256) {
+          issues.push('Missing exact Canvas MPL source archive (distribution build required): '+archive.filename);
+        } else addEvidence(archive.filename,readFileSync(source));
+      }
+    }
+  }
+  if (actual.name==='tesseract.js-core' || actual.name==='pdfjs-dist') {
+    const review=json('docs/distribution-notices/ocr-pdf-review.json');
+    const digest=data=>createHash('sha256').update(data).digest('hex');
+    const same=(file,expected)=>existsSync(join(directory,file)) && digest(readFileSync(join(directory,file)))===expected;
+    if (actual.name==='tesseract.js-core') {
+      const bundle=readFileSync('docs/distribution-notices/ocr-native-NOTICES.txt');
+      if (entry.version!==review.ocrVersion || digest(bundle)!==review.noticeSHA256 ||
+          !Object.entries(review.ocrFiles).every(([file,sha])=>same(file,sha))) {
+        issues.push('OCR native payload or attribution changed: '+path);
+      } else {
+        addEvidence('ocr-native-NOTICES.txt',bundle);
+        addEvidence('ocr-pdf-review.json',readFileSync('docs/distribution-notices/ocr-pdf-review.json'));
+      }
+    } else {
+      if (entry.version!==review.pdfVersion ||
+          !Object.entries(review.liberationFontFiles).every(([file,sha])=>same(file,sha)) ||
+          !Object.entries(review.pdfNotices).every(([file,sha])=>same(file,sha))) {
+        issues.push('PDF nested license or Liberation font changed: '+path);
+      } else {
+        for (const file of Object.keys(review.pdfNotices)) addEvidence(file.replaceAll('/','-'),readFileSync(join(directory,file)));
+        addEvidence('pdf-font-provenance.txt',Buffer.from('PDF.js 6.5.438 external/standard_fonts/README.md: Foxit PFBs extracted from PDFium, original code copyright 2014 Foxit Software Inc.; Liberation Sans 1.07.4 files are unmodified upstream GPLv2 with font exception. Docker distribution includes exact upstream 1.07.4 SFD source archive at /usr/share/kartotek/corresponding-source/debian/fonts-liberation/1_1.07.4-11/. https://github.com/mozilla/pdf.js/blob/v6.5.438/external/standard_fonts/README.md\n'));
+        addEvidence('ocr-pdf-review.json',readFileSync('docs/distribution-notices/ocr-pdf-review.json'));
+      }
+    }
   }
   if (actual.version !== entry.version || (typeof actual.license === 'string' && actual.license !== entry.license)) issues.push('Installed metadata mismatch: '+path);
   if (!known.has(entry.license)) issues.push('License needs specific distribution review: '+path+' ('+entry.license+')');

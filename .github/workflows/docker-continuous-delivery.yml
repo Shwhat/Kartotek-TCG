@@ -1,0 +1,136 @@
+name: Docker continuous delivery
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - run: python3 tools/verify-forge-dependencies.py
+      - name: Check locked dependency security
+        run: |
+          npm audit --package-lock-only --audit-level=high --prefix apps/vault/dependencies
+          npm audit --package-lock-only --audit-level=high --prefix apps/forge
+  candidate:
+    needs: foundation
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build candidate on native architecture
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          docker build --build-arg KARTOTEK_DISTRIBUTION=1 --platform "linux/$ARCH" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -f deploy/local/Dockerfile -t kartotek-tcg:local .
+          test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' kartotek-tcg:local)" = "linux/$ARCH"
+      - name: Include exact base-image corresponding source
+        run: |
+          set -euo pipefail
+          id=$(docker create kartotek-tcg:local)
+          trap 'docker rm "$id" >/dev/null' EXIT
+          mkdir -p "$RUNNER_TEMP/source-context"
+          docker cp "$id:/usr/share/kartotek/third-party/debian-packages.tsv" "$RUNNER_TEMP/debian-packages.tsv"
+          node_version=$(docker run --rm --entrypoint node kartotek-tcg:local -p 'process.versions.node')
+          python3 scripts/collect-debian-sources.py "$RUNNER_TEMP/debian-packages.tsv" "$RUNNER_TEMP/source-context/sources" --node-version "$node_version"
+          # Deterministic file metadata permits reuse of the source layer across unchanged bases.
+          find "$RUNNER_TEMP/source-context/sources" -exec touch -h -d '@0' {} +
+          printf '%s\n' 'FROM kartotek-tcg:local' 'COPY sources/ /usr/share/kartotek/corresponding-source/' > "$RUNNER_TEMP/source-context/Dockerfile"
+          docker build --pull=false -t kartotek-tcg:source-complete "$RUNNER_TEMP/source-context"
+          docker tag kartotek-tcg:source-complete kartotek-tcg:local
+          docker run --rm --entrypoint sh kartotek-tcg:local -c 'cd /usr/share/kartotek/corresponding-source && sha256sum -c SHA256SUMS >/dev/null && cmp debian-packages.tsv /usr/share/kartotek/third-party/debian-packages.tsv'
+      - name: Exercise recovery and application integration
+        run: node tests/container-recovery.mjs kartotek-tcg:local
+      - name: Check candidate notice files and inventory
+        run: |
+          set -euo pipefail
+          id=$(docker create kartotek-tcg:local)
+          trap 'docker rm "$id" >/dev/null' EXIT
+          mkdir -p "$RUNNER_TEMP/attribution"
+          docker cp "$id:/src/apps/vault/apps/web/dist/third-party" "$RUNNER_TEMP/attribution/browser"
+          docker cp "$id:/usr/share/kartotek/third-party" "$RUNNER_TEMP/attribution/runtime"
+          python3 scripts/verify-distribution-notices.py "$RUNNER_TEMP/attribution/browser" "$RUNNER_TEMP/attribution/runtime"
+      - name: Stage tested image only after authorization
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.KARTOTEK_PUBLISH_LATEST == 'true'
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/image"
+          docker save kartotek-tcg:local | gzip -1 > "$RUNNER_TEMP/image/$ARCH.tar.gz"
+          cd "$RUNNER_TEMP/image"
+          sha256sum "$ARCH.tar.gz" > "$ARCH.sha256"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.KARTOTEK_PUBLISH_LATEST == 'true'
+        with:
+          name: tested-image-${{ matrix.arch }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/image/
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: [foundation, candidate]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.KARTOTEK_PUBLISH_LATEST == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    concurrency:
+      group: kartotek-ghcr-latest
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tested-image-*-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/images
+      - name: Verify and publish tested images, then promote manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current_main() { gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha; }
+          test "$(current_main)" = "$GITHUB_SHA" || { echo 'Superseded main candidate; refusing to publish'; exit 1; }
+          image="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          version="sha-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          for arch in amd64 arm64; do
+            cd "$RUNNER_TEMP/images/tested-image-$arch-$GITHUB_RUN_ATTEMPT"
+            sha256sum -c "$arch.sha256"
+            docker load -i "$arch.tar.gz"
+            test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' kartotek-tcg:local)" = "linux/$arch"
+            test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' kartotek-tcg:local)" = "$GITHUB_SHA"
+            docker tag kartotek-tcg:local "$image:$version-$arch"
+          done
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          for arch in amd64 arm64; do
+            docker push "$image:$version-$arch"
+          done
+          docker buildx imagetools create --tag "$image:$version" "$image:$version-amd64" "$image:$version-arm64"
+          docker buildx imagetools inspect --raw "$image:$version" | jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]'
+          test "$(current_main)" = "$GITHUB_SHA" || { echo 'Main advanced; immutable candidate retained, latest unchanged'; exit 1; }
+          docker buildx imagetools create --tag "$image:latest" "$image:$version"
+          docker buildx imagetools inspect "$image:latest"
+          printf 'Published %s:latest from %s (%s)\n' "$image" "$GITHUB_SHA" "$version" >> "$GITHUB_STEP_SUMMARY"
