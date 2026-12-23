@@ -48,7 +48,7 @@ jobs:
           set -euo pipefail
           BASE="$GITHUB_WORKSPACE/apps/vault/dependencies"
           (cd "$BASE" && sha256sum --strict --check SHA256SUMS)
-          (cd "$BASE" && echo '0a23c52e34f6dad8fd3c8fcf2b692db8df16e3f28684075a2ff9b03e2f809907  package-lock.json' | sha256sum --check)
+          (cd "$BASE" && echo '27f14182a8206a271261c54109e138142fd24990c3c04cde360319b26d64d53a  package-lock.json' | sha256sum --check)
           npm install --prefix "$RUNNER_TEMP/kartotek-npm" --ignore-scripts --no-audit --no-fund --save-exact npm@11.6.2
           mkdir -p "$RUNNER_TEMP/kartotek-candidate/apps/vault" "$RUNNER_TEMP/vault-evidence"
           cp -R apps/vault/. "$RUNNER_TEMP/kartotek-candidate/apps/vault/"
