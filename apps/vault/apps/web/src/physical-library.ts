@@ -46,16 +46,15 @@ export function entryCallNumber(entry: LibraryEntry, collection: LibraryCollecti
 }
 
 /**
- * Shelf order: class, name cutter, then set code, with unclassified cards last.
- * Cards that share a call number follow by full name, then collector number.
+ * Call number order: class, name cutter, set code, then collector number, with unclassified cards last.
  */
 export function shelfOrder(entries: LibraryEntry[], collections: ReadonlyMap<string, LibraryCollection>): LibraryEntry[] {
   return entries
     .map((entry) => ({ entry, code: classCode(entry, collections.get(entry.collection_id)), cutter: nameCutter(entry.name) }))
     .sort((a, b) => Number(a.code === null) - Number(b.code === null) || (a.code ?? "").localeCompare(b.code ?? "") || a.cutter.localeCompare(b.cutter)
       || a.entry.set_code.localeCompare(b.entry.set_code, undefined, { sensitivity: "base" })
-      || a.entry.name.localeCompare(b.entry.name)
       || a.entry.collector_number.localeCompare(b.entry.collector_number, undefined, { numeric: true })
+      || a.entry.name.localeCompare(b.entry.name)
       || a.entry.collection_name.localeCompare(b.entry.collection_name))
     .map((item) => item.entry);
 }

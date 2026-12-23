@@ -48,26 +48,26 @@ describe("physical Library browsing", () => {
   it("changes suggested dividers without changing primary role identity or recorded locations", () => {
     const customized = { ...collection, taxonomy: collection.taxonomy.map((node) => node.id === "320" ? { ...node, code: "350", order: 30 } : node) };
     expect(homeRole(entry)).toBe("320");
-    expect(entryCallNumber(entry, collection)).toBe("320 REC TST");
-    expect(entryCallNumber(entry, customized)).toBe("350 REC TST");
+    expect(entryCallNumber(entry, collection)).toBe("320 REC TST 1");
+    expect(entryCallNumber(entry, customized)).toBe("350 REC TST 1");
     expect(entry.library.locations).toEqual([{ label: "Green drawer", quantity: 2 }]);
     const manual = { ...entry, library: { ...entry.library, classification: { ...entry.library.classification, primaryMode: "manual" as const, primaryId: "640" } } };
     expect(homeRole(manual)).toBe("640");
-    expect(entryCallNumber(manual, customized)).toBe("640 REC TST");
+    expect(entryCallNumber(manual, customized)).toBe("640 REC TST 1");
   });
 
-  it("shelves by class, cutter and set, then name and collector number, with unclassified cards last", () => {
+  it("shelves by class, cutter, set and collector number, with unclassified cards last", () => {
     const card = (id: string, role: string | null, name: string, set_code: string, collector_number = "1", collection_id = "one"): LibraryEntry => ({
       ...entry, id, name, set_code, collector_number, collection_id,
       library: { ...entry.library, classification: { ...entry.library.classification, roles: role ? [role] : [] } },
     });
     const recoded: LibraryCollection = { ...collection, id: "two", taxonomy: collection.taxonomy.map((node) => node.id === "530" ? { ...node, code: "505" } : node) };
     const shelf = shelfOrder([
-      card("none", null, "Aardvark", "aaa"), card("strike", "530", "Lightning Strike", "m10"), card("bolt-m11", "530", "Lightning Bolt", "m11"),
-      card("bolt-10", "530", "Lightning Bolt", "m10", "10"), card("bolt-9", "530", "Lightning Bolt", "m10", "9"),
+      card("none", null, "Aardvark", "aaa"), card("strike", "530", "Lightning Strike", "m10", "50"), card("bolt-m11", "530", "Lightning Bolt", "m11"),
+      card("bolt-146", "530", "Lightning Bolt", "m10", "146"), card("bolt-9", "530", "Lightning Bolt", "m10", "9"),
       card("ring", "010", "The One Ring", "ltr"), card("sol", "010", "Sol Ring", "c21"), card("recoded", "530", "Zap", "inv", "1", "two"),
     ], new Map([["one", collection], ["two", recoded]]));
-    expect(shelf.map((item) => item.id)).toEqual(["ring", "sol", "recoded", "bolt-9", "bolt-10", "strike", "bolt-m11", "none"]);
+    expect(shelf.map((item) => item.id)).toEqual(["ring", "sol", "recoded", "bolt-9", "strike", "bolt-146", "bolt-m11", "none"]);
   });
 
   it("keeps display ordering independent of mutable decimal codes", () => {

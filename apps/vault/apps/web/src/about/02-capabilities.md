@@ -58,7 +58,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 ### Physical Library
 
-- Browse accessible owned collections as a card catalog in call number order (class, name cutter and set code, such as `530 LIG M10`), with collection, role, color, identity, type and mana-value filters.
+- Browse accessible owned collections as a card catalog in call number order (class, name cutter, set code and collector number, such as `530 LIG M10 146`), with collection, role, color, identity, type and mana-value filters.
 - Use shared Grid, Binder and List card designs and standard card sizes; position or hide Library role bubbles through Card layout.
 - Edit automatic role suggestions, and choose an automatic or manual decimal home.
 - Reorder taxonomy categories and roles separately from changing codes; preserve role assignments during atomic code swaps and preview code changes.

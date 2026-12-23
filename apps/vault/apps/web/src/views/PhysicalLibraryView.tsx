@@ -95,7 +95,7 @@ export function PhysicalLibraryView() {
             onSize={(librarySize) => store.setPrefs({ librarySize })} />
         </OptionsButton>
       </header>
-      <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, then set. A call number is a suggested place, not proof of a physical location. Wishlists are excluded.</p>
+      <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, set, then collector number. A call number is a suggested place, not proof of a physical location. Wishlists are excluded.</p>
       {notice && <p role="status" className="note">{notice} <button type="button" className="btn small" onClick={() => setNotice("")}>Dismiss Library notice</button></p>}
       {settings && <LibrarySettings collections={collections} onSaved={reload} />}
       <div className="library-filters">

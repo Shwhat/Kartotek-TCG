@@ -164,9 +164,9 @@ export function nameCutter(name: string): string {
   return [...(letters(name.trim().replace(/^(the|an?)\s+/i, "")) || letters(name))].slice(0, 3).join("");
 }
 
-/** The brand guide's call number: class, name cutter and set code, such as 530 LIG M10. Null without a class. */
-export function callNumber(classCode: string | null, card: { name: string; set_code: string }): string | null {
-  return classCode === null ? null : [classCode, nameCutter(card.name), card.set_code.toUpperCase()].filter(Boolean).join(" ");
+/** The brand guide's call number plus the collector number, so each printing has its own: 530 LIG M10 146. Null without a class. */
+export function callNumber(classCode: string | null, card: { name: string; set_code: string; collector_number: string }): string | null {
+  return classCode === null ? null : [classCode, nameCutter(card.name), card.set_code.toUpperCase(), card.collector_number].filter(Boolean).join(" ");
 }
 
 export function cardTypes(typeLine: string): string {

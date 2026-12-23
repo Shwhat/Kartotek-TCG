@@ -108,10 +108,10 @@ describe("Physical Library shared model", () => {
     expect(rolesFor("Instant", "Exile all cards from target player's graveyard.")).toContain("730");
   });
 
-  it("builds the brand guide call number from class, name cutter and set code", () => {
-    expect(callNumber("530", { name: "Lightning Bolt", set_code: "m10" })).toBe("530 LIG M10");
-    expect(callNumber(null, { name: "Lightning Bolt", set_code: "m10" })).toBeNull();
-    expect(callNumber("810", { name: "_____", set_code: "unh" })).toBe("810 UNH");
+  it("builds the brand guide call number from class, name cutter, set code and collector number", () => {
+    expect(callNumber("530", { name: "Lightning Bolt", set_code: "m10", collector_number: "146" })).toBe("530 LIG M10 146");
+    expect(callNumber(null, { name: "Lightning Bolt", set_code: "m10", collector_number: "146" })).toBeNull();
+    expect(callNumber("810", { name: "_____", set_code: "unh", collector_number: "23" })).toBe("810 UNH 23");
   });
 
   it("cuts names on letters and digits, without accents, punctuation or a leading article", () => {
