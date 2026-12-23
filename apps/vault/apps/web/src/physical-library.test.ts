@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  defaultTaxonomy, EMPTY_LIBRARY_FILTERS, filingCode, homeRole, matchesLibrary, orderedTaxonomy, roleIds,
+  defaultTaxonomy, EMPTY_LIBRARY_FILTERS, entryCallNumber, homeRole, matchesLibrary, orderedTaxonomy, roleIds, shelfOrder,
   type LibraryCollection, type LibraryEntry,
 } from "./physical-library";
 
@@ -34,27 +34,40 @@ describe("physical Library browsing", () => {
     expect(roleIds(automatic)).toContain("320");
   });
 
-  it("files compact multicolor metadata in the multicolor binder", () => {
+  it("matches compact multicolor metadata", () => {
     const multicolor = { ...entry, colors: "WUBG", rarity: "mythic", type_line: "Legendary Creature - Angel" };
-    expect(filingCode(multicolor, collection, "ccnc")).toBe("R-M-C");
     expect(matchesLibrary(multicolor, { ...EMPTY_LIBRARY_FILTERS, color: "M" })).toBe(true);
   });
 
-  it("uses card types rather than subtype words for creature filtering and filing", () => {
+  it("uses card types rather than subtype words for creature filtering", () => {
     const noncreature = { ...entry, type_line: "Artifact\u2013Creature" };
     expect(matchesLibrary(noncreature, { ...EMPTY_LIBRARY_FILTERS, type: "N" })).toBe(true);
     expect(matchesLibrary(noncreature, { ...EMPTY_LIBRARY_FILTERS, type: "C" })).toBe(false);
-    expect(filingCode(noncreature, collection, "ccnc")).toBe("B-G-N-3");
   });
 
   it("changes suggested dividers without changing primary role identity or recorded locations", () => {
     const customized = { ...collection, taxonomy: collection.taxonomy.map((node) => node.id === "320" ? { ...node, code: "350", order: 30 } : node) };
     expect(homeRole(entry)).toBe("320");
-    expect(filingCode(entry, customized, "decimal")).toBe("350");
-    expect(filingCode(entry, customized, "hybrid")).toBe("B-G-C-3");
+    expect(entryCallNumber(entry, collection)).toBe("320 REC TST");
+    expect(entryCallNumber(entry, customized)).toBe("350 REC TST");
     expect(entry.library.locations).toEqual([{ label: "Green drawer", quantity: 2 }]);
     const manual = { ...entry, library: { ...entry.library, classification: { ...entry.library.classification, primaryMode: "manual" as const, primaryId: "640" } } };
     expect(homeRole(manual)).toBe("640");
+    expect(entryCallNumber(manual, customized)).toBe("640 REC TST");
+  });
+
+  it("shelves by class, cutter and set, then name and collector number, with unclassified cards last", () => {
+    const card = (id: string, role: string | null, name: string, set_code: string, collector_number = "1", collection_id = "one"): LibraryEntry => ({
+      ...entry, id, name, set_code, collector_number, collection_id,
+      library: { ...entry.library, classification: { ...entry.library.classification, roles: role ? [role] : [] } },
+    });
+    const recoded: LibraryCollection = { ...collection, id: "two", taxonomy: collection.taxonomy.map((node) => node.id === "530" ? { ...node, code: "505" } : node) };
+    const shelf = shelfOrder([
+      card("none", null, "Aardvark", "aaa"), card("strike", "530", "Lightning Strike", "m10"), card("bolt-m11", "530", "Lightning Bolt", "m11"),
+      card("bolt-10", "530", "Lightning Bolt", "m10", "10"), card("bolt-9", "530", "Lightning Bolt", "m10", "9"),
+      card("ring", "010", "The One Ring", "ltr"), card("sol", "010", "Sol Ring", "c21"), card("recoded", "530", "Zap", "inv", "1", "two"),
+    ], new Map([["one", collection], ["two", recoded]]));
+    expect(shelf.map((item) => item.id)).toEqual(["ring", "sol", "recoded", "bolt-9", "bolt-10", "strike", "bolt-m11", "none"]);
   });
 
   it("keeps display ordering independent of mutable decimal codes", () => {

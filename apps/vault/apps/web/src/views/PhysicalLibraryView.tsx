@@ -13,7 +13,7 @@ import { conditionName, copyPrice, finishLabel, languageName } from "../types";
 import { finishName } from "../components/CardMarks";
 import { entryKey } from "../library-state";
 import {
-  defaultTaxonomy, EMPTY_LIBRARY_FILTERS, filingCode, matchesLibrary, orderedTaxonomy, PHYSICAL_LIBRARY_CHANGED, roleIds,
+  defaultTaxonomy, EMPTY_LIBRARY_FILTERS, entryCallNumber, matchesLibrary, orderedTaxonomy, PHYSICAL_LIBRARY_CHANGED, roleIds, shelfOrder,
   type LibraryClassification, type LibraryCollection, type LibraryEntry, type LibraryFilters, type PhysicalLibrary, type PhysicalLocation, type TaxonomyNode,
 } from "../physical-library";
 
@@ -67,13 +67,8 @@ export function PhysicalLibraryView() {
   const collections = data?.collections ?? [];
   const collectionMap = useMemo(() => new Map(collections.map((collection) => [collection.id, collection])), [data]);
   const taxonomy = collections.find((collection) => collection.id === filters.collection)?.taxonomy ?? defaultTaxonomy();
-  const entries = useMemo(() => (data?.entries ?? []).filter((entry) => matchesLibrary(entry, filters)).sort((a, b) => {
-    const ac = collectionMap.get(a.collection_id);
-    const bc = collectionMap.get(b.collection_id);
-    const codeA = ac ? filingCode(a, ac, store.prefs.libraryMode) ?? "~" : "~";
-    const codeB = bc ? filingCode(b, bc, store.prefs.libraryMode) ?? "~" : "~";
-    return codeA.localeCompare(codeB) || a.name.localeCompare(b.name) || a.collection_name.localeCompare(b.collection_name);
-  }), [data, filters, store.prefs.libraryMode, collectionMap]);
+  const shelved = useMemo(() => shelfOrder(data?.entries ?? [], collectionMap), [data, collectionMap]);
+  const entries = useMemo(() => shelved.filter((entry) => matchesLibrary(entry, filters)), [shelved, filters]);
   const setFilter = (key: keyof LibraryFilters, value: string) => {
     setFilters((current) => ({ ...current, [key]: value })); setLimit(60);
   };
@@ -100,20 +95,20 @@ export function PhysicalLibraryView() {
             onSize={(librarySize) => store.setPrefs({ librarySize })} />
         </OptionsButton>
       </header>
-      <p className="note">Browse owned cards across your collections. Filing codes are suggestions, not proof of a physical location. Wishlists are excluded.</p>
+      <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, then set. A call number is a suggested place, not proof of a physical location. Wishlists are excluded.</p>
       {notice && <p role="status" className="note">{notice} <button type="button" className="btn small" onClick={() => setNotice("")}>Dismiss Library notice</button></p>}
       {settings && <LibrarySettings collections={collections} onSaved={reload} />}
       <div className="library-filters">
         <label>Search Library<input aria-label="Search Library" value={filters.text} onChange={(event) => setFilter("text", event.target.value)} placeholder="Card, rules text, set or recorded location" /></label>
         {pick("Library collection", "collection", [["", "All collections"], ...collections.map((collection): [string, string] => [collection.id, collection.name])])}
-        {store.prefs.libraryMode !== "ccnc" && pick("Decimal role", "role", [["", "All roles"], ["unclassified", "Unclassified"], ...orderedTaxonomy(taxonomy).map((node): [string, string] => [node.id, `${node.parentId ? "  " : ""}${node.code} ${node.label}`])])}
+        {pick("Decimal role", "role", [["", "All roles"], ["unclassified", "Unclassified"], ...orderedTaxonomy(taxonomy).map((node): [string, string] => [node.id, `${node.parentId ? "  " : ""}${node.code} ${node.label}`])])}
         {pick("Library color", "color", COLORS)}
         {pick("Library card type", "type", [["", "Creatures and noncreatures"], ["C", "Creatures"], ["N", "Noncreatures"]])}
         {pick("Library mana value", "curve", CURVES)}
         <label>Within color identity<input aria-label="Within color identity" value={filters.identity} onChange={(event) => setFilter("identity", event.target.value.toUpperCase().replace(/[^WUBRG]/g, ""))} placeholder="e.g. BG (includes colorless)" /></label>
         <button type="button" className="btn" onClick={() => { setFilters(EMPTY_LIBRARY_FILTERS); setLimit(60); }}>Clear Library filters</button>
       </div>
-      {!filters.collection && store.prefs.libraryMode !== "ccnc" && <p className="note">Role filters use stable roles. Select a collection to see its customized taxonomy codes and display order.</p>}
+      {!filters.collection && <p className="note">Role filters use stable roles. Select a collection to see its customized taxonomy codes and display order.</p>}
       {error && <p role="alert" className="library-error">{error} <button type="button" className="btn" onClick={() => void reload()}>Retry Library</button></p>}
       {!data && !error && <p role="status">Loading Library...</p>}
       {data && <p role="status">{entries.reduce((total, entry) => total + entry.quantity, 0).toLocaleString()} copies in {entries.length.toLocaleString()} inventory rows</p>}
@@ -126,10 +121,10 @@ export function PhysicalLibraryView() {
           const collection = collectionMap.get(entry.collection_id);
           if (!collection) return null;
           const key = entryKey(entry);
-          const code = filingCode(entry, collection, store.prefs.libraryMode);
+          const callNumber = entryCallNumber(entry, collection);
           const effective = roleIds(entry);
           const roles = orderedTaxonomy(collection.taxonomy).filter((node) => effective.includes(node.id)).map((node) => node.id);
-          const badges = store.prefs.libraryMode !== "ccnc" && <div className="library-roles">
+          const badges = <div className="library-roles">
             <span className="badge">{entry.library.classification.roles === null ? "Suggested roles (unverified): " : "Saved roles: "}</span>
             {roles.length ? roles.map((id) => {
               const node = collection.taxonomy.find((item) => item.id === id);
@@ -144,7 +139,7 @@ export function PhysicalLibraryView() {
           </div>;
           const summary = <div className="rowsub library-summary">
             <span>{entry.collection_name} | {entry.set_code.toUpperCase()} #{entry.collector_number}</span>
-            <span>Suggested filing: {code ?? "Unclassified / metadata unavailable"}</span>
+            <span>Call number: {callNumber ?? "None until the card has a class"}</span>
             {store.prefs.libraryTracking && <div className="library-locations">
               <b>Recorded locations</b>
               {entry.library.locations.map((place) => <span key={place.label}>{place.label}: {place.quantity}</span>)}
@@ -199,7 +194,6 @@ function EntryEditor({ entry, collection, onSaved }: { entry: LibraryEntry; coll
   const [roles, setRoles] = useState(roleIds(entry));
   const [primaryMode, setPrimaryMode] = useState(original.primaryMode);
   const [primaryId, setPrimaryId] = useState(original.primaryId ?? "");
-  const [staple, setStaple] = useState(original.staple);
   const [locations, setLocations] = useState<Array<{ label: string; quantity: string }>>(entry.library.locations.map((place) => ({ label: place.label, quantity: String(place.quantity) })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -223,7 +217,7 @@ function EntryEditor({ entry, collection, onSaved }: { entry: LibraryEntry; coll
   };
   const saveClassification = () => run(async () => {
     const classification: Omit<LibraryClassification, "revision"> = {
-      roles: automatic ? null : roles, primaryMode, primaryId: primaryMode === "manual" ? primaryId || null : null, staple,
+      roles: automatic ? null : roles, primaryMode, primaryId: primaryMode === "manual" ? primaryId || null : null, staple: original.staple,
     };
     await request(`/api/collections/${encodeURIComponent(entry.collection_id)}/library/classification`, {
       method: "PUT", body: JSON.stringify({ ...classification, oracleId: entry.oracle_id, revision: original.revision }),
@@ -253,7 +247,6 @@ function EntryEditor({ entry, collection, onSaved }: { entry: LibraryEntry; coll
         <label>Decimal home selection<Picker label="Decimal home selection" value={primaryMode} options={choices([["auto", "Automatic (lowest stable role ID)"], ["manual", "Manual home divider"]])}
           onChange={(value) => { if (value === "auto" || value === "manual") setPrimaryMode(value); }} /></label>
         {primaryMode === "manual" && <label>Home divider<Picker label="Home divider" value={primaryId} options={choices([["", "No home selected"], ...orderedTaxonomy(collection.taxonomy).filter((node) => effective.includes(node.id)).map((node): [string, string] => [node.id, `${node.code} ${node.label}`])])} onChange={setPrimaryId} /></label>}
-        <label><input type="checkbox" checked={staple} onChange={(event) => setStaple(event.target.checked)} /> Staple: suggest rare-tier CCNC binder</label>
         <button type="button" className="btn primary" onClick={() => void saveClassification()}>Save classifications</button>
       </fieldset>
       {store.prefs.libraryTracking && <fieldset disabled={busy || !collection.storageEditor}>
@@ -282,8 +275,6 @@ function LibrarySettings({ collections, onSaved }: { collections: LibraryCollect
   return <section className="library-settings" aria-label="Library settings">
     <h3>Library settings</h3>
     <div className="library-filters">
-      <label>Organization mode<Picker label="Organization mode" value={store.prefs.libraryMode} options={choices([["decimal", "Decimal"], ["ccnc", "CCNC"], ["hybrid", "Hybrid"]])}
-        onChange={(value) => { if (value === "decimal" || value === "ccnc" || value === "hybrid") store.setPrefs({ libraryMode: value }); }} /></label>
       <label><input type="checkbox" checked={store.prefs.libraryTracking} onChange={(event) => store.setPrefs({ libraryTracking: event.target.checked })} /> Track actual physical locations</label>
       <label>Taxonomy collection<Picker label="Taxonomy collection" value={id} options={choices(collections.map((item): [string, string] => [item.id, item.name]))} onChange={setId} /></label>
     </div>

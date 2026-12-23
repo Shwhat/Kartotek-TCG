@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- File the Physical Library by call number: class, name cutter and set code, such as `530 LIG M10`. The Library is always in that order, and cards that share a call number follow by name, then collector number.
+- Remove CCNC and Hybrid filing, the Organization mode setting and the staple mark that only CCNC used. Roles, home dividers, taxonomy codes and recorded locations are unchanged.
 - Adopt the ManaWorks Vault name and Arcane Core identity across the app and guides.
 - Existing installations use the same storage, configuration and app identifiers.
 

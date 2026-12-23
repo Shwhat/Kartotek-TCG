@@ -58,9 +58,9 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 ### Physical Library
 
-- Browse accessible owned collections as a card catalog with Decimal, CCNC or Hybrid filing suggestions and collection, role, color, identity, type and mana-value filters.
+- Browse accessible owned collections as a card catalog in call number order (class, name cutter and set code, such as `530 LIG M10`), with collection, role, color, identity, type and mana-value filters.
 - Use shared Grid, Binder and List card designs and standard card sizes; position or hide Library role bubbles through Card layout.
-- Edit automatic role suggestions, choose an automatic or manual decimal home, and mark staples for rare-tier filing.
+- Edit automatic role suggestions, and choose an automatic or manual decimal home.
 - Reorder taxonomy categories and roles separately from changing codes; preserve role assignments during atomic code swaps and preview code changes.
 - Optionally record actual copy locations and unallocated quantities, with inventory guards and conflicting-edit errors. Only owners can enable Library sharing for collection collaborators.
 - Back up owned collections' Library data. Library reads and edits require a server connection on Android.

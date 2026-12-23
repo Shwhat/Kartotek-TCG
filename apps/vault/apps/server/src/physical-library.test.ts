@@ -7,7 +7,7 @@ import { createBackup, inspectBackup, restoreBackup } from "./backup.js";
 import { buildApp } from "./app.js";
 import { cardInsertStatement, openDatabase } from "./database.js";
 import {
-  ccncLocation, defaultTaxonomy, effectivePrimary, effectiveRoles, libraryColor, suggestRoles, validateTaxonomy,
+  callNumber, defaultTaxonomy, effectivePrimary, effectiveRoles, libraryColor, nameCutter, suggestRoles, validateTaxonomy,
 } from "./physical-library-model.js";
 
 const closers: Array<() => Promise<void>> = [];
@@ -108,31 +108,24 @@ describe("Physical Library shared model", () => {
     expect(rolesFor("Instant", "Exile all cards from target player's graveyard.")).toContain("730");
   });
 
-  it("builds CCNC suggestions for buckets, rarity, staples and unknown or multiface metadata", () => {
-    const card = (values: Partial<{ rarity: string; colors: string; type_line: string; mana_value: number | null }> = {}) => ({
-      rarity: "common", colors: "G", type_line: "Creature \u2014 Elf", mana_value: 1, ...values,
-    });
-    expect(ccncLocation(card({ mana_value: 0 }))).toBe("B-G-C-0-1");
-    expect(ccncLocation(card({ mana_value: 1 }))).toBe("B-G-C-0-1");
-    expect(ccncLocation(card({ mana_value: 2 }))).toBe("B-G-C-2");
-    expect(ccncLocation(card({ mana_value: 6 }))).toBe("B-G-C-6+");
-    expect(ccncLocation(card({ mana_value: 7 }))).toBe("B-G-C-6+");
-    expect(ccncLocation(card({ rarity: "rare", colors: "U", type_line: "Instant", mana_value: null }))).toBe("R-U-N");
-    expect(ccncLocation(card({ rarity: "uncommon", mana_value: 2 }), true)).toBe("R-G-C");
-    expect(ccncLocation(card({ rarity: "special" }))).toBeNull();
-    expect(ccncLocation(card({ type_line: "Land Creature \u2014 Dryad", mana_value: null }))).toBe("B-L-C");
-    expect(ccncLocation(card({ colors: "W,R", type_line: "Sorcery", mana_value: 2 }))).toBe("B-M-N-2");
-    expect(ccncLocation(card({ colors: "", type_line: "Artifact", mana_value: 0 }))).toBe("B-C-N-0-1");
-    expect(ccncLocation(card({ mana_value: 2.5 }))).toBeNull();
-    expect(ccncLocation(card({ colors: "?", mana_value: 2 }))).toBeNull();
-    expect(ccncLocation(card({ type_line: "Land // Land \u2014 Forest", mana_value: null }))).toBeNull();
+  it("builds the brand guide call number from class, name cutter and set code", () => {
+    expect(callNumber("530", { name: "Lightning Bolt", set_code: "m10" })).toBe("530 LIG M10");
+    expect(callNumber(null, { name: "Lightning Bolt", set_code: "m10" })).toBeNull();
+    expect(callNumber("810", { name: "_____", set_code: "unh" })).toBe("810 UNH");
+  });
+
+  it("cuts names on letters and digits, without accents, punctuation or a leading article", () => {
+    for (const [name, cutter] of [
+      ["The One Ring", "ONE"], ["A Little Chat", "LIT"], ["An Offer You Can't Refuse", "OFF"], ["Anger", "ANG"], ["Theros", "THE"],
+      ["\u00c6ther Vial", "AET"], ["J\u00f6tun Grunt", "JOT"], ["Lim-D\u00fbl's Vault", "LIM"], ["K'rrik, Son of Yawgmoth", "KRR"],
+      ["Fire // Ice", "FIR"], ["+2 Mace", "2MA"], ["Ow", "OW"], ["The", "THE"], ["\u7a32\u59bb", "\u7a32\u59bb"],
+    ]) expect(nameCutter(name!)).toBe(cutter);
+  });
+
+  it("groups card colors for the Library color filter", () => {
     expect(libraryColor({ colors: "R, G", type_line: "Instant" })).toBe("M");
-    expect(ccncLocation(card({ rarity: "rare", colors: "WUBG" }))).toBe("R-M-C");
     expect(libraryColor({ colors: "G", type_line: "Land Creature" })).toBe("L");
     expect(libraryColor({ colors: "?", type_line: "Artifact" })).toBeNull();
-    expect(ccncLocation(card({ type_line: "Artifact - Creature", colors: "", mana_value: 2 }))).toBe("B-C-N-2");
-    expect(ccncLocation(card({ type_line: "Artifact \u2014 Land", colors: "", mana_value: 2 }))).toBe("B-C-N-2");
-    expect(ccncLocation(card({ type_line: "Land Creature \u2014 Dryad", colors: "", mana_value: null }))).toBe("B-L-C");
   });
 });
 
