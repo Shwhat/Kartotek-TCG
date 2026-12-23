@@ -1,6 +1,6 @@
 # Fonts
 
-ManaWorks Forge has 33 font families built in. They are free to use under the SIL Open Font License and are stored with the program, so they work without the internet. Library, Fonts lists them with their styles.
+ManaWorks Forge has 33 font families built in. They are free to use under the SIL Open Font License and are stored with the program, so they work without the internet. Help, Fonts and notices lists them with their styles.
 
 | Group | Fonts |
 |---|---|

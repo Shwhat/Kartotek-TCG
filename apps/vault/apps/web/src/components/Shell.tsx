@@ -5,7 +5,7 @@ import type { Action } from "../actions";
 import { type PanelId } from "../dock";
 import { Icon } from "../icons";
 import { CardPanel, CollectionsPanel, DeckListPanel, DecksPanel, FiltersPanel, ReviewPanel } from "../panels/Panels";
-import { ACCOUNT_MENU, APP_MENU, DESKTOP_ONLY, MENUS } from "../menus";
+import { APP_MENU, DESKTOP_ONLY } from "../menus";
 import { useApp } from "../store";
 import { CardPage } from "../views/CardPage";
 import { CollectionView } from "../views/CollectionView";
@@ -23,7 +23,7 @@ import { WikiView } from "../views/WikiView";
 import { PlayView } from "../views/PlayView";
 import { PhysicalLibraryView } from "../views/PhysicalLibraryView";
 import { Dock } from "./Dock";
-import { ModeTabs, TitleBar, UndoButtons, useWorkspaceActions } from "./MenuBar";
+import { type Bar, ModeTabs, TitleBar, UndoButtons, useVaultBar } from "./MenuBar";
 import { StatusBar } from "./StatusBar";
 import { SyncChip } from "../android/AppScreens";
 import { isApp } from "../android/platform";
@@ -47,6 +47,7 @@ function CenterView({ actions, onFilters }: { actions: Record<string, Action>; o
 }
 
 export function DesktopShell({ actions }: { actions: Record<string, Action> }) {
+  const bar = useVaultBar(actions);
   const renderPanel = (panel: PanelId): ReactNode => {
     switch (panel) {
       case "filters": return <FiltersPanel actions={actions} />;
@@ -59,7 +60,7 @@ export function DesktopShell({ actions }: { actions: Record<string, Action> }) {
   };
   return (
     <div id="app">
-      <TitleBar actions={actions} />
+      <TitleBar bar={bar} />
       <ModeTabs actions={actions} />
       <Dock renderPanel={renderPanel}>
         <CenterView actions={actions} />
@@ -70,7 +71,7 @@ export function DesktopShell({ actions }: { actions: Record<string, Action> }) {
   );
 }
 
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     window.addEventListener("keydown", key);
@@ -87,9 +88,9 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 }
 
 /** The phone menu: the File, Edit, View and Help menus as sections opened one at a time, then the account. */
-function PhoneMenu({ actions, close }: { actions: Record<string, Action>; close: () => void }) {
+export function PhoneMenu({ bar, close }: { bar: Bar; close: () => void }) {
   const store = useApp();
-  const { all, expand } = useWorkspaceActions(actions);
+  const { all, account } = bar;
   const usable = (id: string) => !DESKTOP_ONLY.test(id) && all[id] && !all[id]!.disabled;
   const row = (id: string) => {
     const action = all[id]!;
@@ -100,27 +101,46 @@ function PhoneMenu({ actions, close }: { actions: Record<string, Action>; close:
     );
   };
   // commands in the account section are not repeated in the menus above it
-  const sections = MENUS.map((menu) => ({ name: menu.name, rows: expand(menu.items).filter((id) => id !== "-" && usable(id) && !ACCOUNT_MENU.includes(id)) }))
+  const sections = bar.menus.map((menu) => ({ name: menu.name, rows: menu.items.filter((id) => id !== "-" && usable(id) && !account.includes(id)) }))
     .filter((section) => section.rows.length);
   return (
     <div className="pmenu">
       {sections.map((section) => (
         <details key={section.name} className="pmsection">
           <summary>{section.name}</summary>
-          {section.name === "Help" && <GuideSearch close={close} />}
+          {bar.guide && section.name === "Help" && <GuideSearch close={close} />}
           {section.rows.map(row)}
         </details>
       ))}
       <details className="pmsection" open>
         <summary>Account: {store.user.name}</summary>
-        {[...ACCOUNT_MENU, ...(isApp() ? APP_MENU : [])].filter((id) => id !== "-" && usable(id)).map(row)}
+        {[...account, ...(isApp() ? APP_MENU : [])].filter((id) => id !== "-" && usable(id)).map(row)}
       </details>
     </div>
   );
 }
 
+const PHONE_TABS = [["home", "Home", "home"], ["cards", "Search", "find"], ["collection", "Collection", "collection"], ["library", "Library", "collection"], ["deck", "Decks", "deck"],
+  ["play", "Play", "playtest"], ["trade", "Trade", "trade"], ["proxies", "Proxies", "print"]] as const;
+export type PhoneTab = (typeof PHONE_TABS)[number][0];
+
+/** The phone's bottom bar. `current` is null when none of its tabs is shown. */
+export function PhoneTabs({ current, onOpen, children }: { current: string | null; onOpen: (view: PhoneTab) => void; children?: ReactNode }) {
+  return (
+    <nav id="ptabs" aria-label="Main">
+      {PHONE_TABS.map(([id, label, icon]) => (
+        <button key={id} type="button" className={current === id ? "ptab on" : "ptab"} onClick={() => onOpen(id)}>
+          <Icon name={icon} /><span>{label}</span>
+        </button>
+      ))}
+      {children}
+    </nav>
+  );
+}
+
 export function PhoneShell({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
+  const bar = useVaultBar(actions);
   const [sheet, setSheet] = useState<"filters" | "menu" | null>(null);
   const lastKey = useRef<string | null>(null);
 
@@ -133,12 +153,6 @@ export function PhoneShell({ actions }: { actions: Record<string, Action> }) {
   }, [store.selection]);
 
   const leave = () => { setSheet(null); store.setScannerOpen(false); store.setCardPage(null); };
-  const tab = (id: "home" | "cards" | "collection" | "library" | "deck" | "play" | "trade" | "proxies", label: string, icon: string) => (
-    <button type="button" className={store.view === id && !sheet && !store.scannerOpen ? "ptab on" : "ptab"}
-      onClick={() => { setSheet(null); store.setScannerOpen(false); store.pressTab(id); }}>
-      <Icon name={icon} /><span>{label}</span>
-    </button>
-  );
   const close = () => setSheet(null);
 
   // opening another view from the menu leaves the scanner
@@ -156,7 +170,7 @@ export function PhoneShell({ actions }: { actions: Record<string, Action> }) {
         <img className="brand" src="/icon.svg" alt="" />
         <span className="ptitle">{title}</span>
         {isApp() && <SyncChip />}
-        <UndoButtons actions={actions} phone />
+        <UndoButtons bar={bar} phone />
         {(store.view === "collection" || store.view === "deck" || store.view === "trade") && !store.cardPage && !store.scannerOpen && (
           <button type="button" className={store.filtersActive ? "pbtn on" : "pbtn"} onClick={() => setSheet(sheet === "filters" ? null : "filters")}>Filters</button>
         )}
@@ -170,21 +184,13 @@ export function PhoneShell({ actions }: { actions: Record<string, Action> }) {
           : <CenterView actions={actions} onFilters={() => setSheet("filters")} />}
       </div>
       {store.flashMsg && <div className={store.flashMsg.kind === "err" ? "ptoast err" : "ptoast"} role="status" key={store.flashMsg.id}>{store.flashMsg.text}</div>}
-      <nav id="ptabs" aria-label="Main">
-        {tab("home", "Home", "home")}
-        {tab("cards", "Search", "find")}
-        {tab("collection", "Collection", "collection")}
-        {tab("library", "Library", "collection")}
-        {tab("deck", "Decks", "deck")}
-        {tab("play", "Play", "playtest")}
-        {tab("trade", "Trade", "trade")}
-        {tab("proxies", "Proxies", "print")}
+      <PhoneTabs current={sheet || store.scannerOpen ? null : store.view} onOpen={(id) => { setSheet(null); store.setScannerOpen(false); store.pressTab(id); }}>
         <button type="button" className={store.scannerOpen && !sheet && !store.cardPage ? "ptab on" : "ptab"} onClick={() => { setSheet(null); store.setCardPage(null); store.setScannerOpen(true); }}>
           <Icon name="scan" /><span>Scan</span>
         </button>
-      </nav>
+      </PhoneTabs>
       {sheet === "filters" && <Sheet title="Filters" onClose={close}><FiltersPanel actions={actions} /></Sheet>}
-      {sheet === "menu" && <Sheet title="Menu" onClose={close}><PhoneMenu actions={actions} close={close} /></Sheet>}
+      {sheet === "menu" && <Sheet title="Menu" onClose={close}><PhoneMenu bar={bar} close={close} /></Sheet>}
       <ContextMenuHost />
     </div>
   );

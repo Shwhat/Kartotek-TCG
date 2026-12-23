@@ -27,6 +27,8 @@ Undo and Redo show the change they will reverse or repeat, for example "Undo Add
 
 Under the title bar, the mode tabs switch the program between its parts. The tab of the part in use is highlighted.
 
+In a web browser, the **Forge** tab opens the label, divider and drawer designer. It keeps this title bar, these tabs and the account menu. In an open project, File, Edit, View and Help hold the Forge commands, and the account menu holds the Forge workspaces. The theme is shared. Leaving a project with unsaved edits asks first.
+
 In a web browser, Back and Forward move between main views, individual collections, decks, Wiki pages, purchase entries, trades, card pages and About guide pages. Their addresses can be bookmarked and opened after signing in. Access permissions still apply; an unavailable item reports an error. Filters, sub-tabs, dialogs and live game state are not included in bookmarks.
 Deck updates in progress continue to refresh the selected deck when switching views.
 

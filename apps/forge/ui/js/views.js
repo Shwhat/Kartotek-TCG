@@ -829,7 +829,7 @@ function setPartColor(key,slot) {
 function openPartMenu(key,x,y) {
   closeMenus();
   const dd=$('#dropdown'), name=key&&(partToggleItems().get(key)||{}).name, target=key&&partColorTarget(key);
-  const row=(act,label)=>`<div class="dd" data-part-act="${act}"><span>${esc(label)}</span><span class="k"></span></div>`;
+  const row=(act,label)=>menuRow(label,`data-part-act="${act}"`);
   dd.innerHTML=(key?`<div class="ddhead">${esc(name||key)}</div>`+row('only','Show only')+row('show','Show all')+row('hideone','Hide'):row('show','Show all'))+
     (target?`<div class="ddsep"></div><div class="ddhead">${esc(target.label)}</div><div class="swatches">${palette().map((c,i)=>`<button type="button" class="swatch${i+1===target.slot?' on':''}" data-part-slot="${i+1}" title="Slot ${i+1}" style="background:${esc(c.color||c)}"><span>${i+1}</span></button>`).join('')}</div>`:'');
   dd.dataset.partKey=key||''; dd.classList.remove('hidden');

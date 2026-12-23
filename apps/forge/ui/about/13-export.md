@@ -1,6 +1,6 @@
 # Export
 
-Export turns the open design into a file for the slicer, a drawing program or a picture. Export, Export (Ctrl+E) opens the common Export dialog. Export many (Ctrl+Shift+E) makes one design for many sets, basic lands and watermarks at once.
+Export turns the open design into a file for the slicer, a drawing program or a picture. File, Export (Ctrl+E) opens the common Export dialog. Export many (Ctrl+Shift+E) makes one design for many sets, basic lands and watermarks at once.
 
 ## Formats
 

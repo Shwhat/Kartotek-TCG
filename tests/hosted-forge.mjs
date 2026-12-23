@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { DatabaseSync } from 'node:sqlite';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 assert.equal(process.env.NODE_ENV, 'test');
@@ -40,6 +40,19 @@ try {
   const capture = async file => {
     if (process.env.KARTOTEK_SCREENSHOTS) await page.screenshot({path:resolve(process.env.KARTOTEK_SCREENSHOTS,file+'.png')});
   };
+  // The Vault menu bar, drawn by the host page, carries the editor's commands.
+  const open = async menu => {
+    await page.locator('#titlebar .mbtn').getByText(menu,{exact:true}).click();
+    await page.locator('#dropdown').waitFor();
+  };
+  const row = label => page.locator('#dropdown .dd').filter({has:page.getByText(label,{exact:true})});
+  const pick = async (menu,label) => { await open(menu); await row(label).click(); await page.locator('#dropdown').waitFor({state:'detached'}); };
+  const checked = async (menu,label) => {
+    await open(menu);
+    const mark = (await row(label).locator('.ck').innerText()).trim();
+    await page.keyboard.press('Escape');
+    return mark !== '';
+  };
   const requests = method => page.waitForResponse(r => r.request().method() === method && new URL(r.url()).pathname.startsWith('/api/v1/designs'));
   await page.goto('/app/home');
   await link('Forge projects').click();
@@ -61,10 +74,52 @@ try {
   await link('New project').click();
   await name.fill('Sample divider');
   await editor.waitFor();
-  await page.getByLabel('Vault theme').selectOption('dark');
+  await pick('View','Dark theme');
   await page.locator('html[data-theme=dark]').waitFor();
   const frame = editor.contentFrame();
   await frame.locator('html[data-theme=dark]').waitFor();
+  assert.equal(await frame.locator('#menubar').isVisible(),false);
+  assert.deepEqual(await page.locator('#titlebar #menubar > *').allInnerTexts(),['File','Edit','View','Help']);
+  assert.equal(await checked('View','Dark theme'),true);
+  assert.equal(await checked('View','3D preview'),true);
+  await pick('View','2D layout');
+  await frame.locator('[data-view="2d"].on').waitFor();
+  assert.equal(await checked('View','2D layout'),true);
+  assert.equal(await checked('View','3D preview'),false);
+  await pick('View','3D preview');
+  const saved = frame.locator('#labelspanel');
+  await pick('View','Saved labels panel');
+  await saved.waitFor({state:'hidden'});
+  await pick('View','Saved labels panel');
+  await saved.waitFor();
+  await page.locator('#acct').click();
+  await row('Focused workspace').click();
+  await saved.waitFor({state:'hidden'});
+  await page.locator('#acct').click();
+  assert.notEqual((await row('Focused workspace').locator('.ck').innerText()).trim(),'');
+  await row('Design workspace').click();
+  await saved.waitFor();
+  // Dialogs confirm inside the sandboxed frame, by button and by Enter.
+  await page.locator('#acct').click();
+  await row('Save workspace...').click();
+  await frame.locator('#f_name').fill('Sample layout');
+  await frame.locator('#dlgbtns .primary').click();
+  await page.locator('#acct').click();
+  await row('Sample layout workspace').waitFor();
+  await page.keyboard.press('Escape');
+  await open('File');
+  await row('Save project file...').click();
+  await frame.locator('#f_name').fill('Sample file');
+  const downloading = page.waitForEvent('download');
+  await frame.locator('#f_name').press('Enter');
+  const download = await downloading;
+  assert.equal(download.suggestedFilename(),'Sample file.toplabel.json');
+  const projectFile = await download.path();
+  const choosing = page.waitForEvent('filechooser');
+  await pick('File','Open project or settings file...');
+  await (await choosing).setFiles({name:'sample.json',mimeType:'application/json',buffer:readFileSync(projectFile)});
+  await frame.getByText('Opened project sample.json').waitFor();
+  const undo = page.locator('#titlebar button[aria-label^="Undo"]');
   const set = frame.locator('tr[data-set=demo]');
   await set.click();
   assert.ok(await set.locator('img').evaluate(img=>img.naturalWidth>0));
@@ -86,12 +141,19 @@ try {
   await assert.rejects(inner.evaluate(()=>fetchText('/api/uploads/not-permitted')));
   await label.fill('Demo label');
   await label.press('Tab');
+  await page.waitForFunction(() => document.querySelector('#titlebar button[aria-label^="Undo"]')?.disabled === false);
+  await undo.click();
+  await frame.locator('input[placeholder="Demo Set"]:not([value="Demo label"])').waitFor();
+  assert.notEqual(await label.inputValue(),'Demo label');
+  await pick('Edit','Redo');
+  await inner.waitForFunction(() => document.querySelector('input[placeholder="Demo Set"]')?.value === 'Demo label');
   const prompts = [];
   const cancel = async dialog => { prompts.push(dialog.message()); await dialog.dismiss(); };
   page.on('dialog',cancel);
   await button('Projects').click();
+  await page.getByRole('tab',{name:'Home',exact:true}).click();
   await name.focus();
-  assert.equal(prompts.length,2);
+  assert.equal(prompts.length,4);
   page.off('dialog',cancel);
   assert.equal(await name.inputValue(),'Sample divider');
   const creating = requests('POST');
@@ -141,6 +203,11 @@ try {
   await mobile.goto(route);
   await mobile.getByLabel('Project name').fill('Mobile edit');
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+  await mobile.getByRole('button',{name:'Menu',exact:true}).click();
+  await mobile.locator('.pmenu summary').getByText('View',{exact:true}).click();
+  await mobile.locator('.pmenu').getByRole('button',{name:'Light theme',exact:true}).click();
+  await mobile.locator('html[data-theme=light]').waitFor();
+  await mobile.locator('.pmenu').waitFor({state:'detached'});
   const preview = await mobile.frameLocator('iframe[title="Forge project editor"]').locator('#work').boundingBox();
   assert.ok(preview && preview.width > 250 && preview.height > 140, JSON.stringify(preview));
   await mobile.getByRole('button',{name:'Save',exact:true}).click();
@@ -169,7 +236,7 @@ try {
   await page.getByText('Access was lost.',{exact:false}).waitFor();
   assert.equal(await editor.count(),0);
   assert.deepEqual(errors,[]);
-  console.log('Hosted desktop/mobile CRUD, dirty cancel, history, theme, isolation, stale write and revocation passed');
+  console.log('Hosted desktop/mobile CRUD, dirty cancel, history, shared menus, dialogs, project files, theme, workspaces, undo, isolation, stale write and revocation passed');
 } finally {
   await browser.close();
   await app.close();

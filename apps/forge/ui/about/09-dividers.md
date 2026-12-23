@@ -214,7 +214,7 @@ The default shape, **Card catalog divider**, is a 71.92 x 72 x 2.16 mm plate. It
 | Tab height (mm) | 20.4 | Height of the narrower lower part; 0 for no tab |
 | Tab inset (mm) | 2.5 | How much narrower the tab is on each side; 0 for no tab |
 
-Changing any value makes the shape Custom. **Save shape** (Properties panel or Label, Save divider shape) keeps the outline and the pattern under a name, shared with everyone on the server. Choosing a shape fills in all its values. Label, Manage presets lists and deletes saved divider shapes. Scale in the Size dialog changes the width, height, corners, top band, tab, margins and text size together; the thickness and the pattern stay.
+Changing any value makes the shape Custom. **Save shape** (Properties panel or Label, Save divider shape) keeps the outline and the pattern under a name, shared with everyone on the server. Choosing a shape fills in all its values. Edit, Manage presets lists and deletes saved divider shapes. Scale in the Size dialog changes the width, height, corners, top band, tab, margins and text size together; the thickness and the pattern stay.
 
 **Size to drawer interior** keeps the divider bottom above the floor by the configured clearance and sets the top according to **Divider height**. **Automatic**, the default for new projects, places the highest point 3 mm below the inside ceiling of the housing. **Manual** uses the chosen height above the drawer edge. When slots are enabled, its upper width reaches into the grooves, its lower tab is narrowed to fit between the walls, and its thickness is reduced if needed to fit between the grooves. Fit is a starting point and needs physical testing.
 

@@ -1,6 +1,14 @@
 import type { StorageSnapshot, AssetMetadata, DesignDocument, ForgeHost, MountContext, Theme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
 
-export type Editor = WorkspaceHandle & { save(name?: string): Promise<DesignDocument>; isDirty(): boolean;
+export type EditorMenuItem = "-" | {id:string;label:string;key:string;on:boolean;disabled:boolean};
+export type EditorInterface = {
+  menus:{id:string;items:EditorMenuItem[]}[];
+  workspaces:{name:string;on:boolean}[];
+  undo:boolean; redo:boolean;
+};
+export type Editor = WorkspaceHandle & {
+  command(command:string|number):Promise<void>;
+  openProjectFile(name:string,text:string):Promise<void>; save(name?: string): Promise<DesignDocument>; isDirty(): boolean;
   appendStorageText(kind:"label"|"divider",text:string):Promise<void>;
   exportStorage(format:"3mf"|"stl"):Promise<{blob:Blob;metadata:{designRevision:string;parts:string[];byteLength:number;sha256:string}}>;
 };
@@ -43,6 +51,7 @@ export interface ForgeRuntime {
     designId: string | null;
     theme: Theme;
     onSave(doc: DesignDocument): void;
+    onInterface(state: EditorInterface): void;
   }): Promise<Editor>;
 }
 

@@ -1,6 +1,10 @@
 // ---------- startup, panels and the status bar (this file is loaded last) ----------
 // Panel keys refer to their original docks, even after they are moved.
-const PANELS = { left: { title: 'Sets', el: '#setspanel' }, right: { title: 'Properties', el: '#props' }, bottom: { title: 'Saved labels', el: '#labelspanel' } };
+const PANELS = {
+  left: { title: 'Sets', el: '#setspanel', icon: '<path d="M10 2.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 7.8l5-.7z" fill="#f4d58d" stroke="#8a6d1d" stroke-width="1.2" stroke-linejoin="round"/>' },
+  right: { title: 'Properties', el: '#props', icon: '<path d="M3 6h14M3 14h14" stroke="#2b3442" stroke-width="1.4"/><circle cx="7" cy="6" r="2.4" fill="#dbe6f7" stroke="#2b4f91" stroke-width="1.2"/><circle cx="13" cy="14" r="2.4" fill="#dbe6f7" stroke="#2b4f91" stroke-width="1.2"/>' },
+  bottom: { title: 'Saved labels', el: '#labelspanel', icon: '<path d="M2.5 3.5h7l8 8-6 6-8-8z" fill="#fff3d6" stroke="#8a6d1d" stroke-width="1.2" stroke-linejoin="round"/><circle cx="6.3" cy="7.3" r="1.4" fill="#fff" stroke="#8a6d1d"/>' },
+};
 const DOCK_NAMES = { left: 'left', right: 'right', bottom: 'bottom' };
 const PANEL_KEYS = Object.keys(PANELS);
 const DOCKS = ['left', 'right', 'bottom'];
@@ -9,7 +13,7 @@ function floatRect(k) {
   return { x: clamp(num(f.x, 100), 0, Math.max(0, $('#main').clientWidth - 80)), y: clamp(num(f.y, 40), 0, Math.max(0, $('#main').clientHeight - 40)), w: clamp(num(f.w, 330), 200, Math.max(200, $('#main').clientWidth)), h: clamp(num(f.h, 300), 120, Math.max(120, $('#main').clientHeight)) };
 }
 function panelTab(k, active) {
-  return `<div class="dtab ${active ? 'active' : ''}" data-ptab="${k}" title="Drag to move this panel">${PANELS[k].title}<button class="dmove" data-pmove="${k}" title="Panel options" aria-label="${PANELS[k].title} panel options">&#8644;</button></div>`;
+  return `<div class="dtab ${active ? 'active' : ''}" data-ptab="${k}" title="Drag to move this panel"><svg class="nicon" viewBox="0 0 20 20" aria-hidden="true">${PANELS[k].icon}</svg>${PANELS[k].title}<button class="dmove" data-pmove="${k}" title="Panel options" aria-label="${PANELS[k].title} panel options">&#8644;</button><button class="tabx" data-hidepanel="1" data-pk="${k}" title="Close ${PANELS[k].title}" aria-label="Close the ${PANELS[k].title} panel">&#215;</button></div>`;
 }
 function applyPanels() {
   const P = PREFS.panels, S = PREFS.sizes, D = PREFS.dock, T = PREFS.dockTab;
@@ -46,7 +50,7 @@ document.addEventListener('click', e => {
   const mv = e.target.closest('[data-pmove]');
   if (mv) {
     e.stopPropagation(); const k = mv.dataset.pmove, dd = $('#dropdown');
-    dd.innerHTML = DOCKS.filter(d => d !== PREFS.dock[k]).map(d => `<div class="dd" data-dockto="${d}" data-pk="${k}"><span>Move to the ${d}</span><span class="k"></span></div>`).join('') + (PREFS.dock[k] === 'float' ? '' : `<div class="dd" data-dockto="float" data-pk="${k}"><span>Float panel</span></div>`) + `<div class="ddsep"></div><div class="dd" data-pk="${k}" data-hidepanel="1"><span>Hide this panel</span><span class="k"></span></div>`;
+    dd.innerHTML = DOCKS.filter(d => d !== PREFS.dock[k]).map(d => menuRow('Move to the ' + d, `data-dockto="${d}" data-pk="${k}"`)).join('') + (PREFS.dock[k] === 'float' ? '' : menuRow('Float panel', `data-dockto="float" data-pk="${k}"`)) + '<div class="ddsep"></div>' + menuRow('Hide this panel', `data-pk="${k}" data-hidepanel="1"`);
     const r = mv.getBoundingClientRect(); dd.classList.remove('hidden'); dd.style.left = Math.min(r.left, window.innerWidth - dd.offsetWidth - 4) + 'px'; dd.style.top = r.bottom + 'px'; return;
   }
   const to = e.target.closest('[data-dockto]'); if (to) { closeMenus(); movePanel(to.dataset.pk, to.dataset.dockto); return; }
@@ -56,7 +60,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-ptab]'); if (t && PREFS.dock[t.dataset.ptab] !== 'float') { PREFS.dockTab[PREFS.dock[t.dataset.ptab]] = t.dataset.ptab; savePrefs(); applyPanels(); }
 });
 document.addEventListener('pointerdown', e => {
-  const t = e.target.closest('[data-ptab]'); if (!t || e.target.closest('[data-pmove]') || e.button !== 0) return;
+  const t = e.target.closest('[data-ptab]'); if (!t || e.target.closest('[data-pmove],[data-hidepanel]') || e.button !== 0) return;
   const k = t.dataset.ptab, x0 = e.clientX, y0 = e.clientY, wasFloat = PREFS.dock[k] === 'float', initial = floatRect(k); let target = null, moving = false;
   // while dragging, every dock is shown so a panel can go to an empty side
   const mv = ev => {

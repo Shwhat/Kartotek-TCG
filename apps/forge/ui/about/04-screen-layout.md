@@ -6,16 +6,14 @@ ManaWorks Forge has a menu bar, the Sets panel on the left, the work area in the
 
 | Menu | Items |
 |---|---|
-| File | New label, New divider, New drawer system, Open saved design or project, Open project or settings file, Save, Save as, Save project, Rename label, Delete saved label |
-| Edit | Undo, Redo, Reset label to defaults |
-| Label | Manage presets |
-| Library | Refresh library, Library information, Fonts, Upload SVG symbol, Upload font, Uploads, Show sets, Show lands and watermarks |
-| Export | Export (the dialog), Export many, Export current settings, and Export all settings |
-| View | 2D layout, 3D preview, Both views, Fit the label in the view, Front of the divider (2D), Back of the divider (2D), Layout guides on or off, Dark theme on or off, Preview background colors, show or hide each panel |
-| Workspace | Manage workspaces, Save workspace, Reset panel layout |
-| Help | Keyboard shortcuts, Open demo labels, About ManaWorks Forge |
+| File | New label, New divider, New drawer system, Open saved design, Open project or settings file, Save design, Save design as, Rename label, Delete saved label, Save project file, Save project profile, Manage project profiles, Export, Export many, Export current settings, Export all settings |
+| Edit | Undo, Redo, Manage presets, Reset label to defaults |
+| View | 2D layout, 3D preview, Both views, Fit to view, Front of the divider (2D), Back of the divider (2D), Layout guides, Preview background colors, Show sets, Show lands and watermarks, and each panel |
+| Help | Keyboard shortcuts, Open demo labels, Fonts and notices, Library information, About |
 
-The name of the open label is shown to the right of the menus, with "(not saved)" for a label that has never been saved and "(changed)" for a saved label with changes. On the server, your user name at the far right opens the account menu: About ManaWorks Forge, Change password and Sign out.
+In Kartotek these are the same menus as in Vault. The File menu also has New project, Open project and Save project, the View menu has Light theme, Dark theme and System theme, and Edit has Reset project to defaults. A check mark shows what is on. The Forge tab sits beside the Vault tabs, and leaving with unsaved edits asks first.
+
+Your user name at the far right opens the account menu: the Vault account commands, the workspaces, Save workspace, Manage workspaces, Reset panels and Sign out. The offline Forge file has no account, so it keeps a Workspace menu in its menu bar.
 
 Commands for the open design are also available where they are used, such as the Properties panel and the work-area view controls.
 
@@ -50,10 +48,11 @@ The three panels (Sets, Properties, Saved labels) sit in three docks: left, righ
 | Drag a floating panel's tab | Moves it or docks it over a dock |
 | Drag a floating panel's lower-right corner | Resizes the floating panel |
 | The arrows button on a tab | Menu: Move to the left, right or bottom, Float panel, or Hide this panel |
+| The x button on a tab | Hides the panel; View shows it again |
 | Click a tab | Shows that panel when a dock holds more than one; they share the dock as tabs |
 | Drag the inner edge of a dock | Resizes it |
-| View, Hide or Show each panel | Hides and shows the panels |
-| Workspace, Reset panel layout | Restores the selected built-in panel layout, or Design when using a saved workspace |
+| View, then a panel's name | Hides or shows the panel |
+| Account menu, Reset panels | Restores the selected built-in panel layout, or Design when using a saved workspace |
 
 ## Preview positions
 
@@ -96,7 +95,7 @@ Where each panel is, which tab is in front, sizes and visibility are remembered 
 
 ## Workspaces
 
-The Workspace menu lists Design, Focused, Library and saved workspaces for quick switching. **Manage workspaces** can use or delete saved workspaces; built-in names are reserved. **Save workspace** stores the current panel arrangement, sizes, visibility, active design tab and 2D/3D view under a name. These preferences belong to the user and do not save or replace the project designs. Use File, **Save project** for the designs.
+The account menu (the Workspace menu in the offline file) lists Design, Focused, Library and saved workspaces for quick switching. **Manage workspaces** can use or delete saved workspaces; built-in names are reserved. **Save workspace** stores the current panel arrangement, sizes, visibility, active design tab and 2D/3D view under a name. These preferences belong to the user and do not save or replace the project designs. Use File, **Save project** for the designs.
 
 ## Status bar
 

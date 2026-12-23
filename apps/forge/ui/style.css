@@ -196,7 +196,10 @@ input,textarea{user-select:text}
 #dropdown .swatch span{position:absolute;right:1px;bottom:0;font-size:9px;color:#fff;text-shadow:0 0 2px #000}
 #dropdown .swatch.on,#dropdown .swatch:hover{outline:2px solid var(--accent);outline-offset:1px}
 #dropdown{position:fixed;z-index:50;min-width:230px;background:#fff;border:1px solid #aeb6c2;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px 0}
-.dd{display:flex;justify-content:space-between;gap:24px;padding:5px 14px;cursor:default;white-space:nowrap}
+.dd{display:flex;align-items:center;gap:6px;padding:5px 14px 5px 6px;cursor:default;white-space:nowrap}
+.dd .ck{width:14px;text-align:center;flex:none}
+.dd .dl{flex:1}
+.dd .k{margin-left:24px}
 .dd:hover{background:var(--accent);color:#fff}
 .dd:hover .k{color:#dfe9fb}
 .dd .k{color:var(--muted)}
@@ -311,6 +314,9 @@ details.ipos summary{cursor:pointer;color:var(--muted);font-size:11.5px}
 .dtab.active{color:var(--text);background:var(--panel2)}
 .dtab .dmove{border:none;background:none;color:var(--muted);cursor:pointer;padding:0 2px;font-size:11px}
 .dtab .dmove:hover{color:var(--accent)}
+.nicon{width:14px;height:14px;flex:none}
+.tabx{border:0;background:none;color:var(--muted);font-size:14px;line-height:1;cursor:pointer;padding:0 3px;border-radius:3px}
+.tabx:hover{background:var(--line);color:var(--text)}
 .dock.droptarget{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
 .dock .dbody.hidden{display:none}
 #floating-panels{position:absolute;inset:0;pointer-events:none;z-index:6}

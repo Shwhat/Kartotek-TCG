@@ -151,7 +151,33 @@ export function createLocalHost(storage: Pick<Storage,'getItem'|'setItem'> = loc
 }
 
 
+export type EditorMenuItem = '-' | {id:string;label:string;key:string;on:boolean;disabled:boolean};
+export type EditorInterface = {
+  menus:{id:string;items:EditorMenuItem[]}[];
+  workspaces:{name:string;on:boolean}[];
+  undo:boolean; redo:boolean;
+};
+// Labels come from the sandboxed editor. Keep only bounded plain text and flags.
+function parseInterface(value:any):EditorInterface {
+  const text = (v:unknown) => {
+    if (typeof v !== 'string' || v.length > 200) throw new c.ContractError('INVALID_INPUT');
+    return v;
+  };
+  const list = (v:unknown):any[] => {
+    if (!Array.isArray(v) || v.length > 200) throw new c.ContractError('INVALID_INPUT');
+    return v;
+  };
+  return {
+    menus:list(value.menus).map(menu=>({id:text(menu.id),items:list(menu.items).map(item=>item==='-'?'-':
+      {id:text(item.id),label:text(item.label),key:text(item.key),on:item.on===true,disabled:item.disabled===true})})),
+    workspaces:list(value.workspaces).map(w=>({name:text(w.name),on:w.on===true})),
+    undo:value.undo===true, redo:value.redo===true
+  };
+}
+
 type EditorContext = c.MountContext & {
+  /** The page draws the menus itself. Without this the editor shows its own menu bar. */
+  onInterface?:(state:EditorInterface)=>void;
   designId?:string|null; name?:string; theme?:c.Theme;
   onSave?:(doc:c.DesignDocument)=>void;
   editorHTML?:string;
@@ -219,7 +245,10 @@ export async function mountForge(ctx:EditorContext) {
         .finally(()=>requests.delete(id));
       return;
     }
-    if (data.changed) { dirty = true; changes++; }
+    if (data.interface) {
+      try { ctx.onInterface?.(parseInterface(data.interface)); } catch { /* Keep the last valid menus. */ }
+    }
+    else if (data.changed) { dirty = true; changes++; }
     else pending.get(data.id)?.(data.value);
   };
   try {
@@ -242,7 +271,7 @@ export async function mountForge(ctx:EditorContext) {
     frame.addEventListener('load',()=>frame.contentWindow?.postMessage('kartotek-editor','*',[port2]),{once:true});
     ctx.root.append(frame);
     if (await ask('hello') !== nonce) throw new Error('Could not verify editor.');
-    baseline = await ask('init',{project:doc?.parameters,theme:ctx.theme??'light',library:ctx.library});
+    baseline = await ask('init',{project:doc?.parameters,theme:ctx.theme??'light',library:ctx.library,shell:!!ctx.onInterface});
     signal.throwIfAborted();
     let retry: {key:c.IdempotencyKey; body:string}|undefined;
     let saving:Promise<c.DesignDocument>|undefined;
@@ -273,6 +302,15 @@ export async function mountForge(ctx:EditorContext) {
     }
     return {
       save, dispose, isDirty:()=>dirty,
+      /** Runs a published menu command, or switches to a workspace by its position. */
+      async command(command:string|number) {
+        frame.focus();
+        await ask('command',typeof command==='number'?{workspace:command}:{command});
+      },
+      async openProjectFile(name:string,text:string) {
+        frame.focus();
+        await ask('projectFile',{name,text});
+      },
       async appendStorageText(kind:'label'|'divider',text:string) {
         const proposal=c.parseLabelProposal({text});
         await ask('appendStorageText',{kind,text:proposal.text});

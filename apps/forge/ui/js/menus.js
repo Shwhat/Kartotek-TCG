@@ -10,10 +10,13 @@ const MENUS = {
   help: () => [['Keyboard shortcuts', 'shortcuts', 'F1'], ['Open demo labels', 'demo'], '-', ['About ' + BRAND.name, 'about']],
   account: () => [['About ' + BRAND.name, 'about'], '-', ['Change password...', 'changePassword'], ['Sign out', 'signOut']],
 };
+// one row of a drop-down list: a check mark column, the label and the shortcut, laid out as in Vault
+const menuRow = (label, attrs, key = '', on = false) => `<div class="dd" ${attrs}><span class="ck">${on ? '&#10003;' : ''}</span><span class="dl">${esc(label)}</span><span class="k">${esc(key || '')}</span></div>`;
+// menu items are [label, action, shortcut, checked]
 function openMenu(el) {
   const items = MENUS[el.dataset.menu](); const dd = $('#dropdown');
-  const choices = el.dataset.menu === 'workspace' ? workspaceEntries().map((w, i) => `<div class="dd" data-ws-use="${i}"><span>${esc(w.name)}</span><span class="k">${w.name === PREFS.workspace ? '&#10003;' : ''}</span></div>`).join('') + '<div class="ddsep"></div>' : '';
-  dd.innerHTML = choices + items.map(i => i === '-' ? '<div class="ddsep"></div>' : `<div class="dd" data-act="${i[1]}"><span>${esc(i[0])}</span><span class="k">${i[2] || ''}</span></div>`).join('');
+  const choices = el.dataset.menu === 'workspace' ? workspaceEntries().map((w, i) => menuRow(w.name, `data-ws-use="${i}"`, '', w.name === PREFS.workspace)).join('') + '<div class="ddsep"></div>' : '';
+  dd.innerHTML = choices + items.map(i => i === '-' ? '<div class="ddsep"></div>' : menuRow(i[0], `data-act="${i[1]}"`, i[2], i[3])).join('');
   const r = el.getBoundingClientRect(); dd.classList.remove('hidden');
   dd.style.left = Math.min(r.left, window.innerWidth - dd.offsetWidth - 4) + 'px'; dd.style.top = r.bottom + 'px';
   $$('.menu').forEach(m => m.classList.toggle('open', m === el));
@@ -81,15 +84,16 @@ const ACTIONS = {
   shortcuts: () => shortcuts(), demo: () => demoDlg(), about: () => openAbout(),
   changePassword: () => changePasswordDlg(), signOut: () => { if (confirmDiscard()) host.signOut(); },
 };
+function runAction(name) {
+  closeMenus();
+  if (L.kind === 'drawers' && !/^(newProject|saveProjectProfile|manageProjectProfiles|exportSettings|exportAllSettings|newDrawers|exportDlg|exportDrawers|newLabel|newDivider|openDlg|openProjectFile|save|saveAs|saveProject|renameLabel|deleteLabel|undo|redo|view2d|view3d|viewBoth|viewDrawings|side2dFront|side2dBack|fitView|fitProjectLabel|fitProjectDivider|toggleGuides|toggleTheme|surfaceColors|togglePanels|panel|resetDock|workspace|shortcuts|about|signOut|changePassword)/.test(name)) {
+    flash('Open a label or divider to use this command. Drawer export uses Export drawer 3MF.'); return;
+  }
+  ACTIONS[name]();
+}
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]');
-  if (a && ACTIONS[a.dataset.act] && !a.disabled) {
-    e.preventDefault(); closeMenus();
-    if (L.kind === 'drawers' && !/^(newProject|saveProjectProfile|manageProjectProfiles|exportSettings|exportAllSettings|newDrawers|exportDlg|exportDrawers|newLabel|newDivider|openDlg|openProjectFile|save|saveAs|saveProject|renameLabel|deleteLabel|undo|redo|view2d|view3d|viewBoth|viewDrawings|side2dFront|side2dBack|fitView|fitProjectLabel|fitProjectDivider|toggleGuides|toggleTheme|surfaceColors|togglePanels|panel|resetDock|workspace|shortcuts|about|signOut|changePassword)/.test(a.dataset.act)) {
-      flash('Open a label or divider to use this command. Drawer export uses Export drawer 3MF.'); return;
-    }
-    ACTIONS[a.dataset.act]();
-  }
+  if (a && ACTIONS[a.dataset.act] && !a.disabled) { e.preventDefault(); runAction(a.dataset.act); }
 });
 document.addEventListener('keydown', e => {
   if ($('#dlg').open) return;

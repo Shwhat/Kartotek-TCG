@@ -37,6 +37,7 @@ const css = asset('tokens.css').toString().replace(/url\("\.\/([a-z0-9-]+\.woff2
   'url("data:font/woff2;base64,' + asset(file).toString('base64') + '")');
 assert(!css.includes('url("./'));
 const controls = readFileSync(resolve(web,'src/kartotek.css'),'utf8');
+const editorControls = read('workspace.css');
 const favicon = 'data:image/svg+xml;base64,' + asset('favicon.svg').toString('base64');
 for (const file of readdirSync(branding).filter(file => file.startsWith('OFL-'))) {
   licenses[file] = asset(file).toString();
@@ -87,7 +88,7 @@ const narrowLayout = `
   }
 `;
 const editor = html.replace('<title>ManaWorks Forge</title>', '<title>Kartotek Forge</title>')
-  .replace('</style>', () => css + controls + narrowLayout + '</style>').replace(/\nstart\(\);\s*<\/script>\s*<\/body>/,()=> '\n'+assets+read('bridge.js')+'\n</script></body>');
+  .replace('</style>', () => css + controls + editorControls + narrowLayout + '</style>').replace(/\nstart\(\);\s*<\/script>\s*<\/body>/,()=> '\n'+assets+read('bridge.js')+'\n</script></body>');
 assert.ok(editor.includes('kartotek-editor'),'Forge start boundary changed');
 const options = {entryPoints:[resolve(forge,'workspace.ts')],bundle:true,write:false,target:'es2022'};
 const standalone = (await build({...options,globalName:'Forge'})).outputFiles[0].text;
