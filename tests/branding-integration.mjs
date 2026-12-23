@@ -106,23 +106,27 @@ try {
   }
   await page.setViewportSize({width:1280,height:860});
   await page.goto('/app/forge/new');
-  const select = page.getByLabel('Vault theme');
+  const theme = label => page.locator('#dropdown .dd').filter({has:page.getByText(label,{exact:true})});
+  const openView = () => page.locator('#titlebar .mbtn').getByText('View',{exact:true}).click();
   const frame = page.frameLocator('iframe[title="Forge project editor"]');
-  await frame.locator('#app-brand').waitFor();
-  for (const mode of ['dark','light','system']) {
-    await select.selectOption(mode);
+  await frame.locator('#props details').first().waitFor();
+  for (const [mode,label] of [['dark','Dark theme'],['light','Light theme'],['system','System theme']]) {
+    await openView();
+    await theme(label).click();
     if (mode === 'system') await page.emulateMedia({colorScheme:'dark'});
     const effective = mode === 'system' ? 'dark' : mode;
     await frame.locator('html[data-theme='+effective+']').waitFor();
-    assert.equal(await frame.locator('#app-brand').innerText(),'Kartotek Forge');
+    assert.equal(await page.locator('#titlebar .apptitle').innerText(),'Kartotek TCG');
+    assert.equal(await frame.locator('#app-brand').isVisible(),false);
     await contrast('nav[aria-label="Forge"] button');
     await capture('forge-'+mode);
   }
   await page.emulateMedia({colorScheme:'light'});
   await frame.locator('html[data-theme=light]').waitFor();
   await page.reload();
-  await page.locator('select[aria-label="Vault theme"]:enabled').waitFor();
-  assert.equal(await select.inputValue(),'system');
+  await frame.locator('#props details').first().waitFor();
+  await openView();
+  assert.notEqual((await theme('System theme').locator('.ck').innerText()).trim(),'');
   assert.deepEqual(failures,[]);
   console.log('Kartotek branding checks passed',browser.version());
 } finally {

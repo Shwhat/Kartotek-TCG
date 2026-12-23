@@ -11,12 +11,56 @@ window.addEventListener('message', async function connect(event) {
     return JSON.stringify({...projectAutosave(),library:{...SAVED,settings}});
   };
   const check = () => {
+    publish();
     const value = snapshot();
     if (value !== previous) {
       previous = value;
       port.postMessage({changed:true});
     }
   };
+  // A sandboxed frame blocks form submission, dialogs included, so the buttons close the dialog themselves.
+  // Enter in a text field clicks the same button.
+  $('#dlgform').addEventListener('click',e=>{
+    const button = e.target.closest('button');
+    if (!button || button.type !== 'submit') return;
+    e.preventDefault();
+    if ($('#dlgform').reportValidity()) $('#dlg').close(button.value);
+  });
+  // The Kartotek menus: the same File, Edit, View and Help as Vault. In the hosted app
+  // Vault draws them (shell) and sends back the chosen command.
+  let shell = false, commands = new Set(), published;
+  function useKartotekMenus() {
+    MENUS.file = () => [...(shell ? [] : [['New project','newProject'],'-']),
+      ['New label','newLabel','Ctrl+N'],['New divider','newDivider','Ctrl+Shift+N'],['New drawer system','newDrawers'],'-',
+      ['Open saved design...','openDlg','Ctrl+O'],['Open project or settings file...','openProjectFile'],'-',
+      ['Save design','save','Ctrl+S'],['Save design as...','saveAs','Ctrl+Shift+S'],['Rename label...','renameLabel'],['Delete saved label...','deleteLabel'],'-',
+      ['Save project file...','saveProject'],['Save project profile...','saveProjectProfile'],['Manage project profiles...','manageProjectProfiles'],'-',
+      ['Export...','exportDlg','Ctrl+E'],['Export many...','batchDlg','Ctrl+Shift+E'],['Export current settings','exportSettings'],['Export all settings','exportAllSettings']];
+    MENUS.edit = () => [['Undo','undo','Ctrl+Z',false,!undoStack.length],['Redo','redo','Ctrl+Y',false,!redoStack.length],'-',
+      ['Manage presets...','managePresets'],['Reset label to defaults','resetLabel'],
+      ...(shell ? [['Reset project to defaults','newProject']] : [])];
+    MENUS.view = () => [
+      ['2D layout','view2d','2',PREFS.view === '2d'],['3D preview','view3d','3',PREFS.view === '3d'],['Both views','viewBoth','B',PREFS.view === 'both'],
+      ['Fit to view','fitView','F'],['Front of the divider (2D)','side2dFront'],['Back of the divider (2D)','side2dBack'],'-',
+      ['Layout guides','toggleGuides','G',PREFS.guides],['Preview background colors...','surfaceColors'],'-',
+      ['Show sets','showSets'],['Show lands and watermarks','showWatermarks'],'-',
+      ...PANEL_KEYS.map(k => [PANELS[k].title + ' panel',{left:'panelLeft',right:'panelRight',bottom:'panelBottom'}[k],'',PREFS.panels[k]])];
+    MENUS.help = () => [['Keyboard shortcuts','shortcuts','F1'],['Open demo labels','demo'],'-',
+      ['Fonts and notices...','fontsDlg'],['Library information...','libraryInfo'],'-',['About ' + BRAND.name,'about']];
+    for (const id of ['label','library','export']) $(`.menu[data-menu=${id}]`)?.remove();
+    document.documentElement.classList.toggle('in-shell',shell);
+  }
+  function publish() {
+    if (!shell) return;
+    const menus = ['file','edit','view','help'].map(id => ({id,items:MENUS[id]().map(item =>
+      item === '-' ? '-' : {id:item[1],label:item[0],key:item[2] || '',on:!!item[3],disabled:!!item[4]})}));
+    commands = new Set(['undo','redo','workspaceSave','workspaceManage','resetDock',...menus.flatMap(menu => menu.items.map(item => item.id))]);
+    const state = {menus,workspaces:workspaceEntries().map(w => ({name:w.name,on:w.name === PREFS.workspace})),undo:!!undoStack.length,redo:!!redoStack.length};
+    const text = JSON.stringify(state);
+    if (text === published) return;
+    published = text;
+    port.postMessage({interface:state});
+  }
   const assets = new Map();
   // Track native ZIP inputs by the exact output Blob, including concurrent exports.
   const archives = new WeakMap();
@@ -87,7 +131,8 @@ window.addEventListener('message', async function connect(event) {
           }).catch(e=>{ FILE_CACHE.delete(url); assetLoadFailures++; throw e; }));
           return FILE_CACHE.get(url);
         };
-        MENUS.library = () => [['Fonts and notices...', 'fontsDlg'],['Show sets','showSets'],['Library information...', 'libraryInfo']];
+        shell = data.shell === true;
+        useKartotekMenus();
         ACTIONS.libraryInfo = () => flash(data.library ? 'Uses the Vault catalog. Manage private SVGs in Projects.' : 'Local mode uses embedded fonts. No online library.');
         ACTIONS.uploadSvg = () => flash(data.library ? 'Manage private symbols in Projects.' : 'Uploads require a hosted account.');
         ACTIONS.refreshLibrary = ACTIONS.libraryInfo;
@@ -99,10 +144,23 @@ window.addEventListener('message', async function connect(event) {
         // before the baseline so the first render cannot dirty a new project.
         if (!PREFS.workView) PREFS.workView = workViewKind();
         previous = snapshot();
+        publish();
         timer = setInterval(check,500);
         for (const name of ['input','change','click','keyup','pointerup'])
           document.addEventListener(name,check);
 
+      } else if (data.action === 'command' || data.action === 'projectFile') {
+        // Acknowledge first: a command can wait on a confirmation for longer than the request timeout.
+        port.postMessage({id:data.id,value:'ok'});
+        try {
+          if (data.action === 'projectFile') openProjectText(String(data.name),String(data.text));
+          else if (Number.isInteger(data.workspace)) {
+            const choice = workspaceEntries()[data.workspace];
+            if (choice && applyWorkspace(choice.layout)) { PREFS.workspace = choice.name; savePrefs(); flash('Workspace: ' + choice.name); }
+          } else if (commands.has(data.command)) runAction(data.command);
+        } catch (e) { console.error(e); flash('Could not complete this command.'); }
+        check();
+        return;
       } else if (data.action === 'appendStorageText') {
         if (!['label','divider'].includes(data.kind) || PROJECT.active !== data.kind ||
             typeof data.text !== 'string' || !data.text.trim() || data.text.length > 2048) throw Error();

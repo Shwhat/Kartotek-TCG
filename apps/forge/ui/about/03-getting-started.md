@@ -19,7 +19,7 @@ On a new server the symbol library downloads by itself when the server starts. T
 1. In the Sets panel, type part of a set name or code in the search box, for example `neo`.
 2. Click the set. The label is built in the work area: the symbol in the upper part and the set name and code below it.
 3. Adjust the label in the Properties panel, for example the rarity of the symbol or the size.
-4. Use the **Export** menu to download a grouped standard 3MF, Bambu 3MF project or STL mesh. Check part alignment, including height, and filament assignments in the slicer.
+4. Use **File**, **Export** to download a grouped standard 3MF, Bambu 3MF project or STL mesh. Check part alignment, including height, and filament assignments in the slicer.
 5. Select **Save** (Ctrl+S) and give the label a name to keep it in the Saved labels panel.
 
 ## Where things are
@@ -30,12 +30,12 @@ On a new server the symbol library downloads by itself when the server starts. T
 | Make a basic land or watermark label | Sets panel, Lands and watermarks view |
 | Change size, layout, symbol, text, depth or colors | Properties panel |
 | Change the filament colors | Properties, Colors, Filament colors |
-| Export | Export menu |
-| Open a saved design or project | Saved labels panel, or File, Open saved design or project |
+| Export | File, Export |
+| Open a saved design or project | Saved labels panel, or File, Open saved design |
 | Save the three project tabs together | File, Save project |
 | Add mana symbols | Layout group, Add a row, Mana symbols, then a preset such as Rakdos |
 | Add a second symbol | Layout group, Add a row, Set symbol, then Source: Another set and its set code |
 | Move or turn an item | 2D layout: click it and drag it, or use its square and round handles |
-| Label many sets, lands or watermarks at once | Export, Export many, choose what to build, then tick the items on the Sets, Basic lands and Watermarks tabs |
+| Label many sets, lands or watermarks at once | File, Export many, choose what to build, then tick the items on the Sets, Basic lands and Watermarks tabs |
 | Make a drawer divider | Pick a set, then File, New divider |
 | See demo labels | Help, Open demo labels |

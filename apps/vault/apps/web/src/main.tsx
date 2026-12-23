@@ -122,7 +122,7 @@ function App({ user, prefs }: { user: User; prefs: Prefs }) {
   return (
     <StoreContext.Provider value={store}>
       {forge ? <Suspense fallback={<div role="status">Opening Forge...</div>}>
-        <ForgeWorkspace route={forge} />
+        <ForgeWorkspace route={forge} actions={actions} />
       </Suspense> : narrow ? <PhoneShell actions={actions} /> : <DesktopShell actions={actions} />}
       <DialogHost />
       <WishAskHost />

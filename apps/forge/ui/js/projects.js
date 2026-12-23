@@ -198,7 +198,8 @@ function saveProject() {
       console.error(e); flash('Could not save project: '+e.message);
     }
   };
-  const pickerAvailable = window.isSecureContext && typeof window.showSaveFilePicker === 'function';
+  // browsers refuse the save picker inside a sandboxed frame
+  const pickerAvailable = window === parent && window.isSecureContext && typeof window.showSaveFilePicker === 'function';
   const locations = [
     ...(pickerAvailable ? [['computer', 'Choose a file on this computer']] : []),
     ['download', 'Download project file'],
@@ -213,15 +214,18 @@ function saveProject() {
 function openProjectFile() {
   const input=document.createElement('input'); input.type='file'; input.accept='.json,application/json';
   input.onchange=async()=>{
-    const file=input.files[0]; if(!file || !confirmDiscard()) return;
-    try {
-      const data=JSON.parse(await file.text());
-      if (data.format === 'TopLabel settings') { openProjectSettings(data); return; }
-      if(data.format!=='TopLabel project' || !data.project || data.project.kind!=='project') throw new Error('Choose a ' + BRAND.name + ' project or settings JSON file.');
-      openProject(data.project,''); PROJECT.fileSaved=true; scheduleAutosave(); flash('Opened project ' + file.name);
-    } catch(e) { console.error(e); flash('Could not open project: ' + e.message); }
+    const file=input.files[0]; if(file) openProjectText(file.name,await file.text());
   };
   input.click();
+}
+function openProjectText(name,text) {
+  if(!confirmDiscard()) return;
+  try {
+    const data=JSON.parse(text);
+    if (data.format === 'TopLabel settings') { openProjectSettings(data); return; }
+    if(data.format!=='TopLabel project' || !data.project || data.project.kind!=='project') throw new Error('Choose a ' + BRAND.name + ' project or settings JSON file.');
+    openProject(data.project,''); PROJECT.fileSaved=true; scheduleAutosave(); flash('Opened project ' + name);
+  } catch(e) { console.error(e); flash('Could not open project: ' + e.message); }
 }
 function openProject(doc, id) {
   initProject({ schema: doc.schema, active: doc.active, tabs: doc.tabs, lists: doc.lists, drawings: doc.drawings, preview: doc.preview, id, dirty: false });

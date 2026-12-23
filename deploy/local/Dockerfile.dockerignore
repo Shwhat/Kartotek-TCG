@@ -12,6 +12,7 @@
 !apps/forge/assets/fonts/**
 !apps/forge/ui/**
 !apps/forge/workspace.ts
+!apps/forge/workspace.css
 !apps/forge/bridge.js
 !packages/shared-contracts/**
 !packages/card-providers/index.mjs

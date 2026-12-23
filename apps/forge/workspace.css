@@ -1,0 +1,37 @@
+/* Kartotek editor controls, matched to the Vault stylesheet. Appended after the
+   shared kartotek.css when the workspace is built; preview colors stay independent. */
+:root {
+  --hover:color-mix(in srgb,var(--panel),var(--accent) 10%);
+  --on-text:var(--text); --field:var(--panel);
+}
+:root[data-theme=dark] { --field:#1d2228; }
+.in-shell #menubar { display:none; }
+
+/* Panel tabs */
+.dtabs { flex-wrap:wrap; min-height:0; overflow:hidden; }
+.dtab { flex:1 0 auto; justify-content:center; gap:5px; padding:5px 8px; font-weight:400; font-size:inherit; white-space:nowrap; cursor:grab; border-right:1px solid var(--line); border-bottom:2px solid transparent; }
+.dtab:last-child { border-right:0; }
+.dtab:hover { background:var(--hover); color:var(--text); }
+.dtab.active { font-weight:600; border-bottom-color:var(--accent); }
+:root[data-theme=dark] .nicon { filter:invert(.88) hue-rotate(180deg) brightness(1.05); }
+
+/* Lists: one hover and one selection color */
+.stab tr.srow:hover, .ltab tr.lrow:hover, .designlist .drow:hover, .abtoc a:hover, .bxlist label:hover, .wmcard:hover,
+:root[data-theme=dark] :is(.stab tr.srow,.ltab tr.lrow,.designlist .drow,.abtoc a,.bxlist label,.wmcard):hover { background:var(--hover); }
+.wmcard:hover, :root[data-theme=dark] .wmcard:hover { border-color:var(--kartotek-focus); }
+.stab tr.srow.active, .ltab tr.lrow.active, .designlist .drow.on,
+:root[data-theme=dark] :is(.stab tr.srow.active,.ltab tr.lrow.active,.designlist .drow.on) { background:var(--accent-soft); color:var(--text); }
+
+/* Fields and choice lists */
+:root :is(.search,.prow input,.prow textarea,.lnrow input,.rhead input,.irow input,.dtab input,.preview-position input) { background:var(--field); }
+:root select, :root[data-theme=dark] select {
+  appearance:none; padding:3px 20px 3px 6px; border:1px solid var(--line); border-radius:3px; cursor:pointer; text-overflow:ellipsis;
+  background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M0 0h8L4 5z' fill='%234A443C'/%3E%3C/svg%3E") no-repeat right 7px center/7px 5px;
+}
+:root[data-theme=dark] select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23D9BF86'/%3E%3C/svg%3E"); }
+:root select:hover:not(:disabled) { border-color:var(--kartotek-focus); }
+:root :is(input,select,textarea,.search):focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+
+/* Drop-down lists */
+.dd:hover, .dd:hover .k { color:var(--accent-text); }
+#dropdown .ddhead { padding-left:26px; }

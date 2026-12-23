@@ -38,7 +38,7 @@ Library, Refresh library (or the Refresh library button) downloads everything ag
 
 A window shows each step. It can be closed; the refresh continues on the server. Only one refresh runs at a time. If any step fails, the old library stays in use and the window shows why. When a new server starts with no library, it runs a refresh by itself (server setting `TOPLABEL_AUTO_REFRESH`).
 
-Library, Library information shows when the library was downloaded, how many sets it lists, how many have an mtg-vectors symbol, a Scryfall icon or no symbol, and how many symbol files, watermarks and fonts it holds.
+Help, Library information shows when the library was downloaded, how many sets it lists, how many have an mtg-vectors symbol, a Scryfall icon or no symbol, and how many symbol files, watermarks and fonts it holds.
 
 ## How a set finds its symbol
 

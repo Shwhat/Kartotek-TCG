@@ -1,16 +1,27 @@
 import { StorageTools } from "./StorageTools";
 import { useEffect, useRef, useState } from "react";
 import type { Cursor, DesignDocument, DesignPage, DesignSummary } from "../../../../../../packages/shared-contracts/src/index";
-import { forgeAddress, type ForgeAddress } from "../navigation";
+import type { Action } from "../actions";
+import { APP_NAME } from "../brand.js";
+import { ModeTabs, TitleBar, UndoButtons } from "../components/MenuBar";
+import { PhoneMenu, PhoneTabs, Sheet } from "../components/Shell";
+import { Icon } from "../icons";
+import { usePhone } from "../narrow";
+import { appAddress, appPath, forgeAddress, type ForgeAddress } from "../navigation";
 import { useApp } from "../store";
-import { type Editor, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
+import { forgeBar } from "./forge-bar";
+import { type Editor, type EditorInterface, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
 
 const projects = "/app/forge/projects";
 const theme = () => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 const path = (id: string) => "/app/forge/design/" + encodeURIComponent(id);
 
-export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
+export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress; actions: Record<string, Action> }) {
   const store = useApp();
+  const phone = usePhone();
+  const [menu, setMenu] = useState(false);
+  const [editorMenus, setEditorMenus] = useState<EditorInterface | null>(null);
+  const symbolInput = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const editor = useRef<Editor | null>(null);
   const [page, setPage] = useState<DesignPage>();
@@ -39,6 +50,7 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
     const handle = editor.current;
     editor.current = null;
     void handle?.dispose();
+    setEditorMenus(null);
     setReady(false);
     setStatus("");
     setName("New project");
@@ -46,9 +58,10 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
     return true;
   }
 
-  async function leave(target: string) {
+  /** Closes the editor after asking about unsaved edits, then runs the next step. */
+  async function closeThen(next: () => void) {
     const handle = editor.current;
-    if (busy || (target !== "/app/home" && !forgeAddress(target))) return;
+    if (busy) return;
     setBusy(true);
     try {
       if (handle && currentName.current !== originalName.current) {
@@ -62,12 +75,45 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
       if (editor.current !== handle) return;
       editor.current = null;
       await handle?.dispose();
-      location.assign(target);
+      next();
     } catch (error) {
       if (!accessLost(error)) setError("Could not leave safely. Check your connection and save again.");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function leave(target: string) {
+    if (target === "/about" || appAddress(target) || forgeAddress(target)) await closeThen(() => location.assign(target));
+  }
+
+  async function setTheme(next: typeof store.prefs.theme) {
+    const active = session.current;
+    if (!active) return;
+    try {
+      await active.host.getPreferences(active.signal);
+      if (!active.signal.aborted) store.setPrefs({theme:next});
+    } catch (reason) {
+      if (!active.signal.aborted && !accessLost(reason)) setError("Reconnect to change the theme.");
+    }
+  }
+
+  function run(command: string | number) {
+    editor.current?.command(command).catch(() => setError("The editor did not respond. Save the project, then reopen it."));
+  }
+
+  // The sandboxed editor cannot open a file window for a click made in this page's menu.
+  function openFile() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      try { await editor.current?.openProjectFile(file.name, await file.text()); }
+      catch { setError("Could not open that file."); }
+    };
+    input.click();
   }
 
   async function updateSymbol(file?:File,id?:string) {
@@ -141,6 +187,7 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
     }, { signal });
     setError("");
     setPage(undefined);
+    setEditorMenus(null);
     setReady(false);
     const saved = (doc: DesignDocument) => {
       if (signal.aborted) return;
@@ -202,6 +249,7 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
         const handle = await runtime.mountForge({
           mode: "hosted", host, library, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id,
           navigate: target => { if (!signal.aborted) void leave(target); }, onSave: saved,
+          onInterface: state => { if (!signal.aborted) setEditorMenus(state); },
         });
         if (signal.aborted) return handle.dispose();
         editor.current = handle;
@@ -233,54 +281,65 @@ export default function ForgeWorkspace({ route }: { route: ForgeAddress }) {
     } finally { setBusy(false); }
   }
 
+  const bar = forgeBar(actions, editorMenus, {
+    leave: target => void leave(target), signOut: () => void closeThen(() => actions.signout?.run()),
+    setTheme: next => void setTheme(next), save: !list && ready && !busy && name.trim() ? () => void save() : null, openFile, run,
+  }, list ? "" : `Project: ${name}`);
+  const message = store.flashMsg?.text ?? (ready || error ? status : "Opening Forge…");
+
   return (
-    <main className="view" style={{ height: "100dvh", display: "flex", flexDirection: "column" }}>
-      <nav className="btnrow" aria-label="Forge" style={{ padding: 8, flexWrap: "wrap" }}>
-        <button className="btn" disabled={busy} onClick={() => void leave("/app/home")}>Vault home</button>
-        {!list && <button className="btn" disabled={busy} onClick={() => void leave(projects)}>Projects</button>}
-        {list && <a className="btn primary" href="/app/forge/new">New project</a>}
-        {!list && <input disabled={!ready || busy} aria-label="Project name" value={name} style={{maxWidth:"100%",minWidth:0}} maxLength={160} onChange={event => setName(event.target.value)} />}
-        {!list && <button className="btn primary" disabled={busy || !ready || !name.trim()} onClick={() => void save()}>Save</button>}
-        {!list && ready && editor.current && <StorageTools editor={editor.current} disabled={busy}/>}
-        <select disabled={!ready || busy} aria-label="Vault theme" value={store.prefs.theme}
-          onChange={async event => {
-            const active = session.current;
-            if (!active) return;
-            const next = event.target.value as typeof store.prefs.theme;
-            try {
-              await active.host.getPreferences(active.signal);
-              if (!active.signal.aborted) store.setPrefs({theme:next});
-            } catch (reason) {
-              if (!active.signal.aborted && !accessLost(reason)) setError("Reconnect to change the theme.");
-            }
-          }}>
-          <option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option>
-        </select>
-        <span role="status">{ready || error ? status : "Opening Forge…"}</span>
-      </nav>
-      {error && <div role="alert">{error} {!ready && <button className="btn" onClick={() => retry(value => value + 1)}>Retry</button>}</div>}
-      {list ? <div className="list homewrap">
-        <section className="homesec">
-          <h1>Forge projects</h1>
-          {page?.items.length === 0 && <p>No projects here. Start with New project.</p>}
-          {page?.items.map(item => <div className="wsrow" key={item.id}>
-            <a style={{ overflowWrap: "anywhere" }} href={path(item.id)}>{item.name}</a>
-            <span className="sub">{new Date(item.updatedAt).toLocaleDateString()}</span>
-            <button className="btn" disabled={busy} onClick={()=>void remove(item)}>Delete</button>
-          </div>)}
-          {cursor && <button className="btn" onClick={() => setCursor(undefined)}>First page</button>}
-          {page?.nextCursor && <button className="btn" onClick={() => setCursor(page.nextCursor!)}>Next page</button>}
-        </section>
-        {ready && <section className="homesec">
-          <h2>Private symbols</h2>
-          <label>Upload geometric SVG (2 MiB maximum) <input type="file" accept=".svg" disabled={busy}
-            onChange={event=>{const file=event.target.files?.[0]; event.target.value=""; if(file) void updateSymbol(file);}} /></label>
-          {uploads.map(asset=><div className="wsrow" key={asset.id}>
-            <span style={{overflowWrap:"anywhere"}}>{asset.name}</span>
-            <button className="btn" disabled={busy} onClick={()=>void updateSymbol(undefined,asset.id)}>Delete symbol</button>
-          </div>)}
-        </section>}
-      </div> : <div ref={root} style={{ flex: 1, minHeight: 0, height: "100%" }} />}
-    </main>
+    <div id="app" className={phone ? "phone" : undefined}>
+      {phone ? <div id="pbar">
+        <img className="brand" src="/icon.svg" alt="" />
+        <span className="ptitle">{list ? APP_NAME : name}</span>
+        {!list && <UndoButtons bar={bar} phone />}
+        <button type="button" className={menu ? "pbtn on" : "pbtn"} aria-label="Menu" onClick={() => setMenu(!menu)}><Icon name="menu" /></button>
+      </div> : <div>
+        <TitleBar bar={bar} />
+        <ModeTabs actions={actions} leave={target => void leave(target)} />
+      </div>}
+      <main className="view" id="view-forge">
+        <nav id="pagetabs" aria-label="Forge">
+          <span className="phname">{list ? "Forge projects" : "Forge"}</span>
+          {list && <a className="btn primary" href="/app/forge/new">New project</a>}
+          {!list && <input className="search" disabled={!ready || busy} aria-label="Project name" value={name} maxLength={160} onChange={event => setName(event.target.value)} />}
+          {!list && <button className="btn primary" disabled={busy || !ready || !name.trim()} onClick={() => void save()}>Save</button>}
+          {!list && <button className="btn" disabled={busy} onClick={() => void leave(projects)}>Projects</button>}
+          {!list && ready && editor.current && <StorageTools editor={editor.current} disabled={busy}/>}
+          <span className={store.flashMsg?.kind === "err" ? "phpos err" : "phpos"} role="status">{message}</span>
+        </nav>
+        {error && <div className="ctxbar" role="alert">{error} {!ready && <button className="btn small" onClick={() => retry(value => value + 1)}>Retry</button>}</div>}
+        {list ? <div className="list homewrap">
+          <section className="homesec">
+            <h4>Projects</h4>
+            {page?.items.length === 0 && <p className="note">No projects here. Start with New project.</p>}
+            {page?.items.map(item => <div className="wsrow" key={item.id}>
+              <span><a href={path(item.id)}>{item.name}</a> <span className="sub">{new Date(item.updatedAt).toLocaleDateString()}</span></span>
+              <button className="btn small" disabled={busy} onClick={()=>void remove(item)}>Delete</button>
+            </div>)}
+            <div className="btnrow">
+              {cursor && <button className="btn small" onClick={() => setCursor(undefined)}>First page</button>}
+              {page?.nextCursor && <button className="btn small" onClick={() => setCursor(page.nextCursor!)}>Next page</button>}
+            </div>
+          </section>
+          {ready && <section className="homesec">
+            <h4>Private symbols</h4>
+            {!uploads.length && <p className="note">No symbols yet</p>}
+            {uploads.map(asset=><div className="wsrow" key={asset.id}>
+              <span>{asset.name}</span>
+              <button className="btn small" disabled={busy} onClick={()=>void updateSymbol(undefined,asset.id)}>Delete symbol</button>
+            </div>)}
+            <div className="btnrow">
+              <button type="button" className="btn" disabled={busy} onClick={() => symbolInput.current?.click()}>Upload symbol...</button>
+              <span className="note">Geometric SVG, 2 MiB maximum</span>
+              <input ref={symbolInput} className="hidden" aria-label="Upload geometric SVG" type="file" accept=".svg" disabled={busy}
+                onChange={event=>{const file=event.target.files?.[0]; event.target.value=""; if(file) void updateSymbol(file);}} />
+            </div>
+          </section>}
+        </div> : <div ref={root} className="forgeframe" />}
+      </main>
+      {phone && <PhoneTabs current={null} onOpen={view => void leave(appPath(view))} />}
+      {phone && menu && <Sheet title="Menu" onClose={() => setMenu(false)}><PhoneMenu bar={bar} close={() => setMenu(false)} /></Sheet>}
+    </div>
   );
 }

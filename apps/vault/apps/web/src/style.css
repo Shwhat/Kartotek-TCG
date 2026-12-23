@@ -33,7 +33,7 @@ body.dragging *{user-select:none}
 .mbtn{display:flex;align-items:center;padding:0 10px;cursor:default;color:#e8ecf2}
 .mbtn:hover,.mbtn.open{background:#3d4a5d}
 #modetabs{display:flex;gap:2px;padding:3px 8px 0;background:#e4e8ee;border-bottom:1px solid var(--line);flex:none}
-.mtab{display:flex;align-items:center;gap:6px;padding:5px 16px;cursor:pointer;border:1px solid transparent;border-bottom:none;border-radius:4px 4px 0 0;color:#38424f}
+.mtab{display:flex;align-items:center;gap:6px;padding:5px 16px;cursor:pointer;border:1px solid transparent;border-bottom:none;border-radius:4px 4px 0 0;color:#38424f;text-decoration:none}
 .mtab:hover{background:#f0f3f7}
 .mtab.active{background:var(--bg);border-color:var(--line);margin-bottom:-1px;font-weight:600;color:var(--text)}
 :root[data-theme=dark] #modetabs{background:#1b1f25}
@@ -624,6 +624,16 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .homesec{margin-top:14px}
 .homesec h4{margin:0 0 6px}
 .homecolumns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+/* forge */
+#view-forge #pagetabs .search{flex:0 1 260px;min-width:0}
+#view-forge #pagetabs a.btn{text-decoration:none}
+#view-forge .phpos{overflow:hidden;text-overflow:ellipsis}
+#view-forge .phpos.err{color:var(--err)}
+#view-forge .ctxbar{white-space:normal}
+#view-forge .wsrow{gap:8px}
+#view-forge .wsrow>span{min-width:0;overflow-wrap:anywhere}
+#view-forge .wsrow a{color:var(--accent);font-weight:600}
+.forgeframe{flex:1;min-height:0}
 /* card page */
 .cardpage{position:relative}
 .cpart{position:relative;flex:none;height:150px;background:#2b3442 center 30%/cover no-repeat;display:flex;align-items:flex-start;padding:10px;color:#fff}
