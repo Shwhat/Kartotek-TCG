@@ -19,7 +19,7 @@ Kartotek TCG is a self-hosted app for cataloguing a Magic: The Gathering collect
 
 - **Search** a local copy of the Scryfall card catalog with filters, Scryfall-style syntax, prices and price history.
 - **Collections and set completion** track each printing you own, with finish, condition, language, value and missing cards. Import and export Moxfield, ManaBox, Archidekt, Deckbox and TCGplayer files.
-- **Physical Library and storage** give cards a place on the shelf and record where the copies are.
+- **Physical Library and storage** file your cards like a library catalog and record where the copies are. Each classified card gets a call number made of its class, name, set and collector number, such as `530 LIG M10 146`, and the Library sorts in that order.
 - **Decks** have format checks, statistics, playtesting and links to the copies you own.
 - **Trades, wishlists and purchases** keep offers, wants, spending and sealed products together.
 - **Scanning, proxies and Wiki notes** add cards by camera, print proxy sheets, and hold your primers and guides.
