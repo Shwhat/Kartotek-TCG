@@ -22,6 +22,8 @@ Each card has a **call number** made of its class, a name cutter, its set code a
 
 The Library is always in call number order, like a library shelf: by class, then cutter, then set, then collector number. The collector number tells apart cards that would otherwise match, such as two burn spells starting with Lightning in the same set, or two versions of one card. Copies of one printing share a call number whatever their finish, condition or language. A card without a class has no call number and comes after the classified cards until you give it a role.
 
+**Suggest text** in Forge's **Collection labels** starts a label with the full call number. A card without a class starts with its name and set instead.
+
 **Edit catalog entry** opens the standard editing dialog and lets you use automatic, explicitly unverified role suggestions or save your own tags, including no tags. Classifications apply across printings of the same card within that collection. **Decimal home selection** can be automatic (lowest stable original role ID, unaffected by code or display changes) or manual. **Home divider** chooses an effective role. The home divider is the class in the call number.
 
 Closing an entry dialog does not cancel a save already submitted. Save errors appear in the editor, or as a notification if it was closed; a late completion does not close a different dialog.

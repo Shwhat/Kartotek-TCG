@@ -29,7 +29,7 @@ it("isolates snapshots, preserves occupied locations and rechecks grants",async(
     expect(first.statusCode,first.body).toBe(200);
     expect(first.headers["cache-control"]).toBe("no-store");
     const page=first.json();
-    expect(page.rows[0]).toMatchObject({quantity:12,unassigned:12,finish:"regular"});
+    expect(page.rows[0]).toMatchObject({quantity:12,unassigned:12,finish:"regular",classCode:"320",callNumber:"320 SAG TST 1"});
     const read=root+"/snapshots/"+page.snapshotId;
     expect((await request(b.cookie,read)).statusCode).toBe(404);
     expect((await request(a.cookie,read)).json()).toEqual(page);

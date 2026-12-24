@@ -6,7 +6,7 @@ Kartotek TCG is a self-hosted Magic: The Gathering fan application. It is indepe
 
 Sign in to your server to manage collections and decks in Vault. The shared catalog describes cards, while your collection tracks individual printings and variants. Catalog refreshes and live providers may need a network connection.
 
-Forge designs labels, dividers and drawers. A suggested class or call number may apply to multiple printings. An unknown acquisition date stays unknown. Only a confirmed inventory assignment moves stock. Saving or exporting a label leaves your collection unchanged.
+Forge designs labels, dividers and drawers. A suggested class may apply to multiple printings; a call number adds the set and collector number. An unknown acquisition date stays unknown. Only a confirmed inventory assignment moves stock. Saving or exporting a label leaves your collection unchanged.
 
 The standalone Forge file works locally without an account. Hosted projects require your server. The Android client is under development.
 

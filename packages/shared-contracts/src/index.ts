@@ -301,7 +301,7 @@ export function parseProviderReference(input:unknown) {
 
 function storageRow(input:unknown) {
   const o=shape(input,['rowId','printingId','finish','language','condition','proxy','quantity',
-    'rowRevision','allocationRevision','allocations'],['classCode','name','setCode','variantId']);
+    'rowRevision','allocationRevision','allocations'],['callNumber','classCode','name','setCode','variantId']);
   const quantity=count(o.quantity,1);
   let unassigned=quantity;
   const allocations=list(o.allocations,LIMITS.page).map(item=>{
@@ -318,6 +318,7 @@ function storageRow(input:unknown) {
     finish:choice(o.finish,['regular','foil','etched'] as const),
     language:str(o.language), condition:str(o.condition), proxy:bool(o.proxy),
     ...('classCode' in o ? {classCode:str(o.classCode)} : {}),
+    ...('callNumber' in o ? {callNumber:str(o.callNumber)} : {}),
     ...('name' in o ? {name:str(o.name)} : {}), ...('setCode' in o ? {setCode:str(o.setCode)} : {}),
     rowRevision:parseRevision(o.rowRevision), allocationRevision:parseRevision(o.allocationRevision),
     quantity, allocated:quantity-unassigned, unassigned, allocations:Object.freeze(allocations)

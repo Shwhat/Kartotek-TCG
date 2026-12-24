@@ -11,7 +11,7 @@ const snapshot={
   locations:[{id:'old',label:'Existing drawer',revision:'3'},{id:'slot-a',label:'Drawer A',revision:'1'}],
   rows:[
     {rowId:'r1',printingId:'print-1',finish:'regular',language:'en',condition:'NM',proxy:false,
-      quantity:12,rowRevision:'7',allocationRevision:'3',classCode:'530',name:'Synthetic card',setCode:'SYN',
+      quantity:12,rowRevision:'7',allocationRevision:'3',classCode:'530',callNumber:'530 SYN SYN 1',name:'Synthetic card',setCode:'SYN',
       allocations:[{locationId:'old',quantity:4}]},
     {rowId:'r2',printingId:'print-1',finish:'foil',language:'en',condition:'NM',proxy:false,
       quantity:6,rowRevision:'2',allocationRevision:'0',allocations:[]},
@@ -35,6 +35,7 @@ test('immutable projection distinguishes variants and derives balances',()=>{
   const {rows}=c.parseStorageSnapshot(input);
   input.rows[0].allocations[0].quantity=9;
   assert.equal(rows[0].allocations[0].quantity,4);
+  assert.deepEqual(rows.map(r=>r.callNumber),['530 SYN SYN 1',undefined,undefined]);
   assert.throws(()=>{rows[0].allocations[0].quantity=1},TypeError);
   assert.deepEqual(rows.map(r=>[r.finish,r.language,r.proxy,r.unassigned]),
     [['regular','en',false,8],['foil','en',false,6],['regular','ja',true,2]]);

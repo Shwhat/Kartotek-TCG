@@ -6,7 +6,8 @@ export function suggestStorageText(page:c.StorageSnapshot,rowId:string,includeQu
   if (!row) throw new c.ContractError('NOT_FOUND');
   const location=locationId===undefined?undefined:page.locations.find(l=>l.id===locationId);
   if (locationId!==undefined && !location) throw new c.ContractError('NOT_FOUND');
-  const text=[row.classCode,row.name??row.printingId,row.setCode,location?.label,
+  // A call number already ends with the set and collector number.
+  const text=[row.callNumber??row.classCode,row.name??row.printingId,row.callNumber?null:row.setCode,location?.label,
     includeQuantity?String(row.quantity):null].filter(Boolean).join(' / ');
   return Object.freeze({...c.parseLabelProposal({text,snapshotId:page.snapshotId}),rowId:row.rowId});
 }
