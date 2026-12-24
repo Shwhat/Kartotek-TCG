@@ -10,6 +10,7 @@ import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Base64;
+import android.webkit.WebSettings;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.FileProvider;
@@ -50,6 +51,11 @@ public class ManaVaultPlugin extends Plugin {
 
     @Override
     public void load() {
+        try {
+            allowPlainHttp(ServerAddress.isPlainHttp(Settings.get(getContext()).server()));
+        } catch (IllegalStateException error) {
+            // Encrypted storage is unavailable: getSettings reports it, and mixed content stays blocked.
+        }
         launchOffer = getActivity().getIntent().getStringExtra(EXTRA_OFFER);
         getActivity().getIntent().removeExtra(EXTRA_OFFER);
         sharedFile = readShared(getActivity().getIntent());
@@ -165,9 +171,8 @@ public class ManaVaultPlugin extends Plugin {
     @PluginMethod
     public void setSettings(PluginCall call) {
         if (call.getData().has("server")) {
-            Uri server = Uri.parse(call.getString("server", ""));
-            if (!"https".equals(server.getScheme()) || server.getHost() == null || server.getUserInfo() != null) {
-                call.reject("Enter an HTTPS server address.");
+            if (!ServerAddress.isAllowed(call.getString("server", ""))) {
+                call.reject(ServerAddress.REJECTED);
                 return;
             }
         }
@@ -185,7 +190,33 @@ public class ManaVaultPlugin extends Plugin {
         Settings.get(getContext()).clear();
         InboxWorker.stop(getContext());
         SyncWorker.cancel(getContext());
-        call.resolve();
+        getActivity().runOnUiThread(() -> {
+            allowPlainHttp(false);
+            call.resolve();
+        });
+    }
+
+    /** Lets the web view reach a server before its address is saved, so the first-run screen can check it. */
+    @PluginMethod
+    public void allowServer(PluginCall call) {
+        String server = call.getString("server", "");
+        if (!ServerAddress.isAllowed(server)) {
+            call.reject(ServerAddress.REJECTED);
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            allowPlainHttp(ServerAddress.isPlainHttp(server));
+            call.resolve();
+        });
+    }
+
+    /**
+     * The app's page is https://localhost, so the web view treats a plain HTTP server as mixed content.
+     * Mixed content stays blocked unless the chosen server is a plain HTTP one on a home network. Runs on the UI thread.
+     */
+    private void allowPlainHttp(boolean allowed) {
+        getBridge().getWebView().getSettings().setMixedContentMode(
+            allowed ? WebSettings.MIXED_CONTENT_ALWAYS_ALLOW : WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     }
 
     @PluginMethod
