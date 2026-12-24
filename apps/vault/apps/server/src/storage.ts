@@ -5,7 +5,7 @@ import type {DatabaseSync} from "node:sqlite";
 import type {FastifyInstance,FastifyRequest} from "fastify";
 import * as c from "../../../../../packages/shared-contracts/dist/index.js";
 import {access} from "./library.js";
-import {defaultTaxonomy,effectivePrimary,type TaxonomyNode} from "./physical-library-model.js";
+import {callNumber,defaultTaxonomy,effectivePrimary,type TaxonomyNode} from "./physical-library-model.js";
 
 const digest=(...values:unknown[])=>createHash("sha256").update(JSON.stringify(values)).digest("hex");
 function fail(code:c.ErrorCode):never {throw new c.ContractError(code);}
@@ -270,7 +270,7 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
       const resume=data.resume===undefined?null:pages.get(c.parseSnapshotId(data.resume));
       if(resume && (cursor||resume.user!==user||resume.scope!==scope)) fail("INVALID_INPUT");
       const offset=resume?.start??previous?.offset??0;
-      const records=db.prepare(`SELECT i.*,c.name,c.set_code,c.type_line,c.oracle_text,
+      const records=db.prepare(`SELECT i.*,c.name,c.set_code,c.collector_number,c.type_line,c.oracle_text,
         a.roles,a.primary_mode,a.primary_id,a.staple,a.revision AS classification_revision,
         coalesce(r.revision,0) AS allocation_revision
         FROM collection_cards i JOIN cards c ON c.id=i.card_id
@@ -295,6 +295,7 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
            primaryId:r.primary_id?String(r.primary_id):null,staple:!!r.staple,revision:Number(r.classification_revision??0)});
         const classCode=grant.taxonomy.find(n=>n.id===primary)?.code;
         if(code&&code!==classCode) return [];
+        const shelf=callNumber(classCode??null,{name:String(r.name),set_code:String(r.set_code),collector_number:String(r.collector_number)});
         const additions=assigned.filter(a=>!referenced.has(a.locationId));
         if(referenced.size+additions.length>c.LIMITS.page){
           if(consumed===1) fail("LIMIT_EXCEEDED");
@@ -305,7 +306,7 @@ export function registerStorage(server:FastifyInstance,db:DatabaseSync,live:(req
         for(const a of additions) referenced.add(a.locationId);
         return [{rowId,printingId:r.card_id,finish:["regular","foil","etched"][Number(r.foil)],language:r.language,
           condition:r.condition,proxy:!!r.proxy,quantity:r.quantity,allocations:assigned,name:r.name,setCode:r.set_code,
-          ...(classCode?{classCode}:{}),rowRevision:digest(rowId,r.quantity,r.classification_revision),
+          ...(classCode?{classCode}:{}),...(shelf?{callNumber:shelf}:{}),rowRevision:digest(rowId,r.quantity,r.classification_revision),
           allocationRevision:String(r.allocation_revision)}];
       });
       const now=Date.now();

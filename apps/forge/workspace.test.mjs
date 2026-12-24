@@ -60,6 +60,9 @@ try {
     const proposal=Forge.suggestStorageText({snapshotId:'snap-1',locations:[],
       rows:[{rowId:'r1',name:'Sage',classCode:'530',setCode:'SYN',quantity:12}]},'r1',true);
     if(proposal.text!=='530 / Sage / SYN / 12') throw Error('Bad suggestion');
+    const shelved=Forge.suggestStorageText({snapshotId:'snap-1',locations:[],
+      rows:[{rowId:'r1',name:'Sage',classCode:'530',callNumber:'530 SAG SYN 7',setCode:'SYN',quantity:12}]},'r1',true);
+    if(shelved.text!=='530 SAG SYN 7 / Sage / 12') throw Error('Bad call number suggestion');
     await editor.appendStorageText('label','Sage');
     try { await editor.exportStorage('stl'); } catch { return; }
     throw Error('Unsaved export accepted');

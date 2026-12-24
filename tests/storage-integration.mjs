@@ -79,7 +79,7 @@ try {
   await page.setViewportSize({width:1440,height:960});
   await button('Suggest text').click();
   await page.waitForFunction(()=>document.querySelector('.storage-tools input')?.value.includes('Sage'));
-  assert.match(await get('Label text').inputValue(),/Box A/);
+  assert.equal(await get('Label text').inputValue(),'320 SAG TST 1 / Sage / Box A / 12');
   await get('Label text').fill('Box A');
   await photo('storage-label');
   await button('Add text row').click();
