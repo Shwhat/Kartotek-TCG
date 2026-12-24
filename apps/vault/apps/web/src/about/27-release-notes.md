@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Android app: connect to a server on your home network over plain http, with a warning. Other addresses still need https.
 - File the Physical Library by call number: class, name cutter, set code and collector number, such as `530 LIG M10 146`. The Library is always in that order.
 - **Suggest text** in **Collection labels** starts with the full call number instead of only the class.
 - Remove CCNC and Hybrid filing, the Organization mode setting and the staple mark that only CCNC used. Roles, home dividers, taxonomy codes and recorded locations are unchanged.

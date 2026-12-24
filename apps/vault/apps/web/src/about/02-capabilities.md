@@ -221,7 +221,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Offline count changes are applied as differences, so edits made elsewhere at the same time are kept; changes the server refuses are listed.
 - Scan with the phone's own text recognition, matched against the card list on the phone when offline.
 - Notifications for new offers in the Inbox, checked in the background about every 15 minutes, optionally only on Wi-Fi.
-- The Back button, the Android share sheet for exports and backups, sharing lists into the app to import them and pictures or PDFs to read as receipts, background sync as soon as the phone is online, https only, and a daily check of your server for a newer app.
+- The Back button, the Android share sheet for exports and backups, sharing lists into the app to import them and pictures or PDFs to read as receipts, background sync as soon as the phone is online, https (or plain http on a home network), and a daily check of your server for a newer app.
 
 ### 0.23.0 additions
 

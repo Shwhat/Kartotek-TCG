@@ -7,24 +7,27 @@ import { customDialog } from "../components/Dialog";
 import { idbWipe } from "./idb";
 import { appFetch, readJson } from "./net";
 import { onSyncStatus, syncNow, syncStatus, type SyncProblem, type SyncStatus } from "./offline";
-import { clearSettings, isApp, native, normalizeServer, saveSettings } from "./platform";
+import { clearSettings, isApp, isPrivateAddress, native, normalizeServer, saveSettings } from "./platform";
 
 type ServerInfo = { server: string; version: string | null; signup: boolean; invite: boolean };
 
 async function checkServer(text: string): Promise<ServerInfo> {
   const server = normalizeServer(text);
   if (!server) throw new Error("Enter the server address, for example https://kartotek.example.com.");
-  if (!server.startsWith("https://")) {
-    throw new Error("The app connects over https only. Enter the https address of the server.");
+  const encrypted = server.startsWith("https://");
+  if (!encrypted && !isPrivateAddress(server)) {
+    throw new Error("Plain http addresses work only on a home network. Use the https address of the server.");
   }
+  await native().allowServer?.({ server });
+  const unanswered = `No ${APP_NAME} server answered at that address.${encrypted && isPrivateAddress(server) ? " If your server does not use https, start the address with http://." : ""}`;
   let health: { status?: string; version?: string | null };
   try {
     const response = await fetch(`${server}/api/health`, { credentials: "omit" });
     health = (await response.json()) as typeof health;
   } catch {
-    throw new Error(`No ${APP_NAME} server answered at that address.`);
+    throw new Error(unanswered);
   }
-  if (health.status !== "ok") throw new Error(`No ${APP_NAME} server answered at that address.`);
+  if (health.status !== "ok") throw new Error(unanswered);
   const config = await fetch(`${server}/api/config`, { credentials: "omit" }).then((response) => response.json() as Promise<{ signup?: boolean; signupMode?: string }>).catch(() => ({ signup: false, signupMode: "closed" }));
   return { server, version: health.version ?? null, signup: !!config.signup, invite: config.signupMode === "invite" };
 }
@@ -96,6 +99,7 @@ export function AppSignIn({ onDone }: { onDone: () => void }) {
         <form className="appcard" onSubmit={signIn}>
           <div className="appbrand"><img className="brand" src="/icon.svg" alt="" /><h1>{APP_NAME}</h1></div>
           <p className="note">{info.server}{info.version ? ` (version ${info.version})` : ""}</p>
+          {info.server.startsWith("http://") && <p className="note">This address is not encrypted. Use it only on your home network.</p>}
 
           {info.signup && (
             <div className="seg apptabs">

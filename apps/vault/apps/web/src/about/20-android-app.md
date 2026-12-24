@@ -10,7 +10,7 @@ The native Kartotek TCG client is under development. No signed download is offer
 
 **Change server** goes back to the address step.
 
-The app connects over https only. An http:// address shows "The app connects over https only. Enter the https address of the server." The phone's own address (localhost or 127.0.0.1), used for testing, is the one exception.
+Use an https address when your server has one. A server on your home network can also use plain http, for example http://192.168.1.20:4313. Type the http:// part, because the app assumes https without it. The sign-in screen then shows "This address is not encrypted. Use it only on your home network." Home network addresses are private IPv4 addresses and names ending in .local, .lan or .home.arpa. Any other http:// address is refused.
 
 ## Signing in on a phone
 
