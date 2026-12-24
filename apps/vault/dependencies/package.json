@@ -3,7 +3,6 @@
   "private": true,
   "version": "0.64.0",
   "workspaces": [
-    "packages/*",
     "apps/*"
   ],
   "engines": {

@@ -105,7 +105,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Show the cards as a list, text, stacks of pictures or a grid, grouped by type, subtype, type and tag, rarity, color, color identity, mana value, set, artist or your own tags, and sorted by name, mana value, price, rarity or color.
 - Check a deck against its format: deck and sideboard size, copies of each card, banned and not legal cards, and the commander's color identity.
 - Keep a maybeboard of cards being considered, list the tokens the deck makes, and point at a card name for a large picture.
-- Playtest: shuffle, draw opening hands, mulligan, draw and play official or original custom cards offline. The top-level Play workspace also offers Engine AI, manual solo and private manual Commander tables with read-only spectators; see [Play table](/about/play-table).
+- Playtest: shuffle, draw opening hands, mulligan, draw and play official or original custom cards offline. The top-level Play workspace has a fuller solo game; see [Play](/about/play).
 - Write a description with headings, lists and links, choose a cover card, and see the history of every change.
 - Link each deck card to the copy in a collection that fills it: one deck per copy, chosen when a card is free in more than one collection, changeable later, following the copy when it moves or changes printing (or keeping its version when you choose), and missing when it is removed.
 - Rename and delete decks.
@@ -118,29 +118,12 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Export the missing cards of a deck as text, or add them to the wishlist.
 - Show deck statistics, colored mana symbols beside the cards that make each color, and the deck's value.
 
-### Play table
+### Play
 
-- Open the top-level Play mode from desktop or phone navigation, or from the deck's Playtest tab.
-- Start an optional Playmat Engine AI match from a saved deck, see the engine-provided turn, phase, step, active player and priority, choose hand or battlefield cards the engine marks playable, select offered abilities, combatants, piles and list choices, pay mana with approved battlefield sources and pass priority. Single numeric prompts use the engine's limits within the workspace range of -10000 to 10000 and can be cancelled. Amount distribution prompts enforce each entry and total and allow cancellation when offered by the engine. List choices support search, optional cancellation and special choices with an item selected; responses longer than 1000 characters and special choices without an item are unavailable. Exact-printing checks run before launch; engine availability depends on separate server configuration, and only the player prompts currently shown in the workspace are supported, including game concession. Selection prompts may offer passing while other choices remain unavailable.
-- Engine game-update failures are shown while retries back off to ten seconds; Retry connection starts an immediate attempt. Controls are disabled during synchronization, outages and pending actions. Resynchronization replaces stale state and prompts, and the native client's old-connection responses are rejected. Action errors remain visible until another action is attempted; uncertain actions are not automatically retried.
-- Resume an active engine game after a page reload while the server retains its session. Reconnecting games must rejoin and receive fresh state. Session takeover stops automatic recovery and clears the old view. Return to Play setup does not concede. Server restarts produce account-private interruption notices for tracked games, with dismissal and no inferred result; active engine games, private state and restore tokens are not persisted for recovery.
-- Play a local offline solo game with opening hands, mulligans, draws, library search and shuffle, drag-and-drop or destination-selector zone movement, taps, face-down cards, attachments, counters, tokens, battlefield copies, life, poison, dice and coin flips. Refreshing the page ends this local game.
-- Host a private manual Commander table for two or four signed-in players, or join with its invitation code. The game state is stored on the server for reconnects. Each player receives their own hand and library counts, not opponents' hands or libraries.
-- The host can select the table's invitation code or copy it with a button; if clipboard access fails, the code remains available for manual copying.
-- View public command-zone and battlefield cards as pictures with tapped status, counters and attachments; expand a player's graveyard or exile to browse public cards. Cards without pictures show their names; face-down identities stay hidden in the shared overview. Players and spectators can view all boards or focus one seat without changing the game.
-- Use the Drag area on your cards to move them between zones or use a destination selector, copy your battlefield cards, attach your battlefield cards to any player's battlefield card, play and reveal face-down cards, privately search your library, track life, poison, commander damage, counters and tokens, draw and shuffle, change turns, concede, or report your own loss. Add or remove +1/+1, -1/-1, loyalty, charge or custom counters; public player boards show them even on face-down cards without revealing their identities. Correct commander damage attributed to your seat by adding or removing it from an opponent's board. Moving to the library by selector offers top or bottom; dragging puts a card on the bottom. Changing zones clears counters. Public player boards show graveyards and exile. The table closes when only one player remains. Copies are tokens that start untapped and without counters or attachments; they retain face-down status. Attachments are cleared when either card leaves the battlefield; players resolve attachment and copy rules themselves. Library search is sorted rather than showing draw order. Opponents and spectators see face-down cards without their identities. Signed-in spectators with an invitation code can see public state but cannot see hidden cards or change the game. Manual tables do not enforce Magic rules or automatically detect losses.
-- Roll a d6 or d20 or flip a coin at a manual multiplayer table. The server generates each result and shows the latest result, with the player's seat, to everyone at the table, including spectators.
-- Track energy counters from 0 to 999 in manual solo and multiplayer games. Each multiplayer player's total is visible to players and spectators; existing tables start at zero.
-- In manual solo and multiplayer library search, place a selected card already in your library on its top or bottom. Multiplayer search remains private and sorted rather than showing draw order.
-- Untap your full manual battlefield without changing turns or opponents' cards. Remove your tokens and copies from any manual zone, clearing attachments to them without changing saved cards; removal is immediate and has no undo.
-- Filter public player boards by name, with match counts and a clear button on desktop or phone. Players and spectators share the local filter; it does not search hands or libraries and face-down cards match only their generic label.
-- Active manual-table state, revision checks and hidden-zone isolation have disk-backed application/database restart coverage. This does not establish engine-process recovery or verified production deployment.
-- In Engine AI, inspect player graveyards and exile when the engine provides them and choose cards there when the engine offers those choices. Cards whose face-down identity is hidden are labeled without a name.
-- See engine-provided mana pools and player counters, including poison and energy, on player boards.
-- At new manual Commander tables, mulligan your private opening hand with the first mulligan free and put the required cards on the bottom after later mulligans. Opening choices persist on reconnect; existing active tables do not gain this option.
-- Review finished or closed manual games, including player-reported outcomes, recorded start and closure times, elapsed duration and your own deck snapshot from joining while you retain access to that deck. Earlier games may lack timing data. History loads 50 games at a time; spectators cannot access it.
-- See counts for the selected deck across your completed manual games: times remaining, reported losses and concessions, plus games closed early. These are player-reported outcomes, not rules-verified wins.
-- The initial table version does not include verified win rates, engine-game analytics, server-restart recovery guarantees, all manual table interactions or full Playmat prompt support. The private Compose profile, unpublished port and trusted-header spoof boundary passed PR CI. An isolated server-route test restored a real engine game after a connection drop and ended it by concession. Production deployment, native UI recovery from an engine transport drop and engine outage recovery remain unverified; do not expose the engine port.
+- Try out a saved deck alone, offline, from desktop or phone navigation or from the deck's Playtest tab. There is no opponent and Magic rules are not enforced.
+- Draw opening hands, mulligan, draw, search and shuffle the library, and move cards between zones by dragging or with a destination selector, including the top or bottom of the library.
+- Tap, untap, copy, attach and turn battlefield cards face down, and add or remove +1/+1, -1/-1, loyalty, charge or custom counters.
+- Add and remove tokens, track life, poison and energy, roll a d20 and flip a coin. Refreshing the page ends the game.
 
 ### Proxies and custom cards
 
@@ -210,7 +193,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Phone layout with Home, Search, Collection, Decks, Trade, Proxies and Scan tabs, a nested menu at the top right, full-screen sheets and an installable home screen app.
 - The app's own choice lists everywhere, with a search box for long lists and a sheet on phones.
 - A built-in About guide (this guide).
-- Pause automatic API polling and live streams while hidden, then refresh on return. Catalog and picture status have shared request owners; Play polling keeps its intended delay through state updates.
+- Pause automatic API polling and live streams while hidden, then refresh on return. Catalog and picture status have shared request owners.
 
 ### Android app
 

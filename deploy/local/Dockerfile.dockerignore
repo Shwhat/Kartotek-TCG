@@ -5,7 +5,6 @@
 !docs/forge-dependency-integrity.tsv
 !apps/vault/apps/server/**
 !apps/vault/apps/web/**
-!apps/vault/packages/**
 !apps/vault/tsconfig.base.json
 !apps/forge/package*.json
 !apps/forge/tools/**

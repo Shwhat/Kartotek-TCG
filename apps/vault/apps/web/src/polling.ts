@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 /** One request at a time, with a delay after completion and no background polling. */
 export function startPolling(run: () => Promise<unknown>, delay: number | (() => number), immediate = true) {
@@ -56,14 +56,4 @@ export function usePolling(run: () => Promise<unknown>, delay: number, enabled =
     const poll = startPolling(() => current.current(), delay, immediate);
     return poll.stop;
   }, [delay, enabled, immediate]);
-}
-
-export function usePageVisible() {
-  const [visible, setVisible] = useState(document.visibilityState === "visible");
-  useEffect(() => {
-    const changed = () => setVisible(document.visibilityState === "visible");
-    document.addEventListener("visibilitychange", changed);
-    return () => document.removeEventListener("visibilitychange", changed);
-  }, []);
-  return visible;
 }

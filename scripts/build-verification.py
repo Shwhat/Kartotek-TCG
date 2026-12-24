@@ -34,8 +34,7 @@ for folder in (vault, forge):
     execute(npm, "ci", "--ignore-scripts", "--no-fund", cwd=folder)
     execute(npm, "audit", "--audit-level=high", cwd=folder)
 compiler = vault / "node_modules/typescript/bin/tsc"
-for name in ("../../packages/shared-contracts", "packages/play-core", "packages/playmat-protocol"):
-    execute("node", compiler, "-p", name + "/tsconfig.build.json", cwd=vault)
+execute("node", compiler, "-p", "../../packages/shared-contracts/tsconfig.build.json", cwd=vault)
 for app in ("server", "web"):
     execute("node", compiler, "-p", "apps/" + app + "/tsconfig.json", cwd=vault)
 execute("node", compiler, "--strict", "--noEmit", "--target", "ES2022", "--module", "ESNext",
