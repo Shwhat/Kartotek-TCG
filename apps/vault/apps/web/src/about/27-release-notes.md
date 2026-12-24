@@ -5,6 +5,9 @@
 - File the Physical Library by call number: class, name cutter, set code and collector number, such as `530 LIG M10 146`. The Library is always in that order.
 - **Suggest text** in **Collection labels** starts with the full call number instead of only the class.
 - Remove CCNC and Hybrid filing, the Organization mode setting and the staple mark that only CCNC used. Roles, home dividers, taxonomy codes and recorded locations are unchanged.
+- Remove Engine AI games and multiplayer Commander tables, with their invitation codes, spectators and game history. The **Playtest** tab and the solo game in **Play** stay for trying out a deck alone.
+- Games already stored on the server are no longer shown. They are not deleted from the database.
+- The `MANAVAULT_PLAYMAT_URL` and `MANAVAULT_PLAYMAT_TIMEOUT_MS` settings no longer do anything.
 - Adopt the ManaWorks Vault name and Arcane Core identity across the app and guides.
 - Existing installations use the same storage, configuration and app identifiers.
 

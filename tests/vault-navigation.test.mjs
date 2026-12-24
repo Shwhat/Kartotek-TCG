@@ -57,8 +57,6 @@ test('build dependency files match their checksums', () => {
     'licenses.json',
     'package-lock.json',
     'package.json',
-    'packages/play-core/package.json',
-    'packages/playmat-protocol/package.json',
   ]);
   for (const row of rows) {
     const [sha, name] = row.split('  ');

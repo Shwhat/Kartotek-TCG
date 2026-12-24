@@ -42,7 +42,7 @@ Use **Library > Storage & labels** to create a location and select an owned prin
 - Before rebuilding, create a whole-server backup under Administration and download a copy to private storage outside Docker. The database snapshot includes active Forge SVGs. For a full volume copy including picture caches, stop the service first and use Docker Desktop volume export. Protect exports like account credentials.
 - To restore a current-format server backup, use Administration on a disposable instance first. Check projects and symbols, then use the restore workflow on the intended instance only. Restart the service if needed to apply the pending restore. Never copy an active SQLite database alone.
 - Update after a backup. For the ready-made image, run `docker compose pull` and then `docker compose up -d --wait`. For a local build, repeat the build and up commands. Check `docker compose -f compose.local.yaml logs --tail 50` and `docker compose -f compose.local.yaml ps` for startup issues. If the port changes, use the new URL.
-- This installation uses the pinned Vault dependencies and an isolated editor build. Standard admin-configured catalog updates can contact external providers. No optional Playmat service, Android distribution or public deployment is configured.
+- This installation uses the pinned Vault dependencies and an isolated editor build. Standard admin-configured catalog updates can contact external providers. No Android distribution or public deployment is configured.
 - To stay on one image version or go back to one, set `KARTOTEK_TAG` in a `.env` file beside `compose.yaml`. An older image may not support data already opened by a newer one; restore a matching backup if necessary.
 
 ## Use it from other devices

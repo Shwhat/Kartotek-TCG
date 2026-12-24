@@ -5,7 +5,7 @@ COPY apps/vault/dependencies/ /locks/
 # Validate the reviewed candidate before materializing it. Git on Windows
 # may have checked out these text files with CRLF line endings.
 RUN cd /locks && find . -type f -exec sed -i 's/\r$//' {} + && sha256sum --strict -c SHA256SUMS && \
-    mkdir -p /src/apps/vault && cp -r apps packages package*.json /src/apps/vault/
+    mkdir -p /src/apps/vault && cp -r apps package*.json /src/apps/vault/
 COPY apps/forge/package*.json apps/forge/
 RUN --mount=type=cache,target=/root/.npm \
     cd apps/vault && npm ci --ignore-scripts --no-fund --no-audit && \
@@ -13,11 +13,10 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY packages/card-providers/ packages/card-providers/
 COPY packages/shared-contracts/ packages/shared-contracts/
 COPY apps/vault/tsconfig.base.json apps/vault/
-COPY apps/vault/packages/ apps/vault/packages/
 COPY apps/vault/apps/server/ apps/vault/apps/server/
 COPY apps/vault/apps/web/ apps/vault/apps/web/
-RUN cd apps/vault && cp -r /locks/apps /locks/packages . && \
-    for pkg in ../../packages/shared-contracts packages/play-core packages/playmat-protocol apps/server; do \
+RUN cd apps/vault && cp -r /locks/apps . && \
+    for pkg in ../../packages/shared-contracts apps/server; do \
       node node_modules/typescript/bin/tsc -p "$pkg/tsconfig.build.json" || exit 1; done && \
     cd apps/web && node ../../node_modules/vite/bin/vite.js build
 COPY apps/forge/ apps/forge/
@@ -45,10 +44,6 @@ COPY --from=build /src/packages/card-providers/*.mjs /src/packages/card-provider
 COPY --from=build /src/packages/shared-contracts/dist/ /src/packages/shared-contracts/dist/
 COPY --from=build /src/packages/shared-contracts/package.json /src/packages/shared-contracts/
 COPY --from=build /src/apps/vault/node_modules/ node_modules/
-COPY --from=build /src/apps/vault/packages/playmat-protocol/dist/ packages/playmat-protocol/dist/
-COPY --from=build /src/apps/vault/packages/playmat-protocol/package.json packages/playmat-protocol/
-COPY --from=build /src/apps/vault/packages/play-core/dist/ packages/play-core/dist/
-COPY --from=build /src/apps/vault/packages/play-core/package.json packages/play-core/
 COPY --from=build /src/apps/vault/apps/server/package.json apps/server/
 COPY --from=build /src/apps/vault/apps/server/dist/ apps/server/dist/
 COPY --from=build /src/apps/vault/apps/web/dist/ apps/web/dist/

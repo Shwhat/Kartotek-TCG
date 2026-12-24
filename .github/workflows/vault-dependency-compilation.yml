@@ -48,7 +48,7 @@ jobs:
           set -euo pipefail
           BASE="$GITHUB_WORKSPACE/apps/vault/dependencies"
           (cd "$BASE" && sha256sum --strict --check SHA256SUMS)
-          (cd "$BASE" && echo '27f14182a8206a271261c54109e138142fd24990c3c04cde360319b26d64d53a  package-lock.json' | sha256sum --check)
+          (cd "$BASE" && echo 'd1a0066f0b336c6009734600afaa0034680f3716d382aa465a409073e9d1522a  package-lock.json' | sha256sum --check)
           npm install --prefix "$RUNNER_TEMP/kartotek-npm" --ignore-scripts --no-audit --no-fund --save-exact npm@11.6.2
           mkdir -p "$RUNNER_TEMP/kartotek-candidate/apps/vault" "$RUNNER_TEMP/vault-evidence"
           cp -R apps/vault/. "$RUNNER_TEMP/kartotek-candidate/apps/vault/"
@@ -56,7 +56,7 @@ jobs:
           cp -R packages/card-providers "$RUNNER_TEMP/kartotek-candidate/packages/"
           cp -R packages/shared-contracts/. "$RUNNER_TEMP/kartotek-candidate/packages/shared-contracts/"
           cp -R "$BASE/." "$RUNNER_TEMP/vault-evidence/"
-          for path in package-lock.json package.json apps/server/package.json apps/web/package.json apps/android/package.json packages/play-core/package.json packages/playmat-protocol/package.json; do
+          for path in package-lock.json package.json apps/server/package.json apps/web/package.json apps/android/package.json; do
             cp "$BASE/$path" "$RUNNER_TEMP/kartotek-candidate/apps/vault/$path"
           done
           cd "$RUNNER_TEMP/kartotek-candidate/apps/vault"
@@ -75,8 +75,6 @@ jobs:
         run: |
           set -euo pipefail
           node node_modules/typescript/bin/tsc -p ../../packages/shared-contracts/tsconfig.build.json --pretty false
-          node node_modules/typescript/bin/tsc -p packages/play-core/tsconfig.build.json --pretty false
-          node node_modules/typescript/bin/tsc -p packages/playmat-protocol/tsconfig.build.json --pretty false
       - name: Run original unit tests and Markdown security regressions
         continue-on-error: false
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
@@ -85,7 +83,7 @@ jobs:
           set -eo pipefail
           test -f node_modules/vitest/vitest.mjs
           node -e 'const version = require("./package.json").version; console.log("export default " + JSON.stringify({define:{__APP_VERSION__:JSON.stringify(version)},test:{environment:"node"}}))' > isolated-vitest.config.mjs
-          node node_modules/vitest/vitest.mjs run apps/server/src/play/deck-converter.test.ts apps/web/src/physical-library.test.ts apps/web/src/guide-markdown.test.ts apps/web/src/manual-play.test.ts apps/web/src/deck-rules.test.ts apps/web/src/guide-search.test.ts apps/web/src/card-layout.test.ts apps/web/src/purchase-state.test.ts apps/web/src/proxy-print.test.ts apps/web/src/navigation.test.ts apps/web/src/forge-navigation.test.ts apps/web/src/filters.test.ts apps/web/src/query-match.test.ts apps/web/src/uuid.test.ts packages/play-core/src/engine.test.ts packages/playmat-protocol/src/protocol.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/original-unit-tests.log"
+          node node_modules/vitest/vitest.mjs run apps/web/src/physical-library.test.ts apps/web/src/guide-markdown.test.ts apps/web/src/manual-play.test.ts apps/web/src/deck-rules.test.ts apps/web/src/guide-search.test.ts apps/web/src/card-layout.test.ts apps/web/src/purchase-state.test.ts apps/web/src/proxy-print.test.ts apps/web/src/navigation.test.ts apps/web/src/forge-navigation.test.ts apps/web/src/filters.test.ts apps/web/src/query-match.test.ts apps/web/src/uuid.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/original-unit-tests.log"
       - name: Run expanded original backend regressions
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
@@ -116,7 +114,7 @@ jobs:
         run: |
           set -uo pipefail
           status=0
-          for config in packages/play-core/tsconfig.build.json packages/playmat-protocol/tsconfig.build.json apps/server/tsconfig.json apps/web/tsconfig.json; do
+          for config in apps/server/tsconfig.json apps/web/tsconfig.json; do
             echo "Compiling $config"
             node node_modules/typescript/bin/tsc -p "$config" --pretty false 2>&1 | tee -a "$RUNNER_TEMP/vault-evidence/compilation.log" || status=1
           done
