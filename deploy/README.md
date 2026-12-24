@@ -1,3 +1,3 @@
 # Deployment
 
-[Run the local Docker Compose preview](local/README.md) with a private test volume. Use synthetic accounts only. No public deployment or image publication is configured.
+[Run Kartotek with Docker Compose](local/README.md) from the ready-made image or from source. The image is published to `ghcr.io/shwhat/kartotek-tcg`; see [how it is published](../docs/docker-distribution.md). Use synthetic accounts while testing. No public deployment is configured.

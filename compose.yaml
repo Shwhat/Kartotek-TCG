@@ -1,0 +1,25 @@
+# Runs the ready-made Kartotek image. To build from source instead, use compose.local.yaml.
+# Both files use the same kartotek_library volume, so switching between them keeps your data.
+name: kartotek
+services:
+  kartotek:
+    image: ghcr.io/shwhat/kartotek-tcg:${KARTOTEK_TAG:-latest}
+    ports:
+      - "${KARTOTEK_BIND:-127.0.0.1}:${KARTOTEK_LOCAL_PORT:-4313}:3000"
+    environment:
+      KARTOTEK_TRUSTED_PROXIES: ${KARTOTEK_TRUSTED_PROXIES:-}
+    volumes:
+      - library:/data
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=256m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 4g
+    pids_limit: 256
+    stop_grace_period: 30s
+volumes:
+  library:
