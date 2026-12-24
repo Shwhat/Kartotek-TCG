@@ -1,5 +1,5 @@
 import type { CollectionEntry } from "./types";
-import { cardTypes, ccncLocation, defaultTaxonomy, libraryColor, suggestRoles, type TaxonomyNode } from "../../server/src/physical-library-model";
+import { callNumber, cardTypes, defaultTaxonomy, libraryColor, nameCutter, suggestRoles, type TaxonomyNode } from "../../server/src/physical-library-model";
 
 export { defaultTaxonomy, type TaxonomyNode };
 export const PHYSICAL_LIBRARY_CHANGED = "mana-vault-physical-library-changed";
@@ -36,9 +36,27 @@ export function orderedTaxonomy(taxonomy: TaxonomyNode[]): TaxonomyNode[] {
   ]);
 }
 
-export function filingCode(entry: LibraryEntry, collection: LibraryCollection, mode: "decimal" | "ccnc" | "hybrid"): string | null {
-  if (mode !== "decimal") return ccncLocation(entry, entry.library.classification.staple);
-  return collection.taxonomy.find((node) => node.id === homeRole(entry))?.code ?? null;
+function classCode(entry: LibraryEntry, collection: LibraryCollection | undefined): string | null {
+  const home = homeRole(entry);
+  return collection?.taxonomy.find((node) => node.id === home)?.code ?? null;
+}
+
+export function entryCallNumber(entry: LibraryEntry, collection: LibraryCollection): string | null {
+  return callNumber(classCode(entry, collection), entry);
+}
+
+/**
+ * Call number order: class, name cutter, set code, then collector number, with unclassified cards last.
+ */
+export function shelfOrder(entries: LibraryEntry[], collections: ReadonlyMap<string, LibraryCollection>): LibraryEntry[] {
+  return entries
+    .map((entry) => ({ entry, code: classCode(entry, collections.get(entry.collection_id)), cutter: nameCutter(entry.name) }))
+    .sort((a, b) => Number(a.code === null) - Number(b.code === null) || (a.code ?? "").localeCompare(b.code ?? "") || a.cutter.localeCompare(b.cutter)
+      || a.entry.set_code.localeCompare(b.entry.set_code, undefined, { sensitivity: "base" })
+      || a.entry.collector_number.localeCompare(b.entry.collector_number, undefined, { numeric: true })
+      || a.entry.name.localeCompare(b.entry.name)
+      || a.entry.collection_name.localeCompare(b.entry.collection_name))
+    .map((item) => item.entry);
 }
 
 export function matchesLibrary(entry: LibraryEntry, filters: LibraryFilters): boolean {
