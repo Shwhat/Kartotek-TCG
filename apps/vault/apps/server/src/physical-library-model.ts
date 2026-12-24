@@ -155,21 +155,18 @@ export function libraryColor(card: { colors: string; type_line: string }): strin
   return parsed.length === 1 ? parsed[0]! : "M";
 }
 
-export function ccncLocation(
-  card: { rarity: string; colors: string; type_line: string; mana_value: number | null },
-  staple = false,
-): string | null {
-  const rarity = card.rarity.toLowerCase();
-  const tier = staple || rarity === "rare" || rarity === "mythic" ? "R"
-    : rarity === "common" || rarity === "uncommon" ? "B" : null;
-  if (!tier || !card.type_line || card.type_line.includes("//")) return null;
-  const color = libraryColor(card);
-  if (!color) return null;
-  const type = /\bcreature\b/i.test(cardTypes(card.type_line)) ? "C" : "N";
-  if (tier === "R" || color === "L") return `${tier}-${color}-${type}`;
-  if (card.mana_value === null || !Number.isInteger(card.mana_value) || card.mana_value < 0) return null;
-  const mana = card.mana_value <= 1 ? "0-1" : card.mana_value >= 6 ? "6+" : String(card.mana_value);
-  return `${tier}-${color}-${type}-${mana}`;
+const LETTERS: Record<string, string> = { "\u00c6": "AE", "\u0152": "OE", "\u00d8": "O", "\u0110": "D", "\u0141": "L" };
+
+/** The brand guide's name cutter: the first three letters or digits, skipping a leading article as library shelving does. */
+export function nameCutter(name: string): string {
+  const letters = (text: string) => text.toUpperCase().replace(/[\u00c6\u0152\u00d8\u0110\u0141]/g, (letter) => LETTERS[letter]!)
+    .normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "");
+  return [...(letters(name.trim().replace(/^(the|an?)\s+/i, "")) || letters(name))].slice(0, 3).join("");
+}
+
+/** The brand guide's call number plus the collector number, so each printing has its own: 530 LIG M10 146. Null without a class. */
+export function callNumber(classCode: string | null, card: { name: string; set_code: string; collector_number: string }): string | null {
+  return classCode === null ? null : [classCode, nameCutter(card.name), card.set_code.toUpperCase(), card.collector_number].filter(Boolean).join(" ");
 }
 
 export function cardTypes(typeLine: string): string {

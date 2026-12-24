@@ -11,7 +11,6 @@ import { defaultSearchVisibility, isSearchVisibility, type SearchVisibility } fr
 export type Theme = "light" | "dark" | "system";
 
 export type Prefs = {
-  libraryMode: "decimal" | "ccnc" | "hybrid";
   libraryTracking: boolean;
   libraryLayout: CollectionLayout;
   libraryLayoutPhone: CollectionLayout;
@@ -113,7 +112,7 @@ export type Prefs = {
 export function defaultPrefs(): Prefs {
   const preset = PRESETS[DEFAULT_WORKSPACE]!();
   return {
-    libraryMode: "hybrid", libraryTracking: false, libraryLayout: "grid", libraryLayoutPhone: "grid", librarySize: "m",
+    libraryTracking: false, libraryLayout: "grid", libraryLayoutPhone: "grid", librarySize: "m",
     theme: "light", mainPriceSource: "tcgplayer", showBuylist: false, foil: false, zone: "main", deckZoneView: "all", layout: preset.layout,
     workspace: DEFAULT_WORKSPACE, workspaces: {}, lastDeckId: null, targetCollection: null, addTo: "collection", openCollection: null,
     currency: "usd", collectionSort: "name", collectionLayout: "grid", collectionLayoutPhone: "grid", gridSize: "m",
@@ -135,7 +134,6 @@ export function mergePrefs(saved: unknown): Prefs {
   const value = saved as Partial<Prefs>;
   const sameVersion = value.appVersion === APP_VERSION;
   return {
-    libraryMode: value.libraryMode === "decimal" || value.libraryMode === "ccnc" ? value.libraryMode : "hybrid",
     libraryTracking: value.libraryTracking === true,
     libraryLayout: layoutOf(value.libraryLayout, "grid"),
     libraryLayoutPhone: layoutOf(value.libraryLayoutPhone, layoutOf(value.libraryLayout, "grid")),

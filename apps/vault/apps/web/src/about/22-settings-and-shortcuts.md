@@ -9,7 +9,6 @@ Choosing an unchanged value does not write preferences. Quick changes are combin
 | Setting | Choices | Default | Where to change it |
 |---|---|---|---|
 | Theme | Light, Dark, System | Light | View menu, phone Menu |
-| Library organization | Decimal, CCNC, Hybrid | Hybrid | Library settings |
 | Track actual physical locations | On, Off | Off | Library settings; turning off retains allocations |
 | Decimal taxonomy order and codes | Category/role display order and independently editable filing codes | Initial 50-node taxonomy | Library settings, Taxonomy collection; changes are saved per collection |
 | Library sharing | On, Off | Off | Library settings; only the collection owner can change sharing |
