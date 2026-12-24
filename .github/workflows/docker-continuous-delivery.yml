@@ -74,6 +74,14 @@ jobs:
           docker cp "$id:/src/apps/vault/apps/web/dist/third-party" "$RUNNER_TEMP/attribution/browser"
           docker cp "$id:/usr/share/kartotek/third-party" "$RUNNER_TEMP/attribution/runtime"
           python3 scripts/verify-distribution-notices.py "$RUNNER_TEMP/attribution/browser" "$RUNNER_TEMP/attribution/runtime"
+      - name: Start the candidate with the published Compose file
+        run: |
+          set -euo pipefail
+          docker tag kartotek-tcg:local ghcr.io/shwhat/kartotek-tcg:candidate
+          export KARTOTEK_TAG=candidate
+          trap 'docker compose -f compose.yaml down --volumes' EXIT
+          docker compose -f compose.yaml up -d --pull never --wait --wait-timeout 120
+          curl -fsS http://127.0.0.1:4313/api/health
       - name: Stage tested image only after authorization
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.KARTOTEK_PUBLISH_LATEST == 'true'
         env:

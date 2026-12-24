@@ -1,5 +1,7 @@
 # Docker continuous delivery and attribution
 
+**Status:** publishing is on. Since 2026-12-20 a tested image for AMD64 and ARM64 is published to `ghcr.io/shwhat/kartotek-tcg` when `main` changes, and `latest` points to the newest one. Anyone can pull it without signing in. Install it with [compose.yaml](../compose.yaml) and the [quick start](../README.md#install). When two changes reach `main` close together, the older run stops with "Superseded main candidate" or "Main advanced" and shows as failed; the newer run publishes.
+
 Local Docker builds and debug APK builds do not require completed release review. This project has a separately owner-authorized plan for a Docker continuous delivery channel on main, rather than a versioned production GitHub Release. No APK publication, app-store signing, Git tag, GitHub Release or deployment is part of this workflow. The publishing workflow is a separately scoped change. Publication is disabled unless the repository owner sets the Actions variable `KARTOTEK_PUBLISH_LATEST` to `true` after reviewing passing candidate checks and resolving remaining distribution obligations.
 
 ## Attribution evidence
@@ -39,4 +41,4 @@ The tracked application asset inventory contains reviewed first-party Kartotek i
 
 PR runs never upload image tarballs or write GHCR. On authorized main only, CI transfers the two exact tested images with checksums to the publisher; it checks architecture and revision, pushes unique architecture/manifest tags and updates latest last. No untested rebuild is pushed. The short-lived Actions artifact itself requires the same opt-in.
 
-Once enabled, use the persistent data volume with `ghcr.io/shwhat/kartotek-tcg:latest`, not the local build/pull-never configuration. Back up and verify schema compatibility, access scope, health and restoration before switching. Roll back by pinning a known-good SHA/run tag or digest and restoring a compatible data backup if necessary. Disable new publication by setting the variable to false or deleting it; this does not delete existing images or stop Watchtower.
+Use [compose.yaml](../compose.yaml) with the published image, not the local build/pull-never configuration. Each candidate is started with that file before it can be published. Back up and verify schema compatibility, access scope, health and restoration before switching. Roll back by pinning a known-good SHA/run tag or digest and restoring a compatible data backup if necessary. Disable new publication by setting the variable to false or deleting it; this does not delete existing images or stop Watchtower.

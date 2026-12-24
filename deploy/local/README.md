@@ -1,8 +1,17 @@
-# Local Docker installation
+# Docker installation
 
 Kartotek TCG runs in a Linux container. Vault and Forge share one Fastify origin. Keep the installation on loopback and use synthetic data only.
 
-## First launch
+## Choose a Compose file
+
+| File | Use it to |
+| --- | --- |
+| [compose.yaml](../../compose.yaml) | Run the ready-made image `ghcr.io/shwhat/kartotek-tcg`. Follow the [quick start](../../README.md#install) |
+| [compose.local.yaml](../../compose.local.yaml) | Build the image from this source tree |
+
+Both use the project name `kartotek`, the volume `kartotek_library` and port 4313. Run one at a time. Switching keeps the data, but create a server backup first. The commands below use the local build. For the ready-made image, leave out `-f compose.local.yaml`.
+
+## First launch from source
 
 From the repository root with Docker Desktop in Linux container mode, run the following in PowerShell. Docker supplies Node and the build tools. The initial build needs network access.
 
@@ -28,12 +37,25 @@ Use **Library > Storage & labels** to create a location and select an owned prin
 ## Operations and recovery
 
 - Stop with `docker compose -f compose.local.yaml stop`. Start again with `docker compose -f compose.local.yaml up -d --wait`. The restart policy is unless-stopped.
-- The only listener published by the project is 127.0.0.1 port 4313. Set KARTOTEK_LOCAL_PORT before launch to select another free port. The health check calls /api/health on the internal port 3000.
+- By default the only listener published by the project is 127.0.0.1 port 4313. Set KARTOTEK_LOCAL_PORT before launch to select another free port. The health check calls /api/health on the internal port 3000.
 - By default, the named Docker volume kartotek_library persists the SQLite database, private Forge blobs, setup code, pictures and server backups at /data. The application runs as the non-root node user. Never delete the volume to update the application.
 - Before rebuilding, create a whole-server backup under Administration and download a copy to private storage outside Docker. The database snapshot includes active Forge SVGs. For a full volume copy including picture caches, stop the service first and use Docker Desktop volume export. Protect exports like account credentials.
 - To restore a current-format server backup, use Administration on a disposable instance first. Check projects and symbols, then use the restore workflow on the intended instance only. Restart the service if needed to apply the pending restore. Never copy an active SQLite database alone.
-- Update by repeating the build and up commands after a backup. Check `docker compose -f compose.local.yaml logs --tail 50` and `docker compose -f compose.local.yaml ps` for startup issues. If the port changes, use the new URL.
-- This installation uses the pinned Vault dependencies and an isolated editor build. Standard admin-configured catalog updates can contact external providers. No optional Playmat service, Android distribution, public deployment or image publication is configured.
+- Update after a backup. For the ready-made image, run `docker compose pull` and then `docker compose up -d --wait`. For a local build, repeat the build and up commands. Check `docker compose -f compose.local.yaml logs --tail 50` and `docker compose -f compose.local.yaml ps` for startup issues. If the port changes, use the new URL.
+- This installation uses the pinned Vault dependencies and an isolated editor build. Standard admin-configured catalog updates can contact external providers. No optional Playmat service, Android distribution or public deployment is configured.
+- To stay on one image version or go back to one, set `KARTOTEK_TAG` in a `.env` file beside `compose.yaml`. An older image may not support data already opened by a newer one; restore a matching backup if necessary.
+
+## Use it from other devices
+
+These settings apply to `compose.yaml` only. Set `KARTOTEK_BIND=0.0.0.0` in `.env` to accept connections from other devices. Do this only on a network you trust, because plain HTTP sends passwords unencrypted.
+
+For HTTPS, put a reverse proxy in front of Kartotek. The proxy must set `X-Forwarded-Proto` itself and pass the public `Host` header unchanged. Set `KARTOTEK_TRUSTED_PROXIES` to the proxy's exact IP address as the container sees it. For a proxy on the Docker host this is usually the gateway address of the `kartotek_default` network, which this command prints:
+
+```sh
+docker network inspect kartotek_default --format '{{(index .IPAM.Config 0).Gateway}}'
+```
+
+If the address is missing or wrong, the browser reports "Origin not allowed" when you sign in. See the [authentication notes](../../docs/VERIFICATION.md#authentication-notes).
 
 ## Recover a failed restore
 

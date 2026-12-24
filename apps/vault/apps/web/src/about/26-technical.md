@@ -33,7 +33,7 @@ Polling waits for completion before scheduling the next request and pauses on hi
 
 Use an account on your own Kartotek TCG server. The server stores its SQLite database and downloaded catalog locally. Back up the complete server before upgrading. The browser still needs access to the server. The standalone Forge file keeps separate projects in local browser storage.
 
-There is no production image or Android download offered by this build. Native app packaging, update distribution and signing are pending. The server health endpoint is /api/health.
+A ready-made Docker image for AMD64 and ARM64 is published as ghcr.io/shwhat/kartotek-tcg:latest after each tested change. It is a development build, not a stable release. To update, back up the server, then run docker compose pull and docker compose up -d --wait in the folder with compose.yaml. No Android download is offered; native app packaging and signing are pending. The server health endpoint is /api/health.
 
 ## Limits
 
