@@ -1,0 +1,52 @@
+name: Publish Android debug release
+# Run by hand only. Builds main, then publishes the checked debug APK as a GitHub pre-release.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Publish a public debug pre-release of main
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: android-debug-release
+  cancel-in-progress: false
+jobs:
+  check:
+    if: ${{ inputs.confirm && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the version and release notes before the long build
+        run: bash scripts/android-debug-release.sh plan
+  build:
+    needs: check
+    uses: ./.github/workflows/vault-dependency-compilation.yml
+    permissions:
+      contents: read
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kartotek-debug-apk-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/apk
+      - name: Verify the APK and publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/android-debug-release.sh publish "$RUNNER_TEMP/apk"
