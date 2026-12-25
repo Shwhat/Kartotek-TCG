@@ -4,7 +4,7 @@ import { type Store, useApp } from "../store";
 import { type Candidate, type DeckCard, type FinishCode, type InOtherDeck, copyLabel, finishLabel, money } from "../types";
 import { request } from "../api";
 import { closeDialog, confirmDialog, customDialog, dialog } from "./Dialog";
-import { apiUrl } from "../android/platform";
+import { serverFile } from "../android/platform";
 
 const FINISH_WORD: Record<FinishCode, string> = { 0: "regular", 1: "foil", 2: "etched" };
 export const finishWord = (finish: FinishCode | undefined | null) => FINISH_WORD[(finish ?? 0) as FinishCode];
@@ -226,7 +226,7 @@ export function PricePip({ price }: { price: number | null | undefined }) {
 
 /** A set's symbol (its Scryfall symbol, or a custom set's own), hidden when the set has none. */
 export function SetIcon({ code, big = false, symbolUrl }: { code: string; big?: boolean; symbolUrl?: string | null }) {
-  return <img className={big ? "setico big" : "setico"} src={apiUrl(symbolUrl ?? `/api/set-symbols/${encodeURIComponent(code.toLowerCase())}`)} alt="" loading="lazy"
+  return <img className={big ? "setico big" : "setico"} src={serverFile(symbolUrl ?? `/api/set-symbols/${encodeURIComponent(code.toLowerCase())}`)} alt="" loading="lazy"
     onError={(event) => { event.currentTarget.style.display = "none"; }} />;
 }
 

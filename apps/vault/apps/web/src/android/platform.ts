@@ -124,6 +124,14 @@ export function apiUrl(path: string): string {
   return isApp() && path.startsWith("/") ? `${settings.server}${path}` : path;
 }
 
+/**
+ * The address of a picture on the server, for an image element or a style. The web view refuses images from an http://
+ * IP address on the app's own https page, so with a plain HTTP server the app reads them itself (ServerPictures.java).
+ */
+export function serverFile(path: string): string {
+  return isApp() && path.startsWith("/") && settings.server.startsWith("http://") ? `${window.location.origin}/_server${path}` : apiUrl(path);
+}
+
 function base64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

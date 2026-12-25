@@ -38,7 +38,7 @@ Each card database update saves the day's Scryfall prices of every printing whos
 
 The first time, an admin can download MTGJSON's last 90 days of every store's prices (Administration, Card database, MTGJSON), so the charts start with history; see [Administration](/about/administration).
 
-The **Price history** tab of the card page shows one line per store for the finish chosen (Regular, Foil, Etched). The store buttons choose **US dollar stores** (every store priced in US dollars on one chart, the main source first) or one store; Cardmarket and Cardhoarder are shown on their own. Each store keeps its color; a legend names them and each line is labeled at its end. Moving over the chart shows the day and every store's price under the pointer. **Show table** lists every day with each store's price. A printing with no saved history shows "No price history yet. Prices are saved with each card database update and each day's MTGJSON prices."
+**Price history** on the card page shows one line per store for the finish chosen (Regular, Foil, Etched). The store buttons choose **US dollar stores** (every store priced in US dollars on one chart, the main source first) or one store; Cardmarket and Cardhoarder are shown on their own. Each store keeps its color; a legend names them and each line is labeled at its end. Moving over the chart shows the day and every store's price under the pointer. **Show table** lists every day with each store's price. A printing with no saved history shows "No price history yet. Prices are saved with each card database update and each day's MTGJSON prices."
 
 ## Currency
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android app: show card images, set symbols and note pictures when the server uses plain http. The web view refused them.
+- Phone card page: show the full card image and the same sections as the desktop Card panel, including Format legality, Printing, Prices and Owned.
 - Android app: connect to a server on your home network over plain http, with a warning. Other addresses still need https.
 - File the Physical Library by call number: class, name cutter, set code and collector number, such as `530 LIG M10 146`. The Library is always in that order.
 - **Suggest text** in **Collection labels** starts with the full call number instead of only the class.

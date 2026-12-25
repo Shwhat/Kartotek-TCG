@@ -3,12 +3,12 @@ import { SetIcon } from "../components/CardMarks";
 import { Suggest } from "../components/Suggest";
 import { SymbolText } from "../components/SymbolPicker";
 import { DeckProfile } from "../components/DeckProfile";
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { request } from "../api";
 import type { Action } from "../actions";
 import { Icon } from "../icons";
 import { type Store, useApp, zoneLabel } from "../store";
-import { capitalize, type CardDetail, type Deck, type Filters, FORMATS, formatName, LANGUAGES, money, type OwnedIn, SPECIAL_FOILS } from "../types";
+import { type CardDetail, type Deck, type Filters, FORMATS, formatName, LANGUAGES, money, SPECIAL_FOILS } from "../types";
 import { collectionMenu, deckMenu } from "../components/ItemMenus";
 import { choices, Picker } from "../components/Picker";
 import { SCOPE_NAMES, useServerMatch } from "../filters";
@@ -19,8 +19,7 @@ import { FinishBadge, UpgradeBadge } from "../components/CardMarks";
 import { addCardToWishlist, AddButtons } from "../components/AddButtons";
 import { entryKey } from "../library-state";
 import { pickOrOpen } from "../components/PickOpen";
-import { CardTextAndLeadership, FoundIn, type Market, StorePrices, type Version, VersionList } from "../views/CardPage";
-import { PriceHistory } from "../views/PriceHistory";
+import { CardSections, usePanelResource } from "../components/CardSections";
 
 /** The Filters panel: it filters the open view (card search, the collection, the deck or a search inside it); each keeps its own filters. */
 export function FiltersPanel({ actions }: { actions: Record<string, Action> }) {
@@ -285,11 +284,6 @@ function CardPanelContent({ card, selectedId, actions, onVersion }: {
   card: CardDetail; selectedId: string; actions: Record<string, Action>; onVersion: (id: string) => void;
 }) {
   const store = useApp();
-  const owned = card.owned;
-  const currency = store.prefs.currency;
-  const prices = card.prices;
-  const copies = (item: Pick<OwnedIn, "regular" | "foil" | "etched">) =>
-    [`${item.regular} regular`, `${item.foil} foil`, ...(item.etched ? [`${item.etched} etched`] : [])].join(", ");
   // the deck card or collection copy selected, for its finish
   const pickedDeckCard = card.id === selectedId && store.selection?.view === "deck" ? store.deck?.cards.find((item) => String(item.entry_id) === store.selection!.key) : undefined;
   const pickedEntry = card.id === selectedId && store.selection?.view === "collection" ? store.collection?.find((item) => entryKey(item) === store.selection!.key) : undefined;
@@ -305,156 +299,9 @@ function CardPanelContent({ card, selectedId, actions, onVersion }: {
         <button type="button" className="btn" onClick={() => void store.addToCollection(card.id, card.name, undefined, undefined, true)}>Add as proxy</button>
         {actions.scan && <button type="button" className="btn" onClick={actions.scan.run}>Scan cards</button>}
       </div>
-      <details className="pgrp" open>
-        <summary><h4>Card</h4></summary>
-        <div className="prow"><label>Mana cost</label><span>{card.mana_cost ? <SymbolText text={card.mana_cost} /> : "None"}</span></div>
-        <div className="prow"><label>Mana value</label><span>{card.mana_value ?? 0}</span></div>
-        {card.power != null && card.toughness != null && <div className="prow"><label>Power / toughness</label><span>{card.power}/{card.toughness}</span></div>}
-        {card.oracle_text && <div className="oracle"><SymbolText text={card.oracle_text} /></div>}
-      </details>
-      <details className="pgrp">
-        <summary>Format legality</summary>
-        <CardLegalities legalities={card.legalities} />
-      </details>
-      <PanelSection title="Printed text and leadership">
-        <PanelMarket key={card.id} card={card} section="details" />
-      </PanelSection>
-      <CardRulingsSection cardId={card.id} />
-      <PanelSection title="Versions">
-        <PanelVersions key={card.id} cardId={card.id} onSelect={onVersion} />
-      </PanelSection>
-      <details className="pgrp" open>
-        <summary><h4>Printing</h4></summary>
-        <div className="prow"><label>Set</label><span>{card.set_name} ({card.set_code.toUpperCase()})</span></div>
-        <div className="prow"><label>Number</label><span>{card.collector_number}</span></div>
-        <div className="prow"><label>Rarity</label><span>{capitalize(card.rarity)}</span></div>
-        {card.artist && <div className="prow"><label>Artist</label><span>{card.artist}</span></div>}
-        {card.released_at && <div className="prow"><label>Released</label><span>{card.released_at}</span></div>}
-        {card.flavor_name && <div className="prow"><label>Also printed as</label><span>{card.flavor_name}</span></div>}
-      </details>
-      <PanelSection title="Store prices">
-        <PanelMarket key={card.id} card={card} section="prices" />
-      </PanelSection>
-      <PanelSection title="Price history">
-        <PanelMarket key={card.id} card={card} section="history" />
-      </PanelSection>
-      <PanelSection title="Found in">
-        <PanelMarket key={card.id} card={card} section="found" />
-      </PanelSection>
-      <details className="pgrp" open>
-        <summary><h4>Prices</h4></summary>
-        <div className="prow"><label>Regular</label><span>{money(prices?.usd, currency)}</span></div>
-        <div className="prow"><label>Foil</label><span>{money(prices?.usd_foil, currency)}</span></div>
-        {prices?.usd_etched !== null && prices?.usd_etched !== undefined && (
-          <div className="prow"><label>Etched</label><span>{money(prices.usd_etched, currency)}</span></div>)}
-        {card.pricesUpdatedAt && <p className="note">{new Date(card.pricesUpdatedAt).toLocaleDateString()}</p>}
-      </details>
-      <details className="pgrp" open>
-        <summary><h4>Owned</h4></summary>
-        <div className="prow"><label>This printing</label><span>{copies(owned)}</span></div>
-        <div className="prow"><label>All printings</label><span>{owned.allPrintings}</span></div>
-        {owned.collections.map((item) => (
-          <div className="prow" key={item.id}><label title={item.name}>{item.name}</label>
-            <span>{item.regular || item.foil || item.etched ? copies(item) : "Other printings only"}
-              {item.allPrintings > item.regular + item.foil + item.etched ? ` (${item.allPrintings} with other printings)` : ""}{item.trade ? `, ${item.trade} for trade` : ""}</span></div>
-        ))}
-        {!owned.collections.length && <p className="note">Not owned</p>}
-        {card.wanted.map((item) => (
-          <div className="prow" key={item.id}><label title={item.name}>{item.name}</label><span>Wanted: {item.allPrintings} {item.allPrintings === 1 ? "copy" : "copies"} (wishlist)</span></div>
-        ))}
-      </details>
+      <CardSections card={card} onVersion={onVersion} />
     </div>
   );
-}
-
-function CardRulingsSection({ cardId }: { cardId: string }) {
-  const [open, setOpen] = useState(false);
-  return <details className="pgrp" onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary>Rulings</summary>
-    {open && <CardRulings key={cardId} cardId={cardId} />}
-  </details>;
-}
-
-function PanelSection({ title, children }: { title: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return <details className="pgrp" onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary>{title}</summary>
-    {open && children}
-  </details>;
-}
-
-function usePanelResource<T>(url: string) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setData(null);
-    setError("");
-    request<T>(url).then((value) => { if (active) setData(value); })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "The request failed."); });
-    return () => { active = false; };
-  }, [url, attempt]);
-  return { data, error, retry: () => setAttempt((value) => value + 1) };
-}
-
-function PanelVersions({ cardId, onSelect }: { cardId: string; onSelect: (id: string) => void }) {
-  const store = useApp();
-  const { data, error, retry } = usePanelResource<Version[]>(`/api/cards/${encodeURIComponent(cardId)}/printings`);
-  if (error) return <div role="alert" className="note err">Could not load versions: {error} <button type="button" className="btn small" onClick={retry}>Retry</button></div>;
-  if (!data) return <p className="note">Loading versions</p>;
-  return <VersionList cardId={cardId} versions={data} currency={store.prefs.currency} onSelect={onSelect} />;
-}
-
-function PanelMarket({ card, section }: { card: CardDetail; section: "prices" | "history" | "found" | "details" }) {
-  const store = useApp();
-  const { data, error, retry } = usePanelResource<Market>(`/api/cards/${encodeURIComponent(card.id)}/market`);
-  if (error) return <div role="alert" className="note err">Could not load card market data: {error} <button type="button" className="btn small" onClick={retry}>Retry</button></div>;
-  if (!data) return <p className="note">Loading card market data</p>;
-  if (section === "prices") return <StorePrices market={data} />;
-  if (section === "history") return <PriceHistory cardId={card.id} currency={store.prefs.currency} mainSource={data.mainSource} />;
-  if (section === "details") return <CardTextAndLeadership card={card} market={data} />;
-  return <FoundIn store={store} market={data} />;
-}
-
-function CardLegalities({ legalities }: { legalities?: string }) {
-  if (!legalities) return <p className="note">Format legality is unavailable for this card.</p>;
-  let value: unknown;
-  try {
-    value = JSON.parse(legalities) as unknown;
-  } catch {
-    return <p className="note err" role="alert">Could not read format legality for this card.</p>;
-  }
-  if (!value || typeof value !== "object" || Array.isArray(value) || Object.values(value).some((status) => typeof status !== "string")) {
-    return <p className="note err" role="alert">Could not read format legality for this card.</p>;
-  }
-  const entries = Object.entries(value);
-  if (!entries.length) return <p className="note">Format legality is unavailable for this card.</p>;
-  return <div className="cardlegalities">{entries.map(([format, status]) => (
-    <div key={format}><span className={`badge ${status === "legal" ? "own" : status === "banned" ? "illegal" : status === "restricted" ? "restricted" : ""}`}>{status.replace(/_/g, " ")}</span>
-      <span>{formatName(format.replace(/_/g, " "))}</span></div>
-  ))}</div>;
-}
-
-function CardRulings({ cardId }: { cardId: string }) {
-  const [rulings, setRulings] = useState<Array<{ date: string; text: string }> | null>(null);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setRulings(null);
-    setError("");
-    request<Array<{ date: string; text: string }>>(`/api/cards/${encodeURIComponent(cardId)}/rulings`)
-      .then((value) => { if (active) setRulings(value); })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Could not load rulings."); });
-    return () => { active = false; };
-  }, [cardId, attempt]);
-  return <div className="cprulings">
-    {error && <div role="alert" className="note err">Could not load rulings: {error} <button type="button" className="btn small" onClick={() => setAttempt((value) => value + 1)}>Retry</button></div>}
-    {rulings === null && !error && <p className="note">Loading rulings</p>}
-    {rulings?.length === 0 && <p className="note">No rulings</p>}
-    {rulings?.map((ruling, index) => <div className="cpruling" key={index}><span className="sub">{ruling.date}</span><p>{ruling.text}</p></div>)}
-  </div>;
 }
 
 export function DeckListPanel({ actions }: { actions: Record<string, Action> }) {

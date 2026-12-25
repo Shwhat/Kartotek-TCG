@@ -1,7 +1,7 @@
 // ---------- host: everything that talks to the server ----------
 import { appFetch, SignedOutError } from "./android/net";
 import { appRequest } from "./android/offline";
-import { apiUrl, appSettings, isApp, saveBlob } from "./android/platform";
+import { appSettings, isApp, saveBlob, serverFile } from "./android/platform";
 import { RequestCache } from "./request-cache";
 import { loginPath } from "./navigation";
 
@@ -10,10 +10,10 @@ export const invalidateRequests = () => reads.clear();
 
 /**
  * In the Android app pages come from the phone, so the server's own picture addresses (custom card pictures and set
- * symbols, such as /api/custom/cards/.../picture, and card pictures under /pictures/) are made full addresses on the server.
+ * symbols, such as /api/custom/cards/.../picture, and card pictures under /pictures/) are made addresses the app can load them from.
  */
 export function withServerPictures<T>(value: T): T {
-  if (typeof value === "string") return (value.startsWith("/api/custom/") || value.startsWith("/api/set-symbols/") || value.startsWith("/api/art/") || value.startsWith("/pictures/") ? apiUrl(value) : value) as T;
+  if (typeof value === "string") return (value.startsWith("/api/custom/") || value.startsWith("/api/set-symbols/") || value.startsWith("/api/art/") || value.startsWith("/pictures/") ? serverFile(value) : value) as T;
   if (Array.isArray(value)) return value.map((item) => withServerPictures(item)) as T;
   if (value && typeof value === "object") {
     let changed = false;
