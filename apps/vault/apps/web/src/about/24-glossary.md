@@ -103,7 +103,7 @@
 | Proxy | A printed stand-in card, kept apart from real copies, with no value |
 | Want | The number of copies a wishlist row asks for; it goes down as copies are added to collections |
 | Card page | The full view of one card: art, text, versions with prices, rulings and where you own it |
-| Quick mode | A scanner setting that takes the first matching printing instead of asking |
+| Quick mode | A scanner setting that takes the likeliest printing instead of asking |
 | Set filter | The scanner sets outside which a card gives a "Not in set" warning |
 | Zone | Where a card sits in a deck: commander, main deck, sideboard or maybeboard |
 | Maybeboard | The zone for cards being considered; not counted in the deck's size, value, ownership or legality |

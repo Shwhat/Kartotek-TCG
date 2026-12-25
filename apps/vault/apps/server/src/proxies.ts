@@ -7,7 +7,7 @@ import { priceCols } from "./price-context.js";
 export type Fetcher = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; headers: { get(name: string): string | null }; arrayBuffer(): Promise<ArrayBuffer> }>;
 
 const FACES = ["front", "back", "both"];
-const SIZES = ["png", "large", "art_crop"];
+const SIZES = ["png", "large", "art_crop", "small"];
 /** Mana symbol codes as written between braces, such as W, 2, X, W/U, 2/W, W/P, T, Q, S, E. */
 const SYMBOL = /^[0-9A-Z/]{1,6}$/;
 
@@ -161,7 +161,8 @@ export function registerProxyRoutes(app: FastifyInstance, database: DatabaseSync
     // be had, the large and then the normal size stand in, from the picture folder first, so a print never needs to be blank.
     const sizes = size === "png" ? ["png", "large", "normal"] : [size];
     let picture: { bytes: Buffer; type: string } | undefined;
-    for (const choice of sizes) {
+    // the scanner compares small pictures; a larger one already in the picture folder saves the download
+    for (const choice of size === "small" ? ["small", "normal", "large"] : sizes) {
       const address = scryfallSize(source, choice);
       if (!address) continue;
       picture = cache.get(address);

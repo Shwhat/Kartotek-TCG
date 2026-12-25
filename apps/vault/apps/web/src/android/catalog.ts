@@ -1,5 +1,5 @@
 // ---------- the compact card catalog kept on the phone: offline search, card lookup and scan matching ----------
-import { bestName, buildNameIndex, MIN_NAME_SCORE, normalize, readInfoLine, type NameIndex } from "../../../server/src/scan-core";
+import { buildNameIndex, matchCardText, normalize, type NameIndex, type TextMatch } from "../../../server/src/scan-core";
 import { isSearchVisibility, visiblePrinting, type SearchVisibility } from "../../../server/src/search-visibility";
 import type { Card, Currency, SearchSort } from "../types";
 import { plainWords, sortFound } from "../search-sort";
@@ -11,7 +11,9 @@ export type CompactCard = Card & {
   oracle_id: string; color_identity: string; finishes: string; flavor_name: string | null; promo: number; variation: number; released_at: string | null;
 };
 type Stored = { version: string; fields: string[]; rows: unknown[][]; formats?: string[] };
-type Loaded = { version: string; cards: CompactCard[]; byId: Map<string, CompactCard>; names: NameIndex | null; formats: string[]; promoTypes: Set<string> };
+/** The cards by name and by set, for scan matching. */
+type Groups = { byName: Map<string, CompactCard[]>; bySet: Map<string, CompactCard[]> };
+type Loaded = { version: string; cards: CompactCard[]; byId: Map<string, CompactCard>; names: NameIndex | null; groups: Groups | null; formats: string[]; promoTypes: Set<string> };
 
 let loaded: Loaded | null = null;
 let loading: Promise<Loaded | null> | null = null;
@@ -24,7 +26,7 @@ function expand(stored: Stored): Loaded {
     return card as CompactCard;
   });
   const promoTypes = new Set(cards.flatMap((card) => String(card.promo_types ?? "").toLowerCase().split(",").filter(Boolean)));
-  return { version: stored.version, cards, byId: new Map(cards.map((card) => [card.id, card])), names: null, formats: stored.formats ?? [], promoTypes };
+  return { version: stored.version, cards, byId: new Map(cards.map((card) => [card.id, card])), names: null, groups: null, formats: stored.formats ?? [], promoTypes };
 }
 
 /** The catalog on the phone, read into memory once. Null until the first download. */
@@ -87,7 +89,7 @@ export async function compactCard(id: string): Promise<CompactCard | null> {
 }
 
 const newest = (a: CompactCard, b: CompactCard) =>
-  (b.released_at ?? "").localeCompare(a.released_at ?? "") || a.promo - b.promo || a.variation - b.variation ||
+  Number((a.lang || "en") !== "en") - Number((b.lang || "en") !== "en") || (b.released_at ?? "").localeCompare(a.released_at ?? "") || a.promo - b.promo || a.variation - b.variation ||
   a.collector_number.length - b.collector_number.length || a.collector_number.localeCompare(b.collector_number);
 
 /** The oracle ids of the cards the account owns, from the copy of All collections kept on the phone (for is:owned). */
@@ -196,28 +198,31 @@ export async function printingsOf(id: string): Promise<CompactCard[]> {
   return cards.filter((other) => other.oracle_id === card.oracle_id).sort(newest);
 }
 
-type Match = { card: CompactCard | null; score: number; by: "printing" | "name" | null; read: string; exact?: boolean };
-
-/** The same matching rules as the server's scan matching (apps/server/src/scan.ts), against the catalog on the phone. */
-export async function matchOnPhone(lines: string[], info: string): Promise<Match> {
-  const current = await needCatalog();
-  current.names ??= buildNameIndex(current.version, current.cards);
-  const named = lines.length ? bestName(current.names, lines) : null;
-  const nameOk = named && named.score >= MIN_NAME_SCORE ? named : null;
-  const { numbers, sets } = readInfoLine(info);
-  const known = new Set(current.cards.map((card) => card.set_code));
-  const knownSets = sets.filter((code) => known.has(code));
-  if (knownSets.length && numbers.length) {
-    const rows = current.cards.filter((card) => knownSets.includes(card.set_code) && numbers.includes(card.collector_number)).sort(newest);
-    const agree = rows.find((card) => !nameOk || card.name === nameOk.name);
-    if (agree) return { card: agree, score: nameOk?.score ?? 1, by: "printing", read: nameOk?.read ?? info.trim() };
+function groupsOf(current: Loaded): Groups {
+  if (current.groups) return current.groups;
+  const byName = new Map<string, CompactCard[]>();
+  const bySet = new Map<string, CompactCard[]>();
+  const put = (map: Map<string, CompactCard[]>, key: string, card: CompactCard) => {
+    const list = map.get(key);
+    if (list) list.push(card); else map.set(key, [card]);
+  };
+  for (const card of current.cards) {
+    put(byName, card.name, card);
+    put(bySet, card.set_code, card);
   }
-  if (!nameOk) return { card: null, score: named?.score ?? 0, by: null, read: named?.read ?? "" };
-  const named_ = current.cards.filter((card) => card.name === nameOk.name).sort(newest);
-  const inSet = knownSets.length ? named_.find((card) => knownSets.includes(card.set_code)) : undefined;
-  const flavored = !inSet && nameOk.flavor ? named_.find((card) => card.flavor_name === nameOk.flavor) : undefined;
-  const card = inSet ?? flavored ?? named_[0] ?? null;
-  return { card, score: nameOk.score, by: inSet ? "printing" : "name", read: nameOk.read, ...(inSet ? { exact: false } : {}) };
+  return (current.groups = { byName, bySet });
+}
+
+/** The server's scan matching rules (apps/server/src/scan-core.ts) against the catalog on the phone. */
+export async function matchOnPhone(lines: string[], info: string): Promise<TextMatch<CompactCard>> {
+  const current = await needCatalog();
+  const { byName, bySet } = groupsOf(current);
+  return matchCardText<CompactCard>({
+    names: () => (current.names ??= buildNameIndex(current.version, current.cards)),
+    hasSet: (code) => bySet.has(code),
+    numbered: (sets, numbers) => sets.flatMap((code) => (bySet.get(code) ?? []).filter((card) => numbers.includes(card.collector_number))).sort(newest),
+    named: (name) => (byName.get(name) ?? []).filter((card) => !card.custom).sort(newest),
+  }, lines, info);
 }
 
 /** For tests: replaces the catalog in memory. */

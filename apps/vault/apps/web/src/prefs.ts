@@ -74,7 +74,7 @@ export type Prefs = {
   scanFoil: boolean;
   /** Scanner: which camera to use. */
   scanCamera: "environment" | "user";
-  /** Scanner: take the first matching printing without asking. */
+  /** Scanner: take the likeliest printing without asking. */
   scanQuick: boolean;
   /** Scanner: play a sound when a card is added. */
   scanSounds: boolean;

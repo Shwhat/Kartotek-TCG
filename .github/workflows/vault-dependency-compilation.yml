@@ -25,6 +25,7 @@ on:
       - 'tests/test_android_debug_artifact.py'
       - 'tests/android-signin.mjs'
       - 'tests/android-cards.mjs'
+      - 'tests/android-scan.mjs'
       - 'packages/card-providers/**'
       - 'tests/forge-local.mjs'
       - 'tests/forge-parity.mjs'
@@ -85,7 +86,7 @@ jobs:
           set -eo pipefail
           test -f node_modules/vitest/vitest.mjs
           node -e 'const version = require("./package.json").version; console.log("export default " + JSON.stringify({define:{__APP_VERSION__:JSON.stringify(version)},test:{environment:"node"}}))' > isolated-vitest.config.mjs
-          node node_modules/vitest/vitest.mjs run apps/web/src/physical-library.test.ts apps/web/src/guide-markdown.test.ts apps/web/src/manual-play.test.ts apps/web/src/deck-rules.test.ts apps/web/src/guide-search.test.ts apps/web/src/card-layout.test.ts apps/web/src/purchase-state.test.ts apps/web/src/proxy-print.test.ts apps/web/src/navigation.test.ts apps/web/src/forge-navigation.test.ts apps/web/src/filters.test.ts apps/web/src/query-match.test.ts apps/web/src/uuid.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/original-unit-tests.log"
+          node node_modules/vitest/vitest.mjs run apps/web/src/physical-library.test.ts apps/web/src/guide-markdown.test.ts apps/web/src/manual-play.test.ts apps/web/src/deck-rules.test.ts apps/web/src/guide-search.test.ts apps/web/src/card-layout.test.ts apps/web/src/purchase-state.test.ts apps/web/src/proxy-print.test.ts apps/web/src/navigation.test.ts apps/web/src/forge-navigation.test.ts apps/web/src/filters.test.ts apps/web/src/query-match.test.ts apps/web/src/uuid.test.ts apps/web/src/scan-tracker.test.ts apps/web/src/art-match.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/original-unit-tests.log"
       - name: Run expanded original backend regressions
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
@@ -166,7 +167,7 @@ jobs:
           set -euo pipefail
           cp -R apps/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs apps/vault/
+          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs apps/vault/
           cd apps/vault
           node --import tsx catalog-integration.mjs
           node --import tsx hosted-forge.mjs
@@ -175,6 +176,7 @@ jobs:
           node --import tsx branding-integration.mjs
           node --import tsx android-signin.mjs
           node --import tsx android-cards.mjs
+          node --import tsx android-scan.mjs
       - name: Build and verify the Android debug package locally on the runner
         working-directory: ${{ runner.temp }}/kartotek-candidate
         shell: bash

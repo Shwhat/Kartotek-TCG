@@ -28,9 +28,9 @@ export function guideInVideo(videoWidth: number, videoHeight: number, viewWidth:
 }
 
 // parts of the card, as fractions of the card: the title bar (with room for a card held a little high or low)
-// and the info line at the bottom left with the collector number and set code
+// and the info line at the bottom left with the collector number and set code (after the copyright line on older cards)
 const NAME_PART = { x: 0.04, y: 0.015, width: 0.76, height: 0.125 };
-const INFO_PART = { x: 0.02, y: 0.87, width: 0.55, height: 0.115 };
+const INFO_PART = { x: 0.02, y: 0.87, width: 0.7, height: 0.115 };
 // overlapping narrow strips around the top and bottom, for a card held larger, smaller or off center
 // (one large area with a lot of empty table in it hides the text from the reader)
 const NAME_STRIPS = [-0.14, -0.06, 0.02, 0.1].map((y) => ({ x: -0.06, y, width: 1, height: 0.13 }));
@@ -154,32 +154,45 @@ export async function readCard(source: HTMLVideoElement, card: Box, mode: ReadMo
   return { lines: linesOf(name).slice(0, 8), info: info.slice(0, 300) };
 }
 
+/** Part of the video as a JPEG for the phone's text recognition, no wider than a limit; small parts can be enlarged. */
+function picture(source: HTMLVideoElement, area: Box, limit: number, enlarge = 1) {
+  const left = Math.max(0, area.x);
+  const top = Math.max(0, area.y);
+  const width = Math.min(source.videoWidth, area.x + area.width) - left;
+  const height = Math.min(source.videoHeight, area.y + area.height) - top;
+  if (width <= 0 || height <= 0) return null;
+  const scale = Math.min(enlarge, limit / width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  canvas.getContext("2d")?.drawImage(source, left, top, width, height, 0, 0, canvas.width, canvas.height);
+  return { left, top, scale, image: canvas.toDataURL("image/jpeg", 0.9).replace(/^data:[^,]*,/, "") };
+}
+
 /**
- * The Android app: one picture of the card and a margin around it goes to the phone's text recognition,
- * and each line read is sorted into the name line or the info line by where it sits on the card.
+ * The Android app: a picture of the card and a margin around it goes to the phone's text recognition for the name, and a
+ * close-up of the bottom edge, as sharp as the camera gives it, for the small info line. Each line read is sorted into
+ * the name line or the info line by where it sits on the card.
  */
 export async function readOnPhone(source: HTMLVideoElement, card: Box, mode: ReadMode = "card"): Promise<ReadText | null> {
   const margin = mode === "card" ? 0.08 : 0.2;
-  const left = Math.max(0, card.x - card.width * margin);
-  const top = Math.max(0, card.y - card.height * margin);
-  const right = Math.min(source.videoWidth, card.x + card.width * (1 + margin));
-  const bottom = Math.min(source.videoHeight, card.y + card.height * (1 + margin));
-  if (right <= left || bottom <= top) return null;
-  const scale = Math.min(1, 1280 / (right - left));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round((right - left) * scale);
-  canvas.height = Math.round((bottom - top) * scale);
-  canvas.getContext("2d")?.drawImage(source, left, top, right - left, bottom - top, 0, 0, canvas.width, canvas.height);
-  const image = canvas.toDataURL("image/jpeg", 0.85).replace(/^data:[^,]*,/, "");
-  const { lines } = await native().recognize({ image });
   const target = mode === "small"
     ? { x: card.x + (card.width * (1 - SMALL_CARD)) / 2, y: card.y + (card.height * (1 - SMALL_CARD)) / 2, width: card.width * SMALL_CARD, height: card.height * SMALL_CARD }
     : card;
-  return sortLines(lines.map((line) => ({
+  const slack = mode === "card" ? 0.03 : 0.12;
+  const whole = picture(source, { x: card.x - card.width * margin, y: card.y - card.height * margin, width: card.width * (1 + 2 * margin), height: card.height * (1 + 2 * margin) }, 1280);
+  const close = picture(source, { x: target.x - target.width * 0.06, y: target.y + target.height * (0.84 - slack), width: target.width * 0.82, height: target.height * (0.2 + 2 * slack) }, 1400, 2);
+  if (!whole) return null;
+  const read = async (part: typeof whole) => (await native().recognize({ image: part.image })).lines.map((line) => ({
     text: line.text,
-    x: (left + line.left / scale - target.x) / target.width,
-    y: (top + (line.top + line.bottom) / 2 / scale - target.y) / target.height,
-  })), mode);
+    x: (part.left + line.left / part.scale - target.x) / target.width,
+    y: (part.top + (line.top + line.bottom) / 2 / part.scale - target.y) / target.height,
+  }));
+  const [all, bottom] = await Promise.all([read(whole), close ? read(close) : []]);
+  const text = sortLines(all, mode);
+  // the close-up is the better read; the whole picture stands in when nothing was found in it
+  const info = sortLines(bottom, mode).info;
+  return /\d/.test(info) ? { ...text, info } : text;
 }
 
 /** Sorts lines (positions as fractions of the card) into the name line near the top and the info line at the bottom left. */
@@ -187,6 +200,6 @@ export function sortLines(lines: Array<{ text: string; x: number; y: number }>, 
   const slack = mode === "card" ? 0 : 0.12;
   const ordered = [...lines].sort((a, b) => a.y - b.y);
   const name = ordered.filter((line) => line.y > -0.06 - slack && line.y < 0.16 + slack && line.x < 0.8).map((line) => line.text.trim().replace(/\s+/g, " "));
-  const info = ordered.filter((line) => line.y > 0.84 - slack && line.y < 1.04 + slack && line.x < 0.65).map((line) => line.text).join("\n");
+  const info = ordered.filter((line) => line.y > 0.84 - Math.max(0.03, slack) && line.y < 1.04 + Math.max(0.03, slack) && line.x < 0.65).map((line) => line.text).join("\n");
   return { lines: name.filter((line) => line.length >= 3).slice(0, 8), info: info.slice(0, 300) };
 }

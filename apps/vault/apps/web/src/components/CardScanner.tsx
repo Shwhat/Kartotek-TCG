@@ -7,8 +7,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { request } from "../api";
 import { isApp, native } from "../android/platform";
 import { Icon } from "../icons";
+import { compareArt, grayView, rankPrintings, type Thumb, viewThumb } from "../art-match";
 import { guideBox, guideInVideo, loadRecognizer, readCard } from "../recognize";
 import { finishCode, finishFor, hasFinish, matchText, scanCount, type ScanCard, type ScanDestination, type ScanItem, type ScanMatch } from "../scan-state";
+import { newTracker, releaseCard, SwapWatch, track } from "../scan-tracker";
 import { type Store, useApp } from "../store";
 import { CONDITIONS, type CardDetail, LANGUAGES, money, priceOf, type SetInfo } from "../types";
 import { closeDialog, confirmDialog, customDialog, dialog, isDialogOpen } from "./Dialog";
@@ -62,10 +64,22 @@ function useCamera(facing: "environment" | "user") {
       return;
     }
     setStatus("Starting camera");
-    const size = { width: { ideal: 1920 }, height: { ideal: 1080 } };
-    const open = (deviceId?: string | null) => navigator.mediaDevices.getUserMedia({
+    // the small print at the bottom of a card needs the sharpest video a back camera has; others give their nearest size
+    const sharp = { width: { ideal: 3840 }, height: { ideal: 2160 } };
+    const plain = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+    const get = (size: typeof sharp, deviceId?: string | null) => navigator.mediaDevices.getUserMedia({
       video: deviceId ? { deviceId: { exact: deviceId }, ...size } : { facingMode: { ideal: facing }, ...size }, audio: false,
     });
+    const open = async (deviceId?: string | null) => {
+      if (facing !== "environment") return get(plain, deviceId);
+      try {
+        return await get(sharp, deviceId);
+      } catch (reason) {
+        // a camera that cannot start at its full size gets the usual one
+        if (reason instanceof DOMException && ["NotAllowedError", "NotFoundError"].includes(reason.name)) throw reason;
+        return get(plain, deviceId);
+      }
+    };
     const hasTorch = (camera: MediaStream) => !!((camera.getVideoTracks()[0]?.getCapabilities?.() ?? {}) as Capabilities).torch;
     (async () => {
       let camera: MediaStream;
@@ -194,8 +208,6 @@ function useCamera(facing: "environment" | "user") {
   return { video, status, note, ready, torch, toggleTorch, focusAt };
 }
 
-// mode: which areas the next read uses; it stays while reads find a card and moves on after a miss
-type Tracker = { candidate: string | null; hits: number; misses: number; held: string | null; mode: number };
 type Picker = { name: string; options: ScanCard[] };
 
 /** A short tone when a card is added. */
@@ -239,9 +251,24 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
   const [warning, setWarning] = useState("");
   const [guide, setGuide] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [focus, setFocus] = useState<{ x: number; y: number; id: number } | null>(null);
-  const tracker = useRef<Tracker>({ candidate: null, hits: 0, misses: 0, held: null, mode: 0 });
+  const tracker = useRef(newTracker());
+  // the outline as it was in the last read, for comparing with the pictures of the printings
+  const view = useRef<Thumb | null>(null);
+  // reading rests while an accepted card's printing is looked up
+  const resolving = useRef(false);
+  // when the counted card was last seen being swapped; reads begun before that still show the old card
+  const swapped = useRef(0);
   const live = useRef({ store, listOpen, settingsOpen, picker });
   live.current = { store, listOpen, settingsOpen, picker };
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const isPaused = useCallback(() => {
+    const { listOpen: list, settingsOpen: settings, picker: choosing, store: current } = live.current;
+    return document.hidden || isDialogOpen() || list || settings || !!choosing || !!current.cardPage || resolving.current;
+  }, []);
 
   // the outline drawn over the preview, kept in step with the preview size
   useEffect(() => {
@@ -283,7 +310,8 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
   const resolve = useCallback(async (match: ScanMatch) => {
     const card = match.card!;
     const { scanSets: sets, scanIgnorePromos: ignorePromos, scanQuick: quick, scanLanguage: language } = live.current.store.prefs;
-    if (match.by === "printing") {
+    const seen = view.current;
+    if (match.by === "printing" && match.exact !== false) {
       if (sets.length && !sets.includes(card.set_code)) {
         setWarning(`Not in set: ${card.name} (${card.set_code.toUpperCase()})`);
         return;
@@ -309,38 +337,31 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
       setWarning(inSet.length && sets.length ? `No ${language.toUpperCase()} printing in selected set: ${card.name}` : `Not in set: ${card.name}`);
       return;
     }
-    if (allowed.length === 1 || quick) accept(allowed[0]!);
-    else setPicker({ name: card.name, options: allowed });
+    if (allowed.length === 1) {
+      accept(allowed[0]!);
+      return;
+    }
+    // the likeliest printing goes first: those that fit the text read, then those that look most like the card
+    const first = rankPrintings(allowed, match.likely);
+    setHint(`Comparing pictures of ${card.name}`);
+    const ranked = rankPrintings(first, match.likely, await compareArt(seen, first));
+    if (!mounted.current) return;
+    if (quick) {
+      accept(ranked[0]!);
+      return;
+    }
+    setHint(`Choose the printing of ${card.name}`);
+    setPicker({ name: card.name, options: ranked });
   }, [accept]);
 
   const handle = useCallback((match: ScanMatch | null) => {
-    const state = tracker.current;
-    if (!match?.card) {
-      state.misses++;
-      state.mode = (state.mode + 1) % 3;
-      state.candidate = null;
-      state.hits = 0;
-      // the card has left the outline: the same card can be counted again
-      if (state.misses >= 2) {
-        state.held = null;
-        setHint("Point the camera at a card and fill the outline");
-      }
-      return;
+    const step = track(tracker.current, match, performance.now());
+    if (step.kind === "searching") setHint("Point the camera at a card and fill the outline");
+    else if (step.kind === "reading") setHint(step.waiting ? `Reading the set and number of ${step.name}` : `Reading ${step.name}`);
+    else if (step.kind === "accept") {
+      resolving.current = true;
+      void resolve(step.match).finally(() => { resolving.current = false; });
     }
-    state.misses = 0;
-    if (state.candidate === match.card.id) state.hits++;
-    else {
-      state.candidate = match.card.id;
-      state.hits = 1;
-    }
-    const sure = match.by === "printing" && match.score >= 0.85;
-    if (state.hits < 2 && !sure) {
-      if (state.held !== match.card.oracle_id) setHint(`Reading ${match.card.name}`);
-      return;
-    }
-    if (state.held === match.card.oracle_id) return;
-    state.held = match.card.oracle_id;
-    void resolve(match);
   }, [resolve]);
 
   // the scanning loop: about twice a second while the camera and text recognition are ready
@@ -352,17 +373,20 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
         const started = performance.now();
         const element = camera.video.current;
         const box = frame.current;
-        const { listOpen: list, settingsOpen: settings, picker: choosing, store: current } = live.current;
-        const paused = document.hidden || isDialogOpen() || list || settings || !!choosing || !!current.cardPage;
+        const paused = isPaused();
         const testing = !!window.__manaVaultScanText;
         if (!paused && box && element && (testing || (camera.ready && element.videoWidth))) {
           try {
             const card = guideInVideo(element.videoWidth || 1, element.videoHeight || 1, box.clientWidth || 1, box.clientHeight || 1);
             // after a read that finds no card, the next read tries wider areas, then a smaller card in the middle
             const modes = ["card", "wide", "small"] as const;
+            const seen = element.videoWidth ? viewThumb(element, card) : null;
             const text = await readCard(element, card, modes[tracker.current.mode]);
             const match = text && (text.lines.length || text.info.trim()) ? await matchText(text.lines, text.info) : null;
-            if (!stopped) handle(match);
+            if (!stopped && started > swapped.current) {
+              if (match?.card) view.current = seen;
+              handle(match);
+            }
           } catch (reason) {
             if (!stopped) setHint(`Scanning stopped for a moment: ${message(reason)}`);
           }
@@ -371,7 +395,33 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
       }
     })();
     return () => { stopped = true; };
-  }, [engine, camera.ready, camera.video, handle]);
+  }, [engine, camera.ready, camera.video, handle, isPaused]);
+
+  // while a counted card stays in view, a few times a second: a hand or another card in the way means that it is being
+  // swapped, so that the next copy of the same card counts without first showing an empty table
+  useEffect(() => {
+    if (engine !== "ready" || !camera.ready) return;
+    const watch = new SwapWatch();
+    let held: string | null = null;
+    const timer = window.setInterval(() => {
+      const element = camera.video.current;
+      const box = frame.current;
+      const state = tracker.current;
+      if (state.held !== held || isPaused()) {
+        // after a pause the camera may point elsewhere, so the counted card's picture is taken again
+        watch.reset();
+        held = state.held;
+      }
+      if (!held || isPaused() || !element?.videoWidth || !box) return;
+      const sample = grayView(element, guideInVideo(element.videoWidth, element.videoHeight, box.clientWidth || 1, box.clientHeight || 1));
+      if (sample && watch.sample(sample)) {
+        releaseCard(state);
+        swapped.current = performance.now();
+        held = null;
+      }
+    }, 150);
+    return () => window.clearInterval(timer);
+  }, [engine, camera.ready, camera.video, isPaused]);
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -403,7 +453,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
     price_usd: item.card.price_usd ?? null, price_usd_foil: item.card.price_usd_foil ?? null, price_usd_etched: item.card.price_usd_etched ?? null,
   }, finishCode(item), prefs.currency) ?? 0) * item.quantity), 0), [store.scanItems, prefs.currency]);
 
-  const view = (
+  const camview = (
     <div className="scancam" ref={frame} onPointerUp={tapFocus}>
       <video ref={camera.video} autoPlay playsInline muted aria-label="Live camera preview" />
       {guide && <div className="scanguide" aria-hidden="true" style={{ left: guide.x, top: guide.y, width: guide.width, height: guide.height }}><i /><i /><i /><i /></div>}
@@ -452,7 +502,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
   if (phone) {
     return (
       <div className="scanphone">
-        {view}
+        {camview}
         {strip}
         {listOpen && (
           <div className="sheetwrap" onMouseDown={(event) => { if (event.target === event.currentTarget) setListOpen(false); }}>
@@ -469,7 +519,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
       <section className="scanwin" role="dialog" aria-modal="true" aria-labelledby="scanner-title">
         <div className="dlghead scanhead"><span id="scanner-title">Scan cards</span><button type="button" className="btn small" onClick={onClose}>Close</button></div>
         <div className="scanbody">
-          <div className="scanleft">{view}{strip}</div>
+          <div className="scanleft">{camview}{strip}</div>
           <div className="scanright"><ScanList /></div>
         </div>
       </section>
@@ -524,7 +574,7 @@ function ScanSettings({ onClose }: { onClose: () => void }) {
     <div className="scansettings" role="dialog" aria-label="Scanner settings">
       <div className="scanpickhead"><b>Settings</b><button type="button" className="btn small" onClick={onClose}>Done</button></div>
       <div className="scansetbody">
-        {check("scanQuick", "Quick mode (takes the first matching printing)")}
+        {check("scanQuick", "Quick mode (takes the likeliest printing)")}
         {check("scanSounds", "Play sounds")}
         {check("scanVibrate", "Vibrate")}
         {check("scanProxy", "Mark as proxy")}
