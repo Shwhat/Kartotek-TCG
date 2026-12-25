@@ -15,19 +15,23 @@ The browser asks for camera access the first time. The camera turns off when the
 
 1. Hold a card inside the outline, flat and in good light, so that it fills most of the outline.
 2. The scanner reads the card about twice a second. When it recognizes a card it adds one copy to the top of the scanned list with the finish, condition and language on the strip, plays a short tone and vibrates (when those settings are on), and the message shows **Added** and the card name.
-3. Move to the next card. A card that stays in view is counted once. To count another copy of the same card, take it out of view and bring it back, or choose **+1**.
+3. Move to the next card. A card that stays in view is counted once. To count another copy of the same card, lay it over the first, take the card out of view and bring it back, or choose **+1**. The scanner notices the hand that passes in front of the card, so covering a counted card and uncovering it counts it again.
 
 Tapping or clicking the camera picture focuses on that point where the camera allows it; otherwise the camera keeps focusing automatically.
 
 ## How a card is recognized
 
-Text recognition runs on the device. Pictures are never sent to the server; only the text read from them is.
+Text recognition runs on the device. Camera pictures are never sent to the server; only the text read from them is.
 
 1. The scanner reads the name line at the top of the card and the information line at the bottom left, which on cards printed since 2019 holds the collector number and set code (for example "0164 C" and "TRK EN").
-2. The set code and collector number identify the exact printing when they agree with the name.
-3. Otherwise the name is compared with every card name in the card database, allowing for small reading mistakes ("Lightning Bo1t" matches Lightning Bolt). Front face names of double-faced cards and flavor names (such as the Godzilla series titles) match too.
-4. A card read by name needs two matching reads in a row; a card identified by set code and collector number needs one.
-5. When a read finds nothing, the next reads look in wider areas around the top and bottom of the outline, then for a smaller card in the middle, so a card held larger, smaller or off center is still found.
+2. The set code and collector number identify the exact printing when they agree with the name. A set code with letters and digits mixed up ("C1B" for CLB) still counts when the card has a printing with that number in the set it resembles.
+3. Cards from before set codes were printed often have a collector number ("146/249"). It identifies the printing when only one printing of the card has that number; the copyright year decides between equal numbers.
+4. The name is compared with every card name in the card database, allowing for small reading mistakes ("Lightning Bo1t" matches Lightning Bolt). Front face names of double-faced cards and flavor names (such as the Godzilla series titles) match too.
+5. A card identified by set code and collector number needs one read. A card identified by collector number alone, or without a readable name, needs two that agree.
+6. A card read by name waits up to about a second and a half for its set and number. Then the name alone counts, after at least two reads (three when the name was hard to read).
+7. When a read finds nothing, or only the name, the next reads look in wider areas around the top and bottom of the outline, then for a smaller card in the middle, so a card held larger, smaller or off center is still found.
+
+When the printing stays uncertain, the scanner compares the card in view with the pictures of its printings (up to 60, for up to 3 seconds). This happens on the device. The pictures come from the server, so without a connection the order stays newest first. Printings with the same art look alike to it.
 
 Light text on dark title bars (borderless and showcase frames) is read as well. Foil glare, sleeves with reflections and very small or blurred cards can prevent a match; **Add a card by name** covers those.
 
@@ -36,9 +40,9 @@ Light text on dark title bars (borderless and showcase frames) is read as well. 
 | The card was read by | What happens |
 |---|---|
 | Set code and collector number | That printing is added. With a set filter, a printing from another set is not added: the message shows "Not in set: card name (SET)" in red. If the language differs from the strip, the matching set and collector number in the selected language is used instead |
-| Name only | The printings that fit are the card's printings in the filter sets and selected language (all sets and languages without a set filter), without promos when Ignore promos is on. None: a warning is shown. One: it is added. More than one: with **Quick mode** on, the newest is added; with Quick mode off, the printing picker opens |
+| Name only, or name and set | The printings that fit are the card's printings in the filter sets and selected language (all sets and languages without a set filter), without promos when Ignore promos is on. None: a warning is shown. One: it is added. More than one: with **Quick mode** on, the likeliest is added; with Quick mode off, the printing picker opens |
 
-The **printing picker** opens over the lower half of the camera. It shows a **Filter sets** box and a row of card pictures that scrolls sideways, each with its set name, set code and collector number. Tapping a picture adds that printing. **Skip** closes the picker without adding the card. Scanning pauses while the picker is open.
+The **printing picker** opens over the lower half of the camera. It shows a **Filter sets** box and a row of card pictures that scrolls sideways, likeliest first (printings that fit the number or year read, then those that look most like the card, then the newest), each with its set name, set code and collector number. Tapping a picture adds that printing. **Skip** closes the picker without adding the card. Scanning pauses while the picker is open.
 
 With a set filter, if the selected language is unavailable in the matching printings, the scanner warns and does not add the card. The database must include the language's printings.
 
@@ -119,7 +123,7 @@ The settings sheet opens over the camera. **Done** closes it. Settings are saved
 
 | Setting | Choices | Default |
 |---|---|---|
-| Quick mode (takes the first matching printing) | On or off | Off |
+| Quick mode (takes the likeliest printing) | On or off | Off |
 | Play sounds | On or off | On |
 | Vibrate | On or off | On |
 | Mark as proxy | On or off | Off |
@@ -134,6 +138,7 @@ The set filter stays on until it is changed.
 
 ## Requirements and limits
 
+- The scanner asks the back camera for 4K video, because the line at the bottom of a card is very small. A camera without it gives its nearest size, and the set and number are then harder to read.
 - The camera needs a secure connection (HTTPS) or a local address such as localhost. Without it, cards can still be added by name.
 - The first scan on a device loads the text recognition files (about 7 MB) from the ManaWorks Vault server; the browser keeps them for later scans. No internet connection is needed.
 - Recognition reads English card text. Cards in other languages are found by their set code and collector number when the information line can be read.
@@ -147,6 +152,9 @@ The set filter stays on until it is changed.
 | Loading text recognition | The text recognition files are loading |
 | Point the camera at a card and fill the outline | Ready; no card is recognized at the moment |
 | Reading card name | A card name was read once; hold the card steady for a second read |
+| Reading the set and number of card name | The name is known; the scanner waits a moment for the line at the bottom of the card |
+| Comparing pictures of card name | The card has several printings that fit; their pictures are compared with the card |
+| Choose the printing of card name | The printing picker is open; the likeliest printing is first |
 | Added card name | The card was added to the scanned list |
 | Not in set: card name (SET) | The card is from a set outside the set filter; it was not added |
 | Text recognition could not start: reason | The text recognition files could not load. Reload the page; if it continues, check that the server is up to date |

@@ -1,18 +1,18 @@
 // ---------- scan matching: turns text read from a card photo into a card printing ----------
 import type { FastifyInstance } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { bestName, buildNameIndex, MIN_NAME_SCORE, type NameIndex, type NameMatch, readInfoLine } from "./scan-core.js";
+import { bestName, buildNameIndex, matchCardText, type NameIndex, type NameMatch, type TextMatch } from "./scan-core.js";
 import { priceCols } from "./price-context.js";
 
 export { MIN_NAME_SCORE, normalize, readInfoLine, similarity } from "./scan-core.js";
 
 export type ScanCard = {
   id: string; oracle_id: string; name: string; set_code: string; set_name: string; collector_number: string;
-  rarity: string; image_url: string | null; finishes: string; released_at: string | null;
+  rarity: string; image_url: string | null; finishes: string; released_at: string | null; flavor_name: string | null;
 };
-export type ScanMatch = { card: ScanCard | null; score: number; by: "printing" | "name" | null; read: string; exact?: boolean };
+export type ScanMatch = TextMatch<ScanCard>;
 
-const CARD_COLUMNS = "id, oracle_id, name, set_code, set_name, collector_number, rarity, image_url, finishes, released_at, promo_types, lang, custom";
+const CARD_COLUMNS = "id, oracle_id, name, set_code, set_name, collector_number, rarity, image_url, finishes, released_at, promo_types, lang, custom, flavor_name";
 // newest first; regular printings before promos and variants
 const NEWEST = "ORDER BY removed, lang != 'en', released_at IS NULL, released_at DESC, promo, variation, length(collector_number), collector_number";
 
@@ -21,7 +21,7 @@ export class NameMatcher {
   private index: NameIndex | null = null;
   constructor(private readonly database: DatabaseSync) {}
 
-  private load(): NameIndex {
+  load(): NameIndex {
     const stamp = this.database.prepare(
       "SELECT (SELECT COUNT(*) FROM cards) AS count, (SELECT value FROM catalog_metadata WHERE key = 'updated_at') AS updated",
     ).get();
@@ -38,33 +38,15 @@ export class NameMatcher {
 }
 
 export function matchScan(database: DatabaseSync, matcher: NameMatcher, lines: string[], info: string): ScanMatch {
-  const named = lines.length ? matcher.best(lines) : null;
-  const nameOk = named && named.score >= MIN_NAME_SCORE ? named : null;
-  const { numbers, sets } = readInfoLine(info);
-  const knownSets = sets.filter((code) => database.prepare("SELECT 1 FROM cards WHERE set_code = ? LIMIT 1").get(code));
-
-  // 1. set code and collector number: the exact printing, when its name agrees with the name line (or no name was read)
-  if (knownSets.length && numbers.length) {
-    const rows = database.prepare(
-      `SELECT ${CARD_COLUMNS} FROM cards WHERE set_code IN (${knownSets.map(() => "?").join(",")})
-       AND collector_number IN (${numbers.map(() => "?").join(",")}) ${NEWEST}`,
-    ).all(...knownSets, ...numbers) as ScanCard[];
-    const agree = rows.find((card) => !nameOk || card.name === nameOk.name);
-    if (agree) return { card: agree, score: nameOk?.score ?? 1, by: "printing", read: nameOk?.read ?? info.trim() };
-  }
-  if (!nameOk) return { card: null, score: named?.score ?? 0, by: null, read: named?.read ?? "" };
-
-  // 2. the name, in a set read from the info line when there is one, otherwise the newest printing
-  const inSet = knownSets.length
-    ? database.prepare(
-      `SELECT ${CARD_COLUMNS} FROM cards WHERE name = ? AND set_code IN (${knownSets.map(() => "?").join(",")}) ${NEWEST} LIMIT 1`,
-    ).get(nameOk.name, ...knownSets) as ScanCard | undefined
-    : undefined;
-  const flavored = !inSet && nameOk.flavor
-    ? database.prepare(`SELECT ${CARD_COLUMNS} FROM cards WHERE name = ? AND flavor_name = ? ${NEWEST} LIMIT 1`).get(nameOk.name, nameOk.flavor) as ScanCard | undefined
-    : undefined;
-  const card = inSet ?? flavored ?? database.prepare(`SELECT ${CARD_COLUMNS} FROM cards WHERE name = ? AND custom = 0 ${NEWEST} LIMIT 1`).get(nameOk.name) as ScanCard | undefined;
-  return { card: card ?? null, score: nameOk.score, by: inSet ? "printing" : "name", read: nameOk.read, ...(inSet ? { exact: false } : {}) };
+  const marks = (values: string[]) => values.map(() => "?").join(",");
+  return matchCardText<ScanCard>({
+    names: () => matcher.load(),
+    hasSet: (code) => !!database.prepare("SELECT 1 FROM cards WHERE set_code = ? LIMIT 1").get(code),
+    numbered: (sets, numbers) => database.prepare(
+      `SELECT ${CARD_COLUMNS} FROM cards WHERE set_code IN (${marks(sets)}) AND collector_number IN (${marks(numbers)}) ${NEWEST}`,
+    ).all(...sets, ...numbers) as ScanCard[],
+    named: (name) => database.prepare(`SELECT ${CARD_COLUMNS} FROM cards WHERE name = ? AND custom = 0 ${NEWEST}`).all(name) as ScanCard[],
+  }, lines, info);
 }
 
 const textList = (value: unknown, count: number, length: number): string[] | null =>

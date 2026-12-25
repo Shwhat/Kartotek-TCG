@@ -48,6 +48,18 @@ describe("scan text helpers", () => {
     expect(readInfoLine("0164 C\nTRK • EN Nathaniel Himawan")).toEqual({ numbers: ["164"], sets: ["trk"] });
     expect(readInfoLine("146/249 C M10 EN")).toMatchObject({ numbers: ["146"], sets: ["m10"] });
   });
+
+  it("reads the copyright year apart from the collector number", () => {
+    expect(readInfoLine("™ & © 1993-2009 Wizards of the Coast LLC 146/249")).toMatchObject({ numbers: ["146"], year: 2009 });
+    expect(readInfoLine("0187/361 C\nCLB • EN\n™ & © 2022 Wizards")).toMatchObject({ numbers: ["187"], year: 2022 });
+    expect(readInfoLine("2021 R\nSLD EN").numbers).toEqual(["2021"]);
+  });
+
+  it("reads digits taken for letters and set codes in lower case or joined to the language", () => {
+    expect(readInfoLine("O187/361 C").numbers).toContain("187");
+    expect(readInfoLine("clb • EN").sets).toEqual(["clb"]);
+    expect(readInfoLine("CLBEN").sets).toContain("clb");
+  });
 });
 
 describe("matchScan", () => {
@@ -74,6 +86,41 @@ describe("matchScan", () => {
     const db = database();
     const result = matchScan(db, new NameMatcher(db), ["Tenacious Drone"], "0164 C TRK EN");
     expect(result.card?.id).toBe("drone");
+  });
+
+  it("uses the collector number when there is no set code", () => {
+    const db = database();
+    const result = matchScan(db, new NameMatcher(db), ["Lightning Bolt"], "™ & © 1993-2009 Wizards of the Coast LLC 146/249");
+    expect(result).toMatchObject({ by: "printing", sure: false, card: { id: "bolt-m10" } });
+  });
+
+  it("uses the collector number when the set code is misread", () => {
+    const db = database();
+    const result = matchScan(db, new NameMatcher(db), ["Lightning Bolt"], "146/249 C\nMIO EN");
+    expect(result).toMatchObject({ by: "printing", card: { id: "bolt-m10" } });
+    expect(result.sure).toBeUndefined();
+  });
+
+  it("lists the printings that fit the copyright year or the flavor name as likely", () => {
+    const db = database();
+    const matcher = new NameMatcher(db);
+    expect(matchScan(db, matcher, ["Lightning Bolt"], "© 1993 Wizards of the Coast")).toMatchObject({ by: "name", likely: ["bolt-lea"], printings: 3 });
+    expect(matchScan(db, matcher, ["Godzilla, Doom Inevitable"], "").likely).toEqual(["titanoth-godzilla"]);
+    expect(matchScan(db, matcher, ["Lightning Bolt"], "").likely).toBeUndefined();
+  });
+
+  it("trusts the set and number over a poorly read name that is close to another card", () => {
+    const db = database();
+    db.prepare("UPDATE cards SET name = 'Lightning Belt' WHERE id = 'drone'").run();
+    const result = matchScan(db, new NameMatcher(db), ["Lightnmg Belf"], "146/249 M10 EN");
+    expect(result).toMatchObject({ by: "printing", sure: false, card: { id: "bolt-m10" } });
+  });
+
+  it("asks for a second read of a printing found without a name", () => {
+    const db = database();
+    const result = matchScan(db, new NameMatcher(db), [], "0164 C\nTRK EN");
+    expect(result).toMatchObject({ by: "printing", sure: false, card: { id: "pc-trk" } });
+    expect(result.score).toBeLessThan(0.85);
   });
 
   it("matches the front face of a double-faced card", () => {

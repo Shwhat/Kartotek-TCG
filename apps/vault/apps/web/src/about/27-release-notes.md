@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Scanner: find the exact printing by collector number when the set code is missing or misread, such as `146/249` on cards from before set codes were printed.
+- Scanner: use the back camera's sharpest video (up to 4K), and in the Android app read the set and number from a close-up of the bottom of the card.
+- Scanner: wait up to about a second and a half for the set and number before going by the name alone.
+- Scanner: count a second copy of the same card when it is laid over the first, without showing an empty table in between.
+- Scanner: when the printing is not certain, compare the card with each printing's picture and list the likeliest first. Quick mode takes that one instead of the newest.
 - Android app: show card images, set symbols and note pictures when the server uses plain http. The web view refused them.
 - Phone card page: show the full card image and the same sections as the desktop Card panel, including Format legality, Printing, Prices and Owned.
 - Android app: connect to a server on your home network over plain http, with a warning. Other addresses still need https.
