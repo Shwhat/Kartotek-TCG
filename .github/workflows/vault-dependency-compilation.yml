@@ -1,6 +1,7 @@
 name: Vault dependency candidate and compilation
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
     paths:
       - 'apps/vault/**'

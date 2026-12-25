@@ -150,7 +150,7 @@ The full user guide is in the app under **Help**.
 - [Deployment and recovery](deploy/local/README.md)
 - [How the Docker image is published](docs/docker-distribution.md)
 - [Verification and known limitations](docs/VERIFICATION.md)
-- [Android debug build](docs/android-build.md) (for testing; there is no Android release)
+- [Android debug build](docs/android-build.md) (for testing; there is no stable Android release)
 - [Development reference](docs/DEVELOPMENT.md) and [contributor guidance](AGENTS.md)
 - Source: [Vault](apps/vault/), [Forge](apps/forge/), [card providers](packages/card-providers/) and [shared contracts](packages/shared-contracts/)
 

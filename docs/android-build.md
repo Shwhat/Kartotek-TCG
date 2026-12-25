@@ -28,6 +28,15 @@ Use a clean LF checkout with Node 24, Python, JDK 21, Gradle 8.14.3 and Android 
 
 The artifact is uploaded only when the existing build, security, integration and package verification checks succeed, for same-repository PRs or manual main runs; fork PRs still validate but do not upload an APK. GitHub Actions artifacts in this public repository are not private. No GitHub Release, tag, public update channel, registry upload, version bump, production key or deployment is involved. Retained notices are included in the editor and alongside the test APK; dependency/notice review and definitive native attribution and physical-device verification remain outstanding for general distribution or production release. Do not claim they are complete.
 
+## Publish a debug release
+
+A debug release is a public GitHub pre-release with the APK, for testing. The owner runs it by hand. Nothing starts it on a merge or a tag, and it is not a stable release.
+
+1. Describe what changed for testers in [android-debug-release.md](android-debug-release.md) and merge that to main. The workflow stops if this file has not changed since the last debug release.
+2. Open [Publish Android debug release](https://github.com/Shwhat/Kartotek-TCG/actions/workflows/android-debug-release.yml), choose **Run workflow** on main and confirm.
+
+It builds and checks main with the workflow above, then publishes `Kartotek-debug.apk`, `SHA256SUMS` and `third-party-notices.zip` under the next `debug-VERSION-N` tag. If a check fails, nothing is published. A stable release still needs a production signing key and the release readiness work below.
+
 ## Emulator observations
 
 Android 11 with WebView 83 exposed a syntax error in the default web bundle. The Vault build now targets Chrome 83 syntax, avoids newer string and array helpers on the affected paths and falls back to JSON copying for cached JSON reads. That emulator reached native sign-in and rejected an HTTP address. The debug configuration disables Capacitor payload logging and WebView inspection. Keep credentials out of test evidence.
