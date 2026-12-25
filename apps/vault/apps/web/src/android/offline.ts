@@ -360,7 +360,7 @@ async function detailOnPhone(id: string): Promise<CardDetail> {
   const have = owned.filter((item) => !item.wishlist);
   const sum = (key: "regular" | "foil" | "etched" | "allPrintings") => have.reduce((total, item) => total + item[key], 0);
   return {
-    ...card, ...(cached ? { oracle_text: cached.oracle_text, artist: cached.artist, prices: cached.prices } : {}),
+    ...card, ...(cached ? { oracle_text: cached.oracle_text, artist: cached.artist, prices: cached.prices, legalities: cached.legalities } : {}),
     owned: { regular: sum("regular"), foil: sum("foil"), etched: sum("etched"), allPrintings: sum("allPrintings"), collections: have },
     wanted: owned.filter((item) => item.wishlist), pricesUpdatedAt: cached?.pricesUpdatedAt ?? null,
   };

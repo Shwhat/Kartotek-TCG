@@ -10,11 +10,15 @@ import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Base64;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
+import android.webkit.WebView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.FileProvider;
 
+import com.getcapacitor.BridgeWebViewClient;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -48,11 +52,20 @@ public class ManaVaultPlugin extends Plugin {
     private TextRecognizer recognizer;
     private String launchOffer;
     private JSObject sharedFile;
+    private ServerPictures pictures;
 
     @Override
     public void load() {
+        pictures = new ServerPictures(getContext());
+        getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                WebResourceResponse picture = pictures.answer(request);
+                return picture != null ? picture : super.shouldInterceptRequest(view, request);
+            }
+        });
         try {
-            allowPlainHttp(ServerAddress.isPlainHttp(Settings.get(getContext()).server()));
+            useServer(Settings.get(getContext()).server());
         } catch (IllegalStateException error) {
             // Encrypted storage is unavailable: getSettings reports it, and mixed content stays blocked.
         }
@@ -190,8 +203,9 @@ public class ManaVaultPlugin extends Plugin {
         Settings.get(getContext()).clear();
         InboxWorker.stop(getContext());
         SyncWorker.cancel(getContext());
+        pictures.clear();
         getActivity().runOnUiThread(() -> {
-            allowPlainHttp(false);
+            useServer("");
             call.resolve();
         });
     }
@@ -205,18 +219,21 @@ public class ManaVaultPlugin extends Plugin {
             return;
         }
         getActivity().runOnUiThread(() -> {
-            allowPlainHttp(ServerAddress.isPlainHttp(server));
+            useServer(server);
             call.resolve();
         });
     }
 
     /**
      * The app's page is https://localhost, so the web view treats a plain HTTP server as mixed content.
-     * Mixed content stays blocked unless the chosen server is a plain HTTP one on a home network. Runs on the UI thread.
+     * Mixed content stays blocked unless the chosen server is a plain HTTP one on a home network, and even then the web view
+     * refuses its pictures, which ServerPictures reads instead. Runs on the UI thread.
      */
-    private void allowPlainHttp(boolean allowed) {
+    private void useServer(String server) {
+        boolean plain = ServerAddress.isPlainHttp(server);
+        pictures.use(plain ? server : "");
         getBridge().getWebView().getSettings().setMixedContentMode(
-            allowed ? WebSettings.MIXED_CONTENT_ALWAYS_ALLOW : WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+            plain ? WebSettings.MIXED_CONTENT_ALWAYS_ALLOW : WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     }
 
     @PluginMethod

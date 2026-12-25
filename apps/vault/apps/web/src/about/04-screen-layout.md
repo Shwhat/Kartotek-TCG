@@ -129,6 +129,8 @@ The card page shows one card in full. It opens from **Card page** in a right-cli
 - **Found in**: every sealed product and precon the printing can come from, grouped by product type, with the finishes it comes in. A precon makes a new deck from its decklist; another product searches for the cards it holds (`in:`).
 - A round actions button at the bottom right: **Add to name...** (where cards go, opening the printing chooser), Add as proxy, Add to wishlist and Scan cards.
 
+On a phone and in the Android app, the card page shows the card's full image and the same sections as the Card panel in place of the tabs: Card, Format legality, Printed text and leadership, Rulings, Versions, Printing, Store prices, Price history, Found in, Prices and Owned. Tap a heading to open or close it. Choosing a printing under Versions opens that printing's page.
+
 ## Panels
 
 | Panel | Shows |

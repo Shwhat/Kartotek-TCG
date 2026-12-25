@@ -38,7 +38,8 @@ The app always uses the phone layout described in [Screen layout](/about/screen-
 | Exports and backups | Open the Android share sheet, to save the file to the phone or send it to another app |
 | Imports and restores | Use the Android file picker |
 | Trades | Work online only: trades are saved on the server |
-| Card images | Load from the server (its saved pictures, or Scryfall's through it) and are kept by the phone as they are viewed |
+| Card images | Load from the server (its saved pictures, or Scryfall's through it) and are kept by the phone as they are viewed. With a plain http server the app reads them itself, because Android's web view refuses them, and keeps up to 200 MB until you sign out |
+| Card page | Shows the card's image and the same sections as the desktop Card panel, from Format legality to Owned; see [Screen layout](/about/screen-layout) |
 | Opening a collection or deck | In a switcher one tap opens it. In the Collection and Decks screens one tap in a list opens it; in the Search screen and elsewhere one tap picks it as where new cards go and a double tap opens it |
 | Suggestions | Card names come from the card list on the phone and the other lists from the copy kept the first time suggestions are used online, so they also work without a connection |
 | Symbols window | Opens as a sheet at the bottom of the screen in the card maker |

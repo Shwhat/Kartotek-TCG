@@ -3,13 +3,13 @@ import { APP_NAME, LEGACY_ABOUT_TITLES } from "./brand.js";
 import { useEffect, useSyncExternalStore } from "react";
 import { request } from "./api";
 import { setFileResolver, setTitleCheck } from "./notes-md";
-import { apiUrl, isApp } from "./android/platform";
+import { serverFile } from "./android/platform";
 import { localFile } from "./note-files";
 import { SYNCED_EVENT } from "./android/offline";
 import { newUuid } from "./uuid";
 
 // pictures load from the server; in the Android app from its address, or from the phone for pictures not sent yet
-setFileResolver((src) => localFile(src) ?? (isApp() && src.startsWith("/") ? apiUrl(src) : src));
+setFileResolver((src) => localFile(src) ?? serverFile(src));
 
 export type NoteKind = "deck" | "collection";
 export type PageMeta = {
