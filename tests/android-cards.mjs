@@ -22,7 +22,8 @@ db.prepare(`INSERT INTO cards (id, oracle_id, name, type_line, oracle_text, mana
   .run(id, 'oracle-1', 'Sample Ascendancy', 'Enchantment', 'Synthetic rules text.', '{W}{B}{G}', 3, 'BGW', 'BGW',
     '{"modern":"legal"}', 'tst', 'Test Set', '160', 'rare', 'https://cards.scryfall.io' + picture.slice('/pictures'.length), '2014-09-26', 'Artist');
 // The flags match Android's web view: scripts may use the plain HTTP server, and local network checks are off.
-const browser = await chromium.launch({args:['--allow-running-insecure-content','--no-proxy-server','--disable-features=LocalNetworkAccessChecks,MixedContentAutoupgrade']});
+// Playwright's default headless shell ignores the first flag, so this uses the full browser.
+const browser = await chromium.launch({channel:'chromium', args:['--allow-running-insecure-content','--no-proxy-server','--disable-features=LocalNetworkAccessChecks,MixedContentAutoupgrade']});
 try {
   await app.listen({host:'0.0.0.0', port:0});
   const server = `http://${address}:${app.server.address().port}`;
