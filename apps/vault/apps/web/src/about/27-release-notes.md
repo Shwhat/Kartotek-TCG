@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Collections: with several cards picked, the right-click menu and the move button on any of them act on every picked card. Before, they moved only the card clicked.
 - Scanner: find the exact printing by collector number when the set code is missing or misread, such as `146/249` on cards from before set codes were printed.
 - Scanner: use the back camera's sharpest video (up to 4K), and in the Android app read the set and number from a close-up of the bottom of the card.
 - Scanner: wait up to about a second and a half for the set and number before going by the name alone.

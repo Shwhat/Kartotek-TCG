@@ -101,8 +101,18 @@ function removeEntry(store: Store, entry: CollectionEntry) {
 const changeEntryPrinting = (store: Store, entry: CollectionEntry) => choosePrinting(entry.name, entry.id, entry.id, { finish: entry.foil, currency: store.prefs.currency, quantity: entry.quantity },
   (printing, finish, count) => void store.changeCopyPrinting(entry, printing, finish, count));
 
-/** The menu of a collection row: right-click or long press. */
-function entryMenu(store: Store, entry: CollectionEntry) {
+/** Whether a row is one of several picked rows, so its menu and Move button act on all of them. */
+const inPicked = (store: Store, entries: CollectionEntry[]) => store.checked.size > 1 && entries.some((entry) => store.checked.has(entryKey(entry)));
+
+/** The menu of a collection row: right-click or long press. On one of several picked rows it acts on every picked row. */
+function entryMenu(store: Store, entry: CollectionEntry, stack: CollectionEntry[] = [entry]) {
+  if (inPicked(store, stack)) return rowMenu(store, `${store.checked.size} picked`, () => [
+    (store.collections?.length ?? 0) > 1 && { label: "Move selected...", run: () => moveDialog(store, store.pickedEntries()) },
+    { label: "Mark for trade", run: () => void store.markTrade(store.pickedEntries(), true) },
+    { label: "Unmark for trade", run: () => void store.markTrade(store.pickedEntries(), false) },
+    { label: "Reduce to 1", run: () => void store.reducePicked() },
+    { label: "Remove selected...", run: () => void store.removePicked() },
+  ]);
   return rowMenu(store, entry.name, () => [
     { label: "Card page", run: () => store.setCardPage(entry.id) },
     { label: "Copy details...", run: () => copyDialog(store, entry) },
@@ -291,7 +301,7 @@ function Stack({ entries }: { entries: CollectionEntry[] }) {
           .then((key) => { const entry = entries.find((item) => entryKey(item) === key); if (entry) store.pickRow(entry, modifiers); });
         store.pickRow(first, modifiers);
       }}
-      onDoubleClick={() => copyDialog(store, first)} {...entryMenu(store, first)}>
+      onDoubleClick={() => copyDialog(store, first)} {...entryMenu(store, first, entries)}>
       {first.image_url ? <img src={first.image_url} alt={first.name} loading="lazy" draggable={false} /> : <span className="pocketname">{first.name}</span>}
     </div>
   );
@@ -449,9 +459,10 @@ function CardsTab({ actions }: { actions: Record<string, Action> }) {
               <Quantity value={entry.quantity} name={entry.name} onChange={(quantity) => void store.setCollectionQuantity(entry, quantity)} />
               <button type="button" className="btn small icon-only" title={`Copy details of ${entry.name}`} aria-label={`Copy details of ${entry.name}`}
                 onClick={(event) => { event.stopPropagation(); copyDialog(store, entry); }}><Icon name="edit" /></button>
-              <button type="button" className="btn small icon-only" title={`Move ${entry.name}`} aria-label={`Move ${entry.name} to another collection`}
+              <button type="button" className="btn small icon-only" title={inPicked(store, [entry]) ? `Move ${checked.size} picked` : `Move ${entry.name}`}
+                aria-label={inPicked(store, [entry]) ? `Move ${checked.size} picked to another collection` : `Move ${entry.name} to another collection`}
                 disabled={(store.collections?.length ?? 0) < 2}
-                onClick={(event) => { event.stopPropagation(); moveDialog(store, [entry]); }}><Icon name="move" /></button>
+                onClick={(event) => { event.stopPropagation(); moveDialog(store, inPicked(store, [entry]) ? store.pickedEntries() : [entry]); }}><Icon name="move" /></button>
               <button type="button" className="btn small icon-only" title={`Remove ${entry.name}`} aria-label={`Remove ${entry.name} from collection`}
                 onClick={(event) => { event.stopPropagation(); removeEntry(store, entry); }}><Icon name="del" /></button>
               <EntryMenuButton menu={entryMenu(store, entry)} name={entry.name} />

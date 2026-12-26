@@ -82,6 +82,7 @@ Right-clicking a card, a collection or a deck opens a menu of what can be done w
 |---|---|
 | Search result | Card page, Add to name... (where cards go), Add as proxy, Add to wishlist, Add to print list |
 | Collection entry, grid card or binder pocket | Card page, Copy details..., Change printing..., Move..., Mark for trade or Unmark for trade, Add to the open deck, Add to print list, Reduce to 1 (more than one copy), Remove |
+| One of several picked collection entries | Move selected..., Mark for trade, Unmark for trade, Reduce to 1, Remove selected..., for every picked entry |
 | Deck card, in any view and in the Deck list panel | Card page, Change printing..., Link copies..., Link owned copies and Switch to the version owned... (for missing cards you own), Mark as upgrade wanted... or Change upgrade wanted... and Remove upgrade wanted mark, Tags..., Move to each other zone, Use as cover card, Add missing to wishlist (when cards are missing), Add to print list, Reduce to 1 (more than one copy), Remove from deck |
 | Collection, in the Collections panel or the collection switcher | Open, Rename..., Collection settings..., Send..., Export..., Delete (Leave for a collection shared with you). Rename, settings and Send are only for your own collections |
 | Deck, in the Decks panel or the deck switcher | Open, Rename..., Deck format..., Add deck to collection..., Send..., Export..., Delete (Leave for a deck shared with you). Rename, format and Send are only for your own decks. Deck format and Export open the deck first |
