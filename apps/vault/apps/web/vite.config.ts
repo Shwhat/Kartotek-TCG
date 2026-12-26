@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
-const version = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version;
+// A release build passes the counted version (scripts/app-version.py). Other builds show MAJOR.MINOR.0.
+const version = process.env.KARTOTEK_VERSION || (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 // In development the sign-in page is a static file; the server answers /login in production.
 const loginPage: Plugin = {

@@ -9,7 +9,9 @@ allprojects {
 
 def web = file('../../web/dist')
 def identity = file('../identity/res')
-def version = new groovy.json.JsonSlurper().parse(file('../../../package.json')).version
+def version = System.getenv('KARTOTEK_VERSION') ?: new groovy.json.JsonSlurper().parse(file('../../../package.json')).version
+// 0.65.12 becomes 65012, so Android sees every newer build as an update.
+def (major, minor, patch) = version.tokenize('.')*.toInteger()
 
 android {
     namespace 'com.shwhat.kartotek'
@@ -18,7 +20,7 @@ android {
         applicationId 'com.shwhat.kartotek'
         minSdk 26
         targetSdk 36
-        versionCode 1
+        versionCode major * 1000000 + minor * 1000 + patch
         versionName version
     }
     buildFeatures { buildConfig true }

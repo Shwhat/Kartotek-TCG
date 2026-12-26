@@ -21,6 +21,9 @@ for (const font of fonts) {
   }
 }
 assert.equal(Object.keys(files).length,89);
+// Forge shows and writes the one Kartotek version instead of its own older number.
+const version = process.env.KARTOTEK_VERSION || JSON.parse(readFileSync('apps/vault/package.json','utf8')).version;
+assert.match(version,/^\d+\.\d+\.\d+$/);
 const encode = data => JSON.stringify(data).replaceAll('<','\\u003c');
 for (const name of readdirSync('docs/forge-license-review').filter(n=>n.endsWith('.txt'))) {
   licenses[name] = readFileSync('docs/forge-license-review/'+name,'utf8');
@@ -48,7 +51,10 @@ document.getElementById('app-brand').replaceChildren(brandImage, workspaceName);
 brandImage.src = ${encode(favicon)};
 document.querySelector('link[rel="icon"]').href = brandImage.src;
 for (const page of ABOUT_PAGES) {
-  if (page.slug === 'release-notes') continue;
+  if (page.slug === 'release-notes') {
+    page.body = page.body.replace('# Release notes\\n','# Release notes\\n\\nSince 0.65.0 Forge has the same version as Kartotek, and new changes are in the Kartotek release notes. The versions below are from before that.\\n');
+    continue;
+  }
   page.body = page.body.replaceAll('ManaWorks Forge',workspaceName);
   if (page.slug === 'overview') page.body = '# Overview\\n\\nForge is the design workspace in Kartotek TCG. Hosted projects use your server account. Standalone projects are local to this browser. Saving or exporting a design never changes stock. Some library features require server data.\\n\\n' + page.body.slice(page.body.indexOf('## In this guide'));
 }
@@ -69,7 +75,9 @@ fontsDlg = function() {
   document.getElementById('dlgbody').append(details);
 };
 `;
-const html = read('build/toplabel.html').replace(/<link rel="manifest"[^>]*>/g,'').replace('href="/logo.svg"','href="data:,"');
+const ownVersion = /const APP_VERSION = '[^']+'/;
+assert.match(read('build/toplabel.html'),ownVersion);
+const html = read('build/toplabel.html').replace(ownVersion,`const APP_VERSION = '${version}'`).replace(/<link rel="manifest"[^>]*>/g,'').replace('href="/logo.svg"','href="data:,"');
 assert.ok(html.includes('Synthetic fixture'), 'Only assemble from the neutral verification build');
 const narrowLayout = `
   @media (max-width:900px) {

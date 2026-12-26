@@ -4,19 +4,13 @@
 #   publish FOLDER   checks the built artifact in FOLDER and publishes it as a GitHub pre-release
 set -euo pipefail
 notes=docs/android-debug-release.md
-version="$(python3 -c 'import json; print(json.load(open("apps/vault/package.json"))["version"])')"
+version="$(python3 scripts/app-version.py)"
 last="$(git tag --list 'debug-*' --sort=-creatordate | head -n 1)"
 if [ -n "$last" ] && git cat-file -e "$last:$notes" 2>/dev/null && git diff --quiet "$last" HEAD -- "$notes"; then
   echo "Update $notes first: it has not changed since $last." >&2
   exit 1
 fi
-# The first build of a version is debug-VERSION, then debug-VERSION-2, -3 and so on.
 tag="debug-$version"
-number=2
-while git rev-parse -q --verify "refs/tags/$tag" >/dev/null; do
-  tag="debug-$version-$number"
-  number=$((number + 1))
-done
 commit="$(git rev-parse HEAD)"
 echo "Next release: $tag from $commit"
 case "${1:-}" in

@@ -35,7 +35,7 @@ A debug release is a public GitHub pre-release with the APK, for testing. The ow
 1. Describe what changed for testers in [android-debug-release.md](android-debug-release.md) and merge that to main. The workflow stops if this file has not changed since the last debug release.
 2. Open [Publish Android debug release](https://github.com/Shwhat/Kartotek-TCG/actions/workflows/android-debug-release.yml), choose **Run workflow** on main and confirm.
 
-It builds and checks main with the workflow above, then publishes `Kartotek-debug.apk`, `SHA256SUMS` and `third-party-notices.zip` under the next `debug-VERSION-N` tag. If a check fails, nothing is published. A stable release still needs a production signing key and the release readiness work below.
+It builds and checks main with the workflow above, then publishes `Kartotek-debug.apk`, `SHA256SUMS` and `third-party-notices.zip` under a `debug-VERSION` tag. If a check fails, nothing is published. A stable release still needs a production signing key and the release readiness work below.
 
 ## Emulator observations
 

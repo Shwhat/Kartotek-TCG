@@ -15,6 +15,7 @@ apk=build/outputs/apk/debug/Kartotek-debug.apk
 grep "^package: name='com.shwhat.kartotek'" build/identity.txt
 grep "^application-label:'Kartotek TCG'" build/identity.txt
 grep "^launchable-activity: name='com.shwhat.kartotek.MainActivity'" build/identity.txt
+if [ -n "${KARTOTEK_VERSION:-}" ]; then grep "versionName='$KARTOTEK_VERSION'" build/identity.txt; fi
 grep '^application-debuggable' build/identity.txt
 grep "^minSdkVersion:'26'" build/identity.txt
 grep "^targetSdkVersion:'36'" build/identity.txt

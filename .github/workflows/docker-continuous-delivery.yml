@@ -38,12 +38,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Build candidate on native architecture
         env:
           ARCH: ${{ matrix.arch }}
         run: |
-          docker build --build-arg KARTOTEK_DISTRIBUTION=1 --platform "linux/$ARCH" \
+          version="$(python3 scripts/app-version.py)"
+          echo "KARTOTEK_VERSION=$version" >> "$GITHUB_ENV"
+          docker build --build-arg KARTOTEK_DISTRIBUTION=1 --build-arg KARTOTEK_VERSION="$version" --platform "linux/$ARCH" \
+            --label "org.opencontainers.image.version=$version" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             -f deploy/local/Dockerfile -t kartotek-tcg:local .
@@ -81,7 +85,7 @@ jobs:
           export KARTOTEK_TAG=candidate
           trap 'docker compose -f compose.yaml down --volumes' EXIT
           docker compose -f compose.yaml up -d --pull never --wait --wait-timeout 120
-          curl -fsS http://127.0.0.1:4313/api/health
+          curl -fsS http://127.0.0.1:4313/api/health | jq -e --arg version "$KARTOTEK_VERSION" '.version == $version'
       - name: Stage tested image only after authorization
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.KARTOTEK_PUBLISH_LATEST == 'true'
         env:
@@ -139,6 +143,10 @@ jobs:
           docker buildx imagetools create --tag "$image:$version" "$image:$version-amd64" "$image:$version-arm64"
           docker buildx imagetools inspect --raw "$image:$version" | jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]'
           test "$(current_main)" = "$GITHUB_SHA" || { echo 'Main advanced; immutable candidate retained, latest unchanged'; exit 1; }
+          # A numbered tag never moves. A second run of the same commit leaves it alone.
+          number="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$image:$version-amd64")"
+          [[ "$number" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          docker buildx imagetools inspect "$image:$number" >/dev/null 2>&1 || docker buildx imagetools create --tag "$image:$number" "$image:$version"
           docker buildx imagetools create --tag "$image:latest" "$image:$version"
           docker buildx imagetools inspect "$image:latest"
-          printf 'Published %s:latest from %s (%s)\n' "$image" "$GITHUB_SHA" "$version" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Published %s:latest as version %s from %s (%s)\n' "$image" "$number" "$GITHUB_SHA" "$version" >> "$GITHUB_STEP_SUMMARY"

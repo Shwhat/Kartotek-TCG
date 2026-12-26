@@ -6,6 +6,10 @@ For assigned consolidation work, use the approved [Kartotek consolidation specif
 
 Project technical context: [DEVELOPMENT.md](docs/DEVELOPMENT.md). For consolidation, execute only the assigned phase and preserve applicable import, security, licensing, provenance and parity gates. Independent authorized implementation (including website source and maintenance) may use routine scoped commits, nonpublishing feature-branch pushes and PRs under the central task contract unless explicitly excluded. Keep Vault and Forge source repositories and existing user data unchanged; no unreviewed code/assets, private files, production data, credentials or unauthorized architecture rewrite. Do not enable publishing or trigger live deployment or release under routine source delivery. Respect required checks and actual permissions. Foundation is not an application release. Return scoped verification and blockers.
 
+## Versions
+
+The build counts the version of every merge, following the central [automatic version rule](https://github.com/Shwhat/Agents/blob/main/docs/automatic-versioning.md). Do not type a version in a pull request. Add user-visible changes to the top section of the release notes. The owner calls a bigger step. See [DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
 ## Development is not distribution
 
 Authorized development includes editing, compiling, local Docker builds, local Android debug APK builds, installation and sideloading on the owner's or an approved internal test device, emulator testing, nonpublishing CI, and scoped source commits and pull requests. Proceed without release approval, independent bundle/native attribution review, production signing, or completed physical-device acceptance. These are not routine development gates; do not stop or request approval for them merely because a release-readiness document lists unfinished items.

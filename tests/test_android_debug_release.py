@@ -20,7 +20,8 @@ class DebugReleaseTests(unittest.TestCase):
         (self.repo / "docs").mkdir(parents=True)
         (self.repo / "scripts").mkdir()
         (self.repo / "apps/vault").mkdir(parents=True)
-        shutil.copy(ROOT / "scripts/android-debug-release.sh", self.repo / "scripts")
+        for name in ("android-debug-release.sh", "app-version.py"):
+            shutil.copy(ROOT / "scripts" / name, self.repo / "scripts")
         (self.repo / "apps/vault/package.json").write_text('{"version":"1.2.0"}')
         (self.repo / NOTES).write_text("First notes\n")
         self.git("init", "-q")
@@ -49,7 +50,7 @@ class DebugReleaseTests(unittest.TestCase):
     def script(self, *command):
         return run(["bash", "scripts/android-debug-release.sh", *command], cwd=self.repo, env=self.env, capture_output=True, text=True)
 
-    def test_tags_count_up_and_unchanged_notes_stop(self):
+    def test_tags_follow_the_version_and_unchanged_notes_stop(self):
         self.assertIn("Next release: debug-1.2.0 from", self.script("plan").stdout)
         self.git("tag", "debug-1.2.0")
         stopped = self.script("plan")
@@ -57,7 +58,7 @@ class DebugReleaseTests(unittest.TestCase):
         self.assertIn("has not changed since debug-1.2.0", stopped.stderr)
         (self.repo / NOTES).write_text("Second notes\n")
         self.commit("second")
-        self.assertIn("Next release: debug-1.2.0-2 from", self.script("plan").stdout)
+        self.assertIn("Next release: debug-1.2.1 from", self.script("plan").stdout)
 
     def test_publishes_only_a_matching_checked_apk(self):
         info = self.artifact / "BUILD-INFO.txt"

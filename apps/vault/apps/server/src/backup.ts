@@ -54,8 +54,8 @@ type BackupCustomCard = {
   tokens: string; price_usd: number | null; price_usd_foil: number | null; price_eur: number | null; price_eur_foil: number | null;
 };
 
-/** The ManaWorks Vault version running (from the server's package.json). Since 0.17.1 a backup is marked with the version that made it. */
-export const APP_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+/** The ManaWorks Vault version running (the counted one, or the server's package.json in a plain build). Since 0.17.1 a backup is marked with the version that made it. */
+export const APP_VERSION = process.env.KARTOTEK_VERSION || (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 /** -1, 0 or 1 as version a is older than, equal to or newer than version b (X.Y.Z). */
 export function compareVersions(a: string, b: string): number {
