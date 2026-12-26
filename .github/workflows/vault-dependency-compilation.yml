@@ -174,6 +174,12 @@ jobs:
           node --import tsx hosted-forge.mjs
           node --import tsx android-offline.mjs
           node --import tsx storage-integration.mjs
+          # Repeat over plain HTTP on a network address, where browsers restrict crypto.
+          KARTOTEK_TEST_HOST="$(hostname -I | awk '{print $1}')"
+          export KARTOTEK_TEST_HOST
+          node --import tsx hosted-forge.mjs
+          node --import tsx storage-integration.mjs
+          unset KARTOTEK_TEST_HOST
           node --import tsx branding-integration.mjs
           node --import tsx android-signin.mjs
           node --import tsx android-cards.mjs

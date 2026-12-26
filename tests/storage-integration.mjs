@@ -21,7 +21,7 @@ const browser = await chromium.launch();
 try {
   db.prepare("INSERT INTO sets(code,name,set_type,released_at,icon_svg_uri) VALUES(?,?,?,?,?)").run('demo','Demo Set','expansion','2026-01-01','https://example.invalid/demo.svg');
   db.prepare("INSERT INTO set_symbols(code,uri,svg) VALUES(?,?,?)").run('demo','https://example.invalid/demo.svg','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M5 0L10 5L5 10L0 5Z"/></svg>');
-  const baseURL = await app.listen({host:'127.0.0.1', port:0});
+  const baseURL = await app.listen({host:process.env.KARTOTEK_TEST_HOST ?? '127.0.0.1', port:0});
   const admin = await browser.newPage({baseURL});
   const owner = await browser.newContext({baseURL, viewport:{width:1440,height:960}});
   const page = await owner.newPage();

@@ -1,5 +1,6 @@
 // Run in the disposable target-standalone build after shared contracts and build:html.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
@@ -17,6 +18,12 @@ try {
   await page.goto('http://localhost/');
   await page.context().setOffline(true);
   await page.addScriptTag({content:outputFiles[0].text});
+  // The fallback for plain HTTP must match the platform digest at every padding boundary.
+  const sizes = [0,1,3,55,56,57,63,64,65,119,120,1000,100003];
+  const sample = size => Array.from({length:size},(_,i)=>i*31%256);
+  assert.deepEqual(await page.evaluate(inputs=>inputs.map(bytes=>
+    Array.from(Forge.sha256Bytes(new Uint8Array(bytes)),b=>b.toString(16).padStart(2,'0')).join('')),sizes.map(sample)),
+    sizes.map(size=>createHash('sha256').update(Buffer.from(sample(size))).digest('hex')));
   await page.evaluate(async editorHTML=>{
     const root = document.querySelector('main');
     const host = Forge.createLocalHost();
