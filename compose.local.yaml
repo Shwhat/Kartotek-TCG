@@ -6,6 +6,8 @@ services:
     build:
       context: .
       dockerfile: deploy/local/Dockerfile
+      args:
+        KARTOTEK_VERSION: ${KARTOTEK_VERSION:-}
     ports:
       - "127.0.0.1:${KARTOTEK_LOCAL_PORT:-4313}:3000"
     volumes:

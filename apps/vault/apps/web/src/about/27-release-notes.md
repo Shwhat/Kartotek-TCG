@@ -1,7 +1,11 @@
 # Release notes
 
-## Unreleased
+The last number of the version goes up with every update, so 0.65.12 is the twelfth update after 0.65.0. The first two numbers go up for a bigger step, and each one has a section here. The installed version is shown at the top of the in-app guide.
 
+## 0.65 (2026-12-26): One version for Kartotek
+
+- Every update has its own version number. Vault, Forge, the Android app and the Docker image show the same one. Before, updates kept the number 0.64.0 and Forge had its own.
+- Updates keep the **Collections** panel closed if you closed it.
 - Custom sets: **Import sets...** adds custom sets and their cards from a backup file, also one made by Mana Vault or ManaWorks Vault, without touching your collections and decks.
 - Collections: add every picked card to a deck at once with **Add to deck...** in the picked bar or **Add selected to deck...** in the right-click menu. A single card has **Add to deck...** too, also when no deck is open.
 - Collections: with several cards picked, the right-click menu and the move button on any of them act on every picked card. Before, they moved only the card clicked.
@@ -21,8 +25,6 @@
 - The `MANAVAULT_PLAYMAT_URL` and `MANAVAULT_PLAYMAT_TIMEOUT_MS` settings no longer do anything.
 - Adopt the ManaWorks Vault name and Arcane Core identity across the app and guides.
 - Existing installations use the same storage, configuration and app identifiers.
-
-The installed version is shown at the top of the in-app guide.
 
 ## 0.64.0 (2026-12-14): Card panel information
 

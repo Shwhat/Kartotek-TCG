@@ -20,6 +20,7 @@ on:
       - 'tests/storage-integration.mjs'
       - 'tests/branding-integration.mjs'
       - 'scripts/android-debug.sh'
+      - 'scripts/app-version.py'
       - 'docs/android-build.md'
       - 'docs/LICENSES.md'
       - 'tests/test_android_debug_artifact.py'
@@ -43,7 +44,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Count the version of this build
+        run: |
+          version="$(python3 scripts/app-version.py)"
+          echo "KARTOTEK_VERSION=$version" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -53,7 +59,7 @@ jobs:
           set -euo pipefail
           BASE="$GITHUB_WORKSPACE/apps/vault/dependencies"
           (cd "$BASE" && sha256sum --strict --check SHA256SUMS)
-          (cd "$BASE" && echo 'd1a0066f0b336c6009734600afaa0034680f3716d382aa465a409073e9d1522a  package-lock.json' | sha256sum --check)
+          (cd "$BASE" && echo 'a67f9da9a30df562d708195aadae8e78d4a8116fd306f5e78addeb89ac3a38c1  package-lock.json' | sha256sum --check)
           npm install --prefix "$RUNNER_TEMP/kartotek-npm" --ignore-scripts --no-audit --no-fund --save-exact npm@11.6.2
           mkdir -p "$RUNNER_TEMP/kartotek-candidate/apps/vault" "$RUNNER_TEMP/vault-evidence"
           cp -R apps/vault/. "$RUNNER_TEMP/kartotek-candidate/apps/vault/"

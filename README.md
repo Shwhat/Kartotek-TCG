@@ -97,7 +97,7 @@ docker compose pull
 docker compose up -d --wait
 ```
 
-The `latest` image is rebuilt after changes to the `main` branch pass the automated checks. To stay on one version, set `KARTOTEK_TAG` to a tag from the [package page](https://github.com/Shwhat/Kartotek-TCG/pkgs/container/kartotek-tcg). An older image may not open data that a newer one has changed, so restore a matching backup when you go back.
+The `latest` image is rebuilt after changes to the `main` branch pass the automated checks. Every update has its own version number, shown at the top of the guide under **Help**. To stay on one version, set `KARTOTEK_TAG` to its number, such as `0.65.3`, from the [package page](https://github.com/Shwhat/Kartotek-TCG/pkgs/container/kartotek-tcg). An older image may not open data that a newer one has changed, so restore a matching backup when you go back.
 
 ## Settings
 
@@ -136,6 +136,8 @@ docker compose -f compose.local.yaml up -d --build --wait
 ```
 
 Add `-f compose.local.yaml` to the other commands on this page too. Both Compose files use the same volume and port, so run one at a time. Switching between them keeps your data, but back up first.
+
+A local build shows `0.65.0` style numbers. To give it the counted version, set `KARTOTEK_VERSION` to the output of `python3 scripts/app-version.py` before building.
 
 Run the repository and build-preparation checks with Python 3:
 

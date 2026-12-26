@@ -1,5 +1,4 @@
 import { APP_NAME } from "./brand.js";
-import { readFileSync } from "node:fs";
 
 // "-healthcheck" asks the running server whether it is healthy and exits with 0 (healthy) or 1, for Docker.
 if (process.argv.includes("-healthcheck")) {
@@ -17,6 +16,7 @@ import { applyPendingRestore } from "./admin.js";
 import { catalogUpdateIntervalFromEnvironment, startCatalogUpdater } from "./catalog-updater.js";
 import { captureLogs } from "./logs.js";
 import { settingsFromEnvironment } from "./settings.js";
+import { APP_VERSION } from "./backup.js";
 
 captureLogs();
 const port = Number(process.env.PORT ?? 3000);
@@ -26,7 +26,6 @@ const secureSetting = (process.env.MANAVAULT_SECURE_COOKIE ?? "auto").trim().toL
 if (!["auto", "always", "never"].includes(secureSetting)) {
   throw new Error("MANAVAULT_SECURE_COOKIE must be auto, always or never");
 }
-const version = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 // a restore saved in Administration is put in place before the database is opened
 if (applyPendingRestore(databasePath)) console.log("Restored the server backup chosen in Administration");
 
@@ -42,7 +41,7 @@ const app = await buildApp(undefined, undefined, updater.getStatus, updater.requ
   bootstrapToken: process.env.KARTOTEK_BOOTSTRAP_TOKEN,
   trustedProxyAddresses: (process.env.KARTOTEK_TRUSTED_PROXIES ?? "").split(",").map(x => x.trim()).filter(Boolean),
   secureCookie: secureSetting as "auto" | "always" | "never",
-  version,
+  version: APP_VERSION,
   databasePath,
   exitAfterRestore: true,
   setUpdateInterval: updater.setIntervalHours,
@@ -53,7 +52,7 @@ app.addHook("onClose", async () => updater.close());
 try {
   await app.listen({ port, host });
   const settings = app.serverSettings.get();
-  app.log.info(`${APP_NAME} ${version}, sign-up ${settings.signup}`);
+  app.log.info(`${APP_NAME} ${APP_VERSION}, sign-up ${settings.signup}`);
   if (settings.updateIntervalHours > 0) {
     app.log.info(`Scheduled Scryfall refresh every ${settings.updateIntervalHours} hour(s)`);
   }

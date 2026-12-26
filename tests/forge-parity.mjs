@@ -8,8 +8,10 @@ const {build} = require('esbuild');
 const {chromium} = require('playwright');
 process.chdir('apps/forge');
 
-const html = readFileSync('build/toplabel.html','utf8');
 const editorHTML = JSON.parse(readFileSync('build/workspace/editor.json','utf8'));
+// Exports name the version that made them, and the workspace has the Kartotek one. Give the baseline the same version.
+const versionLine = /const APP_VERSION = '[^']+'/;
+const html = readFileSync('build/toplabel.html','utf8').replace(versionLine,editorHTML.match(versionLine)[0]);
 const {outputFiles} = await build({entryPoints:[resolve('workspace.ts')],bundle:true,write:false,globalName:'Forge'});
 const browser = await chromium.launch();
 try {

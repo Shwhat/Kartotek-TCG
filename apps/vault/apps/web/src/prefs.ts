@@ -127,12 +127,11 @@ export function defaultPrefs(): Prefs {
   };
 }
 
-/** Merges saved preferences over the defaults. A new version resets the ribbon layout so new buttons appear. */
+/** Merges saved preferences over the defaults. */
 export function mergePrefs(saved: unknown): Prefs {
   const base = defaultPrefs();
   if (!saved || typeof saved !== "object") return base;
   const value = saved as Partial<Prefs>;
-  const sameVersion = value.appVersion === APP_VERSION;
   return {
     libraryTracking: value.libraryTracking === true,
     libraryLayout: layoutOf(value.libraryLayout, "grid"),
@@ -144,9 +143,9 @@ export function mergePrefs(saved: unknown): Prefs {
     foil: value.foil === true,
     zone: value.zone === "sideboard" || value.zone === "commander" || value.zone === "maybeboard" ? value.zone : "main",
     deckZoneView: (["all", "main", "sideboard", "commander", "maybeboard"] as const).find((item) => item === value.deckZoneView) ?? "all",
-    // a new version adds the panels it introduced (Collections in 0.2.0) to a saved layout
+    // a layout saved before versions were recorded gets the Collections panel; updates leave closed panels closed
     layout: validLayout(value.layout)
-      ? (sameVersion || isOpen(value.layout, "collections") ? value.layout : openPanel(value.layout, "collections"))
+      ? (typeof value.appVersion === "string" || isOpen(value.layout, "collections") ? value.layout : openPanel(value.layout, "collections"))
       : base.layout,
     workspace: typeof value.workspace === "string" ? value.workspace : base.workspace,
     workspaces: value.workspaces && typeof value.workspaces === "object"

@@ -15,6 +15,8 @@ COPY packages/shared-contracts/ packages/shared-contracts/
 COPY apps/vault/tsconfig.base.json apps/vault/
 COPY apps/vault/apps/server/ apps/vault/apps/server/
 COPY apps/vault/apps/web/ apps/vault/apps/web/
+# The counted version from scripts/app-version.py. Without it the app shows MAJOR.MINOR.0.
+ARG KARTOTEK_VERSION=
 RUN cd apps/vault && cp -r /locks/apps . && \
     for pkg in ../../packages/shared-contracts apps/server; do \
       node node_modules/typescript/bin/tsc -p "$pkg/tsconfig.build.json" || exit 1; done && \
@@ -40,6 +42,8 @@ FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4f
 WORKDIR /src/apps/vault
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATABASE_PATH=/data/kartotek.sqlite SCRYFALL_DATA_PATH=/data/default-cards.json
 RUN mkdir /data && chown node:node /data && chmod 700 /data
+ARG KARTOTEK_VERSION=
+ENV KARTOTEK_VERSION=$KARTOTEK_VERSION
 COPY --from=build /src/packages/card-providers/*.mjs /src/packages/card-providers/
 COPY --from=build /src/packages/shared-contracts/dist/ /src/packages/shared-contracts/dist/
 COPY --from=build /src/packages/shared-contracts/package.json /src/packages/shared-contracts/
