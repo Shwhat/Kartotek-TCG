@@ -229,9 +229,9 @@ In the List layout, each entry shows the card image, name, a FOIL or ETCHED badg
 | Pick every card the filter box shows | Ctrl+A, **Select all cards**, or **Select all** in the picked bar |
 | Drop the picked cards | Esc, or **Done** in the picked bar |
 
-When more than one card is picked (or Select several cards is on), a bar above the list shows how many entries and cards are picked, with **Select all**, **Move...**, **For trade**, **Not for trade**, **Reduce to 1**, **Remove...** and **Done**. For trade and Not for trade work like Mark for trade and Unmark for trade; see [Wishlists and trading](/about/wishlists-and-trading). The status bar also shows the number picked.
+When more than one card is picked (or Select several cards is on), a bar above the list shows how many entries and cards are picked, with **Select all**, **Move...**, **Add to deck...**, **For trade**, **Not for trade**, **Reduce to 1**, **Remove...** and **Done**. For trade and Not for trade work like Mark for trade and Unmark for trade; see [Wishlists and trading](/about/wishlists-and-trading). The status bar also shows the number picked.
 
-Right-click (or long press) any picked card to do the same to all of them: **Move selected...**, **Mark for trade**, **Unmark for trade**, **Reduce to 1** and **Remove selected...**. Right-clicking a card that is not picked opens the menu for that card alone.
+Right-click (or long press) any picked card to do the same to all of them: **Move selected...**, **Add selected to deck...**, **Mark for trade**, **Unmark for trade**, **Reduce to 1** and **Remove selected...**. Right-clicking a card that is not picked opens the menu for that card alone.
 
 ## Removing cards
 
@@ -249,6 +249,14 @@ Right-click (or long press) any picked card to do the same to all of them: **Mov
 - Copies marked for trade stay behind while enough copies are left; the rest of the marks move with the copies.
 - Copies in no deck move first. When more copies move than are free, the deck links move with them, so the decks keep their cards.
 - Removing copies that fill a deck makes those deck cards missing.
+
+## Adding cards to a deck
+
+- **Add to deck...** (in the picked bar, or the right-click menu of a card) and **Add selected to deck...** (the right-click menu of any picked card) put the cards into a deck. The cards stay in the collection.
+- Choose the deck, or **New deck...** with a name and format, and the zone. The open deck and the target zone are filled in.
+- When an entry has more than one copy, **Copies** chooses **One of each** or **Every copy**.
+- Each card keeps its printing and finish and is linked to the copy picked. A copy that already fills a deck is not taken from it, so that card is missing in the deck chosen, and the message says how many are missing.
+- All of the cards are one undo step.
 
 ## Owned counts
 

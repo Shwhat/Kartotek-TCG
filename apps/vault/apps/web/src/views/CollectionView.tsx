@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useKeptScroll } from "../kept";
 import type { Action } from "../actions";
 import { rowMenu } from "../components/ContextMenu";
+import { addToDeckDialog } from "../components/AddToDeck";
 import { collectionDialog, copyDialog, moveDialog } from "../components/LibraryDialogs";
 import { choosePrinting } from "../components/PrintingDialog";
 import { CountPip, FinishBadge, FinishPip, finishName, PricePip, RemovedPip, removeCard } from "../components/CardMarks";
@@ -108,6 +109,7 @@ const inPicked = (store: Store, entries: CollectionEntry[]) => store.checked.siz
 function entryMenu(store: Store, entry: CollectionEntry, stack: CollectionEntry[] = [entry]) {
   if (inPicked(store, stack)) return rowMenu(store, `${store.checked.size} picked`, () => [
     (store.collections?.length ?? 0) > 1 && { label: "Move selected...", run: () => moveDialog(store, store.pickedEntries()) },
+    { label: "Add selected to deck...", run: () => addToDeckDialog(store, store.pickedEntries()) },
     { label: "Mark for trade", run: () => void store.markTrade(store.pickedEntries(), true) },
     { label: "Unmark for trade", run: () => void store.markTrade(store.pickedEntries(), false) },
     { label: "Reduce to 1", run: () => void store.reducePicked() },
@@ -121,6 +123,7 @@ function entryMenu(store: Store, entry: CollectionEntry, stack: CollectionEntry[
     (store.collections?.length ?? 0) > 1 && { label: "Move...", run: () => moveDialog(store, [entry]) },
     !entry.proxy && { label: entry.trade >= entry.quantity ? "Unmark for trade" : "Mark for trade", run: () => void store.markTrade([entry], entry.trade < entry.quantity) },
     !!store.deck && { label: `Add to ${store.deck.name}`, run: () => void store.addToDeck(entry.id, entry.name, undefined, { finish: finishName(entry.foil) }) },
+    { label: "Add to deck...", run: () => addToDeckDialog(store, [entry]) },
     { label: "Add to print list", run: () => void store.addToPrintList([{ card: entry, count: entry.quantity }], entry.name) },
     !entry.proxy && { label: "Sell...", run: () => sellEntry(store, entry) },
     entry.quantity > 1 && { label: "Reduce to 1", run: () => void store.setCollectionQuantity(entry, 1) },
@@ -414,6 +417,7 @@ function CardsTab({ actions }: { actions: Record<string, Action> }) {
           <span><b>{checked.size}</b> picked ({pickedCards} {pickedCards === 1 ? "card" : "cards"})</span>
           <button type="button" className="btn small" onClick={store.pickAll}>Select all</button>
           <button type="button" className="btn small" disabled={!checked.size || (store.collections?.length ?? 0) < 2} onClick={() => moveDialog(store, store.pickedEntries())}>Move...</button>
+          <button type="button" className="btn small" disabled={!checked.size} onClick={() => addToDeckDialog(store, store.pickedEntries())}>Add to deck...</button>
           <button type="button" className="btn small" disabled={!checked.size} onClick={() => void store.markTrade(store.pickedEntries(), true)}>For trade</button>
           <button type="button" className="btn small" disabled={!checked.size} onClick={() => void store.markTrade(store.pickedEntries(), false)}>Not for trade</button>
           <button type="button" className="btn small" disabled={!checked.size} onClick={() => void store.reducePicked()}>Reduce to 1</button>
