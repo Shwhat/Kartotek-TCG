@@ -850,6 +850,49 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefs.zone, loadDeck, loadCandidates, pushUndo, flash, fail, refreshAfterChange]);
 
+  /**
+   * Adds collection entries to a deck as one undo step: one copy of each, or every copy. The cards are linked to the copies
+   * of the entry that are in no deck yet; the rest are missing. When a card fails, the deck goes back to how it was.
+   */
+  const addEntriesToDeck = useCallback(async (entries: CollectionEntry[], target: Pick<Deck, "id" | "name">, zone: Zone, every: boolean) => {
+    const base = `/api/decks/${encodeURIComponent(target.id)}/cards`;
+    let before: DeckDetail | null = null;
+    try {
+      before = await loadDeck(target.id);
+      let total = 0;
+      let missing = 0;
+      for (const entry of entries) {
+        const collectionId = entry.collection_id ?? live.current.prefs.openCollection;
+        const owned = live.current.collections?.find((item) => item.id === collectionId)?.kind === "collection";
+        // wishlist cards are not owned, and maybeboard cards are only being considered, so no copy is linked to them
+        let free = owned && zone !== "maybeboard" ? Math.max(0, entry.quantity - (entry.decks ?? []).reduce((sum, deck) => sum + deck.quantity, 0)) : 0;
+        for (let left = every ? entry.quantity : 1; left > 0;) {
+          const quantity = Math.min(100, left);
+          const take = Math.min(quantity, free);
+          const links = take ? [{ ...copyKey(entry), collectionId, quantity: take }] : undefined;
+          const result = await request<{ linked?: number }>(base, { method: "POST", body: JSON.stringify({ cardId: entry.id, quantity, zone, finish: entry.foil, links }) });
+          total += quantity;
+          if (zone !== "maybeboard") missing += quantity - (result.linked ?? take);
+          free -= take;
+          left -= quantity;
+        }
+      }
+      const from = before;
+      const after = await loadDeck(target.id);
+      const what = entries.length === 1 ? `${total > 1 ? `${total} ` : ""}${entries[0]!.name}` : `${total} cards`;
+      pushUndo({ label: `Add ${what} to ${target.name}`, undo: () => restoreDeck(after, from), redo: () => restoreDeck(from, after) });
+      setChecked(new Set());
+      flash(`${what} added to ${target.name}${missing ? `, ${missing} missing (no free copy)` : ""}`);
+      await refreshAfterChange();
+      return true;
+    } catch (reason) {
+      if (before) await restoreDeck(before, before).catch(() => undefined);
+      fail(reason, "Could not add the cards to the deck.");
+      await refreshAfterChange();
+      return false;
+    }
+  }, [loadDeck, restoreDeck, pushUndo, flash, fail, refreshAfterChange]);
+
   // the add commands reach addToDeck through a ref, since addToCollection is made before it
   addToDeckRef.current = addToDeck;
 
@@ -1410,7 +1453,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     review, setReview,
     flashMsg, flash, fail,
     undoStack, redoStack, undo, redo, pushUndo,
-    addToCollection, setCollectionQuantity, addToDeck, setDeckQuantity, moveDeckCard, linkOwnedCopies, markUpgrade,
+    addToCollection, setCollectionQuantity, addToDeck, addEntriesToDeck, setDeckQuantity, moveDeckCard, linkOwnedCopies, markUpgrade,
     showReview, downloadBackup, restoreBackup, loadCandidates, setDeckLinks, restoreDeck, loadDeck, restoreWishes,
     applyWorkspace, saveWorkspace, deleteWorkspace,
     scannerOpen, setScannerOpen, ...scan, cardPage, setCardPage: showCardPage, pressTab, contextMenu, setContextMenu, openCollection, targetCollection, targetDeck,

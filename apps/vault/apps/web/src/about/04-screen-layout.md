@@ -81,8 +81,8 @@ Right-clicking a card, a collection or a deck opens a menu of what can be done w
 | Item | Menu |
 |---|---|
 | Search result | Card page, Add to name... (where cards go), Add as proxy, Add to wishlist, Add to print list |
-| Collection entry, grid card or binder pocket | Card page, Copy details..., Change printing..., Move..., Mark for trade or Unmark for trade, Add to the open deck, Add to print list, Reduce to 1 (more than one copy), Remove |
-| One of several picked collection entries | Move selected..., Mark for trade, Unmark for trade, Reduce to 1, Remove selected..., for every picked entry |
+| Collection entry, grid card or binder pocket | Card page, Copy details..., Change printing..., Move..., Mark for trade or Unmark for trade, Add to the open deck, Add to deck..., Add to print list, Reduce to 1 (more than one copy), Remove |
+| One of several picked collection entries | Move selected..., Add selected to deck..., Mark for trade, Unmark for trade, Reduce to 1, Remove selected..., for every picked entry |
 | Deck card, in any view and in the Deck list panel | Card page, Change printing..., Link copies..., Link owned copies and Switch to the version owned... (for missing cards you own), Mark as upgrade wanted... or Change upgrade wanted... and Remove upgrade wanted mark, Tags..., Move to each other zone, Use as cover card, Add missing to wishlist (when cards are missing), Add to print list, Reduce to 1 (more than one copy), Remove from deck |
 | Collection, in the Collections panel or the collection switcher | Open, Rename..., Collection settings..., Send..., Export..., Delete (Leave for a collection shared with you). Rename, settings and Send are only for your own collections |
 | Deck, in the Decks panel or the deck switcher | Open, Rename..., Deck format..., Add deck to collection..., Send..., Export..., Delete (Leave for a deck shared with you). Rename, format and Send are only for your own decks. Deck format and Export open the deck first |
@@ -199,7 +199,7 @@ Below 900 pixels wide, and always in the Android app, the title bar, menus, mode
 - Tapping a card opens its card page (except while picking rows).
 - **Menu** opens a sheet with one section per menu (File, Edit, View, Help). Tapping a section opens it. The last section, **Account**, is open and holds Inbox, Change password, Devices and Sign out; the Android app adds Sync now, Notifications and Check for updates. Commands that do not apply are not shown.
 - Sheets that slide up from the bottom: **Filters**, **Menu** and the scanned list in the scanner. Close a sheet with **Close**, by tapping outside it, or with Esc.
-- In a collection, **Select several cards** in **Options** turns on checkboxes; tap rows to pick them and use the bar above the list to move or remove them.
+- In a collection, **Select several cards** in **Options** turns on checkboxes; tap rows to pick them and use the bar above the list to move them, add them to a deck or remove them.
 - Messages appear as a short banner above the tab bar.
 - Rows of tabs and buttons wrap onto more lines when they do not fit, instead of scrolling sideways.
 - On card pictures, the pips and buttons follow the card layout (see Card layout below).
