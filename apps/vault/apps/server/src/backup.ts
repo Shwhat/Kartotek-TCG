@@ -236,6 +236,39 @@ export function inspectBackup(source: string): BackupSummary {
   return summarizeBackup(parseBackup(source));
 }
 
+const bytes = (value: string | null) => (value ? new Uint8Array(Buffer.from(value, "base64")) : null);
+
+/** Adds a backup's custom set with its symbols, made by an account. The set code must be free. */
+export function insertCustomSet(database: DatabaseSync, set: BackupCustomSet, userId: number): void {
+  database.prepare("INSERT INTO sets (code, name, set_type, released_at, printed_size, card_count) VALUES (?, ?, 'custom', ?, NULL, NULL)").run(set.code, set.name, set.released_at);
+  const symbol = set.symbol_type === "image/svg+xml" && set.symbol ? cleanSvg(Buffer.from(set.symbol, "base64").toString("utf8")) : null;
+  database.prepare("INSERT INTO custom_sets (code, owner_id, symbol, symbol_type) VALUES (?, ?, ?, ?)").run(set.code, userId,
+    set.symbol_type === "image/svg+xml" ? (symbol ? new Uint8Array(Buffer.from(symbol, "utf8")) : null) : bytes(set.symbol), set.symbol_type === "image/svg+xml" && !symbol ? null : set.symbol_type);
+  for (const item of set.rarity_symbols ?? []) {
+    const svg = item.symbol_type === "image/svg+xml" ? cleanSvg(Buffer.from(item.symbol, "base64").toString("utf8")) : null;
+    const data = item.symbol_type === "image/svg+xml" ? (svg ? new Uint8Array(Buffer.from(svg, "utf8")) : null) : bytes(item.symbol);
+    if (data) database.prepare("INSERT OR REPLACE INTO custom_set_symbols (code, rarity, symbol, symbol_type) VALUES (?, ?, ?, ?)").run(set.code, item.rarity, data, item.symbol_type);
+  }
+}
+
+/** Marks a card row already added as a backup's custom card, with its design, pictures and art, made by an account. */
+export function insertCustomCard(database: DatabaseSync, card: BackupCustomCard, userId: number): void {
+  database.prepare(
+    `UPDATE cards SET custom = 1, finishes = ?, power = ?, toughness = ?, tokens = ?, price_usd = ?, price_usd_foil = ?, price_eur = ?, price_eur_foil = ?
+     WHERE id = ?`,
+  ).run(card.finishes, card.power, card.toughness, card.tokens, card.price_usd, card.price_usd_foil, card.price_eur, card.price_eur_foil, card.id);
+  database.prepare(
+    `INSERT INTO custom_cards (id, owner_id, design, picture, picture_type, back_picture, back_picture_type, art, art_type, back_art, back_art_type)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(card.id, userId, card.design, bytes(card.picture), card.picture_type, bytes(card.back_picture), card.back_picture_type,
+    bytes(card.art), card.art_type, bytes(card.back_art), card.back_art_type);
+}
+
+/** Adds the card row of a backup's custom card. */
+export function insertBackupCard(database: DatabaseSync, card: BackupCard): void {
+  cardInsertStatement(database).run(...cardFields.map((field) => card[field]));
+}
+
 /**
  * Replaces the account's own collections and decks with the backup's. Items are restored under new
  * ids, so a backup never collides with items that were sent to other accounts.
@@ -256,21 +289,12 @@ export function restoreBackup(database: DatabaseSync, source: string, userId: nu
       throw new Error(`The printing link of ${String(card.name)} has changed since this backup. Restore its previous link before restoring the backup.`);
     }
   }
-  const bytes = (value: string | null) => (value ? new Uint8Array(Buffer.from(value, "base64")) : null);
   database.exec("BEGIN");
   try {
     // custom sets missing on this server come back, made by the account restoring them
     for (const set of backup.customSets) {
       if (database.prepare("SELECT 1 FROM sets WHERE code = ?").get(set.code)) continue;
-      database.prepare("INSERT INTO sets (code, name, set_type, released_at, printed_size, card_count) VALUES (?, ?, 'custom', ?, NULL, NULL)").run(set.code, set.name, set.released_at);
-      const symbol = set.symbol_type === "image/svg+xml" && set.symbol ? cleanSvg(Buffer.from(set.symbol, "base64").toString("utf8")) : null;
-      database.prepare("INSERT INTO custom_sets (code, owner_id, symbol, symbol_type) VALUES (?, ?, ?, ?)").run(set.code, userId,
-        set.symbol_type === "image/svg+xml" ? (symbol ? new Uint8Array(Buffer.from(symbol, "utf8")) : null) : bytes(set.symbol), set.symbol_type === "image/svg+xml" && !symbol ? null : set.symbol_type);
-      for (const item of set.rarity_symbols ?? []) {
-        const svg = item.symbol_type === "image/svg+xml" ? cleanSvg(Buffer.from(item.symbol, "base64").toString("utf8")) : null;
-        const data = item.symbol_type === "image/svg+xml" ? (svg ? new Uint8Array(Buffer.from(svg, "utf8")) : null) : bytes(item.symbol);
-        if (data) database.prepare("INSERT OR REPLACE INTO custom_set_symbols (code, rarity, symbol, symbol_type) VALUES (?, ?, ?, ?)").run(set.code, item.rarity, data, item.symbol_type);
-      }
+      insertCustomSet(database, set, userId);
     }
     // version 6: the art library and the card back are replaced by the backup's (older backups leave them as they are)
     if (layoutOf(backup) >= 6) {
@@ -296,15 +320,7 @@ export function restoreBackup(database: DatabaseSync, source: string, userId: nu
     }
     for (const card of backup.customCards) {
       if (database.prepare("SELECT 1 FROM custom_cards WHERE id = ?").get(card.id)) continue;
-      database.prepare(
-        `UPDATE cards SET custom = 1, finishes = ?, power = ?, toughness = ?, tokens = ?, price_usd = ?, price_usd_foil = ?, price_eur = ?, price_eur_foil = ?
-         WHERE id = ?`,
-      ).run(card.finishes, card.power, card.toughness, card.tokens, card.price_usd, card.price_usd_foil, card.price_eur, card.price_eur_foil, card.id);
-      database.prepare(
-        `INSERT INTO custom_cards (id, owner_id, design, picture, picture_type, back_picture, back_picture_type, art, art_type, back_art, back_art_type)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(card.id, userId, card.design, bytes(card.picture), card.picture_type, bytes(card.back_picture), card.back_picture_type,
-        bytes(card.art), card.art_type, bytes(card.back_art), card.back_art_type);
+      insertCustomCard(database, card, userId);
     }
     for (const kind of ["collection", "deck"] as const) {
       const table = kind === "collection" ? "collections" : "decks";
@@ -426,7 +442,7 @@ export function restoreBackup(database: DatabaseSync, source: string, userId: nu
   }
 }
 
-function parseBackup(source: string): ManaVaultBackup {
+export function parseBackup(source: string): ManaVaultBackup {
   let value: unknown;
   try {
     value = JSON.parse(source);

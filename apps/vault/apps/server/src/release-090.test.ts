@@ -342,6 +342,72 @@ describe("custom cards and sets", () => {
     expect((await call("DELETE", "/api/custom/sets/xxx")).statusCode).toBe(200);
   });
 
+  it("imports only the custom sets of a backup from Mana Vault", async () => {
+    const old = await server();
+    await old.call("POST", "/api/custom/sets", { code: "xxx", name: "My Set", releasedAt: "2026-11-01", symbol: PNG });
+    await old.call("PATCH", "/api/custom/sets/xxx", { rarities: { rare: { symbol: PNG } } });
+    const id = (await old.call("POST", "/api/custom/cards", { card: card(), design: { frame: "red" }, picture: PNG, art: PNG })).json().id as string;
+    const second = (await old.call("POST", "/api/custom/cards", { card: card({ collectorNumber: "2" }), picture: PNG })).json().id as string;
+    await old.call("POST", "/api/custom/sets", { code: "yyy", name: "Other Set" });
+    const backup = (await old.call("GET", "/api/backup")).body;
+
+    const { call, signUp, database } = await server();
+    const headers = { "content-type": "application/vnd.mana-vault.backup+json" };
+    const send = async (query = "", from = call) => from("POST", `/api/custom/import${query}`, backup, headers);
+    const kept = (await call("POST", "/api/collections", { name: "Kept" })).json().id as string;
+    await call("POST", "/api/decks", { name: "Kept deck", format: "commander" });
+
+    // the preview changes nothing
+    expect((await send()).json().sets).toEqual([
+      expect.objectContaining({ code: "xxx", name: "My Set", status: "new", cardCount: 2, newCards: 2 }),
+      expect.objectContaining({ code: "yyy", status: "new", cardCount: 0 }),
+    ]);
+    expect((await call("GET", "/api/custom/sets")).json()).toEqual([]);
+
+    expect((await send("?sets=xxx:xxx")).statusCode).toBe(200);
+    expect((await call("GET", "/api/custom/sets")).json()).toEqual([expect.objectContaining({
+      code: "xxx", name: "My Set", releasedAt: "2026-11-01", ownerName: "ann", cardCount: 2, hasSymbol: true, rarities: { rare: expect.anything() },
+    })]);
+    expect((await call("GET", `/api/custom/cards/${id}`)).json()).toMatchObject({ design: { frame: "red" }, ownerName: "ann", artUrl: expect.any(String) });
+    expect((await call("GET", `/api/cards/${id}`)).json()).toMatchObject({ name: "Gandalf's Pipe", set_code: "xxx", collector_number: "1", custom: true });
+    expect((await call("GET", `/api/custom/cards/${id}/picture`)).statusCode).toBe(200);
+    expect((await call("GET", "/api/collections")).json().map((item: { id: string }) => item.id)).toContain(kept);
+    expect((await call("GET", "/api/decks")).json()).toHaveLength(1);
+    expect(database.prepare("SELECT COUNT(*) AS n FROM art_library").get()!.n).toBe(1);
+
+    // the same file again adds nothing; a card deleted since comes back, unless its number is taken
+    expect((await send("?sets=xxx:xxx")).json().sets[0]).toMatchObject({ status: "here", newCards: 0 });
+    await call("DELETE", `/api/custom/cards/${second}`);
+    expect((await send()).json().sets[0]).toMatchObject({ status: "add", newCards: 1, numberTaken: [] });
+    await call("POST", "/api/custom/cards", { card: card({ collectorNumber: "2" }), picture: PNG });
+    expect((await send("?sets=xxx:xxx")).json().sets[0]).toMatchObject({ status: "add", newCards: 0, numberTaken: ["Gandalf's Pipe (2)"] });
+
+    // a set code used by a Scryfall set, or by another account's set, needs another code
+    const bob = await signUp("bob");
+    await bob("DELETE", `/api/custom/cards/${id}`);
+    for (const taken of ["hob", "xxx"]) expect((await send(`?sets=yyy:${taken}`)).json()).toMatchObject({ error: expect.stringContaining("already used") });
+    expect((await send("?sets=yyy:zzz", bob)).json().sets).toEqual([expect.objectContaining({ code: "yyy", target: "zzz", status: "new" })]);
+    expect((await send("?sets=yyy")).statusCode).toBe(400);
+    expect((await call("POST", "/api/custom/import", "not a backup", headers)).statusCode).toBe(400);
+  });
+
+  it("imports a set under a new code, all or nothing", async () => {
+    const old = await server();
+    await old.call("POST", "/api/custom/sets", { code: "xxx", name: "My Set" });
+    const id = (await old.call("POST", "/api/custom/cards", { card: card(), picture: PNG })).json().id as string;
+    await old.call("POST", "/api/custom/sets", { code: "yyy", name: "Other Set" });
+    const backup = (await old.call("GET", "/api/backup")).body;
+    const { call } = await server();
+    await call("POST", "/api/custom/sets", { code: "xxx", name: "Different" });
+    const headers = { "content-type": "application/vnd.mana-vault.backup+json" };
+    expect((await call("POST", "/api/custom/import", backup, headers)).json().sets[0]).toMatchObject({ status: "taken", takenBy: "Different" });
+    // the first set would fit, the second does not: neither is added
+    expect((await call("POST", "/api/custom/import?sets=xxx:new,yyy:new", backup, headers)).statusCode).toBe(400);
+    expect((await call("GET", "/api/custom/sets")).json()).toHaveLength(1);
+    expect((await call("POST", "/api/custom/import?sets=xxx:new", backup, headers)).statusCode).toBe(200);
+    expect((await call("GET", `/api/cards/${id}`)).json()).toMatchObject({ set_code: "new", set_name: "My Set" });
+  });
+
   it("keeps custom cards in backups and restores them on another server", async () => {
     const first = await server();
     await first.call("POST", "/api/custom/sets", { code: "xxx", name: "My Set", symbol: PNG });

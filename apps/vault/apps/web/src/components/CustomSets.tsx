@@ -6,7 +6,7 @@ import { blankFace, hasTransparency, HEIGHT, loadPicture, renderCard, SCALE, WID
 import { loadCardFonts } from "../card-fonts";
 import { type Store, useApp } from "../store";
 import { rowMenu } from "./ContextMenu";
-import { confirmDialog } from "./Dialog";
+import { closeDialog, confirmDialog, customDialog } from "./Dialog";
 import { choices, type Choice, Picker } from "./Picker";
 import { redrawSetCards } from "./CardMaker";
 
@@ -152,6 +152,115 @@ function SymbolRow({ store, label, saved, choice, setChoice, fallback, disabled 
         </div>
       </div>
       {browsing && <ScryfallSymbols onPick={(set) => { setChoice({ from: set.code, url: set.symbolUrl }); setBrowsing(false); }} />}
+    </div>
+  );
+}
+
+// ---------- importing sets from a backup file ----------
+
+type SetImport = {
+  code: string; name: string; target: string; status: "new" | "add" | "here" | "taken"; cardCount: number; newCards: number; numberTaken: string[]; takenBy: string | null;
+};
+const BACKUP_HEADERS = { "content-type": "application/vnd.mana-vault.backup+json" };
+const cardsText = (count: number) => `${count} ${count === 1 ? "card" : "cards"}`;
+
+/** Keeps only the custom sets and cards of a backup file, so the rest of it is not sent. */
+function setsOfBackup(content: string): string {
+  let backup: Record<string, unknown> | null = null;
+  try {
+    backup = JSON.parse(content) as Record<string, unknown> | null;
+  } catch {
+    // reported below, with any other file that is not a backup
+  }
+  if (backup?.format !== "mana-vault-backup") throw new Error("Choose the file saved by Download backup in the File menu");
+  const list = (value: unknown) => (Array.isArray(value) ? value as Array<{ id?: unknown }> : []);
+  if (!list(backup.customSets).length) throw new Error("This backup has no custom sets");
+  const ids = new Set(list(backup.customCards).map((card) => card?.id));
+  return JSON.stringify({
+    format: backup.format, version: backup.version, createdAt: backup.createdAt, cards: list(backup.cards).filter((card) => ids.has(card?.id)),
+    collections: [], collectionCards: [], decks: [], deckCards: [], customSets: backup.customSets, customCards: list(backup.customCards),
+  });
+}
+
+/** Chooses which custom sets of a backup file to import. A set whose code is taken needs another code. */
+function ImportSetsWindow({ onDone }: { onDone: (code: string) => void }) {
+  const store = useApp();
+  const [file, setFile] = useState<{ name: string; body: string } | null>(null);
+  const [sets, setSets] = useState<SetImport[] | null>(null);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [codes, setCodes] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const choose = async () => {
+    const chosen = await pickFile(".json,application/json");
+    if (!chosen) return;
+    setError("");
+    setSets(null);
+    setFile(null);
+    setBusy(true);
+    try {
+      const body = setsOfBackup(await chosen.text());
+      const found = (await request<{ sets: SetImport[] }>("/api/custom/import", { method: "POST", headers: BACKUP_HEADERS, body })).sets;
+      setFile({ name: chosen.name, body });
+      setSets(found);
+      setPicked(new Set(found.filter((set) => set.status !== "here").map((set) => set.code)));
+      setCodes({});
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not read the file.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const target = (set: SetImport) => (set.status === "taken" ? (codes[set.code] ?? "").toLowerCase() : set.code);
+  const chosen = (sets ?? []).filter((set) => picked.has(set.code));
+  const ready = chosen.length > 0 && chosen.every((set) => target(set).length >= 2);
+  const run = async () => {
+    if (!file || !ready || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const pairs = chosen.map((set) => `${set.code}:${target(set)}`).join(",");
+      const done = (await request<{ sets: SetImport[] }>(`/api/custom/import?sets=${encodeURIComponent(pairs)}`, { method: "POST", headers: BACKUP_HEADERS, body: file.body })).sets;
+      const count = done.reduce((sum, set) => sum + set.newCards, 0);
+      store.flash(`Imported ${cardsText(count)} in ${done.length === 1 ? done[0]!.name : `${done.length} custom sets`}`);
+      closeDialog();
+      onDone(done[0]!.target);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not import the sets.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const about = (set: SetImport) => {
+    if (set.status === "here") return "Already here";
+    if (set.status === "taken") return `${set.code.toUpperCase()} is used by ${set.takenBy}. Give this set another code.`;
+    const left = set.numberTaken.length ? ` Left out, their numbers are taken: ${set.numberTaken.join(", ")}.` : "";
+    return set.status === "add" ? `Adds ${cardsText(set.newCards)} to your set.${left}` : "";
+  };
+  return (
+    <div className="iowin">
+      <p className="note">Choose a backup file from Kartotek, Mana Vault or ManaWorks Vault (File, Download backup). Only its custom sets and their cards are added. Your collections and decks stay as they are.</p>
+      <div className="prow"><label>File</label>
+        <span className="iofile"><button type="button" className="btn" disabled={busy} onClick={() => void choose()}>Choose file...</button> <b>{file?.name ?? "No file chosen"}</b></span>
+      </div>
+      {sets?.map((set) => (
+        <div key={set.code} className="setimport">
+          <label className="check"><input type="checkbox" checked={picked.has(set.code)} disabled={set.status === "here"}
+            onChange={(event) => setPicked((value) => { const next = new Set(value); if (event.target.checked) next.add(set.code); else next.delete(set.code); return next; })} />
+            {" "}{set.name} ({set.code.toUpperCase()}), {cardsText(set.cardCount)}</label>
+          {about(set) && <p className="note">{about(set)}</p>}
+          {set.status === "taken" && picked.has(set.code) && (
+            <div className="prow"><label htmlFor={`si-${set.code}`}>New code</label>
+              <input id={`si-${set.code}`} value={codes[set.code] ?? ""} maxLength={6} placeholder="XXX"
+                onChange={(event) => { const code = event.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase(); setCodes((value) => ({ ...value, [set.code]: code })); }} /></div>
+          )}
+        </div>
+      ))}
+      {error && <p className="note err" role="alert">{error}</p>}
+      <div className="btnrow end"><button type="button" className="btn primary" disabled={!ready || busy} onClick={() => void run()}>Import sets</button></div>
     </div>
   );
 }
@@ -333,6 +442,11 @@ export function SetMaker() {
     }
   };
 
+  const importSets = () => {
+    void confirmLeave().then((ok) => {
+      if (ok) customDialog("Import custom sets", () => <ImportSetsWindow onDone={(code) => void reloadOn(code)} />, 560, "Cancel");
+    });
+  };
   const newCard = (code: string) => {
     void confirmLeave().then((ok) => {
       if (!ok) return;
@@ -361,6 +475,7 @@ export function SetMaker() {
         <div className="navbar">
           <input className="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Find a custom set" aria-label="Find a custom set" />
           <button type="button" className="btn small" onClick={() => startNew()}>New set</button>
+          <button type="button" className="btn small" onClick={importSets}>Import sets...</button>
         </div>
         {sets === null && <p className="note pad">Loading custom sets</p>}
         {sets?.length === 0 && <p className="note pad">No custom sets yet</p>}

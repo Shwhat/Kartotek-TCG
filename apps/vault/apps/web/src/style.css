@@ -601,6 +601,7 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .iowin{display:flex;flex-direction:column;gap:2px}
 .iowin .iofile{display:flex;align-items:center;gap:8px;min-width:0}
 .iowin .iofile b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iowin .setimport{padding:6px 0;border-top:1px solid var(--line2)}
 .btnrow.end{justify-content:flex-end;margin-top:10px}
 .syncchip{display:flex;align-items:center;gap:4px}
 .syncchip .ico{width:16px;height:16px;filter:invert(.92) hue-rotate(180deg)}

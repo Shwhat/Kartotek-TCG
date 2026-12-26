@@ -3,6 +3,7 @@ import { APP_NAME } from "./brand.js";
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
+import { insertBackupCard, insertCustomCard, insertCustomSet, parseBackup } from "./backup.js";
 import { FORMATS } from "./decks.js";
 import { addToArtLibrary } from "./extras.js";
 import { cleanSvg, SVG_HEADERS } from "./svg.js";
@@ -252,6 +253,53 @@ export function listCustomCards(database: DatabaseSync) {
   }));
 }
 
+/** One custom set of a backup file, and what importing it does: "new" makes the set, "add" adds cards to your set of the same code and name. */
+export type SetImport = {
+  code: string; name: string; target: string; status: "new" | "add" | "here" | "taken"; cardCount: number; newCards: number;
+  /** Cards left out because the set already has another card with their number. */
+  numberTaken: string[]; takenBy: string | null;
+};
+
+/**
+ * Imports the custom sets of a backup file with their cards, and nothing else from the file (a restore replaces the
+ * account's collections and decks). With no picks it only reports what each set would do. A pick names a set of the file
+ * and the code to import it under. Cards already on the server keep their current version.
+ */
+export function importCustomSets(database: DatabaseSync, source: string, userId: number, picks: Map<string, string> | null): SetImport[] {
+  const backup = parseBackup(source);
+  const rows = new Map(backup.cards.map((card) => [String(card.id), card]));
+  const plan = (set: (typeof backup.customSets)[number], target: string) => {
+    const cards = backup.customCards.filter((card) => rows.get(card.id)!.set_code === set.code);
+    const missing = cards.filter((card) => !database.prepare("SELECT 1 FROM cards WHERE id = ?").get(card.id));
+    const own = database.prepare("SELECT s.name FROM custom_sets cs JOIN sets s ON s.code = cs.code WHERE cs.code = ? AND cs.owner_id = ? AND s.name = ?").get(target, userId, set.name);
+    const used = database.prepare("SELECT name FROM sets WHERE code = ? UNION ALL SELECT set_name AS name FROM cards WHERE set_code = ? LIMIT 1").get(target, target);
+    const status = missing.length === 0 && (cards.length > 0 || own) ? "here" : own ? "add" : used ? "taken" : "new";
+    const numbered = (card: (typeof cards)[number]) => status === "add" && !!database.prepare("SELECT 1 FROM cards WHERE set_code = ? AND collector_number = ? COLLATE NOCASE")
+      .get(target, String(rows.get(card.id)!.collector_number));
+    const report: SetImport = {
+      code: set.code, name: set.name, target, status, cardCount: cards.length, newCards: missing.filter((card) => !numbered(card)).length,
+      numberTaken: missing.filter(numbered).map((card) => `${String(rows.get(card.id)!.name)} (${String(rows.get(card.id)!.collector_number)})`),
+      takenBy: status === "taken" ? String(used!.name) : null,
+    };
+    return { report, cards: missing.filter((card) => !numbered(card)) };
+  };
+  if (!picks) return backup.customSets.map((set) => plan(set, set.code).report);
+  return transaction(database, () => backup.customSets.filter((set) => picks.has(set.code)).map((set) => {
+    const target = picks.get(set.code)!;
+    const { report, cards } = plan(set, target);
+    if (report.status === "taken") throw new Error(`The set code ${target.toUpperCase()} is already used by ${report.takenBy}`);
+    if (report.status === "new") insertCustomSet(database, { ...set, code: target }, userId);
+    for (const card of cards) {
+      insertBackupCard(database, { ...rows.get(card.id)!, set_code: target, set_name: set.name, image_url: `/api/custom/cards/${card.id}/picture?v=1` });
+      insertCustomCard(database, card, userId);
+      const name = String(rows.get(card.id)!.name).split(" // ")[0]!;
+      if (card.art && card.art_type) addToArtLibrary(database, userId, name, { bytes: new Uint8Array(Buffer.from(card.art, "base64")), type: card.art_type });
+      if (card.back_art && card.back_art_type) addToArtLibrary(database, userId, `${name} (back)`, { bytes: new Uint8Array(Buffer.from(card.back_art, "base64")), type: card.back_art_type });
+    }
+    return report;
+  }));
+}
+
 export function registerCustomRoutes(app: FastifyInstance, database: DatabaseSync) {
   // the phone downloads the card list again when a custom card changes
   const onChange = () => database.prepare(
@@ -281,6 +329,27 @@ export function registerCustomRoutes(app: FastifyInstance, database: DatabaseSyn
     });
     onChange();
     return reply.code(201).send(listCustomSets(database).find((set) => set.code === code));
+  });
+
+  // the custom sets of a backup file (also one made by Mana Vault or ManaWorks Vault): with no sets= it only reports them;
+  // sets=xxx:yyy,abc:abc imports XXX as YYY and ABC as itself
+  app.post<{ Body: string; Querystring: { sets?: string } }>("/api/custom/import", async (request, reply) => {
+    if (typeof request.body !== "string" || !request.body.trim()) return reply.code(400).send({ error: `Choose a ${APP_NAME} backup file` });
+    let picks: Map<string, string> | null = null;
+    if (request.query.sets !== undefined) {
+      const pairs = String(request.query.sets).toLowerCase().split(",").map((pair) => pair.split(":"));
+      if (!pairs.every((pair) => pair.length === 2 && pair.every((code) => /^[a-z0-9]{2,6}$/.test(code)))) {
+        return reply.code(400).send({ error: "A set code has 2 to 6 letters or digits, such as XXX" });
+      }
+      picks = new Map(pairs as Array<[string, string]>);
+    }
+    try {
+      const sets = importCustomSets(database, request.body, userOf(request), picks);
+      if (picks) onChange();
+      return { sets };
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : "Could not read the backup" });
+    }
   });
 
   const ownSet = (code: string) => database.prepare("SELECT owner_id FROM custom_sets WHERE code = ?").get(code.toLowerCase());
