@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Custom sets: **Import sets...** adds custom sets and their cards from a backup file, also one made by Mana Vault or ManaWorks Vault, without touching your collections and decks.
 - Collections: add every picked card to a deck at once with **Add to deck...** in the picked bar or **Add selected to deck...** in the right-click menu. A single card has **Add to deck...** too, also when no deck is open.
 - Collections: with several cards picked, the right-click menu and the move button on any of them act on every picked card. Before, they moved only the card clicked.
 - Scanner: find the exact printing by collector number when the set code is missing or misread, such as `146/249` on cards from before set codes were printed.

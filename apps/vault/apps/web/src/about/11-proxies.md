@@ -229,6 +229,21 @@ A right-click (a long press on a phone) on a set opens its menu, the same as on 
 | **New card in this set** | Opens the card maker on a new card in the set, numbered after its last card |
 | **Delete...** | Your own sets without cards: asks, then deletes the set |
 
+### Importing sets
+
+**Import sets...** beside **New set** adds the custom sets of a backup file, with their cards, designs, pictures, art and symbols. It reads a backup from this program or from its earlier versions, Mana Vault and ManaWorks Vault. Only the custom sets and their cards are taken from the file; your collections and decks stay as they are. (**Restore backup...** in the File menu replaces them.)
+
+1. In the program that has the set, choose **Download backup** in the File menu.
+2. Here, open **Custom sets**, choose **Import sets...** and pick that file.
+3. Tick the sets to add and choose **Import sets**.
+
+- You become the maker of the imported sets and cards.
+- A card that is already on the server is left as it is, so the same file can be imported again.
+- When you already have the set (the same code and name), its missing cards are added. A card whose collector number is taken in it is left out and named.
+- When another set uses the code, give the imported set a new one. The saved card pictures show the old code until each card is saved again in the card maker.
+- Backups do not hold the **Rarity colors** and **Common symbol** choices. An imported set starts with rarity colors on and a black common symbol.
+- An import has no undo. Delete the cards and then the set to remove it.
+
 ### Set fields
 
 | Field | Type | Required | Notes |
