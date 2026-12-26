@@ -43,6 +43,7 @@ export async function loadLibrary(transport:typeof fetch, signal:AbortSignal, in
 }
 
 export interface ForgeRuntime {
+  sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string>;
   suggestStorageText(page:StorageSnapshot,rowId:string,quantity:boolean,locationId?:string):{text:string};
   createHostedHost(transport: typeof fetch): HostedHost;
   mountForge(context: Extract<MountContext, { mode: "hosted" }> & {

@@ -1,5 +1,53 @@
 import * as c from '../../packages/shared-contracts/dist/index.js';
 
+// Browsers offer crypto.randomUUID and crypto.subtle only on HTTPS and localhost.
+// Kartotek also runs over plain HTTP on a home network, so both need a fallback.
+export function randomUuid():string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  return hex(bytes).replace(/^(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-');
+}
+const hex = (bytes:Uint8Array) => Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+
+export async function sha256(bytes:Uint8Array<ArrayBuffer>):Promise<string> {
+  return hex(crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)) : sha256Bytes(bytes));
+}
+/** FIPS 180-4 SHA-256. The constants are the fractional roots of the first 64 primes. */
+export function sha256Bytes(input:Uint8Array):Uint8Array {
+  const primes:number[] = [];
+  for (let n=2; primes.length<64; n++) if (primes.every(p=>n%p)) primes.push(n);
+  const fraction = (n:number) => (n-Math.floor(n))*2**32|0;
+  const k = Int32Array.from(primes,p=>fraction(Math.cbrt(p)));
+  const state = Int32Array.from(primes.slice(0,8),p=>fraction(Math.sqrt(p)));
+  const padded = new Uint8Array(Math.ceil((input.length+9)/64)*64);
+  padded.set(input);
+  padded[input.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length-8,Math.floor(input.length/2**29));
+  view.setUint32(padded.length-4,input.length*8);
+  const w = new Int32Array(64);
+  const rotate = (x:number,n:number) => x>>>n | x<<(32-n);
+  for (let offset=0; offset<padded.length; offset+=64) {
+    for (let i=0; i<64; i++) {
+      if (i<16) { w[i] = view.getInt32(offset+i*4); continue; }
+      const x = w[i-15]!, y = w[i-2]!;
+      w[i] = w[i-16]! + (rotate(x,7)^rotate(x,18)^x>>>3) + w[i-7]! + (rotate(y,17)^rotate(y,19)^y>>>10);
+    }
+    let [a,b,c0,d,e,f,g,h] = state as unknown as [number,number,number,number,number,number,number,number];
+    for (let i=0; i<64; i++) {
+      const t1 = h + (rotate(e,6)^rotate(e,11)^rotate(e,25)) + (e&f^~e&g) + k[i]! + w[i]! | 0;
+      const t2 = (rotate(a,2)^rotate(a,13)^rotate(a,22)) + (a&b^a&c0^b&c0) | 0;
+      h = g; g = f; f = e; e = d+t1|0; d = c0; c0 = b; b = a; a = t1+t2|0;
+    }
+    [a,b,c0,d,e,f,g,h].forEach((value,i)=>{ state[i] = state[i]!+value; });
+  }
+  const output = new Uint8Array(32);
+  state.forEach((value,i)=>new DataView(output.buffer).setInt32(i*4,value));
+  return output;
+}
+
 // The Vault caller supplies an authorized projection. Never send the inventory to the iframe.
 export function suggestStorageText(page:c.StorageSnapshot,rowId:string,includeQuantity=false,locationId?:string) {
   const row=page.rows.find(r=>r.rowId===rowId);
@@ -79,9 +127,7 @@ export function createHostedHost(transport: typeof fetch = fetch): c.ForgeHost &
       const raw = await call('/assets/'+c.parseAssetId(id),s);
       const metadata = c.parseAssetMetadata(raw.metadata);
       const bytes = Uint8Array.from(atob(raw.base64),x=>x.charCodeAt(0));
-      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-      if (metadata.id !== id || bytes.length !== metadata.size ||
-          Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('') !== metadata.sha256)
+      if (metadata.id !== id || bytes.length !== metadata.size || await sha256(bytes) !== metadata.sha256)
         throw new c.ContractError('INVALID_INPUT');
       return {metadata,bytes};
     }
@@ -125,9 +171,9 @@ export function createLocalHost(storage: Pick<Storage,'getItem'|'setItem'> = loc
           throw new c.ContractError('REVISION_CONFLICT');
         return match;
       }
-      const id = op.operation==='create'?crypto.randomUUID():op.id;
+      const id = op.operation==='create'?randomUuid():op.id;
       if (op.operation==='update') c.assertRevision(op.expectedRevision,find(state,id).revision);
-      const doc = documentOf({...op.design,id,revision:crypto.randomUUID(),updatedAt:new Date().toISOString()});
+      const doc = documentOf({...op.design,id,revision:randomUuid(),updatedAt:new Date().toISOString()});
       state.docs = [...state.docs.filter(x=>x.id!==id),doc];
       state.receipts.push({key:op.idempotencyKey,id,revision:doc.revision,expected});
       write(state);
@@ -143,7 +189,7 @@ export function createLocalHost(storage: Pick<Storage,'getItem'|'setItem'> = loc
     async savePreferences(input,s) {
       const state = read(s), op = c.parsePreferencePatch(input);
       c.assertRevision(op.expectedRevision,state.prefs.revision);
-      state.prefs = c.parseWorkspacePreferences({...state.prefs,...op.changes,revision:crypto.randomUUID()});
+      state.prefs = c.parseWorkspacePreferences({...state.prefs,...op.changes,revision:randomUuid()});
       write(state);
       return state.prefs;
     },
@@ -267,7 +313,7 @@ export async function mountForge(ctx:EditorContext) {
     // Never inject user content into HTML. Only the initial, data-free
     // handshake targets the sandbox's opaque origin. No global listener.
     if (typeof html !== 'string' || !html.includes('<head>') || !html.includes('kartotek-editor')) throw new Error('Invalid editor build.');
-    const nonce = crypto.randomUUID();
+    const nonce = randomUuid();
     frame.srcdoc = html.replace('<head>',`<head><meta name="kartotek-handshake" content="${nonce}"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; worker-src blob:; connect-src data: blob:; form-action 'none'; base-uri 'none'">`);
     frame.addEventListener('load',()=>frame.contentWindow?.postMessage('kartotek-editor','*',[port2]),{once:true});
     ctx.root.append(frame);
@@ -284,7 +330,7 @@ export async function mountForge(ctx:EditorContext) {
       const design = c.parseDesignPayload({kind:'project',schemaVersion:1,units:'mm',
         name:name??ctx.name??doc?.name??'Untitled project',parameters:JSON.parse(value)},valid);
       const body = JSON.stringify(design);
-      if (retry?.body !== body) retry = {key:c.parseIdempotencyKey(crypto.randomUUID()),body};
+      if (retry?.body !== body) retry = {key:c.parseIdempotencyKey(randomUuid()),body};
       const idempotencyKey = retry.key;
       const result = await ctx.host.saveDesign(doc?
         {operation:'update',id:doc.id,expectedRevision:doc.revision,idempotencyKey,design}:
@@ -320,11 +366,16 @@ export async function mountForge(ctx:EditorContext) {
         if (!doc || saving || dirty) throw new Error('Save the project before exporting.');
         const pinned=doc, version=changes;
         const result=await request('storageExport',{format,baseline}) as
-          {blob:Blob,parts:{id:string,slot:number,name:string}[],uploads:string[],inputs:{id:string;sha256:string}[],entries:c.JsonObject[],engine:string,options:c.JsonObject};
+          {blob:Blob,parts:{id:string,slot:number,name:string}[],uploads:string[],inputs:{id:string;bytes:Uint8Array<ArrayBuffer>}[],entries:{id:string;bytes:Uint8Array<ArrayBuffer>}[],engine:string,options:c.JsonObject};
         if (!(result.blob instanceof Blob) || !Array.isArray(result.parts)) throw new Error('Invalid export.');
         const bytes=await result.blob.arrayBuffer();
-        const hash=await crypto.subtle.digest('SHA-256',bytes);
-        const sha256=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+        const digest=await sha256(new Uint8Array(bytes));
+        // The sandboxed editor sends the exact input bytes; hash them here.
+        const fingerprints=(files:{id:string;bytes:Uint8Array<ArrayBuffer>}[])=>Promise.all(files.map(async file=>{
+          if(!(file.bytes instanceof Uint8Array)) throw new Error('Invalid export.');
+          return {id:file.id,byteLength:file.bytes.byteLength,sha256:await sha256(file.bytes)};
+        }));
+        const inputs=await fingerprints(result.inputs), entries=await fingerprints(result.entries);
         // A cached SVG may have been deleted or access revoked since mount.
         const assets=[];
         for (const raw of result.uploads) {
@@ -338,9 +389,9 @@ export async function mountForge(ctx:EditorContext) {
         const latest=await ctx.host.getDesign(pinned.id,signal);
         c.assertRevision(pinned.revision,latest.revision);
         const artifact=c.parseStorageExport({designId:pinned.id,designRevision:pinned.revision,format,
-          units:'mm',parts:result.parts.map(p=>p.id),sha256,byteLength:bytes.byteLength});
+          units:'mm',parts:result.parts.map(p=>p.id),sha256:digest,byteLength:bytes.byteLength});
         const metadata={...artifact,engine:result.engine,exporter:result.engine,
-          assets:[...assets,...result.inputs],entries:result.entries,options:result.options,partManifest:result.parts};
+          assets:[...assets,...inputs],entries,options:result.options,partManifest:result.parts};
         const current=await ask('snapshot');
         signal.throwIfAborted();
         if (current!==baseline || doc!==pinned || version!==changes || saving || dirty)

@@ -70,10 +70,6 @@ window.addEventListener('message', async function connect(event) {
     if (mime === 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml') archives.set(blob,files);
     return blob;
   };
-  async function fingerprint(id,bytes) {
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-    return {id,byteLength:bytes.byteLength,sha256:Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')};
-  }
   port.onmessage = async ({data}) => {
     if (data.asset) {
       const pending = assets.get(data.asset);
@@ -186,7 +182,7 @@ window.addEventListener('message', async function connect(event) {
           const key = fontKey(font,design.text.bold,design.text.italic);
           const path = '/fonts/'+font.id+'/'+font.files[key];
           if (!Object.hasOwn(embeddedFonts,path)) throw Error();
-          inputs.set(path,await fingerprint(path,await (await fetch(path)).arrayBuffer()));
+          inputs.set(path,{id:path,bytes:new Uint8Array(await (await fetch(path)).arrayBuffer())});
         }
         for (const item of items) {
           const sets = item.t==='grid' ? item.codes : item.t==='symbol' && item.src==='set' ? [item.set] :
@@ -197,7 +193,7 @@ window.addEventListener('message', async function connect(event) {
             const set = SETS_BY_CODE.get(code);
             const url = set && setIconURL(set);
             if (!url) throw Error();
-            inputs.set(id,await fingerprint(id,await (await fetch(url)).arrayBuffer()));
+            inputs.set(id,{id,bytes:new Uint8Array(await (await fetch(url)).arrayBuffer())});
           }
         }
         for (const item of items) {
@@ -221,7 +217,7 @@ window.addEventListener('message', async function connect(event) {
           const expected = new Set(['[Content_Types].xml','_rels/.rels','3D/3dmodel.model']);
           for (const entry of files) {
             if (!expected.delete(entry.name)) throw Error();
-            entries.push(await fingerprint(entry.name,typeof entry.data==='string'?enc(entry.data):entry.data));
+            entries.push({id:entry.name,bytes:new Uint8Array(typeof entry.data==='string'?enc(entry.data):entry.data)});
           }
           if (expected.size) throw Error();
         }

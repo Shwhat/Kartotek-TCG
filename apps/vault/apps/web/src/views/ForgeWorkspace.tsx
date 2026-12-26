@@ -130,8 +130,7 @@ export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress
       let body;
       if (file) {
         const bytes = new Uint8Array(await file.arrayBuffer());
-        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
-        const sha256 = Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
+        const sha256 = await (await loadForge()).sha256(bytes);
         let data = "";
         for(let i=0;i<bytes.length;i+=16384) data+=String.fromCharCode(...bytes.subarray(i,i+16384));
         body = JSON.stringify({metadata:{name:file.name,contentType:"image/svg+xml",size:file.size,sha256},
