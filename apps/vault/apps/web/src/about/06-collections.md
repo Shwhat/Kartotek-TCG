@@ -231,6 +231,8 @@ In the List layout, each entry shows the card image, name, a FOIL or ETCHED badg
 
 When more than one card is picked (or Select several cards is on), a bar above the list shows how many entries and cards are picked, with **Select all**, **Move...**, **For trade**, **Not for trade**, **Reduce to 1**, **Remove...** and **Done**. For trade and Not for trade work like Mark for trade and Unmark for trade; see [Wishlists and trading](/about/wishlists-and-trading). The status bar also shows the number picked.
 
+Right-click (or long press) any picked card to do the same to all of them: **Move selected...**, **Mark for trade**, **Unmark for trade**, **Reduce to 1** and **Remove selected...**. Right-clicking a card that is not picked opens the menu for that card alone.
+
 ## Removing cards
 
 - Minus at a count of 1 removes that entry at once.
@@ -242,7 +244,7 @@ When more than one card is picked (or Select several cards is on), a bar above t
 ## Moving cards
 
 - The move button on a row opens **Move**: choose the collection to move to and, when the entry has more than one copy, how many copies to move.
-- **Move selected...** (**Move...** in the picked bar or the right-click menu) moves every copy of each picked entry to the chosen collection.
+- **Move selected...** (**Move...** in the picked bar, or the right-click menu or move button of any picked card) moves every copy of each picked entry to the chosen collection.
 - Moved copies are added to the other collection's counts, in a row with the same finish, condition and language. A move needs at least two collections.
 - Copies marked for trade stay behind while enough copies are left; the rest of the marks move with the copies.
 - Copies in no deck move first. When more copies move than are free, the deck links move with them, so the decks keep their cards.
