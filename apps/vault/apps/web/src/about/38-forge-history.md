@@ -13,18 +13,16 @@ What changed in Forge while it still had its own version number, up to 0.39.0. S
 - Fixed: some aligned holes created zero-area faces and inconsistent winding;
   unsafe face retries now warn in previews and block printable exports.
 - Identify Bambu-compatible exports as Forge files instead of native Bambu
-  files; fresh sample projects imported in Bambu and Orca CLI tests.
+  files.
 - Check batch project mesh topology and report export failures.
-- Check part names, filament assignments and alignment including height.
-  CLI imports can split assemblies, move raised parts or lose assignments.
-  Multiple beds are model positions, not slicer plates. GUI behavior remains
-  unverified.
+- Check part names, filament assignments and alignment including height in
+  the slicer. It can split assemblies, move raised parts or lose assignments.
+  Multiple beds are model positions, not slicer plates.
 
 ## 0.38.3 (2026-12-08): Clarify export checks
 
 - Fixed: warn that project colors include PLA filament types and that slicer
-  profiles, part assignments and placement need checking. Document current
-  importer and mesh-validation limitations.
+  profiles, part assignments and placement need checking.
 
 ## 0.38.2 (2026-12-07): Center dowels and resize rear walls
 
@@ -104,107 +102,15 @@ What changed in Forge while it still had its own version number, up to 0.39.0. S
 
 - Replace rear bridge connectors with optional configurable rear screw pockets and heat-set insert pilots for matching side-by-side or stacked housings. Preserve inner magnet placement when thickening the rear wall, and report the required screw-length range. Hardware fit, driver access and joint strength require physical test prints.
 
-## 0.33.21 (unreleased): Geometry diagnostics
+## 0.33.1 to 0.33.21 (unreleased): Faster previews
 
-- Report lazy Manifold evaluation and mesh extraction time in opt-in geometry diagnostics, including worker operations.
-
-## 0.33.20 (unreleased): Selective drawer shaping
-
-- Reuse unchanged front and handle shaping groups when drawer quantities or other shaping inputs change.
-
-## 0.33.19 (unreleased): Repeated label preview buffers
-
-- Share preview geometry for matching labels assigned to multiple drawers without changing printable parts.
-
-## 0.33.18 (unreleased): Repeated tray preview buffers
-
-- Share preview geometry between matching drawer trays while keeping their positions, visibility and printable meshes independent.
-
-## 0.33.17 (unreleased): Inactive magnet settings
-
-- Avoid rebuilding assemblies and tray templates when changing magnet dimensions with no magnets enabled.
-
-## 0.33.16 (unreleased): Magnet adjustment performance
-
-- Reuse unaffected front and handle shaping when changing magnet cavities.
-
-## 0.33.15 (unreleased): Label title changes
-
-- Avoid rebuilding label and divider geometry when changing a title while a set is selected.
-
-## 0.33.14 (unreleased): Label ring construction
-
-- Reuse unchanged outline ring trees between label construction and meshing.
-
-## 0.33.13 (unreleased): Label part mesh reuse
-
-- Reuse matching label and divider part meshes across preview edits with bounded storage.
-
-## 0.33.12 (unreleased): Label preview buffers
-
-- Retain byte-identical label and divider preview meshes across geometry edits.
-
-## 0.33.11 (unreleased): Geometry diagnostics
-
-- Identify changed label and assembly preview dependencies in opt-in cache diagnostics.
-
-## 0.33.10 (unreleased): Layout metadata performance
-
-- Avoid rebuilding assemblies when only the name or preset identity of an assigned row-based layout changes.
-
-## 0.33.9 (unreleased): Default text color performance
-
-- Avoid rebuilding assemblies when a default text color is unused by their assigned designs.
-
-## 0.33.8 (unreleased): Assembly grouped color performance
-
-- Reuse assembly geometry when changing text or mana colors without changing group membership.
-
-## 0.33.7 (unreleased): Assembly mana color performance
-
-- Reuse assembly geometry when changing a single mana color group in assigned labels or dividers.
-
-## 0.33.6 (unreleased): Assembly text color performance
-
-- Reuse assembly geometry when changing a single text color group in assigned labels or dividers.
-
-## 0.33.5 (unreleased): Assembly symbol color performance
-
-- Reuse assembly geometry when changing assigned label or divider symbol and grid filament colors.
-
-## 0.33.4 (unreleased): Assembly color performance
-
-- Reuse assembly geometry when changing assigned label or divider base filament colors.
-
-## 0.33.3 (unreleased): Detailed tray responsiveness
-
-- Prepare and build perforated trays in the cancellable geometry worker using the existing polygon operations.
-
-## 0.33.2 (unreleased): Drawer label performance
-
-- Reuse unchanged tray and shaped-front geometry after edits to embedded drawer labels.
-- Reuse matching label and project-divider templates across drawer rebuilds and refresh them when short names or assets change.
-- Build detailed drawer trays and trim tray front walls in a background worker to reduce workspace blocking.
-- Reduce preview geometry buffers with indexed flat shading on supported WebGL devices, without changing printable meshes.
-- Reuse label and divider preview geometry for base, symbol and grid color changes, and text or mana color changes that preserve grouping.
-- Retain unchanged text, symbol and mana outlines across geometry edits with bounded caches.
-- Add opt-in developer diagnostics for geometry, selected 2D Boolean operations, caching and rendering.
-
-## 0.33.1 (unreleased): Drawer preview performance
-
-- Reuse drawer geometry for filament and card appearance changes.
-- Reuse identical label generation within a drawer assembly while preserving printable placements.
-- Reuse unchanged shaped fronts and handles when editing assigned project labels.
-- Reuse unchanged tray templates across drawer builds, including row, column and pull-out changes.
+- Previews of labels, dividers and drawers update faster after a change, and the page stays responsive while a drawer system is built.
 
 ## 0.33.0 (unreleased) Forge
 
 - Adopts the ManaWorks identity for the workspace and newly generated exports. Existing installations, project format identifiers and designs carry forward.
 - Adds two built-in Arcane Core symbols to the Layout symbol source menu.
-- Reuses unchanged assembly geometry when switching design sections, avoiding unnecessary preview rebuilds.
-- Shapes drawer fronts and handle fillets in a background worker to keep the workspace responsive during this expensive stage.
-
-The installed version is shown at the top of this guide.
+- Switching between designs and shaping drawer fronts is faster.
 
 ## 0.32.0 (2026-11-30): Top loader label lock and angled grip finishing
 
@@ -243,17 +149,15 @@ The installed version is shown at the top of this guide.
 - Protect saved stores after read failures, keep failed label saves out of the saved list, and retain the unsaved marker for edits made during saving.
 - Restore the previous project after rejected imports. Invalidate drawings after build failures and block stale geometry from being displayed or exported.
 - Validate curved-pull grip clearance for automatic profiles and limit fillets by projection, including short knobs.
-- Repair inconsistent triangle winding on closed label meshes. Surface invalid topology and block unsafe printable exports; Mountain mesh repair remains open.
-- Add the engineering drawing guide and reconcile capabilities, export instructions and handoff. Add PR browser/Go validation and update Playwright to 1.65.1.
+- Repair inconsistent triangle winding on closed label meshes. Surface invalid topology and block unsafe printable exports.
+- Add the engineering drawing guide.
 
-### Previously omitted drawing history
+### Engineering drawings
 
-- PR #15 (commit 618bd2c) added engineering sheets, projections, sections and vector/raster exports.
-- PR #16 (0d937be) moved drawings from the popup into a zoomable workspace.
-- PR #17 (8c9bd83) added paper pagination and project drawing settings in Properties.
-- PR #25 (e57a6b7) cached drawing models and projections and deferred rendering to improve responsiveness.
-
-These merged changes lacked separate release-note entries. Their source history is recorded here without inventing retrospective release numbers. The first three retained 0.19.0 in package metadata; the performance change retained 0.25.0.
+- Added engineering sheets with projections, sections, and PDF, SVG, DXF and PNG exports.
+- Moved drawings from a window into a zoomable workspace.
+- Added paper pages and drawing settings in Properties.
+- Made drawings faster to open and move through.
 
 ## 0.28.1 (2026-11-30): Front and housing junctions
 

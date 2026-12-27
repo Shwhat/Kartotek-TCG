@@ -19,7 +19,7 @@ The page shows when it was last saved and by whom, and where it is (the deck or 
 
 The first time a deck's or collection's Notes tab opens, its top page is made, named after the deck or collection. Its child pages hang under it, including when the app is opened over HTTP on a local network. The top page cannot be deleted or moved, and renaming the deck or collection renames it.
 
-A deck's top page is the deck's description: what was on the Description tab before 0.22.0 became the text of the top page, and saving either one changes the other.
+A deck's top page is the deck's description. Saving either one changes the other.
 
 ## The Notes tab
 
@@ -142,7 +142,7 @@ The notes of a deck or collection follow its sharing: everyone it is shared with
 
 **Export...** offers **This page and its child pages**, **The whole deck or collection tree** (for a page in a deck or collection) and **The whole Wiki**. The download is a zip of .md files in folders that follow the tree: a page with child pages is a .md file with a folder of the same name beside it. Pictures are in an `attachments` folder and the pages point to them there. Page and card links stay as `[[Page title]]` and `[[card:Card name]]`.
 
-**Import pages...** (Import markdown... before 0.23.0) takes .md, .markdown, .txt, .html and .htm files and pictures, or a zip of them (such as an Obsidian vault or a saved web page). Each folder becomes a page with the files in it as its child pages, and a file named like a folder becomes that folder's page. Settings at the top of a markdown file between `---` lines are left out. Pictures among the files are added when a page names them as `![text](path/name.png)`, `![[name.png]]` or (in an HTML file) `<img src="path/name.png">`; they are found by their path or their file name. HTML files are read as described in Web pages below. From the Wiki header and the File menu the imported pages go into My pages; Import pages here... puts them under the page chosen. Import can be undone, which deletes the imported pages.
+**Import pages...** takes .md, .markdown, .txt, .html and .htm files and pictures, or a zip of them (such as an Obsidian vault or a saved web page). Each folder becomes a page with the files in it as its child pages, and a file named like a folder becomes that folder's page. Settings at the top of a markdown file between `---` lines are left out. Pictures among the files are added when a page names them as `![text](path/name.png)`, `![[name.png]]` or (in an HTML file) `<img src="path/name.png">`; they are found by their path or their file name. HTML files are read as described in Web pages below. From the Wiki header and the File menu the imported pages go into My pages; Import pages here... puts them under the page chosen. Import can be undone, which deletes the imported pages.
 
 ## Web pages
 

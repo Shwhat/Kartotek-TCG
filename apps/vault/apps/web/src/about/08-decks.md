@@ -298,7 +298,7 @@ The commanders are shown in the command zone. The bar shows the turn, the cards 
 
 ## Notes
 
-The Notes tab (Description before 0.22.0) shows the **Cover card** (choose any card in the deck, or The commander) and the format at the top, then the deck's notes: its top page, which is the deck's description, and any child pages, such as a primer, a sideboard guide or combo notes. See [Notes and the Wiki](/about/notes-and-the-wiki).
+The Notes tab shows the **Cover card** (choose any card in the deck, or The commander) and the format at the top, then the deck's notes: its top page, which is the deck's description, and any child pages, such as a primer, a sideboard guide or combo notes. See [Notes and the Wiki](/about/notes-and-the-wiki).
 
 ## History
 

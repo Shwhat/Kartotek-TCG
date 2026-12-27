@@ -10,7 +10,7 @@ This page covers the first visit, loading the card database and adding the first
 
 ## First run
 
-The first account created on a new server is its admin. Signing in to it opens **Setup** in Administration: download the card database, choose the picture sizes to keep on the server (each with its estimated download size) and the picture folder. Every step can be skipped with **Skip for now** and changed later in Administration (see [Administration](/about/administration)). A server updated from 0.11.0 or earlier makes its oldest account the admin and opens Setup once for it.
+The first account created on a new server is its admin. Signing in to it opens **Setup** in Administration: download the card database, choose the picture sizes to keep on the server (each with its estimated download size) and the picture folder. Every step can be skipped with **Skip for now** and changed later in Administration (see [Administration](/about/administration)).
 
 ## Load the card database
 

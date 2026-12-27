@@ -4,7 +4,7 @@ Administration holds the settings that apply to the whole server: accounts, sign
 
 ## Admins
 
-- The first account created on a new server is its admin. On a server updated from 0.11.0 or earlier, the oldest account becomes the admin.
+- The first account created on a new server is its admin.
 - An admin can make other accounts admins, and remove the admin role from them, in **Accounts**. The server always keeps at least one admin that is turned on.
 - Updating the card database (**Update card database**) is for admins only.
 
@@ -14,7 +14,7 @@ Choose **Administration...** in the account menu (your user name at the right of
 
 ## Setup
 
-Setup opens once, the first time an admin signs in to a new server (or to a server updated from 0.11.0 or earlier). It has three steps, each of which can be skipped:
+Setup opens once, the first time an admin signs in to a new server. It has three steps, each of which can be skipped:
 
 1. **Card database**: **Download the card database now** starts the first update (card data, rulings, Art and Oracle tags and prices, about 400 MB to download).
 2. **Pictures to keep on the server**: tick the picture sizes to download, each with its estimated download size and what is saved now; the free space on the picture drive is shown under the list. **Measure sizes** checks a sample of pictures at Scryfall for a closer estimate.
@@ -25,8 +25,6 @@ Setup opens once, the first time an admin signs in to a new server (or to a serv
 ## Accounts
 
 A table of every account: name with You, Admin, Turned off and New password needed badges, when it was created, the last sign-in, and its devices, collections, decks and card count.
-
-Accounts are fetched only while this page is visible, not during normal work or on other Administration pages. Recent reads can be reused for 15 seconds when reopening the page. The visible page refreshes about every minute and after account modifications; returning from the background forces a fresh read. Unrelated theme, search and status changes do not reload accounts.
 
 | Button | What it does |
 |---|---|
@@ -87,8 +85,6 @@ Card pictures can be kept on the server so they show without the internet. Every
 - When the picture folder is set by MANAVAULT_PICTURES_DIR (as in the Docker install), it shows "Set by MANAVAULT_PICTURES_DIR on the server and cannot be changed here", and the folder is changed in the server's setup instead.
 
 The Android app shows the server's pictures.
-
-Administration status polling pauses while the browser tab or app is hidden and refreshes on return. The Card database and Pictures pages share their status with the status bar instead of running duplicate background checks. Downloads and scheduled server work continue independently.
 
 ## Storage and backups
 

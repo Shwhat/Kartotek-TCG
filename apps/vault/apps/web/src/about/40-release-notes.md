@@ -1,7 +1,5 @@
 # Release notes
 
-The last number of the version goes up with every update, so 0.65.12 is the twelfth update after 0.65.0. The first two numbers go up for a bigger step, and each one has a section here. The installed version is shown at the top of the in-app guide.
-
 ## 0.65 (2026-12-26): One version for Kartotek
 
 - Every update has its own version number. Vault, Forge, the Android app and the Docker image show the same one. Before, updates kept the number 0.64.0 and Forge had its own.
@@ -27,13 +25,15 @@ The last number of the version goes up with every update, so 0.65.12 is the twel
 - Remove Engine AI games and multiplayer Commander tables, with their invitation codes, spectators and game history. The **Playtest** tab and the solo game in **Play** stay for trying out a deck alone.
 - Games already stored on the server are no longer shown. They are not deleted from the database.
 - The `MANAVAULT_PLAYMAT_URL` and `MANAVAULT_PLAYMAT_TIMEOUT_MS` settings no longer do anything.
+- The guide is shorter and keeps to how to use Kartotek.
+- Library: cards show their roles without a **Suggested roles** or **Saved roles** label.
 - Adopt the ManaWorks Vault name and Arcane Core identity across the app and guides.
 - Existing installations use the same storage, configuration and app identifiers.
 
 ## 0.64.0 (2026-12-14): Card panel information
 
 - Expand Card panel sections for versions, format legality, dated rulings, store prices, price history, product contents, printed text and leadership. Browse versions without changing the selected card, and retry failed detail requests. Add proxies and scan from the panel.
-- Include power and toughness in card detail responses. Report price-history loading errors instead of showing an empty history.
+- Show power and toughness with the card details. Report price-history loading errors instead of showing an empty history.
 
 ## 0.63.1 (2026-12-14): Deck refresh after navigation
 
@@ -51,28 +51,18 @@ The last number of the version goes up with every update, so 0.65.12 is the twel
 - Search the built-in guide from the Help menu on desktop and phone, including offline Android. Results show excerpts and open the matching guide section.
 - Report card-page rulings loading errors instead of showing an empty rulings list.
 
-- Fix creating Wiki pages from web addresses and opening or adding deck and collection notes when the browser does not provide `crypto.randomUUID`, such as on local-network HTTP.
-- Use secure random identifiers in other browser creation and Android offline synchronization flows under the same conditions.
+- Fix creating Wiki pages from web addresses and opening or adding deck and collection notes over plain http on a home network. Other things you create there, also offline in the Android app, work too.
 
-## 0.61.2 (2026-12-05): API request efficiency
+## 0.61.2 (2026-12-05): Less background activity
 
-- Load administrative accounts only on the Accounts page, without repeating reads for unrelated app state changes. Reuse recent page-local reads and refresh after modifications and when returning from the background.
-- Share concurrent JSON reads without sharing cancellation between searches. Keep private Physical Library reads connection-only and independently authorized. Invalidate reads on modifications, live changes, sync and foreground return.
-- Pause browser/WebView polling and live streams while hidden, then refresh on return. Share Administration catalog and picture progress with the status bar, avoid overlapping requests, and retain Play polling delays through state updates.
-- Save account and phone preferences only when values change, serialize account writes, and remove the extra price-source save. Reuse the printing list fetched when adding a card.
-- Keep Notes open across unrelated state updates and stop automatic failed-save loops. Clean up foreground sync and late native event-listener registrations.
-- Regression measurements: seven Accounts GETs became one for six unrelated state changes; two unchanged-preference PUTs became zero; eleven hidden-page polls over two simulated minutes became zero.
-
-## 0.61.1 (2026-12-04): Handoff guidance
-
-- Refer to the shared Agents guidance instead of repeating or contradicting it in the repository handoff. Retain Vault-specific release requirements.
+- Kartotek asks the server for less, and pauses while its tab or app is in the background. It refreshes when you return.
+- Notes stay open while other things update, and a save that fails is no longer repeated over and over.
 
 ## 0.61.0 (2026-11-29): Engine recovery and restart boundaries
 
 - Disable game controls during outages, synchronization and pending actions. Retry connection explicitly or wait for automatic retries with backoff. Reconnects replace stale state and prompts with current authorized snapshots, and responses from an older connection are rejected.
 - Stop automatic recovery after a session takeover or a known interrupted game, clearing the old private view. Return to Play setup without automatically conceding.
 - Persist account-private interruption notices for engine games lost on an application server restart, with a dismiss button and no inferred win or loss. Restore tokens and private game state remain memory-only; this does not restore active engine games after server or engine process restarts.
-- Verify active manual-table state and hidden-zone isolation across an application and database restart. Add a native private-engine transport-outage regression in isolated CI; production deployment and engine-process restart recovery remain unverified.
 
 ## 0.60.0 (2026-11-29): Manual table cleanup and filtering
 
@@ -98,20 +88,8 @@ The last number of the version goes up with every update, so 0.65.12 is the twel
 
 - Use standard card pictures and Grid, Binder and List layouts in Library instead of text-only catalog cards.
 - Move or hide role bubbles in Card layout, with a Library section, safe saved-layout migration and preserved classification/location data.
-- Use the standard editing dialog for Library classifications and allocations; add a reusable tab implementation/design guide in docs.
+- Use the standard editing dialog for Library classifications and allocations.
 - Keep a newly opened dialog intact when an earlier Library save finishes, and notify about rejected saves even if their editor was closed.
-
-## 0.57.3 (2026-11-28): Engine combat acceptance
-
-- Add a private real-engine browser scenario for a creature attack and combat resolution. Broader combat interactions and production engine deployment remain unverified.
-
-## 0.57.2 (2026-11-28): Engine mana acceptance
-
-- Add a private real-engine browser scenario for a targeted spell paid with ordinary mana. Combat, other mana abilities and production engine deployment remain unverified.
-
-## 0.57.1 (2026-11-28): Engine spell acceptance
-
-- Add an isolated real-engine browser scenario for a targeted instant and its life payment. It is not a general verification of combat, every prompt or production engine deployment.
 
 ## 0.57.0 (2026-11-28): Physical Library
 
@@ -140,18 +118,9 @@ The last number of the version goes up with every update, so 0.65.12 is the twel
 
 - Resume an active Engine AI game after a page reload while the server process retains your session.
 
-## 0.52.1 (2026-11-28): Engine UI retry test
-
-- Extend the isolated real-engine UI test to cover a temporary browser-to-server update outage and retry.
-
 ## 0.52.0 (2026-11-28): Manual game duration
 
 - Show elapsed manual game duration when both valid start and closure times are available.
-
-## 0.51.1 (2026-11-28): Engine reconnect test
-
-- Add an isolated integration scenario for a dropped engine connection and game restoration; the server-route scenario passed with a real engine and ended by concession.
-- Reduce disk writes in the manual history test fixture.
 
 ## 0.51.0 (2026-11-28): Manual deck results
 
@@ -180,36 +149,20 @@ The last number of the version goes up with every update, so 0.65.12 is the twel
 
 ## 0.45.3 (2026-11-27): Preview reliability
 
-- Add a clear drag area to manual cards and make the browser drag test check both source and destination.
+- Add a clear drag area to manual cards.
 - Keep older opening refreshes from overwriting newer live updates.
-- Run the container's Linux verification on pull requests before publishing after merge.
-- Limit server test workers to reduce contention in CI without relaxing test timeouts.
-- Make the note-conflict browser test establish competing saves in a deterministic order.
 
 ## 0.45.2 (2026-11-27): Engine connection recovery
 
 - Retry failed active-game rejoins before returning a restored engine connection. Show game-update outages and retain action errors until the next action.
 
-## 0.45.1 (2026-11-27): Engine acceptance documentation
-
-- Record the isolated all-land game completed through the native workspace without player concession, and its gameplay limitations.
-
 ## 0.45.0 (2026-11-27): Engine turn progress
 
 - Show the turn, phase, step, active player and priority in the engine workspace when provided by the engine.
 
-## 0.44.1 (2026-11-27): Manual custom-card game test
-
-- Add a browser acceptance scenario for an original custom card in a completed private manual game.
-- Adjust the finite response limit for the all-land engine completion test after isolated CI showed both libraries nearly empty at the previous limit.
-
 ## 0.44.0 (2026-11-27): Manual zone movement
 
 - Drag your cards between manual zones or choose a destination, including the top or bottom of your library. Changing zones clears counters; multiplayer boards show public graveyards and exile.
-
-## 0.43.1 (2026-11-27): Native game completion test
-
-- Add an isolated private-engine browser test intended to play a game to completion without conceding. The all-land scenario passed in isolated CI with 0.44.1.
 
 ## 0.43.0 (2026-11-27): Manual multiplayer outcomes
 
@@ -243,84 +196,51 @@ The last number of the version goes up with every update, so 0.65.12 is the twel
 ## 0.38.0 (2026-11-27): Private multiplayer library search
 
 - Seated players can search their own library by name and move a selected card to hand in a manual multiplayer game. Results are sorted instead of revealing draw order; opponents and spectators cannot access them.
-- Update the live engine UI test to pass priority when it starts before a legal land-play opportunity. Real-engine verification remains pending.
 
 ## 0.37.0 (2026-11-27): Offline solo library search
 
 - Search a solo game's library by card name, move a selected card to hand and shuffle the remaining library without changing the saved deck.
-- Browser coverage exercises an original custom card while offline. Multiplayer library search remains unavailable.
-
-## 0.36.1 (2026-11-27): Native engine startup test
-
-- Let the live browser test answer the engine's marked starting-player prompt before attempting to play a card.
-- Record bounded UI diagnostics if the test still cannot find the playable card. Live-engine verification remains pending.
+- Multiplayer library search is not available yet.
 
 ## 0.36.0 (2026-11-27): Native combat choices
 
 - Offer the engine's available attackers and blockers, submit each chosen object to the active prompt, and confirm the declaration without applying rules locally.
 - Add a single-step priority pass and label known target players and cards, including target lists supplied in engine options or card pickers.
-- Mocked browser coverage exercises the responses. Full combat, targeting and a complete non-concession engine game remain unverified.
 
 ## 0.35.0 (2026-11-27): Engine ability choices and solo face-down cards
 
 - Show engine-provided ability choices and submit the selected ability ID against the current prompt.
 - Use the engine's labels for yes/no prompts so choices such as Mulligan and Keep retain their intended meaning.
 - Fix the offline solo battlefield controls so cards can be turned face down and revealed again.
-- Browser regressions cover ability selection and the face-down round trip with an original custom card while offline. Full native engine gameplay and multiplayer face-down controls remain incomplete.
 
 ## 0.34.0 (2026-11-27): Native Engine AI mana payment
 
 - Read playable object IDs from the pinned Playmat `canPlayObjects.objects` map and prefer the active prompt's current view over older game state.
 - During `GAME_PLAY_MANA`, show Tap for mana actions for battlefield objects the current engine view marks playable. Submit the selected object UUID against the active prompt.
-- Extend the UI regression to verify prompt-bound battlefield selection and mana-source responses.
-- The mocked interaction does not establish a completed real game, all prompt support, targeting or combat.
 
 ## 0.33.0 (2026-11-27): Native Engine AI battlefield choices
 
-- Add the initial Choose action for battlefield cards listed in `canPlayObjects` during `GAME_SELECT`, and browser coverage for the prompt-bound UUID response.
-- The private-engine check found the ID map is nested under `canPlayObjects.objects`; the 0.34.0 update corrects the lookup.
-- This does not verify a non-concession win, all prompts, targeting or combat.
+- Add the initial Choose action for battlefield cards listed in `canPlayObjects` during `GAME_SELECT`.
 
 ## 0.32.2 (2026-11-27): Native Engine AI priority control
 
 - Add a prompt-bound action to pass priority until the next main phase in the Engine AI workspace.
-- Extend the private-engine browser flow to submit the priority action and wait for the next prompt.
-- This does not verify a non-concession win, all prompts, targeting or combat.
-
-## 0.32.1 (2026-11-27): Multiplayer game-end acceptance
-
-- Extend the two-player and four-player browser scenarios through concession, verifying that each game closes and connected players and spectators receive the ended state.
-- These manual-table tests do not enforce Magic rules.
 
 ## 0.32.0 (2026-11-27): Native Engine AI card play
 
 - Show Play buttons for hand cards the Playmat engine marks playable during the player's selection prompt. Send the selected card ID as the prompt-bound response.
-- Extend the private-engine browser flow to play an engine-approved Mountain before conceding.
-- This does not verify a non-concession win, all prompts, targeting or combat.
-
-## 0.31.1 (2026-11-27): Multiplayer play acceptance
-
-- Expand the two-player browser flow to reload both seated players and complete a shared turn cycle with hidden-hand assertions. The four-player flow also exercises each seat's turn and hand privacy. Verify original custom-card solo play while the browser is offline.
-- Full-game and reconnect acceptance remained unverified.
 
 ## 0.31.0 (2026-11-27): Native Play engine controls
 
-- Add a native concession control to current Playmat prompts and a browser acceptance flow that starts a saved-deck game, answers the opening-hand prompt and observes the engine-reported terminal result.
-- Run the browser acceptance flow against the pinned private Playmat service in the Play engine integration workflow.
-- The acceptance flow ends by concession and does not verify a non-concession win, all prompts, spell casting, targeting or combat.
-
-## 0.30.1 (2026-11-27): Play Table acceptance coverage
-
-- Add browser coverage for moving an original custom card through an offline manual game and completing a four-player turn cycle with viewer-specific hand visibility.
-- This test coverage does not establish complete Play Table acceptance.
+- Add a native concession control to current Playmat prompts.
 
 ## 0.30.0 (2026-11-27): Native Play workspace and manual tables
 
 - Add a top-level Play workspace with optional Engine AI, offline manual solo and private manual Commander table modes, linked from saved decks and phone navigation.
 - Add server-stored two- and four-player tables with invitation codes, revision-checked actions, reconnect polling, read-only spectators and player-specific views that omit opponents' hands and libraries.
 - Add manual actions for drawing, shuffling, zone movement, taps, counters, tokens, life, poison, commander damage, turn changes and concession. Manual play does not enforce Magic rules.
-- Keep the Play mode tabs compact on phones. Add offline custom-card coverage and two- and four-player browser flows for reloads, hidden hands, battlefield actions, turn changes, and phone layout.
-- The Play workspace is an initial implementation. Engine AI requires a separately configured Playmat service and supports only the prompts shown in the UI. Match history, full manual interactions, production deployment and engine reconnect or outage recovery remain unimplemented or unverified. PR CI validated the private Compose profile, unpublished engine ports, saved-deck hidden-state behavior and trusted-header isolation.
+- Keep the Play mode tabs compact on phones.
+- The Play workspace is an initial implementation. Engine AI requires a separately configured Playmat service and supports only the prompts shown in the UI. Match history and engine reconnection are not available yet.
 
 ## 0.29.0 (2026-11-26): Server-side Playmat game integration
 

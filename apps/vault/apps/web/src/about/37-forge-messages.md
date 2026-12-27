@@ -41,6 +41,9 @@ Assembly > Drawer stops even when an attempted enable is refused.
 | Drawer pull-out exceeds the stop travel of ... mm. | Reduce the saved pull-out value. |
 | Anti-tip guides need space above the ... tray gap, room behind the front, and clearance beside the divider. | Guides were omitted. Adjust guide dimensions, the drawer or divider, or turn the guides off. Stops remain independent. |
 | Anti-tip guides may intrude into the drawer card space. | Reduce guide projection or adjust the drawer; inspect the physical fit. |
+| Forge could not prepare the drawer. / Forge could not build the drawer. Reload the page and try again. | Part of Forge did not load or stopped. Save the project if you can, then reload the page. |
+| This drawer design was made by a newer version of Kartotek. | Update Kartotek, then open the design again. |
+| The saved drawer design is damaged and cannot be opened. | Open another copy of the design or an earlier project file. |
 | Drawer stops have no anti-tip guides. | Lifting may release the pegs. Check guide fit and test capture physically before use. |
 | ... contains drawer stop features and cannot be safely split. Use a larger build volume or disable drawer stops. | Select a larger printer, warning-only mode, or disable stops. |
 | Could not build recessed drawer stop bores. / Drawer stop pads are not a closed mesh. / Could not cut drawer stop tracks in ... / Drawer stop tracks are not a closed mesh. | The geometry engine rejected the model; adjust the design and rebuild before export. |

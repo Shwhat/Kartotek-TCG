@@ -97,8 +97,6 @@ See [Sizes and depth](/about/forge-sizes-and-depth).
 | Text sunk (mm) | Number | 0.5 | |
 | Engrave text | Check | Off | |
 
-Labels saved before version 0.2.0 keep their depths; Same depth for symbol and text is on for them only when their symbol and text depths are already equal.
-
 ## Colors
 
 | Field | Type | Default | Notes |

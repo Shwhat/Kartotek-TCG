@@ -102,7 +102,7 @@ export const tests = {
         parent.insertBefore(source, next);
       }
     });
-    t.ok(failure.includes('could not load its polygon library'), 'missing Clipper is surfaced explicitly');
+    t.ok(failure.includes('Forge could not prepare the drawer'), 'missing Clipper is surfaced explicitly');
   },
   'tray worker cancellation terminates the obsolete build': async t => {
     await t.open();

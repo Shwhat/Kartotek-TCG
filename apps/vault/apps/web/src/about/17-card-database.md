@@ -4,7 +4,7 @@ The card database is ManaWorks Vault's local copy of every Magic printing. Searc
 
 ## Where the data comes from
 
-Updates download Scryfall's Default Cards bulk file and Scryfall's set list (set names and printed sizes, used by [Set completion](/about/set-completion)) (one entry per printing in English or the printed language) over HTTPS. Each update adds new printings and refreshes the details of existing ones, including prices (US dollars regular, foil and etched), flavor names, rules text (both faces of two-faced cards) and power and toughness; no printing is removed. Each update also downloads Scryfall's rulings file and replaces the stored rulings, shown on the card page; when that download fails, the previous rulings are kept. Power, toughness and rulings appear after the first card database update with version 0.6.0. Prices are those of the day of the update; see [Prices and statistics](/about/prices-and-statistics). Card pictures are shown through the server, which sends the pictures it keeps or Scryfall's; an admin chooses which picture sizes the server downloads (see [Administration](/about/administration)). Two-faced cards with a picture for each face also keep the address of the back face's picture, for printing proxies; it arrives with the first card database update with version 0.9.0. Full-size pictures for printing and mana symbols for the card maker are downloaded by the server when needed; mana symbols are kept in the database.
+Updates download Scryfall's Default Cards bulk file and Scryfall's set list (set names and printed sizes, used by [Set completion](/about/set-completion)) (one entry per printing in English or the printed language) over HTTPS. Each update adds new printings and refreshes the details of existing ones, including prices (US dollars regular, foil and etched), flavor names, rules text (both faces of two-faced cards) and power and toughness; no printing is removed. Each update also downloads Scryfall's rulings file and replaces the stored rulings, shown on the card page; when that download fails, the previous rulings are kept. Prices are those of the day of the update; see [Prices and statistics](/about/prices-and-statistics). Card pictures are shown through the server, which sends the pictures it keeps or Scryfall's; an admin chooses which picture sizes the server downloads (see [Administration](/about/administration)). Two-faced cards with a picture for each face also keep the address of the back face's picture, for printing proxies. Full-size pictures for printing and mana symbols for the card maker are downloaded by the server when needed; mana symbols are kept in the database.
 
 Each update also keeps, for use without the internet:
 
@@ -23,7 +23,7 @@ Each update also keeps, for use without the internet:
 | Card back | Scryfall's card back picture | The standard Magic card back, downloaded once in full size, for printing proxies |
 | Named products | MTGJSON's set list and deck list | The sealed products of every set (Commander decks, bundles, boxes, packs and kits) with their names, and the names of preconstructed decks, for the Product name of purchase lines and reading receipts. A deck's decklist is downloaded the first time the deck is opened from a purchase, and kept; see [Purchases](/about/purchases) |
 
-## MTGJSON data (0.21.0)
+## MTGJSON data
 
 Each card database update also brings MTGJSON's data, after Scryfall's. The weekly parts are downloaded again when they are more than six days old (MTGJSON rebuilds them weekly); today's prices once a day.
 
@@ -39,7 +39,7 @@ Each card database update also brings MTGJSON's data, after Scryfall's. The week
 
 Printings MTGJSON lists that match no card are kept in the records and counted in Administration. Custom cards and custom sets are never changed. When a part fails, what was stored before is kept ("Kept previous copy"); with nothing stored before it is "Failed". The server also checks once an hour whether today's prices are saved. See [Administration](/about/administration#card-database).
 
-When one of these parts fails to download, what was stored before is kept and the rest of the update goes on. Tags, special foils, unofficial languages and price history appear after the first card database update with version 0.12.0; set symbols, symbols, printing changes, name and keyword lists, the card back and the other card languages after the first update with version 0.15.0; named products after the first update with version 0.20.0.
+When one of these parts fails to download, what was stored before is kept and the rest of the update goes on.
 
 ## Card languages
 

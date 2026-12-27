@@ -229,7 +229,8 @@ function normalizeDrawerSystem(doc) {
   const d = drawerDefaults();
   if (!doc || typeof doc !== 'object') throw new Error('The saved drawer system is not an object.');
   const version=Number(doc.schema||0);
-  if(!Number.isInteger(version)||version<0||version>DRAWER_SCHEMA)throw new Error(`Drawer document schema ${doc.schema} is not supported.`);
+  if(!Number.isInteger(version)||version<0)throw new Error('The saved drawer design is damaged and cannot be opened.');
+  if(version>DRAWER_SCHEMA)throw new Error('This drawer design was made by a newer version of Kartotek. Update Kartotek to open it.');
   const out = Object.assign({}, d, doc, { kind: 'drawers', schema: DRAWER_SCHEMA });
   out.drawers = Object.assign({}, d.drawers, doc.drawers || {});
   out.drawers.connectors = false;
@@ -905,11 +906,11 @@ async function drawerGeometryWorker(helpers, operation, input, signal, useThree 
   const started = GEOMETRY_DIAGNOSTICS ? performance.now() : 0;
   if(signal?.aborted) throw new DOMException('The drawer build was cancelled.', 'AbortError');
   const source=document.getElementById('manifold-source');
-  if(!source || !source.textContent) throw new Error('The drawer geometry worker could not load its engine.');
+  if(!source || !source.textContent) throw new Error('Forge could not prepare the drawer. Reload the page and try again.');
   const three=useThree && document.getElementById('three-source');
-  if(useThree && (!three || !three.textContent)) throw new Error('The drawer geometry worker could not load its triangulation library.');
+  if(useThree && (!three || !three.textContent)) throw new Error('Forge could not prepare the drawer. Reload the page and try again.');
   const clipper=useClipper && document.getElementById('clipper-source');
-  if(useClipper && (!clipper || !clipper.textContent)) throw new Error('The drawer geometry worker could not load its polygon library.');
+  if(useClipper && (!clipper || !clipper.textContent)) throw new Error('Forge could not prepare the drawer. Reload the page and try again.');
   const declarations=Object.entries(helpers).map(([name,fn])=>`const ${name} = ${fn.toString()};`).join('\n');
   const triangulation=useThree ? `${three.textContent}\nconst TRI_TURN=${JSON.stringify(TRI_TURN)};` : '';
   const polygons=useClipper ? `(function(navigator){${clipper.textContent}\n})(${JSON.stringify({userAgent:navigator.userAgent,appName:navigator.appName})});
@@ -940,8 +941,8 @@ async function drawerGeometryWorker(helpers, operation, input, signal, useThree 
         }
         resolve(event.data.result);
       };
-      worker.onerror=event=>reject(new Error('The drawer geometry worker failed: '+event.message));
-      worker.onmessageerror=()=>reject(new Error('The drawer geometry worker returned an invalid result.'));
+      worker.onerror=event=>reject(new Error('Forge could not build the drawer. Reload the page and try again. ('+event.message+')'));
+      worker.onmessageerror=()=>reject(new Error('Forge could not build the drawer. Reload the page and try again.'));
       worker.postMessage(input);
     }).finally(()=>{ if(signal) signal.removeEventListener('abort',abort); });
     return result;

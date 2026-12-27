@@ -210,7 +210,7 @@ The art library keeps pictures for the card maker. There is one art library for 
 | Right-click (long press) menu | **Use on this card**, and for the account that added it or an admin, **Rename...** and **Delete...** |
 | Find art by name | Shows only the pictures whose name holds the words |
 
-Art uploaded on a card or chosen with **Art of a card...** is added to the library when the card is saved; the same picture is kept once. The first start of 0.15.0 adds the art of every custom card you made. The first start of 0.17.0 joins every account's art library into the one library, keeping one copy of each picture. Deleting a picture from the library leaves the cards that use it unchanged.
+Art uploaded on a card or chosen with **Art of a card...** is added to the library when the card is saved; the same picture is kept once. Deleting a picture from the library leaves the cards that use it unchanged.
 
 ## Custom sets
 

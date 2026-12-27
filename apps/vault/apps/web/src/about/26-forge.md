@@ -67,4 +67,4 @@ A backup of the server includes your Forge projects and private symbols. See [St
 1. **Choose a set, get a label.** Every label is built automatically from the set and its layout rows.
 2. **Everything scales to fit.** Symbols and text are sized to the space their row gives them, on any label size.
 3. **One part per color.** Each part of a label (base, symbol, text) has a filament slot. Check the assignments and placement in the slicer before printing.
-4. **Printable meshes.** Export checks indexed edges and winding. Inspect the result in the slicer; these checks do not detect every geometric defect.
+4. **Printable meshes.** Export checks the model for faults. Look at the result in the slicer too, because the check cannot find every fault.

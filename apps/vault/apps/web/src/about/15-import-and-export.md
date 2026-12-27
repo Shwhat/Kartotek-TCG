@@ -68,7 +68,7 @@ One card per line: a count, an optional "x", then the card name, for example `4 
 - Rows that list the same printing, finish, condition, language and proxy are added together. Details a row already has (purchase price, currency, date added) are kept.
 - A file can hold up to 5,000 card rows.
 
-### Store ids and SKUs (0.21.0)
+### Store ids and SKUs
 
 A row with a store's own id is matched to the exact printing by it before names and set codes, through MTGJSON's data:
 

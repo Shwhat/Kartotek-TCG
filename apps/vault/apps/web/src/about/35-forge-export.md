@@ -30,35 +30,17 @@ Sizes are in millimetres. The label lies flat with its base on the bed and its t
 
 The options are kept with the project.
 
-Bambu Studio 2.9.1.70's command-line importer crashed on tested older project
-exports. Fresh 0.39.0 label and drawer project exports imported in its CLI
-and in OrcaSlicer 2.5.3 CLI. GUI behavior and other versions were not
-established by those tests. Confirm the file opens correctly and review the
-imported geometry, profiles and filament assignments before slicing. Grouped standard 3MF avoids project
-settings. In a Bambu Studio 2.9.1.70 CLI test it sliced the label as one
-filament and did not retain the original part names. OrcaSlicer 2.5.3 CLI
-also lost names and assignments. PrusaSlicer 2.9.7 CLI separated parts and
-its default moved raised parts to the bed. GUI import behavior remains
-unverified. Verify names, filament assignments and alignment in all three
-dimensions before slicing. The one-object-per-part format can also import as
-separately arranged objects.
+Slicers differ in how they open these files. Before slicing, check the part names, filament assignments and alignment, including height. If the Bambu project does not open in your slicer, use a standard 3MF. The one-object-per-part format can open as separately arranged objects.
 
 ## Drawer system export
 
 For a drawer system, choose **Entire system**, **Separate files for all pieces**, or one named assembly in the Export dialog. Printable exports include trays, housings, handles, labels and one project divider per drawer when grooves are enabled. Each drawer's label is a separate object, laid face up for printing. Grouped standard 3MF retains the parts and their core colors; check how the slicer imports and assigns them. Bambu 3MF uses project plate and slot metadata. Standard 3MF lays out additional beds in model coordinates rather than creating slicer plates. Both use the configured width, depth and plate margin. Build height is used for printability checks, not plate placement.
 
-Drawer 3MF, OBJ and AMF exports remove exact zero-area faces when the resulting indexed
-topology, winding, vertex links and component count pass the repair checks.
-Coordinates are not moved by this repair. If they cannot be repaired safely,
-export stops with "[part] has degenerate geometry that cannot be safely repaired
-for export." Change the design or export another part. STL uses its existing
-mesh path, which can still contain zero-area faces. The drawer Export dialog
-warns when an STL format is selected. These
-checks do not guarantee slicer behavior or physical fit.
+Drawer exports are checked and small faults are repaired first. If a part cannot be repaired, export stops with "[part] has degenerate geometry that cannot be safely repaired for export." Change the design or export another part. STL files are not repaired; the Export dialog says so when an STL format is selected. Look at the result in the slicer before printing.
 
 Drawer SVG and DXF are wireframe projections of the current view, not dimensioned cutting outlines; a 3D perspective projection is not to scale. PNG captures the current 2D or 3D view. Hide parts in the preview to exclude them from these view exports; printable exports always include the selected assemblies.
 
-Warning-only mode still exports oversized parts but lists each object and its measured dimensions in Properties; it does not claim that they fit. Automatic splitting caps supported oversized tray and housing pieces with flat faces and checks every exported object against width, depth and height. Housings with screw joints or enclosed magnets cannot be split automatically. Tray cuts run across width or depth only; if height is the limiting axis, splitting stops rather than blocking the usable cavity. Glue the matching faces. There is no designed gap for adhesive, and physical joint strength has not been tested. If a label, handle or holder cannot fit without cutting a functional feature, export stops with an error.
+Warning-only mode still exports oversized parts but lists each object and its measured dimensions in Properties; it does not claim that they fit. Automatic splitting caps supported oversized tray and housing pieces with flat faces and checks every exported object against width, depth and height. Housings with screw joints or enclosed magnets cannot be split automatically. Tray cuts run across width or depth only; if height is the limiting axis, splitting stops rather than blocking the usable cavity. Glue the matching faces. There is no gap for the glue, so test the strength of a glued part before you rely on it. If a label, handle or holder cannot fit without cutting a functional feature, export stops with an error.
 
 ## Export many
 
@@ -87,10 +69,10 @@ drawer body. **Export peg fit coupon (STL)** under Assembly > Drawer stops
 downloads a separate three-bore coupon and test peg; the coupon is not included
 in the assembly export. See [Dividers](/about/forge-dividers-and-drawers) for fit and installation.
 
-The export uses the label as currently built, including parts hidden in the views. A label is rebuilt before export if a change is still being processed. Engraved elements are cut into the base and are not separate parts. Batch projects check indexed mesh edges and winding before saving; failures are reported in the status bar.
+The export uses the label as currently built, including parts hidden in the views. A label is rebuilt before export if a change is still being processed. Engraved elements are cut into the base and are not separate parts. If a part of a batch project has a fault, the status bar says so.
 
 ## Engineering drawing exports
 
-Use the Drawings tree export controls for PDF, SVG, DXF or PNG engineering sheets, independently of this model export dialog. Choose the current page or all pages. See [Engineering drawings](/about/forge-drawings). Label and divider faces with exact zero-area triangles are retried without moving their outlines. If the retry cannot be validated, the preview remains available with a warning and printable export is blocked. Printable mesh exports also check indexed edge topology and winding; these checks do not detect every geometric defect. Vector outlines and preview pictures remain available.
+Use the Drawings tree export controls for PDF, SVG, DXF or PNG engineering sheets, independently of this model export dialog. Choose the current page or all pages. See [Engineering drawings](/about/forge-drawings). When a label or divider has a fault that cannot be repaired, the preview shows a warning and exports for printing are blocked. Outlines and pictures can still be exported.
 
 For a PNG of the current 3D preview, choose **Transparent background** in the export dialog to include alpha. It retains the current camera, part visibility, colors, and opacity.

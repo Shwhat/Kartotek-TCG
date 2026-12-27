@@ -1,6 +1,6 @@
 # Android app
 
-The native Kartotek TCG client is under development. No signed download is offered here. Use your phone browser to sign in to your server. The following reference describes the inherited mobile workflows. Native scanning, synchronization and notifications still need device verification.
+The Kartotek TCG app is under development, and there is no signed download yet. You can use your phone browser to sign in to your server.
 
 ## First run
 
@@ -67,7 +67,7 @@ A command that needs a connection while offline shows "You are offline. This nee
 
 Saves of one notes page made offline are sent as one change. When the page was saved on the server meanwhile, the app asks which text to keep when it sends the change (Keep mine, Keep theirs, Keep both); see [Notes and the Wiki](/about/notes-and-the-wiki).
 
-The card list on the phone also carries each card's MTGJSON details and store prices (0.21.0), so `is:reprint`, `is:starter`, `can:`, `store:` and `buylist` work without a connection; `in:`, price history, Open virtual packs... and Found in need the server. New collection... and Change collection... made without a connection wait with the other changes and are sent when it comes back. Tabs keep their place as on the desktop, also after the app comes back from the background.
+The card list on the phone also carries each card's MTGJSON details and store prices, so `is:reprint`, `is:starter`, `can:`, `store:` and `buylist` work without a connection; `in:`, price history, Open virtual packs... and Found in need the server. New collection... and Change collection... made without a connection wait with the other changes and are sent when it comes back. Tabs keep their place as on the desktop, also after the app comes back from the background.
 
 ### Sync
 
@@ -91,8 +91,6 @@ Every change made offline waits on the phone in order. Changes are sent:
 - when you tap the sync button in the top bar, or choose **Sync now** (Menu, Account).
 
 After sending, the phone downloads the lists of collections and decks, then only the collections and decks that changed on the server since the last sync, a newer card list when the server's card database was updated or a custom card changed, and newer rulings.
-
-WebView polling and live streams pause when the app is in the background, then refresh when it becomes visible. Foreground sync timers and listeners are removed on sign-out. Android's native queued-change worker and optional 15-minute Inbox notifications still run independently in the background. Phone notification preferences are written only when their values change.
 
 How the server applies offline changes:
 
