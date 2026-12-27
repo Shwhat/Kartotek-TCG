@@ -58,5 +58,5 @@ jobs:
           node "$TSC" -p packages/shared-contracts/tsconfig.json
           node "$TSC" -p packages/shared-contracts/tsconfig.build.json
           test -f packages/shared-contracts/dist/index.d.ts
-          node --input-type=module -e "import assert from 'node:assert/strict'; import {parseMode,CONTRACT_VERSION} from './packages/shared-contracts/dist/index.js'; assert.equal(parseMode('hosted'),'hosted'); assert.equal(CONTRACT_VERSION,1);"
+          node --input-type=module -e "import assert from 'node:assert/strict'; import {parseUserId,CONTRACT_VERSION} from './packages/shared-contracts/dist/index.js'; assert.equal(parseUserId('user_1'),'user_1'); assert.equal(CONTRACT_VERSION,1);"
           rm -rf packages/shared-contracts/dist "$RUNNER_TEMP/kartotek-contract-tools"
