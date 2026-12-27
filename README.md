@@ -15,7 +15,7 @@ Kartotek TCG is a self-hosted app for cataloguing a Magic: The Gathering collect
 
 ## What it does
 
-**Vault** looks after the cards.
+Kartotek is one program. It looks after your cards and designs their storage.
 
 - **Search** a local copy of the Scryfall card catalog with filters, Scryfall-style syntax, prices and price history.
 - **Collections and set completion** track each printing you own, with finish, condition, language, value and missing cards. Import and export Moxfield, ManaBox, Archidekt, Deckbox and TCGplayer files.
@@ -23,14 +23,7 @@ Kartotek TCG is a self-hosted app for cataloguing a Magic: The Gathering collect
 - **Decks** have format checks, statistics, playtesting and links to the copies you own.
 - **Trades, wishlists and purchases** keep offers, wants, spending and sealed products together.
 - **Scanning, proxies and Wiki notes** add cards by camera, print proxy sheets, and hold your primers and guides.
-
-**Forge** designs the storage.
-
-- Make labels, dividers and drawer systems with a 2D layout and a 3D preview.
-- Export 3MF, STL, OBJ and AMF for 3D printing, SVG and DXF for cutting, and engineering drawings.
-- Start a label from a card or storage location in Vault.
-
-Both parts share the same title bar, menus, tabs, account and theme. While a Forge project is open, the File, Edit, View and Help menus hold its commands.
+- **Forge**, one of the tabs, designs labels, dividers and drawer systems with a 2D layout and a 3D preview. Export 3MF, STL, OBJ and AMF for 3D printing, SVG and DXF for cutting, and engineering drawings. Start a label from a card or a storage location.
 
 ## Install
 
@@ -154,7 +147,7 @@ The full user guide is in the app under **Help**.
 - [Verification and known limitations](docs/VERIFICATION.md)
 - [Android debug build](docs/android-build.md) (for testing; there is no stable Android release)
 - [Development reference](docs/DEVELOPMENT.md) and [contributor guidance](AGENTS.md)
-- Source: [Vault](apps/vault/), [Forge](apps/forge/), [card providers](packages/card-providers/) and [shared contracts](packages/shared-contracts/)
+- Source: [application](apps/vault/), its [Forge editor](apps/vault/forge/), [card providers](packages/card-providers/) and [shared contracts](packages/shared-contracts/)
 
 ## License and credits
 

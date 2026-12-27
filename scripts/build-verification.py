@@ -18,7 +18,7 @@ def execute(*command, cwd=target):
 execute("git", "-c", "core.autocrlf=false", "checkout-index", "--all",
         "--prefix=" + target.as_posix() + "/", cwd=root)
 vault = target / "apps/vault"
-forge = target / "apps/forge"
+forge = target / "apps/vault/forge"
 base = target / "apps/vault/dependencies"
 for line in (base / "SHA256SUMS").read_text().splitlines():
     expected, name = line.split()
@@ -49,4 +49,3 @@ copytree(forge / "build/workspace", vault / "apps/web/dist/forge")
 for name in ("catalog-integration.mjs", "hosted-forge.mjs", "android-offline.mjs"):
     copyfile(target / "tests" / name, vault / name)
 print("Vault Fastify verification root", vault)
-print("Offline file", forge / "build/forge-local.html")

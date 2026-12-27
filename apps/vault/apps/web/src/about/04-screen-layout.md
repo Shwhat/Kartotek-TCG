@@ -27,9 +27,9 @@ Undo and Redo show the change they will reverse or repeat, for example "Undo Add
 
 Under the title bar, the mode tabs switch the program between its parts. The tab of the part in use is highlighted.
 
-In a web browser, the **Forge** tab opens the label, divider and drawer designer. It keeps this title bar, these tabs and the account menu. In an open project, File, Edit, View and Help hold the Forge commands, and the account menu holds the Forge workspaces. The theme is shared. Leaving a project with unsaved edits asks first.
+The **Forge** tab opens the label, divider and drawer designer, next to the other tabs. An open project stays open while you use another tab. In an open project, File, Edit, View and Help hold the Forge commands, and the account menu holds the Forge workspaces. See [Forge](/about/forge).
 
-In a web browser, Back and Forward move between main views, individual collections, decks, Wiki pages, purchase entries, trades, card pages and About guide pages. Their addresses can be bookmarked and opened after signing in. Access permissions still apply; an unavailable item reports an error. Filters, sub-tabs, dialogs and live game state are not included in bookmarks.
+In a web browser, Back and Forward move between main views, individual collections, decks, Wiki pages, purchase entries, trades, card pages, Forge projects and About guide pages. Their addresses can be bookmarked and opened after signing in. Access permissions still apply; an unavailable item reports an error. Filters, sub-tabs, dialogs and live game state are not included in bookmarks.
 Deck updates in progress continue to refresh the selected deck when switching views.
 
 | Tab | Opens | Key |
@@ -44,6 +44,7 @@ Deck updates in progress continue to refresh the selected deck when switching vi
 | Proxies | The print list and the card maker (Proxies view) | 5 |
 | Purchases | Purchase history (Purchases view); see [Purchases](/about/purchases) | 6 |
 | Wiki | Notes of every deck and collection, and your own pages (Wiki view); see [Notes and the Wiki](/about/notes-and-the-wiki) | 7 |
+| Forge | Your label, divider and drawer projects; see [Forge](/about/forge). Not in the Android app | |
 
 The views of a collection (Cards, Completion, Missing, Statistics, Notes) and of a deck (Cards, Add, Ownership, Statistics, Playtest, Notes, History) are the tabs in the header of that view.
 

@@ -1,4 +1,4 @@
-import type { StorageSnapshot, AssetMetadata, DesignDocument, ForgeHost, MountContext, Theme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
+import type { StorageSnapshot, AssetMetadata, DesignDocument, ForgeHost, LeaveDecision, MountContext, Theme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
 
 export type EditorMenuItem = "-" | {id:string;label:string;key:string;on:boolean;disabled:boolean};
 export type EditorInterface = {
@@ -6,13 +6,16 @@ export type EditorInterface = {
   workspaces:{name:string;on:boolean}[];
   undo:boolean; redo:boolean;
 };
-export type Editor = WorkspaceHandle & {
+export type LeaveChoice = "save" | "discard" | "cancel";
+export type Editor = Omit<WorkspaceHandle, "canLeave"> & {
+  /** Asks only when there is something to lose. `renamed` counts a changed project name as an edit. */
+  canLeave(ask: () => Promise<LeaveChoice>, renamed: boolean, name: string): Promise<LeaveDecision>;
   command(command:string|number):Promise<void>;
   openProjectFile(name:string,text:string):Promise<void>; save(name?: string): Promise<DesignDocument>; isDirty(): boolean;
   appendStorageText(kind:"label"|"divider",text:string):Promise<void>;
   exportStorage(format:"3mf"|"stl"):Promise<{blob:Blob;metadata:{designRevision:string;parts:string[];byteLength:number;sha256:string}}>;
 };
-export type HostedHost = ForgeHost & { readonly mode: "hosted" };
+export type HostedHost = ForgeHost;
 export type SymbolEntry = {code:string;name:string;type:string;date:string;svg:string|null};
 export type Library = {sets:SymbolEntry[];uploads:AssetMetadata[]};
 
@@ -46,7 +49,7 @@ export interface ForgeRuntime {
   sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string>;
   suggestStorageText(page:StorageSnapshot,rowId:string,quantity:boolean,locationId?:string):{text:string};
   createHostedHost(transport: typeof fetch): HostedHost;
-  mountForge(context: Extract<MountContext, { mode: "hosted" }> & {
+  mountForge(context: MountContext & {
     library: Library;
     name?: string;
     designId: string | null;

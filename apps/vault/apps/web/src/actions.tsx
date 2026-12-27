@@ -212,6 +212,7 @@ export function useActions(store: Store): Record<string, Action> {
       "view.proxies": { label: "Proxies view", short: "Proxies", icon: "print", key: "5", on: store.view === "proxies", run: () => store.setView("proxies") },
       "view.purchases": { label: "Purchases view", short: "Purchases", icon: "usd", key: "6", on: store.view === "purchases", run: () => store.setView("purchases") },
       "view.wiki": { label: "Wiki view", short: "Wiki", icon: "notes", key: "7", on: store.view === "wiki", run: () => store.setView("wiki") },
+      ...(isApp() ? {} : { "view.forge": { label: "Forge view", short: "Forge", icon: "binder", on: store.view === "forge", run: () => store.setView("forge") } }),
       "wiki.new": { label: "New notes page...", short: "New page", icon: "notes", run: () => newPageDialog(store, {}, (page) => { store.setView("wiki"); openWikiPage(page.id); }) },
       "wiki.web": { label: "New page from web address...", short: "From web", icon: "notes", run: () => newPageFromWeb(store, {}, (page) => { store.setView("wiki"); openWikiPage(page.id); }) },
       "wiki.import": { label: "Import pages...", short: "Import pages", icon: "listin", run: () => { store.setView("wiki"); void importPages(store, {}); } },

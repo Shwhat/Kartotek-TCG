@@ -8,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 GUIDE_DIR = ROOT / "apps/vault/apps/web/src/about"
-FORGE_GUIDE_DIR = ROOT / "apps/forge/ui/about"
 
 
 def local_document_destination(path, dest, guide_dir=GUIDE_DIR):
@@ -32,7 +31,7 @@ class FoundationTests(unittest.TestCase):
     def test_required_foundation(self):
         paths = [
             "README.md", "AGENTS.md", ".github/copilot-instructions.md",
-            "apps/vault/README.md", "apps/forge/README.md",
+            "apps/vault/README.md", "apps/vault/forge/README.md",
             "packages/shared-ui/README.md", "packages/card-providers/README.md",
             "packages/shared-contracts/README.md", "assets/README.md",
             "docs/DEVELOPMENT.md",
@@ -67,19 +66,14 @@ class FoundationTests(unittest.TestCase):
             self.assertFalse(local_document_destination(Path(directory) / "README.md", "/about/card-search", guide))
             self.assertFalse(local_document_destination(origin, "missing.md", guide))
 
-    def test_guide_namespaces_are_isolated(self):
-        from tempfile import TemporaryDirectory
-        with TemporaryDirectory() as directory:
-            vault, forge = (Path(directory) / name for name in ("vault", "forge"))
-            vault.mkdir()
-            forge.mkdir()
-            (vault / "01-only-vault.md").touch()
-            (forge / "01-only-forge.md").touch()
-            origin = forge / "02-overview.md"
-            origin.touch()
-            self.assertTrue(local_document_destination(origin, "/about/only-forge", forge))
-            self.assertFalse(local_document_destination(origin, "/about/only-vault", forge))
-            self.assertFalse(local_document_destination(vault / "01-only-vault.md", "/about/only-forge", vault))
+    def test_guide_lists_every_page(self):
+        pages = sorted(GUIDE_DIR.glob("*.md"))
+        self.assertEqual([int(page.name[:2]) for page in pages], list(range(1, len(pages) + 1)))
+        self.assertEqual([page.name[3:] for page in pages[-2:]], ["technical.md", "release-notes.md"])
+        overview = pages[0].read_text()
+        for page in pages[1:]:
+            with self.subTest(page=page.name):
+                self.assertIn("(/about/" + page.stem[3:] + ")", overview)
 
     def test_inline_code_link_examples(self):
         self.assertEqual(document_links('Example `![text](path/name.png)` and [real](guide.md)'), ["guide.md"])
@@ -95,8 +89,7 @@ class FoundationTests(unittest.TestCase):
                 dest = url.split("#", 1)[0]
                 if dest:
                     with self.subTest(file=path.name, link=dest):
-                        guide_dir = FORGE_GUIDE_DIR if path.parent == FORGE_GUIDE_DIR else GUIDE_DIR
-                        self.assertTrue(local_document_destination(path, dest, guide_dir))
+                        self.assertTrue(local_document_destination(path, dest))
 
 
 if __name__ == "__main__":

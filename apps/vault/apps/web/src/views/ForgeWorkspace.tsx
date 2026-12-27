@@ -1,23 +1,39 @@
 import { StorageTools } from "./StorageTools";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react";
 import type { Cursor, DesignDocument, DesignPage, DesignSummary } from "../../../../../../packages/shared-contracts/src/index";
 import type { Action } from "../actions";
 import { APP_NAME } from "../brand.js";
+import { choiceDialog, confirmDialog } from "../components/Dialog";
 import { ModeTabs, TitleBar, UndoButtons } from "../components/MenuBar";
 import { PhoneMenu, PhoneTabs, Sheet } from "../components/Shell";
+import { StatusBar } from "../components/StatusBar";
 import { Icon } from "../icons";
+import { RESET_TAB } from "../kept";
 import { usePhone } from "../narrow";
-import { appAddress, appPath, forgeAddress, type ForgeAddress } from "../navigation";
+import { FORGE_PROJECTS, type ForgeAddress, forgePath } from "../navigation";
 import { useApp } from "../store";
 import { forgeBar } from "./forge-bar";
 import { type Editor, type EditorInterface, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
 
-const projects = "/app/forge/projects";
+const NEW_PROJECT: ForgeAddress = { page: "editor", id: null };
 const theme = () => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-const path = (id: string) => "/app/forge/design/" + encodeURIComponent(id);
 
-export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress; actions: Record<string, Action> }) {
+/**
+ * The Forge tab: the projects list and the label, divider and drawer designer. It stays mounted while another tab is
+ * shown, so an open project keeps its edits, its undo history and its view.
+ */
+export default function ForgeWorkspace({ shown, actions, leave }: {
+  shown: boolean;
+  actions: Record<string, Action>;
+  /** Set while this is mounted: asks about unsaved edits, closes the project, then runs the next step. */
+  leave: RefObject<((next: () => void) => void) | null>;
+}) {
   const store = useApp();
+  const { forgeTarget, recordForge } = store;
+  // the page that is loaded; `address` also follows a new project once it is saved
+  const [route, setRoute] = useState<ForgeAddress>(forgeTarget);
+  const address = useRef<ForgeAddress>(route);
+  const [handled, setHandled] = useState<ForgeAddress>(forgeTarget);
   const phone = usePhone();
   const [menu, setMenu] = useState(false);
   const [editorMenus, setEditorMenus] = useState<EditorInterface | null>(null);
@@ -38,7 +54,8 @@ export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress
   const session = useRef<{transport:typeof fetch;host:HostedHost; signal:AbortSignal} | null>(null);
   const access = useRef<AbortController | null>(null);
   currentName.current = name;
-  const id = route.page === "editor" ? route.id : null;
+  // a retry after the first save reopens the saved project
+  const id = address.current.page === "editor" ? address.current.id : null;
   const list = route.page === "projects";
 
   function accessLost(error: unknown) {
@@ -58,34 +75,68 @@ export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress
     return true;
   }
 
-  /** Closes the editor after asking about unsaved edits, then runs the next step. */
-  async function closeThen(next: () => void) {
+  /** Closes the project after asking about unsaved edits, then runs the next step. False when it stays open. */
+  async function closeThen(next: () => void): Promise<boolean> {
     const handle = editor.current;
-    if (busy) return;
+    if (busy) {
+      store.flash("Forge is still saving. Try again in a moment.", "err");
+      return false;
+    }
     setBusy(true);
     try {
-      if (handle && currentName.current !== originalName.current) {
-        if (confirm("Save the project name and edits before leaving?")) await handle.save(currentName.current.trim());
-        else if (confirm("Discard the name change?")) {
-          currentName.current = originalName.current;
-          setName(originalName.current);
-        } else return;
-      }
-      if (handle && await handle.canLeave() === "cancel") return;
-      if (editor.current !== handle) return;
+      if (handle && await handle.canLeave(async () => await choiceDialog<"save" | "discard">("Unsaved changes",
+        <>Save the changes to {originalName.current} before closing it?</>,
+        [["save", "Save", true], ["discard", "Discard changes"]]) ?? "cancel",
+      currentName.current !== originalName.current, currentName.current.trim() || originalName.current) === "cancel") return false;
+      if (editor.current !== handle) return false;
       editor.current = null;
       await handle?.dispose();
       next();
+      return true;
     } catch (error) {
-      if (!accessLost(error)) setError("Could not leave safely. Check your connection and save again.");
+      if (!accessLost(error)) setError("Could not close the project safely. Check your connection and save again.");
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  async function leave(target: string) {
-    if (target === "/about" || appAddress(target) || forgeAddress(target)) await closeThen(() => location.assign(target));
+  /** Opens the projects list, a new project or a saved one in this tab. */
+  async function open(target: ForgeAddress) {
+    const now = address.current;
+    const again = forgePath(target) === forgePath(now) && forgePath(target) !== forgePath(NEW_PROJECT);
+    if (!again) await closeThen(() => {
+      address.current = target;
+      setCursor(undefined);
+      setRoute({ ...target });
+    });
+    recordForge(address.current);
   }
+  const live = useRef({ open, closeThen });
+  live.current = { open, closeThen };
+
+  useEffect(() => {
+    recordForge(address.current);
+    leave.current = (next) => void live.current.closeThen(next);
+    // pressing the Forge tab while it is shown goes back to its first screen, as in every tab
+    const reset = (event: Event) => { if ((event as CustomEvent<string>).detail === "forge") void live.current.open(FORGE_PROJECTS); };
+    window.addEventListener(RESET_TAB, reset);
+    return () => { leave.current = null; window.removeEventListener(RESET_TAB, reset); };
+  }, [leave, recordForge]);
+
+  useEffect(() => {
+    if (forgeTarget !== handled) void live.current.open(forgeTarget).then(() => setHandled(forgeTarget));
+  }, [forgeTarget, handled]);
+
+  /** A real link, so it can still be opened in a new browser tab. */
+  const link = (target: ForgeAddress) => ({
+    href: forgePath(target),
+    onClick: (event: MouseEvent) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      void open(target);
+    },
+  });
 
   async function setTheme(next: typeof store.prefs.theme) {
     const active = session.current;
@@ -119,12 +170,13 @@ export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress
   async function updateSymbol(file?:File,id?:string) {
     const active = session.current;
     if (!active || busy) return;
-    if (id && !confirm("Delete this private symbol? Projects using it will lose its geometry.")) return;
+    if (id && !await confirmDialog("Delete symbol", "Delete this private symbol? Projects using it will lose its geometry.", "Delete")) return;
     if (file && (!file.size || file.size>2097152 || !file.name.toLowerCase().endsWith(".svg"))) {
       setError("Choose a geometric SVG file up to 2 MiB.");
       return;
     }
-    if (file && !confirm("Do you have permission to store and use this SVG?")) return;
+    if (file && !await confirmDialog("Upload symbol", "Do you have permission to store and use this SVG?", "Upload")) return;
+    if (active.signal.aborted) return;
     setBusy(true);
     try {
       let body;
@@ -151,7 +203,7 @@ export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress
 
   async function remove(item:DesignSummary) {
     const active = session.current;
-    if (!active || busy || !confirm("Delete " + item.name + "? This cannot be undone.")) return;
+    if (!active || busy || !await confirmDialog("Delete project", `Delete ${item.name}? This cannot be undone.`, "Delete") || active.signal.aborted) return;
     setBusy(true);
     try {
       await active.host.deleteDesign({id:item.id, expectedRevision:item.revision},active.signal);
@@ -188,14 +240,20 @@ export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress
     setPage(undefined);
     setEditorMenus(null);
     setReady(false);
+    setStatus("");
+    if (id === null) {
+      currentName.current = originalName.current = "New project";
+      setName("New project");
+    }
     const saved = (doc: DesignDocument) => {
       if (signal.aborted) return;
       currentName.current = originalName.current = doc.name;
       setName(doc.name);
       setStatus("Saved at " + new Date().toLocaleTimeString());
-      history.replaceState(null, "", path(doc.id));
+      address.current = { page: "editor", id: doc.id };
+      recordForge(address.current, true);
     };
-    async function open() {
+    async function load() {
       const runtime = await loadForge();
       if (signal.aborted) return;
       async function identity() {
@@ -246,8 +304,8 @@ export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress
           return doc;
         };
         const handle = await runtime.mountForge({
-          mode: "hosted", host, library, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id,
-          navigate: target => { if (!signal.aborted) void leave(target); }, onSave: saved,
+          host, library, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id,
+          navigate: () => undefined, onSave: saved,
           onInterface: state => { if (!signal.aborted) setEditorMenus(state); },
         });
         if (signal.aborted) return handle.dispose();
@@ -256,13 +314,13 @@ export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress
       }
       if (!signal.aborted) setReady(true);
     }
-    void open().catch(() => {
+    void load().catch(() => {
       if (!signal.aborted) setError(navigator.onLine
         ? "Forge is unavailable or you no longer have access to this project."
         : "Hosted projects require a connection. Reconnect and retry.");
     });
     return () => { stop(); window.removeEventListener("pageshow", restore); };
-  }, [list, id, cursor, attempt, store.user.name]);
+  }, [route, cursor, attempt, store.user.name, recordForge]);
 
   async function save() {
     const handle = editor.current;
@@ -281,39 +339,39 @@ export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress
   }
 
   const bar = forgeBar(actions, editorMenus, {
-    leave: target => void leave(target), signOut: () => void closeThen(() => actions.signout?.run()),
-    setTheme: next => void setTheme(next), save: !list && ready && !busy && name.trim() ? () => void save() : null, openFile, run,
+    open: target => void open(target), setTheme: next => void setTheme(next),
+    save: !list && ready && !busy && name.trim() ? () => void save() : null, openFile, run,
   }, list ? "" : `Project: ${name}`);
   const message = store.flashMsg?.text ?? (ready || error ? status : "Opening Forge…");
 
   return (
-    <div id="app" className={phone ? "phone" : undefined}>
-      {phone ? <div id="pbar">
+    <div id={shown ? "app" : undefined} className={shown ? phone ? "phone" : undefined : "forgeaway"} inert={!shown}>
+      {!shown ? null : phone ? <div id="pbar">
         <img className="brand" src="/icon.svg" alt="" />
         <span className="ptitle">{list ? APP_NAME : name}</span>
         {!list && <UndoButtons bar={bar} phone />}
         <button type="button" className={menu ? "pbtn on" : "pbtn"} aria-label="Menu" onClick={() => setMenu(!menu)}><Icon name="menu" /></button>
       </div> : <div>
         <TitleBar bar={bar} />
-        <ModeTabs actions={actions} leave={target => void leave(target)} />
+        <ModeTabs actions={actions} />
       </div>}
       <main className="view" id="view-forge">
-        <nav id="pagetabs" aria-label="Forge">
+        {shown && <nav id="pagetabs" aria-label="Forge">
           <span className="phname">{list ? "Forge projects" : "Forge"}</span>
-          {list && <a className="btn primary" href="/app/forge/new">New project</a>}
+          {list && <a className="btn primary" {...link(NEW_PROJECT)}>New project</a>}
           {!list && <input className="search" disabled={!ready || busy} aria-label="Project name" value={name} maxLength={160} onChange={event => setName(event.target.value)} />}
           {!list && <button className="btn primary" disabled={busy || !ready || !name.trim()} onClick={() => void save()}>Save</button>}
-          {!list && <button className="btn" disabled={busy} onClick={() => void leave(projects)}>Projects</button>}
-          {!list && ready && editor.current && <StorageTools editor={editor.current} disabled={busy}/>}
+          {!list && <button className="btn" disabled={busy} onClick={() => void open(FORGE_PROJECTS)}>Projects</button>}
+          {!list && ready && handled === forgeTarget && editor.current && <StorageTools editor={editor.current} disabled={busy}/>}
           <span className={store.flashMsg?.kind === "err" ? "phpos err" : "phpos"} role="status">{message}</span>
-        </nav>
+        </nav>}
         {error && <div className="ctxbar" role="alert">{error} {!ready && <button className="btn small" onClick={() => retry(value => value + 1)}>Retry</button>}</div>}
         {list ? <div className="list homewrap">
           <section className="homesec">
             <h4>Projects</h4>
             {page?.items.length === 0 && <p className="note">No projects here. Start with New project.</p>}
             {page?.items.map(item => <div className="wsrow" key={item.id}>
-              <span><a href={path(item.id)}>{item.name}</a> <span className="sub">{new Date(item.updatedAt).toLocaleDateString()}</span></span>
+              <span><a {...link({ page: "editor", id: item.id })}>{item.name}</a> <span className="sub">{new Date(item.updatedAt).toLocaleDateString()}</span></span>
               <button className="btn small" disabled={busy} onClick={()=>void remove(item)}>Delete</button>
             </div>)}
             <div className="btnrow">
@@ -337,8 +395,10 @@ export default function ForgeWorkspace({ route, actions }: { route: ForgeAddress
           </section>}
         </div> : <div ref={root} className="forgeframe" />}
       </main>
-      {phone && <PhoneTabs current={null} onOpen={view => void leave(appPath(view))} />}
-      {phone && menu && <Sheet title="Menu" onClose={() => setMenu(false)}><PhoneMenu bar={bar} close={() => setMenu(false)} /></Sheet>}
+      {shown && !phone && list && <StatusBar actions={actions} />}
+      {shown && phone && <PhoneTabs current={null} onOpen={view => { setMenu(false); store.pressTab(view); }}
+        onScan={() => { setMenu(false); store.setView("home"); store.setScannerOpen(true); }} />}
+      {shown && phone && menu && <Sheet title="Menu" onClose={() => setMenu(false)}><PhoneMenu bar={bar} close={() => setMenu(false)} /></Sheet>}
     </div>
   );
 }

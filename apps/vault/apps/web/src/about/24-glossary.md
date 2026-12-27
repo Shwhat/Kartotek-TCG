@@ -137,3 +137,38 @@
 | Pull check | The check that a card added to a pack could come from that pack |
 | SKU | TCGplayer's id for one printing in one condition, language and finish |
 | Virtual pack | A pack drawn from a set's booster contents and odds, not saved |
+
+## Forge terms
+
+| Term | Meaning in Forge |
+|---|---|
+| Project | Label designs, divider designs and a drawer system saved together under your account |
+| Private symbol | An SVG you uploaded on the Forge projects page to print on your own designs |
+| Item | One thing in a layout row: a set symbol, a text, a set code, mana symbols or a symbol grid |
+| Layout | The rows of a label or divider with their items, margin, gap and symbol size |
+| Base | The flat plate every label is built on |
+| Border | The light shape drawn around a symbol, when it has one |
+| Depth profile | The base thickness and how far the symbol and text stand above or sink into the base |
+| Back face | The face of a divider that lies on the print bed; it can carry the content mirrored, flush or engraved |
+| Detailed | Symbol style that prints the symbol without its border |
+| Divider | A plate that stands in a card drawer, with the symbol and text in its top band and a pattern of holes below |
+| Dock | One of the three places for panels: left, right and bottom |
+| Edge | The rounded or chamfered edge around the top face of the base |
+| Element | The symbol or the text block of a label |
+| Engrave | Cut an element into the base and leave the pocket empty |
+| Filament slot | The number of the filament a part prints with in the slicer |
+| Flush inlay | An element sunk into the base and level with its top, printed in its own color |
+| Packed plates | Labels of Export many placed side by side on as few printer plates as fit |
+| Palette | The list of filament slots with their names and colors |
+| Picked item | The item clicked in the 2D layout, outlined in blue with handles to scale and turn it |
+| Position | How far an item is moved, scaled and turned from its place in the row |
+| Pattern | The holes cut through a divider below its top band, or Solid |
+| Part | One solid in the export: the base, the symbol (or its outline and fill) or the text |
+| Row | One band of a layout, top to bottom, holding items side by side |
+| Silhouette | Symbol style that prints the whole outline, border included |
+| Sunk | How deep an element goes into the base |
+| Tab | The narrower lower part of a divider that slots into the drawer |
+| Top band | The solid strip along the top of a divider that holds the symbol and text |
+| Two-tone | Symbol style that prints the border and the symbol as two parts in two colors |
+| Short set name | A set name without a leading "The" or its subtitle, or the short name saved for the set |
+| Symbol grid | An item that shows the symbols of several sets in rows and columns |

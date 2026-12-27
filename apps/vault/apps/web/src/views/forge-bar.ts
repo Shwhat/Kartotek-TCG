@@ -1,12 +1,12 @@
 import type { Action } from "../actions";
 import type { Bar } from "../components/MenuBar";
+import type { ForgeAddress } from "../navigation";
 import type { EditorInterface } from "./forge-runtime";
 
-/** What the Forge page itself does; everything else in the menus belongs to Vault or to the editor. */
+/** What the Forge view itself does; everything else in the menus is a Vault action or an editor command. */
 export type ForgeCommands = {
-  /** Opens an address after asking about unsaved edits. */
-  leave: (path: string) => void;
-  signOut: () => void;
+  /** Opens a place in Forge after asking about unsaved edits. */
+  open: (address: ForgeAddress) => void;
   setTheme: (theme: "light" | "dark" | "system") => void;
   /** Null on the projects list and while the editor opens. */
   save: (() => void) | null;
@@ -16,22 +16,16 @@ export type ForgeCommands = {
 
 const NAMES = [["file", "File"], ["edit", "Edit"], ["view", "View"], ["help", "Help"]] as const;
 
-/** Merges the editor's commands with the Vault settings and account commands, in the order Vault uses. */
+/** Adds the open project's commands to the Vault actions, in the order Vault uses. */
 export function forgeBar(actions: Record<string, Action>, editor: EditorInterface | null, commands: ForgeCommands, docname: string): Bar {
-  const { leave } = commands;
-  const from = (id: string, run: () => void): Record<string, Action> => (actions[id] ? { [id]: { ...actions[id]!, run } } : {});
+  const theme = (id: "light" | "dark" | "system"): Record<string, Action> => {
+    const action = actions[`theme.${id}`];
+    return action ? { [`theme.${id}`]: { ...action, run: () => commands.setTheme(id) } } : {};
+  };
   const all: Record<string, Action> = {
-    ...from("theme.light", () => commands.setTheme("light")),
-    ...from("theme.dark", () => commands.setTheme("dark")),
-    ...from("theme.system", () => commands.setTheme("system")),
-    ...from("inbox", () => leave("/app/home")),
-    ...from("admin", () => leave("/app/admin")),
-    ...from("about", () => leave("/about")),
-    ...from("signout", commands.signOut),
-    ...(actions.password ? { password: actions.password } : {}),
-    ...(actions.devices ? { devices: actions.devices } : {}),
-    "forge.new": { label: "New project", icon: "newdeck", run: () => leave("/app/forge/new") },
-    "forge.open": { label: "Open project...", icon: "opendeck", run: () => leave("/app/forge/projects") },
+    ...actions, ...theme("light"), ...theme("dark"), ...theme("system"),
+    "forge.new": { label: "New project", icon: "newdeck", run: () => commands.open({ page: "editor", id: null }) },
+    "forge.open": { label: "Open project...", icon: "opendeck", run: () => commands.open({ page: "projects" }) },
     "forge.save": { label: "Save project", icon: "backup", disabled: !commands.save, run: () => commands.save?.() },
     undo: { label: "Undo", icon: "undo", key: "Ctrl+Z", disabled: !editor?.undo, run: () => commands.run("undo") },
     redo: { label: "Redo", icon: "redo", key: "Ctrl+Y", disabled: !editor?.redo, run: () => commands.run("redo") },
@@ -46,11 +40,13 @@ export function forgeBar(actions: Record<string, Action>, editor: EditorInterfac
     return name;
   });
   const items: Record<string, string[]> = {
-    file: ["forge.new", "forge.open", "forge.save", "-", ...own("file")],
+    file: ["forge.new", "forge.open", "forge.save", "-", ...own("file"), "-", "signout"],
     edit: own("edit"),
-    view: ["theme.light", "theme.dark", "theme.system", "-", ...own("view")],
-    help: [...own("help"), "about"],
+    view: ["view.purchases", "view.wiki", "-", "theme.light", "theme.dark", "theme.system", "-", ...own("view"), "-", "view.library", "view.play"],
+    help: [...own("help"), "-", "about"],
   };
+  // the panels in an open project are the editor's, so the workspaces are too
+  for (const id of ["workspace.save", "workspace.manage", "workspace.reset"]) delete all[id];
   const workspaces = (editor?.workspaces ?? []).map((workspace, index) => {
     const name = `workspace:${index}`;
     all[name] = { label: `${workspace.name} workspace`, icon: "panels", on: workspace.on, run: () => commands.run(index) };
@@ -64,6 +60,6 @@ export function forgeBar(actions: Record<string, Action>, editor: EditorInterfac
   return {
     menus: NAMES.map(([id, name]) => ({ id, name, items: items[id]! })).filter((menu) => menu.items.length > 0),
     account: ["inbox", "password", "devices", "admin", "-", ...workspaces, "-", "workspace.save", "workspace.manage", "workspace.reset", "-", "signout"],
-    all, docname, guide: false, undo: !!editor?.undo, redo: !!editor?.redo,
+    all, docname, undo: !!editor?.undo, redo: !!editor?.redo,
   };
 }

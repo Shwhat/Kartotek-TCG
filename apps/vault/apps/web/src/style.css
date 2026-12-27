@@ -635,6 +635,8 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 #view-forge .wsrow>span{min-width:0;overflow-wrap:anywhere}
 #view-forge .wsrow a{color:var(--accent);font-weight:600}
 .forgeframe{flex:1;min-height:0}
+/* an open project behind another tab keeps its size, so the editor does not have to draw again */
+.forgeaway{position:fixed;inset:0;z-index:-1;visibility:hidden;display:flex;flex-direction:column}
 /* card page */
 .cardpage{position:relative}
 .cpart{position:relative;flex:none;height:150px;background:#2b3442 center 30%/cover no-repeat;display:flex;align-items:flex-start;padding:10px;color:#fff}

@@ -69,7 +69,7 @@ class AppVersionTests(unittest.TestCase):
             for name in ("package.json", "apps/server/package.json", "apps/web/package.json", "apps/android/package.json"):
                 self.assertEqual(json.loads((base / name).read_text())["version"], version, base / name)
         self.assertEqual(json.loads((VAULT / "dependencies/package-lock.json").read_text())["version"], version)
-        notes = (VAULT / "apps/web/src/about/27-release-notes.md").read_text()
+        notes = (VAULT / "apps/web/src/about/40-release-notes.md").read_text()
         self.assertEqual(re.search(r"(?m)^## (\S+)", notes).group(1), version.removesuffix(".0"))
 
 

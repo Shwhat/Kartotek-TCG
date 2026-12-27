@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-FORGE = ROOT / "apps" / "forge"
+FORGE = ROOT / "apps" / "vault" / "forge"
 INVENTORY = ROOT / "docs" / "forge-dependency-integrity.tsv"
 DEPENDENCY_PREFIXES = ("assets/fonts/", "ui/vendor/")
 GENERATED = {"ui/vendor/manifold.js"}
@@ -25,9 +25,9 @@ def main():
         raise ValueError("Invalid dependency inventory")
     expected_tracked = set(expected) - GENERATED
     tracked = subprocess.check_output(
-        ["git", "-C", str(ROOT), "ls-files", "-z", "apps/forge"], text=True
+        ["git", "-C", str(ROOT), "ls-files", "-z", "apps/vault/forge"], text=True
     ).split("\0")
-    actual = {p.removeprefix("apps/forge/") for p in tracked if p}
+    actual = {p.removeprefix("apps/vault/forge/") for p in tracked if p}
     actual_dependencies = {path for path in actual if path.startswith(DEPENDENCY_PREFIXES)}
     if actual_dependencies != expected_tracked:
         raise ValueError(f"Unrecorded or missing dependencies: {sorted(actual_dependencies ^ expected_tracked)}")

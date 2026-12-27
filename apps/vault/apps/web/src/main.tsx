@@ -1,5 +1,5 @@
 import { APP_NAME } from "./brand.js";
-import { lazy, Suspense, StrictMode, useEffect, useRef, useState } from "react";
+import { StrictMode, useEffect, useRef, useState } from "react";
 import { useNarrow } from "./narrow";
 import { createRoot } from "react-dom/client";
 import { type Action, useActions } from "./actions";
@@ -22,9 +22,7 @@ import { reloadOpening } from "./purchase-state";
 import "./style.css";
 import "./kartotek.css";
 
-import { forgeAddress } from "./navigation";
-
-const ForgeWorkspace = lazy(() => import("./views/ForgeWorkspace"));
+import ForgeWorkspace from "./views/ForgeWorkspace";
 
 function isTyping(target: EventTarget | null) {
   const element = target as HTMLElement | null;
@@ -38,7 +36,7 @@ function useKeyboard(store: Store, actions: Record<string, Action>) {
       if (action && !action.disabled) action.run();
     };
     const onKey = (event: KeyboardEvent) => {
-      if (forgeAddress(location.pathname) || isDialogOpen() || document.getElementById("dropdown") || store.scannerOpen) return;
+      if (store.view === "forge" || isDialogOpen() || document.getElementById("dropdown") || store.scannerOpen) return;
       const typing = isTyping(event.target);
       const ctrl = event.ctrlKey || event.metaKey;
       if (ctrl && !event.altKey) {
@@ -106,8 +104,14 @@ function useKeyboard(store: Store, actions: Record<string, Action>) {
 
 function App({ user, prefs }: { user: User; prefs: Prefs }) {
   const store = useStoreState(user, prefs);
-  const actions = useActions(store);
-  const [forge] = useState(() => !isApp() && !user.mustChange && forgeAddress(location.pathname));
+  const own = useActions(store);
+  const inForge = store.view === "forge" && !isApp() && !user.mustChange;
+  // an opened project stays open behind the other tabs, so switching tabs never loses edits
+  const [forgeUsed, setForgeUsed] = useState(inForge);
+  if (inForge && !forgeUsed) setForgeUsed(true);
+  const leaveForge = useRef<((next: () => void) => void) | null>(null);
+  const signout = own.signout;
+  const actions = signout ? { ...own, signout: { ...signout, run: () => { if (leaveForge.current) leaveForge.current(signout.run); else signout.run(); } } } : own;
   // the Android app always uses the phone layout
   const narrow = useNarrow() || isApp();
   useKeyboard(store, actions);
@@ -121,9 +125,8 @@ function App({ user, prefs }: { user: User; prefs: Prefs }) {
   }, []);
   return (
     <StoreContext.Provider value={store}>
-      {forge ? <Suspense fallback={<div role="status">Opening Forge...</div>}>
-        <ForgeWorkspace route={forge} actions={actions} />
-      </Suspense> : narrow ? <PhoneShell actions={actions} /> : <DesktopShell actions={actions} />}
+      {forgeUsed && <ForgeWorkspace shown={inForge} actions={actions} leave={leaveForge} />}
+      {inForge ? null : narrow ? <PhoneShell actions={actions} /> : <DesktopShell actions={actions} />}
       <DialogHost />
       <WishAskHost />
       {store.scannerOpen && !narrow && !store.cardPage && <CardScanner onClose={() => store.setScannerOpen(false)} />}

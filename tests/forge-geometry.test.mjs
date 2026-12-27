@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
-function source(name) { return readFileSync(new URL('../apps/forge/ui/js/'+name, import.meta.url)); }
+function source(name) { return readFileSync(new URL('../apps/vault/forge/ui/js/'+name, import.meta.url)); }
 for (const name of ['mesh.js', 'geom.js', 'drawers.js', 'export.js', 'drawings.js',
   'labels.js', 'layout.js', 'presets.js', 'projects.js', 'host.js', 'rows.js', 'theme.js']) {
   test(name+' has valid JavaScript syntax', () => {

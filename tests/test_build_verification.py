@@ -25,7 +25,7 @@ class VerificationBuildTests(unittest.TestCase):
                 "apps/vault/package.json": b"old root",
                 "apps/vault/apps/server/package.json": b"old server",
                 "apps/vault/apps/web/dist/placeholder": b"",
-                "apps/forge/build/workspace/placeholder": b"",
+                "apps/vault/forge/build/workspace/placeholder": b"",
                 "tests/catalog-integration.mjs": b"catalog",
                 "tests/hosted-forge.mjs": b"hosted",
                 "tests/android-offline.mjs": b"android",

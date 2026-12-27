@@ -1,12 +1,12 @@
-// Run in the disposable target-standalone build after shared contracts and build:html.
+// Run in the disposable build after shared contracts and build:html.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
-const require = createRequire(resolve('apps/forge/package.json'));
+const require = createRequire(resolve('apps/vault/forge/package.json'));
 const {build} = require('esbuild');
 const {chromium} = require('playwright');
-process.chdir('apps/forge');
+process.chdir('apps/vault/forge');
 
 const editorHTML = JSON.parse(readFileSync('build/workspace/editor.json','utf8'));
 // Exports name the version that made them, and the workspace has the Kartotek one. Give the baseline the same version.
@@ -25,11 +25,12 @@ try {
   await page.goto('http://localhost/');
   await page.context().setOffline(true);
   await page.addScriptTag({content:outputFiles[0].text});
+  await page.addScriptTag({path:'tests/memory-server.js'});
   await page.evaluate(async editorHTML=>{
     const root = document.querySelector('main');
-    const host = Forge.createLocalHost();
+    const host = Forge.createHostedHost(memoryServer());
     const controller = new AbortController();
-    window.setup = {root,host,mode:'standalone',signal:controller.signal,navigate(){},editorHTML};
+    window.setup = {root,host,signal:controller.signal,navigate(){},editorHTML};
     window.editor = await Forge.mountForge(setup);
   },editorHTML);
   const frame = () => page.frames()[1];

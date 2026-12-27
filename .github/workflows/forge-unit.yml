@@ -2,7 +2,7 @@ name: Forge unit checks
 on:
   pull_request:
     paths:
-      - 'apps/forge/**'
+      - 'apps/vault/forge/**'
       - 'tests/forge-drawer-stop.test.mjs'
       - 'tests/forge-geometry.test.mjs'
       - '.github/workflows/forge-unit.yml'
@@ -19,5 +19,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --check apps/forge/ui/js/drawer-stops.js
+      - run: node --check apps/vault/forge/ui/js/drawer-stops.js
       - run: node --test tests/forge-drawer-stop.test.mjs tests/forge-geometry.test.mjs

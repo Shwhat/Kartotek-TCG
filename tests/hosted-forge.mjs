@@ -57,18 +57,31 @@ try {
   await page.goto('/app/home');
   // A network address over plain HTTP is not a secure context, so browsers withhold crypto.subtle and randomUUID.
   assert.equal(await page.evaluate(()=>isSecureContext),!process.env.KARTOTEK_TEST_HOST);
-  await link('Forge projects').click();
+  // Forge opens in the running page like every other tab: nothing below may load a new document.
+  await page.evaluate(()=>{ window.samePage = true; });
+  const tab = label => page.locator('#modetabs').getByRole('tab',{name:label,exact:true});
+  const answer = async (host,label) => {
+    await host.locator('dialog#dlg[open]').getByRole('button',{name:label,exact:true}).click();
+    await host.locator('dialog#dlg[open]').waitFor({state:'detached'});
+  };
+  await button('Forge').click();
   await empty.waitFor();
+  await page.waitForURL('**/app/forge/projects');
   await page.goBack();
-  await link('Forge projects').waitFor();
+  await page.locator('#view-home').waitFor();
   await page.goForward();
   await empty.waitFor();
+  await tab('Wiki').click();
+  await page.locator('#view-wiki').waitFor();
+  await tab('Forge').click();
+  await empty.waitFor();
+  assert.equal(await tab('Forge').getAttribute('aria-selected'),'true');
   const uploading = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/v1/assets'));
-  page.once('dialog', dialog => dialog.accept());
   await page.getByLabel('Upload geometric SVG',{exact:false}).setInputFiles({
     name:'triangle.svg', mimeType:'image/svg+xml',
     buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0L10 0L5 10Z"/></svg>')
   });
+  await answer(page,'Upload');
   assert.equal((await uploading).status(),200);
   const asset = JSON.parse(db.prepare('SELECT metadata FROM forge_assets WHERE removed IS NULL').get().metadata);
   assert.equal(asset.name,'triangle.svg');
@@ -149,15 +162,37 @@ try {
   assert.notEqual(await label.inputValue(),'Demo label');
   await pick('Edit','Redo');
   await inner.waitForFunction(() => document.querySelector('input[placeholder="Demo Set"]')?.value === 'Demo label');
-  const prompts = [];
-  const cancel = async dialog => { prompts.push(dialog.message()); await dialog.dismiss(); };
-  page.on('dialog',cancel);
+  // Another tab leaves the unsaved project open behind it, without a question.
+  await inner.evaluate(()=>{ window.sameEditor = true; });
+  await tab('Home').click();
+  await page.locator('#view-home').waitFor();
+  assert.equal(await page.locator('#pagetabs').count(),1);
+  await open('Help');
+  await row('About Kartotek TCG').click();
+  await page.locator('#view-about').waitFor();
+  await page.goBack();
+  await page.goBack();
+  await name.waitFor();
+  await page.waitForURL('**/app/forge/new');
+  assert.equal(await inner.evaluate(()=>window.sameEditor),true);
+  assert.equal(await label.inputValue(),'Demo label');
+  // Closing it asks once, and Cancel keeps it.
   await button('Projects').click();
-  await page.getByRole('tab',{name:'Home',exact:true}).click();
-  await name.focus();
-  assert.equal(prompts.length,4);
-  page.off('dialog',cancel);
+  await answer(page,'Cancel');
+  await page.locator('#pagetabs button:enabled').getByText('Projects',{exact:true}).waitFor();
+  await tab('Forge').click();
+  await answer(page,'Cancel');
   assert.equal(await name.inputValue(),'Sample divider');
+  assert.equal(await inner.evaluate(()=>window.sameEditor),true);
+  // Signing out from another tab asks about the open project too.
+  await page.locator('#pagetabs button:enabled').getByText('Projects',{exact:true}).waitFor();
+  await tab('Home').click();
+  await page.locator('#acct').click();
+  await row('Sign out').click();
+  await answer(page,'Cancel');
+  await tab('Forge').click();
+  await name.waitFor();
+  await page.locator('#pagetabs button:enabled').getByText('Projects',{exact:true}).waitFor();
   const creating = requests('POST');
   await button('Save').click();
   const created = await creating;
@@ -181,6 +216,20 @@ try {
   await editor.waitFor();
   await page.waitForFunction(() => document.querySelector('[aria-label="Project name"]')?.value === 'Divider revision');
   assert.equal(await label.inputValue(),'Demo label');
+  // Discarding returns to the last saved version, and a new project starts clean.
+  await label.fill('Thrown away');
+  await label.press('Tab');
+  await pick('File','New project');
+  await answer(page,'Discard changes');
+  await page.waitForURL('**/app/forge/new');
+  await page.waitForFunction(() => document.querySelector('[aria-label="Project name"]')?.value === 'New project');
+  await page.waitForFunction(() => !document.querySelector('[aria-label="Project name"]')?.disabled);
+  await page.goBack();
+  await page.waitForURL('**'+route);
+  await page.waitForFunction(() => document.querySelector('[aria-label="Project name"]')?.value === 'Divider revision');
+  await editor.waitFor();
+  assert.equal(await label.inputValue(),'Demo label');
+  assert.equal(await page.evaluate(()=>window.samePage),true);
   await owner.setOffline(true);
   await name.fill('Offline edit');
   await button('Save').click();
@@ -196,6 +245,8 @@ try {
   assert.equal((await admin.request.get(api,{headers:account})).status(),404);
   assert.deepEqual((await (await admin.request.get('/api/v1/designs',{headers:account})).json()).items,[]);
   await admin.goto(route);
+  // The first admin lands on the server setup, over the tab they asked for.
+  await admin.locator('#modetabs').getByRole('tab',{name:'Forge',exact:true}).click();
   await admin.getByText('Forge is unavailable',{exact:false}).waitFor();
   assert.equal(await admin.locator('iframe').count(),0);
   const mobile = await page.context().newPage();
@@ -224,12 +275,12 @@ try {
   await page.getByText('Save failed.',{exact:false}).waitFor();
   assert.equal(await name.inputValue(),'Stale edit');
   await mobile.getByRole('button',{name:'Projects',exact:true}).click();
-  mobile.once('dialog',dialog=>dialog.accept());
   await mobile.getByRole('button',{name:'Delete',exact:true}).click();
+  await answer(mobile,'Delete');
   await mobile.getByText('No projects here.',{exact:false}).waitFor();
-  mobile.once('dialog',dialog=>dialog.accept());
   const deleting = mobile.waitForResponse(r => r.request().method() === 'DELETE' && r.url().endsWith('/api/v1/assets/'+asset.id));
   await mobile.getByRole('button',{name:'Delete symbol',exact:true}).click();
+  await answer(mobile,'Delete');
   assert.equal((await deleting).status(),204);
   await mobile.getByText('triangle.svg',{exact:true}).waitFor({state:'detached'});
   assert.equal((await owner.request.post('/api/logout',{headers})).status(),200);

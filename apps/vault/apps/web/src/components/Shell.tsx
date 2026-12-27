@@ -108,7 +108,7 @@ export function PhoneMenu({ bar, close }: { bar: Bar; close: () => void }) {
       {sections.map((section) => (
         <details key={section.name} className="pmsection">
           <summary>{section.name}</summary>
-          {bar.guide && section.name === "Help" && <GuideSearch close={close} />}
+          {section.name === "Help" && <GuideSearch close={close} />}
           {section.rows.map(row)}
         </details>
       ))}
@@ -125,7 +125,9 @@ const PHONE_TABS = [["home", "Home", "home"], ["cards", "Search", "find"], ["col
 export type PhoneTab = (typeof PHONE_TABS)[number][0];
 
 /** The phone's bottom bar. `current` is null when none of its tabs is shown. */
-export function PhoneTabs({ current, onOpen, children }: { current: string | null; onOpen: (view: PhoneTab) => void; children?: ReactNode }) {
+export function PhoneTabs({ current, onOpen, scanning, onScan }: {
+  current: string | null; onOpen: (view: PhoneTab) => void; scanning?: boolean; onScan: () => void;
+}) {
   return (
     <nav id="ptabs" aria-label="Main">
       {PHONE_TABS.map(([id, label, icon]) => (
@@ -133,7 +135,9 @@ export function PhoneTabs({ current, onOpen, children }: { current: string | nul
           <Icon name={icon} /><span>{label}</span>
         </button>
       ))}
-      {children}
+      <button type="button" className={scanning ? "ptab on" : "ptab"} onClick={onScan}>
+        <Icon name="scan" /><span>Scan</span>
+      </button>
     </nav>
   );
 }
@@ -184,11 +188,8 @@ export function PhoneShell({ actions }: { actions: Record<string, Action> }) {
           : <CenterView actions={actions} onFilters={() => setSheet("filters")} />}
       </div>
       {store.flashMsg && <div className={store.flashMsg.kind === "err" ? "ptoast err" : "ptoast"} role="status" key={store.flashMsg.id}>{store.flashMsg.text}</div>}
-      <PhoneTabs current={sheet || store.scannerOpen ? null : store.view} onOpen={(id) => { setSheet(null); store.setScannerOpen(false); store.pressTab(id); }}>
-        <button type="button" className={store.scannerOpen && !sheet && !store.cardPage ? "ptab on" : "ptab"} onClick={() => { setSheet(null); store.setCardPage(null); store.setScannerOpen(true); }}>
-          <Icon name="scan" /><span>Scan</span>
-        </button>
-      </PhoneTabs>
+      <PhoneTabs current={sheet || store.scannerOpen ? null : store.view} onOpen={(id) => { setSheet(null); store.setScannerOpen(false); store.pressTab(id); }}
+        scanning={store.scannerOpen && !sheet && !store.cardPage} onScan={() => { setSheet(null); store.setCardPage(null); store.setScannerOpen(true); }} />
       {sheet === "filters" && <Sheet title="Filters" onClose={close}><FiltersPanel actions={actions} /></Sheet>}
       {sheet === "menu" && <Sheet title="Menu" onClose={close}><PhoneMenu bar={bar} close={close} /></Sheet>}
       <ContextMenuHost />
