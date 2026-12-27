@@ -310,7 +310,7 @@ Worked example: the purchase above (44.00). Three of the six boosters are opened
 
 ## The chart
 
-The chart shows two lines on one axis: Spent (blue) and Value of what it bought (orange), from the first entry to today, up to about 60 points. The value line uses the price history saved since 0.12.0, so it goes back as far as prices were recorded; each date counts the cards tied by then and not yet sold, and sealed lines at the value in use on that date. Pointing at the chart shows the date with both figures; **Show table** lists them. Cards without a price count as 0 and are counted in a note under the chart.
+The chart shows two lines on one axis: Spent (blue) and Value of what it bought (orange), from the first entry to today, up to about 60 points. The value line uses the saved price history, so it goes back as far as prices were recorded; each date counts the cards tied by then and not yet sold, and sealed lines at the value in use on that date. Pointing at the chart shows the date with both figures; **Show table** lists them. Cards without a price count as 0 and are counted in a note under the chart.
 
 ## Places
 

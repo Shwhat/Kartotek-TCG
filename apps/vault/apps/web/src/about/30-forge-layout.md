@@ -145,5 +145,3 @@ Save in the Layout group keeps the rows with all their items, lines, colors and 
 - are listed in the Preset list with "(saved)".
 
 **Make default** makes the layout selected in the Preset list the one new labels start with. To make changed rows the default, save the layout first; for a Custom layout, Make default opens Save layout. The default is kept with the project. Manage in the Layout group lists the saved layouts with their rows and the default marked, and deletes them after asking. Deleting the default layout makes Symbol over text the default again.
-
-Labels and saved layouts from versions before 0.3.0 are converted to rows when they are opened: the symbol and the text lines keep their order and colors.

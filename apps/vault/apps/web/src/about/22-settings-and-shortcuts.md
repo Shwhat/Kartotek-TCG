@@ -4,8 +4,6 @@
 
 Preferences are saved for your account on the server and follow you to every browser and device. Theme, card layout, list groupings, sorts, Show every printing, scanner settings, the proxy sheet and saved workspaces also change at once on the other pages and devices open for your account; where each device is working (the open collection or deck and where new cards go) stays its own until it is reloaded. The scanned list is kept on each device (see [Scanning cards](/about/scanning-cards)).
 
-Choosing an unchanged value does not write preferences. Quick changes are combined into one save, and writes are sent in order so an older request cannot overwrite a newer change. Main price source is saved once before reloading prices. A failed save is reported and retained for a later retry, not retried in a tight loop.
-
 | Setting | Choices | Default | Where to change it |
 |---|---|---|---|
 | Theme | Light, Dark, System | Light | View menu, phone Menu |
@@ -29,8 +27,8 @@ Choosing an unchanged value does not write preferences. Quick changes are combin
 | Switcher sort (collections, decks) | Recently opened, Name, Date created, Card count, Value (collections), Format and Commander (decks) | Recently opened | Sort in the switcher list |
 | Recently opened | When each collection and deck was last opened | None | Opening a collection or deck |
 | Collection sort | Name, Price, highest first, Price, lowest first, Quantity, Set and number | Name | Options in the collection view |
-| Collection layout, desktop | Grid, Binder, List | Grid (List for accounts from before 0.7.0 that used it) | Options in the collection view, Grid layout, Binder layout, List layout, B |
-| Collection layout, phone | Grid, Binder, List | Grid, or the layout chosen before 0.7.0 | Options in the collection view on a phone |
+| Collection layout, desktop | Grid, Binder, List | Grid | Options in the collection view, Grid layout, Binder layout, List layout, B |
+| Collection layout, phone | Grid, Binder, List | Grid | Options in the collection view on a phone |
 | Card size | Small, Medium, Large | Medium | Options in the collection view (Grid layout) |
 | Deck view | List, Text, Stacks, Grid | List | The deck's Cards tab |
 | Deck groups | Type, Mana value, Color, Rarity, Tag, None | Type | Group on the deck's Cards tab |

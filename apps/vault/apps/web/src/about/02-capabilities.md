@@ -26,6 +26,12 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Click a result's set code or rarity to filter by it.
 - Show each result's price.
 - Show a card's image, mana cost, rules text, printing details, prices and how many copies you own, and want, in the Card panel.
+- The card page's Prices table (every store, retail and buylist), Oracle and Printed text, the formats a card can lead, and Found in.
+- Search syntax `is:reprint`, `is:starter`, `can:commander`, `can:oathbreaker`, `can:brawl`, `store:`, `buylist` and `in:`.
+- The printing chooser in Grid (the default), List or Binder with a card size, kept for your account, and finish buttons with prices under each picture.
+- Set symbols and block, parent set and digital details in filters, set pickers, set completion, the card page and the printing chooser.
+- Rules text and mana costs on the card page show symbols as pictures.
+- Suggestions for card names, types, keywords and artists in card search, Quick add, the scanner and the card maker.
 
 ### Collections
 
@@ -55,6 +61,8 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Show on each entry the decks its copies fill, and filter entries by In a deck or Not in a deck.
 - Import from ManaWorks Vault, Moxfield, ManaBox, Archidekt, Deckbox and TCGplayer CSV files and plain text lists, with the format detected from the file and changeable, into an existing or a new collection, with a preview before anything is added.
 - Export the whole collection, the filtered cards, the picked cards or the missing cards in any of those formats.
+- Imports match the exact printing by a TCGplayer, Card Kingdom or CardSphere id, or a TCGplayer SKU.
+- New collection... in every list where cards go to a collection, and Change collection... on a pack.
 
 ### Physical Library
 
@@ -117,6 +125,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Check which deck cards have a linked copy, where they are, and what the missing cards cost.
 - Export the missing cards of a deck as text, or add them to the wishlist.
 - Show deck statistics, colored mana symbols beside the cards that make each color, and the deck's value.
+- Add precon as deck... and Add precon to collection...; Scan barcode... for a product's barcode in Purchases.
 
 ### Play
 
@@ -124,6 +133,33 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Draw opening hands, mulligan, draw, search and shuffle the library, and move cards between zones by dragging or with a destination selector, including the top or bottom of the library.
 - Tap, untap, copy, attach and turn battlefield cards face down, and add or remove +1/+1, -1/-1, loyalty, charge or custom counters.
 - Add and remove tokens, track life, poison and energy, roll a d20 and flip a coin. Refreshing the page ends the game.
+
+### Notes and the Wiki
+
+- Web pages into notes: paste from a browser, Import pages... with .html files and saved web pages, and New page from web address..., keeping the main article of whole pages, simplified to what the editor shows, with copies of the pictures and a Source line. Page creation also works when opening the app over local-network HTTP.
+- Notes on every deck and collection (the Notes tab; a deck's top page is its description), and pages not attached to anything, in trees of child pages.
+- A rich text editor with a toolbar and typed shortcuts: headings, bold, italic, strikethrough, code, lists, checklists, quotes, code blocks, dividers, tables, web links, page links (`[[`), card links with the card's picture, and pictures that are pasted, dropped or chosen. Pages save themselves and are stored as markdown.
+- The Wiki tab: search across every page, Pinned, Recent, and the Decks, Collections and My pages sections, with drag and drop to reorder pages and move them between decks, collections and My pages.
+- Built-in templates (Deck primer, Combo, Sideboard guide, Collection plan) and your own, from Save as template....
+- History of each page with Restore, and a choice of which text to keep when two people save the same page.
+- Notes follow sharing; My pages stay private.
+- Markdown import (files or an Obsidian-style zip, with pictures) and export as a zip of .md files with pictures; deck text exports carry the deck's notes.
+- Notes in the Android app without a connection, with pictures added offline and a choice of text when a page changed meanwhile.
+
+### Purchases
+
+- Purchases with product lines and single cards, tax and shipping spread over the lines, Open... with pulled cards tied to the opening, sealed values with history, card and product sales that remove copies, trades recorded when completed, imported purchase prices, Spent, Received, Value now and Gain or loss with a chart, History filters, CSV export, undo and backups.
+- Single cards found by search with pictures and every printing, scanned into the purchase, or taken from the scanned list; a searchable set list; receipts read from a photo, PDF or screenshot and kept with the entry; places shared on the server, editable by every account, merged and deleted by admins; who paid shipping on each sale; trade entries with Gave, Got, Net and Original cost; opening buttons Add cards, Scan, Add existing copies... and Done opening.
+- An opening started on the web page is picked up by the phone: the scanner scans into it, the open app asks to start scanning, and the background check shows Opening started with Start scanning.
+- Pulled cards stay on their pack until removed there with **Remove from pack...**, which keeps or deletes the card; deleted copies stay listed as Gone; each pack shows Value when pulled (fixed), Pulled value and Value now; the entry tables are grids with Finish, Value when pulled and State columns.
+- Packs opened one at a time: Open how many packs?, each pack its own opening with Next pack, Move to pack..., and cost, values and gain or loss per pack and per product.
+- Read receipt: a Match cards step for single cards (the printing guessed from the set, version, finish and condition), the order date, taxes and pickup, ignored order page buttons, the order number in the Note and sets from product names.
+- Add existing copies... by collection, in List, Grid or Binder, with free counts and Show all.
+- Picking several rows in purchase history: delete several entries, remove several cards from their pack, or move them to another pack.
+- Opening names, the product table and the history use the product name.
+- Opening a named Commander deck adds its decklist to the collection and ties every card to the opening in one step.
+- A Product name on every line, with the named products of the line's set (Commander decks, bundles and others from MTGJSON) to pick from; receipts fill it ("Landing Party", "Beam Me Up Bundle").
+- Expected value of booster packs on purchase lines and openings, Open virtual packs..., and a warning on a pulled card its pack cannot hold.
 
 ### Proxies and custom cards
 
@@ -134,6 +170,14 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - After exporting, add the printed cards as proxies to a collection or deck.
 - Make custom cards in the card maker: every card field, mana symbol buttons, ManaWorks Vault's own frames in six styles and every color, hybrid, gold, artifact, colorless, land and vehicle, with a frame picker, an automatic legendary crown and power and toughness box, creature, planeswalker, saga, token, split and double-faced cards, open-licensed card fonts, uploaded art or a card's art with move and zoom, and PNG export.
 - Save custom cards to the card database for every account, in custom sets with their own codes, names, release dates and symbols, with colors, color identity, finishes, prices, legality and tokens, found with `is:custom`.
+- Custom set symbols in PNG or WebP get rarity colors too, and a set's common symbol can be white.
+- A Custom sets tab beside Print and Card maker: the set list, the set's fields, a main symbol and a symbol for each rarity, a sample card for each rarity and the set's cards.
+- One art library for the server.
+- Custom sets have a right-click menu (Edit set..., Show its cards, New card in this set, Delete...) and their own tab to change the name, code, release date and symbols, with undo. Set symbols can be SVG, a Scryfall set symbol or a picture, drawn in rarity colors, with a symbol of its own for any rarity.
+- One Symbols window in the card maker puts symbols at the cursor of the mana cost or rules text, with Scryfall's full symbol list and names.
+- Card backs for proxies: mirrored back pages in the PDF, and back.jpg in the MakePlayingCards zip.
+- The print list sorts (Order added, Name, Set, Mana value, Rarity, Color, Price, Count) and shows as a List, Grid or Binder; the PDF follows its order.
+- Card pictures for printing are fetched three at a time and tried twice; the server uses a smaller size when the full-size picture cannot be had, and cards still without a picture are listed before a PDF or zip is made.
 
 ### Sending and sharing
 
@@ -144,6 +188,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 ### Editing
 
 - Undo and redo collection and deck edits, including bulk removes and moves, up to 150 steps per session.
+- Undo and Redo buttons in the top bar.
 
 ### Card database
 
@@ -152,6 +197,12 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Keep card pictures on the server in the sizes an admin chooses, each with an estimated download size, downloaded in the background after each update (only new or changed pictures) with pause, resume and a minimum free space, in a picture folder that can be moved.
 - Show the number of printings and the date of the last update in the status bar.
 - Skip a card whose record fails a check instead of stopping the update, and list the skipped cards.
+- MTGJSON data kept on the server: every printing's MTGJSON record, prices from TCGplayer, Card Kingdom, CardSphere, Cardmarket and Cardhoarder (retail and buylist, for each finish), booster contents, sealed product contents, TCGplayer SKUs and the keyword and card type lists, with their own part list and buttons in Administration.
+- A main price source chosen for each account (Main price source... in the View menu), used by every price and value, with fallback stores.
+- 90 days of price history from every store, filled in once when an admin chooses, then one day at a time; the card page's Price history has one line per store.
+- Prices in US dollars only.
+- Scryfall's printing changes are applied: merged printings move every copy, deck card and list line; removed printings show Printing removed.
+- Card languages in Administration: English and unofficial, all, or chosen languages, with a size estimate.
 
 ### Scanning
 
@@ -177,11 +228,9 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 - Sign in with a user name and password. Sign-up is open, by one-time invite code, or closed.
 - Admins: first-run Setup, and Administration with Accounts, Sign-up, Card database, Pictures, Storage and backups, Devices, Security, Server and Activity. Settings set by environment variables are locked and say which variable sets them.
-- Administrative account reads run only on the visible Accounts page, with short-lived reuse, minute refreshes and invalidation after changes. Unrelated state changes do not reload accounts.
 - Change your password, which signs out your other devices and phones.
 - See the phones signed in to your account in Devices..., and remove any of them.
 - Keep theme, panel layout, workspace, card layout, where new cards go, open collection and proxy sheet choices per account. Theme, card layout, list groupings, sorts, scanner settings, the proxy sheet and saved workspaces follow the account to other devices at once.
-- Save preferences only when changed, combine quick changes and serialize writes. Reuse concurrent JSON reads without caching errors or private Physical Library responses.
 
 ### Interface
 
@@ -193,11 +242,18 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Phone layout with Home, Search, Collection, Decks, Trade, Proxies and Scan tabs, a nested menu at the top right, full-screen sheets and an installable home screen app.
 - The app's own choice lists everywhere, with a search box for long lists and a sheet on phones.
 - A built-in About guide (this guide).
-- Pause automatic API polling and live streams while hidden, then refresh on return. Catalog and picture status have shared request owners.
+- Each tab opens where it was left; pressing the tab's button again goes back to its first screen.
+- Finish lines as a card layout item; hidden, a click on a picture of more than one kind of copy asks which one.
+- Workspaces in the account menu.
+- List views in decks, collections, All collections, card search and the print list: ten groupings, five sorts, mana symbols, columns on wide screens and a menu button on each row.
+- A pip bar under every card picture (above each picture in deck Stacks) holds all the pips, so nothing covers the card.
+- Card layout (View menu): drag the count, printings, finish, status marks, price and buttons to the corners of the picture, the row under it (left or right), a second line or the bottom, or hide them; one layout for every section or one per section (Card search, Collections, Decks, Trade, Proxies).
+- Live updates: changes made in the app, on another device or by someone sharing a collection or deck show on open pages within a second or two, without reloading.
+- Prices on pictures (View menu): a price pip on every card picture, off by default.
 
 ### Android app
 
-- An Android app (Android 8.0 or newer) with every feature of the phone layout, installed from the APK on the GitHub releases page.
+- An Android app (Android 8.0 or newer) with every feature of the phone layout. It is under development and has no signed download yet.
 - Sign in a phone with a server address, then a user name and password; the phone keeps its own device sign-in.
 - Use collections, decks, card search with the full search syntax, card pages with rulings and the scanner without a connection, and create collections and decks offline, with changes sent when the connection returns.
 - Go offline only when the server cannot be reached, with a sync button that always shows the state and syncs now.
@@ -205,93 +261,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Scan with the phone's own text recognition, matched against the card list on the phone when offline.
 - Notifications for new offers in the Inbox, checked in the background about every 15 minutes, optionally only on Wi-Fi.
 - The Back button, the Android share sheet for exports and backups, sharing lists into the app to import them and pictures or PDFs to read as receipts, background sync as soon as the phone is online, https (or plain http on a home network), and a daily check of your server for a newer app.
-
-### 0.23.0 additions
-
-- Web pages into notes: paste from a browser, Import pages... with .html files and saved web pages, and New page from web address..., keeping the main article of whole pages, simplified to what the editor shows, with copies of the pictures and a Source line. Page creation also works when opening the app over local-network HTTP.
-
-### 0.22.0 additions
-
-- Notes on every deck and collection (the Notes tab; a deck's top page is its description), and pages not attached to anything, in trees of child pages.
-- A rich text editor with a toolbar and typed shortcuts: headings, bold, italic, strikethrough, code, lists, checklists, quotes, code blocks, dividers, tables, web links, page links (`[[`), card links with the card's picture, and pictures that are pasted, dropped or chosen. Pages save themselves and are stored as markdown.
-- The Wiki tab: search across every page, Pinned, Recent, and the Decks, Collections and My pages sections, with drag and drop to reorder pages and move them between decks, collections and My pages.
-- Built-in templates (Deck primer, Combo, Sideboard guide, Collection plan) and your own, from Save as template....
-- History of each page with Restore, and a choice of which text to keep when two people save the same page.
-- Notes follow sharing; My pages stay private.
-- Markdown import (files or an Obsidian-style zip, with pictures) and export as a zip of .md files with pictures; deck text exports carry the deck's notes.
-- Notes in the Android app without a connection, with pictures added offline and a choice of text when a page changed meanwhile.
-
-### 0.21.0 additions
-
-- MTGJSON data kept on the server: every printing's MTGJSON record, prices from TCGplayer, Card Kingdom, CardSphere, Cardmarket and Cardhoarder (retail and buylist, for each finish), booster contents, sealed product contents, TCGplayer SKUs and the keyword and card type lists, with their own part list and buttons in Administration.
-- A main price source chosen for each account (Main price source... in the View menu), used by every price and value, with fallback stores.
-- 90 days of price history from every store, filled in once when an admin chooses, then one day at a time; the card page's Price history has one line per store.
-- The card page's Prices table (every store, retail and buylist), Oracle and Printed text, the formats a card can lead, and Found in.
-- Add precon as deck... and Add precon to collection...; Scan barcode... for a product's barcode in Purchases.
-- Expected value of booster packs on purchase lines and openings, Open virtual packs..., and a warning on a pulled card its pack cannot hold.
-- Search syntax `is:reprint`, `is:starter`, `can:commander`, `can:oathbreaker`, `can:brawl`, `store:`, `buylist` and `in:`.
-- Imports match the exact printing by a TCGplayer, Card Kingdom or CardSphere id, or a TCGplayer SKU.
-- Each tab opens where it was left; pressing the tab's button again goes back to its first screen.
-- New collection... in every list where cards go to a collection, and Change collection... on a pack.
-- Custom set symbols in PNG or WebP get rarity colors too, and a set's common symbol can be white.
-
-### 0.20.0 additions
-
-- Purchases: a Product name on every line, with the named products of the line's set (Commander decks, bundles and others from MTGJSON) to pick from; receipts fill it ("Landing Party", "Beam Me Up Bundle").
-- Opening a named Commander deck adds its decklist to the collection and ties every card to the opening in one step.
-- Opening names, the product table and the history use the product name.
-- A Custom sets tab beside Print and Card maker: the set list, the set's fields, a main symbol and a symbol for each rarity, a sample card for each rarity and the set's cards.
-
-### 0.19.0 additions
-
-- The printing chooser in Grid (the default), List or Binder with a card size, kept for your account, and finish buttons with prices under each picture.
-- Finish lines as a card layout item; hidden, a click on a picture of more than one kind of copy asks which one.
-- Undo and Redo buttons in the top bar.
-- Picking several rows in purchase history: delete several entries, remove several cards from their pack, or move them to another pack.
-- Add existing copies... by collection, in List, Grid or Binder, with free counts and Show all.
-- Read receipt: a Match cards step for single cards (the printing guessed from the set, version, finish and condition), the order date, taxes and pickup, ignored order page buttons, the order number in the Note and sets from product names.
-- Packs opened one at a time: Open how many packs?, each pack its own opening with Next pack, Move to pack..., and cost, values and gain or loss per pack and per product.
-
-### 0.18.0 additions
-
-- Purchases: pulled cards stay on their pack until removed there with **Remove from pack...**, which keeps or deletes the card; deleted copies stay listed as Gone; each pack shows Value when pulled (fixed), Pulled value and Value now; the entry tables are grids with Finish, Value when pulled and State columns.
-- An opening started on the web page is picked up by the phone: the scanner scans into it, the open app asks to start scanning, and the background check shows Opening started with Start scanning.
-- Workspaces in the account menu.
-- The search, its results and its scroll position are kept when switching tabs.
-
-### 0.17.0 additions
-
-- Purchases: single cards found by search with pictures and every printing, scanned into the purchase, or taken from the scanned list; a searchable set list; receipts read from a photo, PDF or screenshot and kept with the entry; places shared on the server, editable by every account, merged and deleted by admins; who paid shipping on each sale; trade entries with Gave, Got, Net and Original cost; opening buttons Add cards, Scan, Add existing copies... and Done opening.
-- List views in decks, collections, All collections, card search and the print list: ten groupings, five sorts, mana symbols, columns on wide screens and a menu button on each row.
-- Prices in US dollars only.
-- One art library for the server.
-
-### 0.16.0 additions
-
-- Purchases: purchases with product lines and single cards, tax and shipping spread over the lines, Open... with pulled cards tied to the opening, sealed values with history, card and product sales that remove copies, trades recorded when completed, imported purchase prices, Spent, Received, Value now and Gain or loss with a chart, History filters, CSV export, undo and backups.
-
-### 0.15.0 additions
-
-- A pip bar under every card picture (above each picture in deck Stacks) holds all the pips, so nothing covers the card.
-- Card layout (View menu): drag the count, printings, finish, status marks, price and buttons to the corners of the picture, the row under it (left or right), a second line or the bottom, or hide them; one layout for every section or one per section (Card search, Collections, Decks, Trade, Proxies).
-- Live updates: changes made in the app, on another device or by someone sharing a collection or deck show on open pages within a second or two, without reloading.
 - In the Android app one tap opens a collection or deck.
-- Custom sets have a right-click menu (Edit set..., Show its cards, New card in this set, Delete...) and their own tab to change the name, code, release date and symbols, with undo. Set symbols can be SVG, a Scryfall set symbol or a picture, drawn in rarity colors, with a symbol of its own for any rarity.
-- One Symbols window in the card maker puts symbols at the cursor of the mana cost or rules text, with Scryfall's full symbol list and names.
-- An art library per account for the card maker.
-- Set symbols and block, parent set and digital details in filters, set pickers, set completion, the card page and the printing chooser.
-- Rules text and mana costs on the card page show symbols as pictures.
-- Scryfall's printing changes are applied: merged printings move every copy, deck card and list line; removed printings show Printing removed.
-- Suggestions for card names, types, keywords and artists in card search, Quick add, the scanner and the card maker.
-- Card backs for proxies: mirrored back pages in the PDF, and back.jpg in the MakePlayingCards zip.
-- Card languages in Administration: English and unofficial, all, or chosen languages, with a size estimate.
-
-### 0.14.0 additions
-
-- Prices on pictures (View menu): a price pip on every card picture, off by default.
-- The print list sorts (Order added, Name, Set, Mana value, Rarity, Color, Price, Count) and shows as a List, Grid or Binder; the PDF follows its order.
-- Card pictures for printing are fetched three at a time and tried twice; the server uses a smaller size when the full-size picture cannot be had, and cards still without a picture are listed before a PDF or zip is made.
-- The card maker has a mana symbol picker and five frame styles: Classic, Borderless, Full art, Showcase and Nickname. On a phone the whole card shows small at the top and a tap shows it full size.
 
 ### Forge: projects and sets
 
@@ -314,12 +284,6 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - 33 built-in fonts, with bold, italic and all capitals.
 - Short set names, automatic or typed once per set.
 - Depth profiles: standard (2 mm base, symbol and text 0.5 mm sunk and 1 mm above, 3 mm in all), low, bold, flush inlay and engraved, saved as named profiles.
-- Reuse label and divider preview geometry for base, symbol and grid color changes, and text or mana color changes that preserve grouping.
-- Reuse unchanged text, symbol and mana outlines across geometry edits with bounded caches.
-- Reuse unchanged outline ring construction within each label or divider build.
-- Reuse label and divider geometry when changing their title while a set is selected.
-- Reuse matching label and divider part meshes across preview edits with bounded storage.
-- Retain byte-identical label and divider preview buffers after geometry edits.
 - The symbol and the text keep the same depth while Same depth for symbol and text is on, or take their own depths when it is off.
 - Filament palette of 1 to 16 slots with names and colors, saved as named color sets.
 
@@ -358,17 +322,6 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Optional rear magnet pockets drive rear wall thicknesses from magnet dimensions and enclosed filament skin; housing screw joints and dowels can require a thicker rear wall. Without magnets, the housing rear wall automatically fits the joints above an adjustable minimum. Preview-only magnets and reported pause heights help setup. Slicer and physical print verification are necessary.
 - Keep several labels and dividers in a project: add, duplicate, rename and delete them, copy in saved designs, and create one label per set that fills the drawers top row first. Choose a project label for each drawer and view it straight on in its slot. Resize every project label and divider for the holder and grooves. Raised symbols and text are excluded from label dimensions and holder-depth checks; unsupported base fits and handle collisions are rejected.
 - Select separate drawer and housing filament colors, including in color-capable exports. Preview cards show a plain Generic back.
-- Reuse unchanged drawer geometry when changing drawer filament colors or card preview appearance, and reuse matching trays, shaped fronts and handles after project or embedded label edits. Tray templates also survive row and column count changes.
-- Retain unaffected front and handle shaping when magnet cavity changes do not alter its inputs.
-- Reuse unchanged drawer front and handle shaping groups when changing drawer quantities.
-- Reuse assembly and tray geometry when editing magnet dimensions while magnets are disabled.
-- Prepare perforated trays, trim tray fronts and shape fronts and handles in cancellable background workers.
-- Reuse assembly geometry when changing drawer filament colors, assigned label or divider base, symbol and grid colors, text or mana colors that preserve grouping, and unused default text colors.
-- Keep assembly geometry when assigned row-based layout names or preset identities change without changing their rows.
-- Opt-in browser-console geometry diagnostics report mesh, cache and renderer measurements, including changed preview-cache dependencies and lazy Manifold evaluation and mesh extraction time.
-- Reuse matching label and project-divider templates across drawer rebuilds while keeping each printable placement independent.
-- Share matching tray preview buffers across independently positioned and visible drawers without changing printable meshes.
-- Share matching repeated-label preview buffers while keeping each label's position, color and printable mesh independent.
 - Preview the assembly without resetting the camera on edits. Export a one-piece housing, closed back down, with named drawers and divider parts through the common Export dialog.
 - Set printer width, depth, height and plate margin. Warning mode identifies oversized parts on all three axes. Automatic split mode divides supported oversized tray and housing solids into closed pieces, verifies each piece fits, and gives flat-face adhesive assembly guidance. It refuses cuts through a tray's usable cavity and refuses to split housings with screw joints, dowels or magnets, labels, handles and holders.
 
@@ -385,8 +338,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 - Bambu Studio and OrcaSlicer 3MF project with part slot metadata, printer-bed placement and a preview image. With colors enabled it includes PLA filament types; check the imported profiles, parts and placement before printing.
 - Standard 3MF with grouped assemblies or one colored object per part, without slicer profiles. Slicers may split or move parts; check names, filament assignments and alignment including height.
-- Remove exact zero-area faces from drawer 3MF, OBJ and AMF meshes when topology checks permit; report an error when the repair cannot be validated.
-- Retry label and divider faces with exact zero-area triangles without moving their outlines; warn and block printing exports when the retry cannot be validated.
+- Check and repair models before a printing export, and stop with a message when a model cannot be repaired.
 - STL as one combined mesh, or one STL per filament slot in a zip file. Drawer exports warn that STL meshes can contain zero-area triangles.
 - OBJ and AMF with colors, SVG top view, DXF outlines and a PNG picture of the 3D preview.
 - Export many at once: sets, built from the open label, a saved label or a divider shape, as one Bambu project with the labels packed onto plates or one plate per item, or a zip with one file per item.
@@ -396,7 +348,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 - Open a dedicated zoomable workspace with selectable paper pages: Letter, Legal, 11 x 17, A4 and A3, orientation, margins and automatic or fixed scale.
 - Select project components, orthographic and isometric views, and axis-positioned sections. Show overall dimensions and a paginated parameter schedule.
-- Export one page or all pages to PDF, SVG, DXF and PNG. Reuse unchanged geometry while preserving current-design checks after errors.
+- Export one page or all pages to PDF, SVG, DXF and PNG.
 - See [Engineering drawings](/about/forge-drawings) for instructions and the current limits of feature dimensioning.
 
 ### Forge: Saving

@@ -42,7 +42,7 @@ The first time, an admin can download MTGJSON's last 90 days of every store's pr
 
 ## Currency
 
-Every price and value is in US dollars. Euro prices are not stored; euro prices saved by versions before 0.17.0 are removed when the server starts with 0.17.0.
+Every price and value is in US dollars. Euro prices are not stored.
 
 ## The price of a copy
 
@@ -104,4 +104,3 @@ Each chart is a list of bars in one color. The figure at the end of each bar is 
 | Top sets | The twelve sets with the highest value, with their set code |
 
 In a collection, clicking a bar (or pressing Enter on it) opens the Cards tab with only the matching rows, shown as a filter tag; see [Collections](/about/collections). Deck charts are not clickable. Deck statistics leave out the maybeboard, and start with Mana symbols and sources; see [Decks](/about/decks).
-

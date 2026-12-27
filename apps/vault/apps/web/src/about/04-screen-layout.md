@@ -247,7 +247,7 @@ The things that can be placed:
 | Finish and copy details | FOIL, ETCHED and special foils, condition, language, Proxy and the number for trade |
 | Status marks | Missing, Upgrade wanted, Owned and Other version owned, In deck, Printing removed, Custom |
 | Finish lines | The lines under a picture that stands for more than one kind of copy (such as REGULAR 1 and FOIL 1), one per kind, to pick one. With Finish lines hidden, clicking such a picture asks which kind of copy, listing each with its finish and count |
-| Library roles | Suggested or saved role bubbles on Physical Library pictures; move or hide them without changing classifications |
+| Library roles | Role bubbles on Physical Library pictures; move or hide them without changing classifications |
 | Price | The price, when Prices on pictures is on |
 | Buttons | The add buttons (+ name, + Wishlist) or the print list count and Remove |
 

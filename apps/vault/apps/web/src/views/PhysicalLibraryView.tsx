@@ -108,7 +108,7 @@ export function PhysicalLibraryView() {
         <label>Within color identity<input aria-label="Within color identity" value={filters.identity} onChange={(event) => setFilter("identity", event.target.value.toUpperCase().replace(/[^WUBRG]/g, ""))} placeholder="e.g. BG (includes colorless)" /></label>
         <button type="button" className="btn" onClick={() => { setFilters(EMPTY_LIBRARY_FILTERS); setLimit(60); }}>Clear Library filters</button>
       </div>
-      {!filters.collection && <p className="note">Role filters use stable roles. Select a collection to see its customized taxonomy codes and display order.</p>}
+      {!filters.collection && <p className="note">Choose a collection to see its own role codes and order.</p>}
       {error && <p role="alert" className="library-error">{error} <button type="button" className="btn" onClick={() => void reload()}>Retry Library</button></p>}
       {!data && !error && <p role="status">Loading Library...</p>}
       {data && <p role="status">{entries.reduce((total, entry) => total + entry.quantity, 0).toLocaleString()} copies in {entries.length.toLocaleString()} inventory rows</p>}
@@ -125,7 +125,6 @@ export function PhysicalLibraryView() {
           const effective = roleIds(entry);
           const roles = orderedTaxonomy(collection.taxonomy).filter((node) => effective.includes(node.id)).map((node) => node.id);
           const badges = <div className="library-roles">
-            <span className="badge">{entry.library.classification.roles === null ? "Suggested roles (unverified): " : "Saved roles: "}</span>
             {roles.length ? roles.map((id) => {
               const node = collection.taxonomy.find((item) => item.id === id);
               return <button type="button" className="badge tag" key={id} title={node?.label}
@@ -234,7 +233,7 @@ function EntryEditor({ entry, collection, onSaved }: { entry: LibraryEntry; coll
   });
   return (
     <div className="library-editor">
-      <p className="note">Roles apply to this card across printings in {collection.name}. Suggestions are incomplete and may be wrong. Saving an empty manual role set is allowed.</p>
+      <p className="note">These roles apply to every printing of this card in {collection.name}. Automatic roles can be wrong or incomplete. Untick the box to choose your own, or none.</p>
       <fieldset disabled={busy}>
         <legend>Decimal classifications</legend>
         <label><input type="checkbox" checked={automatic} onChange={(event) => { setAutomatic(event.target.checked); setPrimaryId(""); setPrimaryMode("auto"); }} /> Use automatic role suggestions</label>
@@ -244,7 +243,7 @@ function EntryEditor({ entry, collection, onSaved }: { entry: LibraryEntry; coll
             if (!event.target.checked && primaryId === node.id) setPrimaryId("");
           }} /> {node.code} {node.label}</label>
         ))}</div>}
-        <label>Decimal home selection<Picker label="Decimal home selection" value={primaryMode} options={choices([["auto", "Automatic (lowest stable role ID)"], ["manual", "Manual home divider"]])}
+        <label>Decimal home selection<Picker label="Decimal home selection" value={primaryMode} options={choices([["auto", "Automatic"], ["manual", "Manual home divider"]])}
           onChange={(value) => { if (value === "auto" || value === "manual") setPrimaryMode(value); }} /></label>
         {primaryMode === "manual" && <label>Home divider<Picker label="Home divider" value={primaryId} options={choices([["", "No home selected"], ...orderedTaxonomy(collection.taxonomy).filter((node) => effective.includes(node.id)).map((node): [string, string] => [node.id, `${node.code} ${node.label}`])])} onChange={setPrimaryId} /></label>}
         <button type="button" className="btn primary" onClick={() => void saveClassification()}>Save classifications</button>
@@ -278,7 +277,7 @@ function LibrarySettings({ collections, onSaved }: { collections: LibraryCollect
       <label><input type="checkbox" checked={store.prefs.libraryTracking} onChange={(event) => store.setPrefs({ libraryTracking: event.target.checked })} /> Track actual physical locations</label>
       <label>Taxonomy collection<Picker label="Taxonomy collection" value={id} options={choices(collections.map((item): [string, string] => [item.id, item.name]))} onChange={setId} /></label>
     </div>
-    <p className="note">Turning location tracking off retains saved allocations. Each collection has its own taxonomy. Sharing off keeps the owner's Library data private; collaborators still see the collection's cards and default suggestions. Library reads and edits require a server connection on Android.</p>
+    <p className="note">Turning location tracking off keeps the saved places. Each collection has its own roles and codes. With sharing off, only you see your Library data; collaborators still see the collection's cards and automatic roles. The Android app needs a connection for the Library.</p>
     {collection && <TaxonomyEditor key={`${collection.id}:${collection.revision}`} collection={collection} onSaved={onSaved} />}
   </section>;
 }
@@ -320,7 +319,7 @@ function TaxonomyEditor({ collection, onSaved }: { collection: LibraryCollection
     <fieldset disabled={busy || !collection.canEdit}>
       <legend>Decimal taxonomy order and codes: {collection.name}</legend>
       {owner && <label><input type="checkbox" checked={shared} onChange={(event) => setShared(event.target.checked)} /> Share Library data with collection collaborators</label>}
-      <p className="note">Move categories or roles up/down to change display order only. Edit three-digit filing codes separately; category codes end in 00 and role codes must share their parent's hundred. Category code edits also update child code prefixes. All changes are validated and saved together, so code swaps are supported.</p>
+      <p className="note">Up and Down change only the display order. Category codes end in 00, and the codes of their roles start with the same digit. Changing a category code changes its roles' codes too.</p>
       <div className="library-taxonomy">
         {orderedTaxonomy(draft).map((node) => {
           const siblings = draft.filter((item) => item.parentId === node.parentId).sort((a, b) => a.order - b.order);

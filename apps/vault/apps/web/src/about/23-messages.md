@@ -197,7 +197,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Could not copy to the clipboard | The browser refused clipboard access | Allow clipboard access for the site, or use a secure (HTTPS) address |
 | Could not action. | The action failed and the server gave no reason, often because the server could not be reached | Check the connection and try again |
 
-### MTGJSON, precons, barcodes and packs (0.21.0)
+### MTGJSON, precons, barcodes and packs
 
 | Message | Cause | What to do |
 |---|---|---|
@@ -218,7 +218,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Not found in Play booster, Foundations | A pulled card its pack cannot hold | Check the card, or Move to pack... / Remove from pack... |
 | This picture has no transparent background, so it keeps its own colors. | A JPEG or opaque main symbol with Rarity colors on | Use an SVG, or a PNG or WebP with a transparent background |
 
-### Notes and the Wiki (0.22.0)
+### Notes and the Wiki
 
 | Message | Cause | What to do |
 |---|---|---|
@@ -270,7 +270,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | A card back can be up to 6 MB | Upload back... with a larger file |
 | No card back is uploaded | Card backs is Uploaded back and none was uploaded |
 | Upload a card back first, or choose another card back | Making a PDF with Uploaded back and none uploaded |
-| The card back is not downloaded yet. An admin can update the card database to download it | Making a PDF with Standard back before the first update with 0.15.0 |
+| The card back is not downloaded yet. An admin can update the card database to download it | Making a PDF with Standard back before the card database was updated |
 | This set has no symbol | A set without a saved symbol |
 | Give the set a name | A custom set without a name |
 | The release date must be a date such as 2026-11-19 | A custom set release date that is not a date |
