@@ -3,6 +3,7 @@
 ## 0.65 (2026-12-26): One version for Kartotek
 
 - Every update has its own version number. Vault, Forge, the Android app and the Docker image show the same one. Before, updates kept the number 0.64.0 and Forge had its own.
+- Sign in from a phone or other device that opens Kartotek through an https address. Before, some of these setups showed "Origin not allowed".
 - Forge is now fully part of Kartotek. It opens as a tab like the others, without loading a separate page, and an open project stays open while you use another tab.
 - Forge asks about unsaved edits in the same window style as the rest of Kartotek, with **Save**, **Discard changes** and **Cancel** in one question.
 - The Forge guide is part of this guide, so **Search user guide** finds Forge pages too.

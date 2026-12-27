@@ -213,6 +213,9 @@ export async function buildApp(
 
   const externallySecure = (request: { protocol: string; headers: Record<string, string | string[] | undefined>; raw: { socket: { remoteAddress?: string } } }) =>
     request.protocol === "https" || (trustedProxies.has(request.raw.socket.remoteAddress ?? "") && request.headers["x-forwarded-proto"] === "https");
+  // The browser itself says that the page and the server share one address. Page scripts cannot set or change this header,
+  // and browsers leave it out on plain http network addresses. It covers an HTTPS proxy that is not in the trusted list.
+  const browserSaysSameOrigin = (headers: Record<string, string | string[] | undefined>) => headers["sec-fetch-site"] === "same-origin";
   app.addHook("onRequest", async (request, reply) => {
     const origin = request.headers.origin;
     const path = request.url.split("?")[0] ?? "/";
@@ -220,8 +223,9 @@ export async function buildApp(
     const androidOrigin = typeof origin === "string" && APP_ORIGINS.has(origin);
     if (requireSignIn && isApi && origin !== undefined) {
       const expected = (externallySecure(request) ? "https" : "http") + "://" + (request.headers.host ?? "");
-      if (origin !== expected && !androidOrigin) return reply.code(403).send({ error: "Origin not allowed." });
-      if (androidOrigin && origin !== expected && request.headers.cookie) return reply.code(403).send({ error: "Device requests cannot use browser cookies." });
+      const sameOrigin = origin === expected || browserSaysSameOrigin(request.headers);
+      if (!sameOrigin && !androidOrigin) return reply.code(403).send({ error: "Origin not allowed." });
+      if (androidOrigin && !sameOrigin && request.headers.cookie) return reply.code(403).send({ error: "Device requests cannot use browser cookies." });
     }
     if (handleCrossOrigin(request, reply)) return reply;
     reply.header("x-content-type-options", "nosniff");
@@ -271,7 +275,8 @@ export async function buildApp(
   });
 
   const secure = (request: Parameters<typeof externallySecure>[0]) =>
-    secureMode === "always" ? true : secureMode === "never" ? false : externallySecure(request);
+    secureMode === "always" ? true : secureMode === "never" ? false : externallySecure(request)
+      || (browserSaysSameOrigin(request.headers) && String(request.headers.origin ?? "").startsWith("https://"));
   const address = (request: { ip: string }) => request.ip;
 
   app.addContentTypeParser(
