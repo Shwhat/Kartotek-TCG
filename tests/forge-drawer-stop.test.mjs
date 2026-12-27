@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 
-const source = readFileSync(new URL('../apps/forge/ui/js/drawer-stops.js', import.meta.url));
+const source = readFileSync(new URL('../apps/vault/forge/ui/js/drawer-stops.js', import.meta.url));
 test('drawer-stop head radius preserves original geometry', () => {
   const context = vm.createContext({});
   new vm.Script(source.toString()).runInContext(context);

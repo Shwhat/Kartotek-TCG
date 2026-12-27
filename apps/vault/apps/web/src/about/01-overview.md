@@ -6,9 +6,9 @@ Kartotek TCG is a self-hosted Magic: The Gathering fan application. It is indepe
 
 Sign in to your server to manage collections and decks in Vault. The shared catalog describes cards, while your collection tracks individual printings and variants. Catalog refreshes and live providers may need a network connection.
 
-Forge designs labels, dividers and drawers. A suggested class may apply to multiple printings; a call number adds the set and collector number. An unknown acquisition date stays unknown. Only a confirmed inventory assignment moves stock. Saving or exporting a label leaves your collection unchanged.
+Forge, one of the tabs in Kartotek, designs labels, dividers and drawers to print. A suggested class may apply to multiple printings; a call number adds the set and collector number. An unknown acquisition date stays unknown. Only a confirmed inventory assignment moves stock. Saving or exporting a label leaves your collection unchanged.
 
-The standalone Forge file works locally without an account. Hosted projects require your server. The Android client is under development.
+The Android client is under development.
 
 | Area | What it holds |
 |---|---|
@@ -19,6 +19,7 @@ The standalone Forge file works locally without an account. Hosted projects requ
 | **Purchases** | Everything bought, sold and traded, with Spent, Received, Value now and Gain or loss over time |
 | **Wiki** | Notes pages in trees: each deck's and collection's notes, such as primers and sideboard guides, and your own pages, with links between pages and to cards |
 | **Proxies** | A print list of proxies with sheet settings, a page preview and PDF and MakePlayingCards exports, and the card maker for custom cards that join the card database |
+| **Forge** | Projects with printable labels, dividers and card drawers, with 3D files for your slicer and engineering drawings |
 | **Card database** | The local copy of the card catalog, with prices, price history, tags, the full Scryfall records and, optionally, card pictures, that search, imports and decks match against |
 | **Administration** | Server settings for admins: accounts, sign-up, the card database, pictures, backups, devices, security and the server |
 
@@ -61,5 +62,18 @@ Card search is where cards are found. From a search result a card is added to th
 | [Settings and shortcuts](/about/settings-and-shortcuts) | Preferences, themes, undo and every keyboard shortcut |
 | [Messages](/about/messages) | Every message ManaWorks Vault shows, its cause and what to do |
 | [Glossary](/about/glossary) | Terms with a specific meaning in ManaWorks Vault |
+| [Forge](/about/forge) | Designing printable labels, dividers and drawers: projects, the first label and saving |
+| [Forge screen](/about/forge-screen) | Menus, the settings tree, panels, views and workspaces in a Forge project |
+| [Sets and symbols](/about/forge-sets) | The Sets panel, where symbols come from and your private symbols |
+| [Labels](/about/forge-labels) | What a label is made of and every label field |
+| [Layout rows and auto-fit](/about/forge-layout) | Rows of symbols and text, and how they are sized |
+| [Sizes and depth](/about/forge-sizes-and-depth) | Size presets, depth profiles and how parts are stacked |
+| [Dividers and drawers](/about/forge-dividers-and-drawers) | Drawer systems, stops, magnets and joints, and divider shapes and patterns |
+| [Engineering drawings](/about/forge-drawings) | Paper pages, views, sections and PDF, SVG, DXF and PNG drawings |
+| [Colors and fonts](/about/forge-colors-and-fonts) | Filament slots, color sets and the built-in fonts |
+| [Forge export](/about/forge-export) | Every export format and its options, and exporting many sets at once |
+| [Forge shortcuts](/about/forge-shortcuts) | Every shortcut in a Forge project |
+| [Forge messages](/about/forge-messages) | Forge warnings and messages and what to do |
+| [Forge history](/about/forge-history) | What changed in Forge before it shared the Kartotek version |
 | [Technical](/about/technical) | Architecture, installation, configuration and components |
 | [Release notes](/about/release-notes) | What changed in each update |

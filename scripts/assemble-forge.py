@@ -5,7 +5,7 @@ import runpy
 import shutil
 import tempfile
 
-root = Path(__file__).resolve().parents[1] / "apps" / "forge"
+root = Path(__file__).resolve().parents[1] / "apps" / "vault" / "forge"
 # Keep the import checkout pristine. The original assembler reads ui/ and
 # assets/Cardbacks relative to itself, so stage only those reviewed inputs.
 with tempfile.TemporaryDirectory() as temp:

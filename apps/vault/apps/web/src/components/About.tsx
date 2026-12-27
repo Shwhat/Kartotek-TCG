@@ -15,7 +15,7 @@ export const aboutPages: AboutPage[] = Object.keys(files)
   .sort()
   .map((path) => {
     const original = files[path] ?? "";
-    const body = path.includes("27-release-notes") ? original : original.replace(/ManaWorks Vault/g, APP_NAME);
+    const body = /release-notes|forge-history/.test(path) ? original : original.replace(/ManaWorks Vault/g, APP_NAME);
     const slug = path.replace(/^.*\/\d+-/, "").replace(/\.md$/, "");
     const title = body.match(/^# (.+)$/m)?.[1]?.trim() || slug;
     return { slug, title, body };

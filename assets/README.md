@@ -1,6 +1,6 @@
 # Kartotek identity assets
 
-The shared identity contract lives in [brand-tokens.json](brand-tokens.json). Run `node scripts/brand.mjs` to regenerate the browser identity and CSS, then `node --test tests/brand.test.mjs` to check drift, file hashes and semantic contrast. CSS uses the existing data-theme attribute. Vault consumes the generated CSS directly. The Forge workspace builder embeds it and the font notices in the hosted editor and standalone file. The application uses the reviewed SVG unchanged. The launcher PNGs are direct width renders of that mark, with renderer and SHA-256 recorded in the inventory.
+The shared identity contract lives in [brand-tokens.json](brand-tokens.json). Run `node scripts/brand.mjs` to regenerate the browser identity and CSS, then `node --test tests/brand.test.mjs` to check drift, file hashes and semantic contrast. CSS uses the existing data-theme attribute. Vault consumes the generated CSS directly. The Forge workspace builder embeds it and the font notices in the editor. The application uses the reviewed SVG unchanged. The launcher PNGs are direct width renders of that mark, with renderer and SHA-256 recorded in the inventory.
 
 ## Asset decisions
 

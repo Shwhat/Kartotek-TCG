@@ -10,7 +10,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "apps/forge/assets/fonts"
+OUT = ROOT / "apps/vault/forge/assets/fonts"
 with (ROOT / "docs/forge-dependency-integrity.tsv").open() as stream:
     inv = {r["path"]: r for r in csv.DictReader(stream, delimiter="\t")}
 

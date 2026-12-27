@@ -1,21 +1,17 @@
-import { isApp } from "../android/platform";
 import { APP_NAME } from "../brand.js";
 // ---------- menu bar and mode tabs: File, Edit, View and Help menus built from data, and the tabs that switch the program ----------
 import { useEffect, useState } from "react";
 import type { Action } from "../actions";
 import { ACCOUNT_MENU, type Menu, MENUS, MODE_TABS } from "../menus";
-import { appPath, type AppAddress } from "../navigation";
 import { PRESET_NAMES } from "../dock";
 import { useApp } from "../store";
 import { Icon } from "../icons";
 import { GuideSearch } from "./GuideSearch";
 
-const FORGE_HOME = "/app/forge/projects";
-
 type Open = { id: string; x: number; y: number; items: string[] } | null;
 
 /** A list of commands under a menu. Commands that do not apply are left out, and so are separators with nothing between. */
-export function DropDown({ open, actions, guide, onClose }: { open: NonNullable<Open>; actions: Record<string, Action>; guide: boolean; onClose: () => void }) {
+export function DropDown({ open, actions, onClose }: { open: NonNullable<Open>; actions: Record<string, Action>; onClose: () => void }) {
   useEffect(() => {
     const close = () => onClose();
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
@@ -35,7 +31,7 @@ export function DropDown({ open, actions, guide, onClose }: { open: NonNullable<
   const items = shown.filter((item, index) => item !== "-" || (index > 0 && index < shown.length - 1 && shown[index - 1] !== "-"));
   return (
     <div id="dropdown" role="menu" style={{ left: open.x, top: open.y }} onMouseDown={(event) => event.stopPropagation()}>
-      {guide && open.id === "help" && <GuideSearch close={onClose} />}
+      {open.id === "help" && <GuideSearch close={onClose} />}
       {items.map((item, index) => {
         if (item === "-") return <div className="ddsep" key={`sep-${index}`} />;
         const action = actions[item]!;
@@ -61,14 +57,12 @@ export function useWorkspaceActions(actions: Record<string, Action>) {
   return { all: { ...actions, ...extra }, expand };
 }
 
-/** What the top bar and the phone menu show. Vault and Forge each supply their own menus to the same components. */
+/** What the top bar and the phone menu show. An open Forge project adds its commands to the same menus. */
 export type Bar = {
   menus: Menu[];
   account: string[];
   all: Record<string, Action>;
   docname: string;
-  /** The Help menu starts with a search of the Vault guide. */
-  guide: boolean;
   undo: boolean;
   redo: boolean;
 };
@@ -79,7 +73,7 @@ export function useVaultBar(actions: Record<string, Action>): Bar {
   return {
     menus: MENUS.map((menu) => ({ ...menu, items: expand(menu.items) })),
     account: expand(ACCOUNT_MENU.filter((id) => id !== "admin" || !!store.user.admin)),
-    all, docname: store.deck ? `Deck: ${store.deck.name}` : "", guide: true,
+    all, docname: store.deck ? `Deck: ${store.deck.name}` : "",
     undo: store.undoStack.length > 0, redo: store.redoStack.length > 0,
   };
 }
@@ -133,19 +127,18 @@ export function TitleBar({ bar }: { bar: Bar }) {
         {store.user.name}
         {store.offers.inbox.length > 0 && <span className="cbadge" title={`${store.offers.inbox.length} waiting in your Inbox`}>{store.offers.inbox.length}</span>}
       </div>
-      {open && <DropDown open={{ ...open, items }} actions={bar.all} guide={bar.guide} onClose={() => setOpen(null)} />}
+      {open && <DropDown open={{ ...open, items }} actions={bar.all} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
 /**
- * The mode tabs: Home, Search, Collection, Decks, Trade and Proxies. A tab switches the program to that part.
- * Forge is a separate page, so it passes `leave`, which asks about unsaved edits before opening an address.
+ * The mode tabs, from Home to Forge. A tab switches the program to that part.
  */
-export function ModeTabs({ actions, leave }: { actions: Record<string, Action>; leave?: (path: string) => void }) {
+export function ModeTabs({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
   // a card page belongs to the tab it was opened from (0.21.0), so the tab stays marked
-  const current = leave ? "forge" : store.view;
+  const current = store.view;
   return (
     <div id="modetabs" role="tablist" aria-label="Mode">
       {MODE_TABS.map((tab) => {
@@ -153,14 +146,12 @@ export function ModeTabs({ actions, leave }: { actions: Record<string, Action>; 
         const on = current === tab.view;
         return (
           <div key={tab.action} role="tab" aria-selected={on} className={on ? "mtab active" : "mtab"} title={action?.key ? `${tab.name} (${action.key})` : tab.name}
-            onClick={() => { if (leave) leave(appPath(tab.view as AppAddress["view"])); else if (action) store.pressTab(tab.view as Parameters<typeof store.pressTab>[0]); }}>
+            onClick={() => { if (action) store.pressTab(tab.view as Parameters<typeof store.pressTab>[0]); }}>
             {tab.name}
             {tab.view === "trade" && store.waitingTrades > 0 && <span className="cbadge">{store.waitingTrades}</span>}
           </div>
         );
       })}
-      {!isApp() && <a role="tab" aria-selected={!!leave} className={leave ? "mtab active" : "mtab"} href={FORGE_HOME}
-        onClick={(event) => { if (leave) { event.preventDefault(); leave(FORGE_HOME); } }}>Forge</a>}
     </div>
   );
 }

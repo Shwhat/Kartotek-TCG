@@ -22,7 +22,7 @@ jobs:
       - name: Check locked dependency security
         run: |
           npm audit --package-lock-only --audit-level=high --prefix apps/vault/dependencies
-          npm audit --package-lock-only --audit-level=high --prefix apps/forge
+          npm audit --package-lock-only --audit-level=high --prefix apps/vault/forge
   candidate:
     needs: foundation
     strategy:

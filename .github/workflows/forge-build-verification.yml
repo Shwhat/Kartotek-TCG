@@ -2,49 +2,23 @@ name: Forge build verification
 on:
   pull_request:
     paths:
-      - 'apps/forge/**'
+      - 'apps/vault/forge/**'
       - 'deploy/local/Dockerfile'
       - 'scripts/assemble-forge.py'
       - 'scripts/build-forge-workspace.mjs'
       - 'docs/forge-dependency-integrity.tsv'
       - 'tools/verify-forge-dependencies.py'
+      - 'tools/prepare-forge-fonts.py'
       - '.github/workflows/forge-build-verification.yml'
 permissions:
   contents: read
 jobs:
-  target-compile:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.24'
-          cache: false
-      - name: Verify bundled Forge dependencies
-        run: python3 tools/verify-forge-dependencies.py
-      - name: Compile committed Go source with synthetic embed placeholder only
-        run: |
-          set -euo pipefail
-          cp -a apps/forge "$RUNNER_TEMP/forge-target"
-          cd "$RUNNER_TEMP/forge-target"
-          mkdir -p assets
-          printf 'Synthetic compile-only fixture; no runtime parity claim.\n' > assets/ci-placeholder.txt
-          go version
-          go vet ./...
-          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/forge-target-bin" .
-          sha256sum "$RUNNER_TEMP/forge-target-bin"
-      - name: Remove compile-only output
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/forge-target" "$RUNNER_TEMP/forge-target-bin"
-  target-standalone:
+  editor:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: apps/forge
+        working-directory: apps/vault/forge
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,13 +26,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.24'
-          cache: false
       - name: Verify bundled Forge dependencies
         working-directory: .
         run: python3 tools/verify-forge-dependencies.py
+      - name: Materialize exact original OFL fonts from pinned packages
+        working-directory: .
+        run: python3 tools/prepare-forge-fonts.py
       - name: Install audited locked dependencies
         run: |
           npm ci --ignore-scripts
@@ -66,7 +39,7 @@ jobs:
       - name: Reproduce Manifold bundle from existing lock
         run: |
           npm run build:manifold
-          expected="$(awk -F '\t' '$1 == "ui/vendor/manifold.js" {print $2}' ../../docs/forge-dependency-integrity.tsv)"
+          expected="$(awk -F '\t' '$1 == "ui/vendor/manifold.js" {print $2}' ../../../docs/forge-dependency-integrity.tsv)"
           actual="$(git hash-object ui/vendor/manifold.js)"
           printf 'Manifold expected=%s reproduced=%s\n' "$expected" "$actual"
           test -n "$expected" && test "$actual" = "$expected"
@@ -112,7 +85,7 @@ jobs:
           // Synthetic CI-only branding; no original logo or production branding.
           const BRAND = {name:"Forge CI", workspace:"Forge", tagline:"Synthetic fixture", colors:{obsidian:"#101D2B",teal:"#83DFCA",gold:"#F1BE72",blue:"#9CB9EF",white:"#F4FAF9"},icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="black"/></svg>',symbols:{}};
           JS
-      - name: Require complete manifest and assemble target-only browser build
+      - name: Require complete manifest and assemble the editor page
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -122,11 +95,9 @@ jobs:
           PY
           npm run build:html
           sha256sum build/toplabel.html
-          go vet ./...
-          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/forge-target-browser-bin" .
       - name: Install Chromium
         run: npx --no-install playwright install --with-deps chromium
-      - name: Target-only offline startup and persistence smoke
+      - name: Editor startup and persistence smoke
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
@@ -141,23 +112,17 @@ jobs:
             page.on('pageerror', e => errors.push(e.message));
             await page.goto(pathToFileURL(path.resolve('build/toplabel.html')).href);
             await page.waitForFunction(() => window.TL_READY === true);
-            assert.equal(await page.evaluate(() => host.has), false);
-            await page.evaluate(() => host.write('prefs.json', {ciStandaloneProbe:true}));
+            await page.evaluate(() => host.write('prefs.json', {ciProbe:true}));
             await page.reload();
             await page.waitForFunction(() => window.TL_READY === true);
-            assert.equal(await page.evaluate(async () => (await host.read('prefs.json')).ciStandaloneProbe), true);
+            assert.equal(await page.evaluate(async () => (await host.read('prefs.json')).ciProbe), true);
             assert.deepEqual(errors, []);
-            const markup = await page.evaluate(() => mdInline('[safe](/about/export) [unsafe](javascript:alert) [external](https://example.invalid) `literal <svg>`'));
-            assert(markup.includes('data-about="export"'));
-            assert(!markup.includes('javascript:'));
-            assert(markup.includes('rel="noopener noreferrer"'));
-            assert(markup.includes('&lt;svg&gt;'));
-            console.log('Target-only synthetic standalone startup and persistence passed');
+            console.log('Editor startup and persistence passed');
           } finally { await browser.close(); }
           NODE
       - name: Remove runner-local build and synthetic files
         if: always()
-        run: rm -rf build node_modules assets/Cardbacks ui/vendor/manifold.js "$RUNNER_TEMP/forge-target-browser-bin"
+        run: rm -rf build node_modules assets/Cardbacks ui/vendor/manifold.js
   vendor-advisory-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10

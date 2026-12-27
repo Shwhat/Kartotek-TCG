@@ -25,7 +25,7 @@ import { keptValue, resetTab, setKept } from "./kept";
 import { useCardSearch } from "./card-search";
 import { emptyScopes, type FilterScope, filtersOn, matchesFilters, useServerMatch } from "./filters";
 import { newUuid } from "./uuid";
-import { appAddress, appPath, isItemView, ITEM_NAVIGATION, type AppAddress, type ItemNavigation, type ItemView } from "./navigation";
+import { appAddress, appPath, FORGE_PROJECTS, type ForgeAddress, forgeAddress, forgePath, isItemView, ITEM_NAVIGATION, type AppAddress, type ItemNavigation, type ItemView } from "./navigation";
 
 export type Selection = { view: "cards" | "collection" | "deck"; key: string; printingId: string } | null;
 export type Flash = { text: string; kind: "ok" | "err"; id: number } | null;
@@ -115,8 +115,11 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     collection: initialPrefs.openCollection, deck: initialPrefs.lastDeckId,
     ...(initialAddress && isItemView(initialAddress.view) ? { [initialAddress.view]: initialAddress.item } : {}),
   });
+  // Forge keeps its own address: the projects list, a new project or a saved one. `forgeTarget` asks the Forge view to open one.
+  const forgeShown = useRef<ForgeAddress>(forgeAddress(window.location.pathname) ?? FORGE_PROJECTS);
+  const [forgeTarget, setForgeTarget] = useState<ForgeAddress>(forgeShown.current);
   const pathFor = useCallback((next: Exclude<View, "about">, card: string | null = null) =>
-    appPath(next, card, isItemView(next) ? items.current[next] ?? null : null), []);
+    next === "forge" ? forgePath(forgeShown.current) : appPath(next, card, isItemView(next) ? items.current[next] ?? null : null), []);
   const writePath = useCallback((path: string, replace = false) => {
     if (`${window.location.pathname}${window.location.search}` === path) return;
     if (replace) window.history.replaceState(null, "", path);
@@ -226,6 +229,20 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     if (window.location.pathname.startsWith("/about")) window.history.pushState(null, "", "/");
   }, [pathFor, writePath]);
 
+  /** Opens a place in Forge. The Forge view asks about unsaved edits first, then records where it went. */
+  const openForge = useCallback((target: ForgeAddress) => {
+    if (shownView.current !== "forge") deckRequest.current++;
+    shownView.current = "forge";
+    setViewState("forge");
+    setLastView("forge");
+    setForgeTarget({ ...target });
+  }, []);
+  /** Records what the Forge view shows, so its address and the Forge tab lead back to it. */
+  const recordForge = useCallback((address: ForgeAddress, replace = false) => {
+    forgeShown.current = address;
+    if (shownView.current === "forge") writePath(forgePath(address), replace);
+  }, [writePath]);
+
   const openAbout = useCallback((slug = "", section = "") => {
     deckRequest.current++;
     setViewState((current) => {
@@ -314,6 +331,9 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
           setCardPages(cardPagesRef.current);
           setViewState(address.view);
           setLastView(address.view);
+          // going back to the place Forge already shows leaves an open project as it is
+          const place = forgeAddress(window.location.pathname);
+          if (place && forgePath(place) !== forgePath(forgeShown.current)) setForgeTarget(place);
           restoreAddress.current(address);
         } else setViewState((current) => (current === "about" ? lastView : current));
       }
@@ -1437,7 +1457,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
 
   return {
     user, prefs, setPrefs, adoptPrefs, searchVisibilityBypass, setSearchVisibilityBypass, setLayout, showPanel, focusPanel,
-    view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, adminTab, setAdminTab, openAdmin, closeAdmin, serverName, pictureProgress, adoptPictureProgress,
+    view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, serverName, pictureProgress, adoptPictureProgress,
     filters, setFilters, filtersActive, cards, loading, searchError, searchInput, search,
     ownedHooks, filterSets, filterScope, scopeFilters, setScopeFilters, clearFilters, tradeSide, setTradeSide,
     collection, visibleCollection, collectionFilter, setCollectionFilter, reloadCollection, facets, setFacet, binderPage, setBinderPage,

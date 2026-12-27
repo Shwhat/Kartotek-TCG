@@ -254,8 +254,6 @@ export function parsePreferencePatch(v:unknown):PreferencePatch{
   if(Object.hasOwn(p,'guides'))changes.guides=bool(p.guides);
   return {expectedRevision:parseRevision(o.expectedRevision),changes};
 }
-export type Mode='hosted'|'standalone';
-export function parseMode(v:unknown):Mode{return choice(v,['hosted','standalone']);}
 export type LeaveDecision='clean'|'save'|'discard'|'cancel';
 export type WorkspaceHandle={
   canLeave():Promise<LeaveDecision>;
@@ -263,7 +261,6 @@ export type WorkspaceHandle={
   dispose():Promise<void>;
 };
 export interface ForgeHost {
-  readonly mode:Mode;
   getDesign(id:DesignId,signal?:AbortSignal):Promise<DesignDocument>;
   saveDesign(input:SaveDesign,signal?:AbortSignal):Promise<DesignDocument>;
   deleteDesign(input:DeleteDesign,signal?:AbortSignal):Promise<void>;
@@ -272,8 +269,7 @@ export interface ForgeHost {
   getPreferences(signal?:AbortSignal):Promise<WorkspacePreferences>;
   savePreferences(input:PreferencePatch,signal?:AbortSignal):Promise<WorkspacePreferences>;
 }
-export type MountContext=Readonly<{root:HTMLElement;signal:AbortSignal;navigate:(route:string)=>void}> & (
-  Readonly<{mode:'hosted';host:ForgeHost & {readonly mode:'hosted'}}>|Readonly<{mode:'standalone';host:ForgeHost & {readonly mode:'standalone'}}>);
+export type MountContext=Readonly<{root:HTMLElement;signal:AbortSignal;navigate:(route:string)=>void;host:ForgeHost}>;
 export type MountForge=(context:MountContext)=>Promise<WorkspaceHandle>;
 
 // Storage wire values. Vault resolves grants and current balances inside its transaction.

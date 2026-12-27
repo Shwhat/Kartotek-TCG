@@ -5,7 +5,7 @@ import {resolve, join, basename} from 'node:path';
 import {createHash} from 'node:crypto';
 const mode = process.argv[2];
 if (!['web','forge','runtime'].includes(mode)) throw Error('Expected web, forge or runtime');
-const root = resolve(mode === 'forge' ? 'apps/forge' : 'apps/vault');
+const root = resolve(mode === 'forge' ? 'apps/vault/forge' : 'apps/vault');
 const target = resolve(mode === 'runtime' ? 'build/runtime-notices' : 'apps/vault/apps/web/dist/third-party', mode);
 mkdirSync(target,{recursive:true});
 const json = p=>JSON.parse(readFileSync(p,'utf8'));

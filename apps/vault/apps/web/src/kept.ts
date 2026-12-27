@@ -4,7 +4,7 @@
 import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useState } from "react";
 
 const memory = new Map<string, unknown>();
-const RESET = "mana-vault:reset-tab";
+export const RESET_TAB = "mana-vault:reset-tab";
 const SET = "mana-vault:set-kept";
 
 /** Like useState, but the value is kept while the tab is closed. */
@@ -27,10 +27,10 @@ export function useKept<T>(key: string, initial: T | (() => T)): [T, Dispatch<Se
       const detail = (event as CustomEvent<{ key: string; value: unknown }>).detail;
       if (detail.key === key) setValue(detail.value as T);
     };
-    window.addEventListener(RESET, reset);
+    window.addEventListener(RESET_TAB, reset);
     window.addEventListener(SET, set);
     return () => {
-      window.removeEventListener(RESET, reset);
+      window.removeEventListener(RESET_TAB, reset);
       window.removeEventListener(SET, set);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -58,7 +58,7 @@ export function useKeptScroll(key: string, ref: RefObject<HTMLElement | null>, r
 /** Clears what a tab was showing, so it opens on its first screen. */
 export function resetTab(tab: string): void {
   for (const key of [...memory.keys()]) if (key.startsWith(`${tab}:`)) memory.delete(key);
-  window.dispatchEvent(new CustomEvent(RESET, { detail: tab }));
+  window.dispatchEvent(new CustomEvent(RESET_TAB, { detail: tab }));
 }
 
 /** Reads a kept value outside a component (tests and the tab switch). */

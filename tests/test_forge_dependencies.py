@@ -19,7 +19,7 @@ class ForgeDependencyTests(unittest.TestCase):
         self.temporary = TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.forge = self.root / "apps/forge"
+        self.forge = self.root / "apps/vault/forge"
         self.docs = self.root / "docs"
         self.docs.mkdir()
         self.current = {
@@ -39,7 +39,7 @@ class ForgeDependencyTests(unittest.TestCase):
             writer.writerow({"path": "ui/vendor/library.js", "blob_sha": digest, "bytes": len(data)})
 
     def run_verification(self):
-        tracked = "\0".join("apps/forge/" + name for name in self.current) + "\0"
+        tracked = "\0".join("apps/vault/forge/" + name for name in self.current) + "\0"
 
         def git(command, **kwargs):
             if "hash-object" in command:
@@ -74,7 +74,7 @@ class ForgeDependencyTests(unittest.TestCase):
 
     def test_blob_uses_git_line_ending_rules(self):
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
-        (self.root / ".gitattributes").write_text("apps/forge/ui/vendor/*.js text eol=lf\n")
+        (self.root / ".gitattributes").write_text("apps/vault/forge/ui/vendor/*.js text eol=lf\n")
         vendor = self.forge / "ui/vendor/library.js"
         vendor.write_bytes(b"line one\r\nline two\r\n")
         data = b"line one\nline two\n"

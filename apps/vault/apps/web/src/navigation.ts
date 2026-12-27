@@ -10,6 +10,7 @@ export type ItemNavigation = { view: ItemView; id: string | null };
 export type AppAddress = { view: Exclude<View, "about">; card: string | null; item: string | null };
 
 export function appAddress(pathname: string, search = ""): AppAddress | null {
+  if (forgeAddress(pathname)) return { view: "forge", card: null, item: null };
   const match = /^\/app\/([a-z]+)(?:\/card\/([^/]+))?\/?$/.exec(pathname);
   if (!match || !views.has(match[1] as View)) return null;
   try {
@@ -36,8 +37,15 @@ export function loginPath(location: Pick<Location, "pathname" | "search" | "hash
 
 export type ForgeAddress = { page: "projects" } | { page: "editor"; id: string | null };
 export function forgeAddress(path: string): ForgeAddress | null {
-  if (path === "/app/forge/projects") return { page: "projects" };
+  if (path === "/app/forge" || path === "/app/forge/projects") return { page: "projects" };
   if (path === "/app/forge/new") return { page: "editor", id: null };
   const id = /^\/app\/forge\/design\/([A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.exec(path)?.[1];
   return id && id !== "prototype" && id !== "constructor" ? { page: "editor", id } : null;
+}
+
+export const FORGE_PROJECTS: ForgeAddress = { page: "projects" };
+
+export function forgePath(address: ForgeAddress): string {
+  if (address.page === "projects") return "/app/forge/projects";
+  return address.id === null ? "/app/forge/new" : `/app/forge/design/${encodeURIComponent(address.id)}`;
 }

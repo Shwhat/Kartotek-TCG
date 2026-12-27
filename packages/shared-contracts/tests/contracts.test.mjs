@@ -78,11 +78,10 @@ test('asset metadata is strict; upload cannot set scope, path, owner or rights',
   const metadata={...upload,id:'asset_1',scope:'private',provenance:{source:'user-upload',reference:'upload_1',rights:'unreviewed'}};
   assert.deepEqual(c.parseAssetMetadata(metadata),metadata);reject(()=>c.parseAssetMetadata({...metadata,scope:'standard'}));
 });
-test('preference patch has revision, permitted fields and explicit mode',()=>{
+test('preference patch has revision, and permitted fields',()=>{
   assert.deepEqual(c.parsePreferencePatch({expectedRevision:'r',changes:{theme:'dark',guides:false}}),{expectedRevision:'r',changes:{theme:'dark',guides:false}});
   assert.equal(c.parseWorkspacePreferences({revision:'r',theme:'light',view:'3d',side2d:'front',guides:true}).view,'3d');
   for(const bad of [{expectedRevision:'r',changes:{}},{expectedRevision:'r',changes:{ownerId:'u'}},{expectedRevision:'r',changes:{guides:1}},{changes:{theme:'dark'}}])reject(()=>c.parsePreferencePatch(bad));
-  assert.equal(c.parseMode('hosted'),'hosted');assert.equal(c.parseMode('standalone'),'standalone');reject(()=>c.parseMode(undefined));reject(()=>c.parseMode('auto'));
 });
 
 test('invalid update or response metadata is rejected before invoking domain validation',()=>{

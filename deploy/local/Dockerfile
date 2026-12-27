@@ -6,10 +6,10 @@ COPY apps/vault/dependencies/ /locks/
 # may have checked out these text files with CRLF line endings.
 RUN cd /locks && find . -type f -exec sed -i 's/\r$//' {} + && sha256sum --strict -c SHA256SUMS && \
     mkdir -p /src/apps/vault && cp -r apps package*.json /src/apps/vault/
-COPY apps/forge/package*.json apps/forge/
+COPY apps/vault/forge/package*.json apps/vault/forge/
 RUN --mount=type=cache,target=/root/.npm \
     cd apps/vault && npm ci --ignore-scripts --no-fund --no-audit && \
-    cd ../forge && npm ci --ignore-scripts --no-fund --no-audit
+    cd forge && npm ci --ignore-scripts --no-fund --no-audit
 COPY packages/card-providers/ packages/card-providers/
 COPY packages/shared-contracts/ packages/shared-contracts/
 COPY apps/vault/tsconfig.base.json apps/vault/
@@ -21,16 +21,16 @@ RUN cd apps/vault && cp -r /locks/apps . && \
     for pkg in ../../packages/shared-contracts apps/server; do \
       node node_modules/typescript/bin/tsc -p "$pkg/tsconfig.build.json" || exit 1; done && \
     cd apps/web && node ../../node_modules/vite/bin/vite.js build
-COPY apps/forge/ apps/forge/
+COPY apps/vault/forge/ apps/vault/forge/
 COPY docs/forge-license-review/ docs/forge-license-review/
 COPY docs/distribution-notices/ docs/distribution-notices/
 COPY docs/forge-dependency-integrity.tsv docs/forge-dependency-integrity.tsv
 COPY scripts/ scripts/
 RUN node scripts/collect-third-party-notices.mjs web && \
-    cd apps/forge && npm run build:manifold && cd ../.. && \
+    cd apps/vault/forge && npm run build:manifold && cd ../../.. && \
     node scripts/collect-third-party-notices.mjs forge && \
     python3 scripts/assemble-forge.py && node scripts/build-forge-workspace.mjs && \
-    cp -r apps/forge/build/workspace apps/vault/apps/web/dist/forge
+    cp -r apps/vault/forge/build/workspace apps/vault/apps/web/dist/forge
 ARG KARTOTEK_DISTRIBUTION=0
 RUN --mount=type=cache,target=/root/.npm \
     cd apps/vault && npm ci --omit=dev --workspace @mana-vault/server --ignore-scripts --no-fund --no-audit && \

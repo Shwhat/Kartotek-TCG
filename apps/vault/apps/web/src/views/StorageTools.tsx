@@ -3,6 +3,7 @@ import {useEffect, useRef, useState} from "react";
 import type {StorageSnapshot} from "../../../../../../packages/shared-contracts/src/index";
 import type {Collection} from "../types";
 import {useApp} from "../store";
+import {isApp} from "../android/platform";
 import {loadForge, type Editor} from "./forge-runtime";
 import "./storage-tools.css";
 
@@ -45,7 +46,7 @@ export function StorageTools(props:Props){
 function StorageDialog({initial,editor,refresh,selection,close}:Props&{
   selection?:{snapshotId:string;rowId:string;source?:string};close:()=>void
 }){
-  const {user}=useApp();
+  const {user,openForge}=useApp();
   const modal=useRef<HTMLDialogElement>(null);
   const controller=useRef<AbortController|null>(null);
   const account=useRef("");
@@ -275,11 +276,11 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
                 {access.editor&&<button className="btn primary" onClick={()=>void run(confirmMove,
                   "Confirmation was interrupted. Retry the same move to check its receipt, or refresh before making another move.")}>Confirm assignment</button>}
               </section>}
-              <button className="btn" onClick={()=>void run(async()=>{
+              {!isApp()&&<button className="btn" onClick={()=>void run(async()=>{
                 await call(base+"/snapshots/"+page.snapshotId);
                 sessionStorage.setItem(pointer,JSON.stringify({snapshotId:page.snapshotId,rowId,source:from}));
-                location.assign("/app/forge/new");
-              })}>Create label in Forge</button>
+                openForge({page:"editor",id:null});
+              })}>Create label in Forge</button>}
             </>}
             {editor&&<>
               <div className="storage-line">

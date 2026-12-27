@@ -1,6 +1,6 @@
 # Docker installation
 
-Kartotek TCG runs in a Linux container. Vault and Forge share one Fastify origin. Keep the installation on loopback and use synthetic data only.
+Kartotek TCG runs in a Linux container. One Fastify server serves the whole application. Keep the installation on loopback and use synthetic data only.
 
 ## Choose a Compose file
 
@@ -28,7 +28,7 @@ Visit [the local sign-in page](http://127.0.0.1:4313/login) and select **Create 
 docker compose -f compose.local.yaml exec -T kartotek cat /data/first-admin-code | Set-Clipboard
 ```
 
-Paste it into **Invite code**, choose your username and password, then create the account. Keep the code private. It is generated once inside the dedicated volume, never baked into the image. After the first signup the server requires normal invitations. The initial code cannot invite additional users. The setup wizard allows you to skip or request the card catalog download. Open **Forge projects** from Home to try the editor. Hosted project saves and saved labels are distinct.
+Paste it into **Invite code**, choose your username and password, then create the account. Keep the code private. It is generated once inside the dedicated volume, never baked into the image. After the first signup the server requires normal invitations. The initial code cannot invite additional users. The setup wizard allows you to skip or request the card catalog download. Open the **Forge** tab to try the editor. Hosted project saves and saved labels are distinct.
 
 ## Storage workflow
 

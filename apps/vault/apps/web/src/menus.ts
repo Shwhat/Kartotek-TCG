@@ -11,7 +11,7 @@ export const MENUS: Menu[] = [
   { id: "edit", name: "Edit", items: ["undo", "redo", "-", "find", "pickAll", "clearFilters"] },
   {
     id: "view", name: "View", items: [
-      "view.purchases", "view.wiki", "-", "theme.light", "theme.dark", "theme.system", "-", "prices.pictures", "prices.source", "prices.buylist", "cardLayout", "-",
+      "view.purchases", "view.wiki", "view.forge", "-", "theme.light", "theme.dark", "theme.system", "-", "prices.pictures", "prices.source", "prices.buylist", "cardLayout", "-",
       "view.library", "view.play", "panel.filters", "panel.collections", "panel.decks", "panel.card", "panel.decklist", "panel.review",
     ],
   },
@@ -30,6 +30,7 @@ export const MODE_TABS: Array<{ action: string; name: string; view: string }> = 
   { action: "view.proxies", name: "Proxies", view: "proxies" },
   { action: "view.purchases", name: "Purchases", view: "purchases" },
   { action: "view.wiki", name: "Wiki", view: "wiki" },
+  { action: "view.forge", name: "Forge", view: "forge" },
 ];
 
 /**

@@ -1,6 +1,5 @@
 // ---------- home: totals, recent scans and the Inbox ----------
 import type { Action } from "../actions";
-import { isApp } from "../android/platform";
 import { Icon } from "../icons";
 import { useApp } from "../store";
 import { money } from "../types";
@@ -35,12 +34,12 @@ export function HomeView({ actions }: { actions: Record<string, Action> }) {
           {tile("Trades awaiting you", String(waiting.length), () => store.setView("trade"))}
         </div>
         <div className="btnrow homeacts">
-          {!isApp() && <a className="btn" href="/app/forge/projects">Forge projects</a>}
           <button type="button" className="btn primary" onClick={actions.scan?.run}><Icon name="scan" /> Scan cards</button>
           <button type="button" className="btn" onClick={actions.find?.run}><Icon name="find" /> Search</button>
           <button type="button" className="btn" onClick={actions["io.import"]?.run}><Icon name="csvin" /> Import</button>
           <button type="button" className="btn" onClick={actions["view.purchases"]?.run}><Icon name="usd" /> Purchases</button>
           <button type="button" className="btn" onClick={actions["view.wiki"]?.run}><Icon name="notes" /> Wiki</button>
+          {actions["view.forge"] && <button type="button" className="btn" onClick={actions["view.forge"].run}><Icon name="binder" /> Forge</button>}
         </div>
         {offers.length > 0 && (
           <section className="homesec">

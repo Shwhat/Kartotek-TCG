@@ -15,11 +15,10 @@ const create:SaveDesign={operation:'create',idempotencyKey:key,design:payload};
 const update:SaveDesign={operation:'update',id:design,expectedRevision:revision,idempotencyKey:key,design:payload};
 // @ts-expect-error updates require expected revision
 const missing:SaveDesign={operation:'update',id:design,idempotencyKey:key,design:payload};
-declare const standalone:ForgeHost & {mode:'standalone'};
 declare const root:HTMLElement;
 declare const signal:AbortSignal;
-// @ts-expect-error hosted mounting must not use a standalone host
-const wrong:MountContext={mode:'hosted',host:standalone,root,signal,navigate:()=>{}};
+// @ts-expect-error mounting needs a host
+const wrong:MountContext={root,signal,navigate:()=>{}};
 void [create,update,missing,wrong];
 
 import type {PreferencePatch, WorkspacePreferences, Theme} from '../src/index.ts';
