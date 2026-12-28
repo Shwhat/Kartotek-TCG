@@ -55,7 +55,7 @@ For HTTPS, put a reverse proxy in front of Kartotek. The proxy must set `X-Forwa
 docker network inspect kartotek_default --format '{{(index .IPAM.Config 0).Gateway}}'
 ```
 
-If the address is missing or wrong, the browser reports "Origin not allowed" when you sign in. See the [authentication notes](../../docs/VERIFICATION.md#authentication-notes).
+If the address is missing or wrong, current browsers can still sign in. Browsers that do not send `Sec-Fetch-Site` (such as Safari before 16.4) report "Origin not allowed". See the [authentication notes](../../docs/VERIFICATION.md#authentication-notes).
 
 ## Recover a failed restore
 

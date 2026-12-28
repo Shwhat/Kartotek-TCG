@@ -71,6 +71,34 @@ describe("sign-in", () => {
     expect(String(signup.headers["set-cookie"])).toContain("Secure");
   });
 
+  it("signs in behind an HTTPS proxy that is not in the trusted list", async () => {
+    const app = await setup();
+    const headers = { ...guard, host: "cards.example.test", origin: "https://cards.example.test", "x-forwarded-proto": "https" };
+    const signup = await app.inject({ method: "POST", url: "/api/signup", headers: { ...headers, "sec-fetch-site": "same-origin" }, payload: { name: "devon", password: "correct horse" } });
+    expect(signup.statusCode).toBe(200);
+    expect(String(signup.headers["set-cookie"])).toContain("Secure");
+    // the forwarded protocol alone is not believed from an unlisted address
+    const unproven = await app.inject({ method: "POST", url: "/api/login", headers, payload: { name: "devon", password: "correct horse" } });
+    expect(unproven.statusCode).toBe(403);
+  });
+
+  it("refuses sign-in from other sites", async () => {
+    const app = await setup();
+    const payload = { name: "devon", password: "correct horse" };
+    await app.inject({ method: "POST", url: "/api/signup", headers: guard, payload });
+    for (const site of ["cross-site", "same-site", "none", undefined]) {
+      for (const origin of ["https://other.example.test", "null"]) {
+        const response = await app.inject({
+          method: "POST", url: "/api/login", payload,
+          headers: { ...guard, host: "cards.example.test", origin, ...(site ? { "sec-fetch-site": site } : {}) },
+        });
+        expect(response.statusCode).toBe(403);
+        expect(response.json().error).toBe("Origin not allowed.");
+        expect(response.headers["set-cookie"]).toBeUndefined();
+      }
+    }
+  });
+
   it("rejects changes without the safety header", async () => {
     const app = await setup();
     const response = await app.inject({ method: "POST", url: "/api/login", headers: { "content-type": "application/json" }, payload: { name: "a", password: "b" } });

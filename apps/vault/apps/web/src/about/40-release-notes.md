@@ -4,6 +4,10 @@
 
 - Every update has its own section here, up to the version you are using.
 
+## 0.65.3 (2026-12-28): Phone sign-in over https
+
+- Sign in from a phone or other device that opens Kartotek through an https address. Before, some of these setups showed "Origin not allowed".
+
 ## 0.65.2 (2026-12-27): A shorter guide
 
 - The guide is shorter and keeps to how to use Kartotek.
