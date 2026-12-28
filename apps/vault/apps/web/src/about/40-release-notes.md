@@ -1,5 +1,9 @@
 # Release notes
 
+## Android updates without uninstalling
+
+- New versions of the Android app install over the one you have, and you stay signed in. Coming from version 0.65.11 or older, uninstall the app one last time. Wait until all changes are synced first.
+
 ## Faster cards in the Android app
 
 - The app no longer stops for several seconds after you open it on a day with new card data or prices, or after a fresh install. The card list for use without a connection now downloads and saves in the background.

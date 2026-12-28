@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Used by .github/workflows/android-debug-release.yml, from a full checkout of main.
 #   plan             checks the notes and prints the next tag
-#   publish FOLDER   checks the built artifact in FOLDER and publishes it as a GitHub pre-release
+#   publish FOLDER   checks the built artifact in FOLDER, signs it with the permanent key and publishes it as a GitHub pre-release
 set -euo pipefail
 notes=docs/android-debug-release.md
 version="$(python3 scripts/app-version.py)"
@@ -19,7 +19,10 @@ case "${1:-}" in
   *) echo "Use plan or publish FOLDER" >&2; exit 2 ;;
 esac
 grep -qx "Source commit: $commit" "$folder/BUILD-INFO.txt" || { echo "The APK was not built from $commit." >&2; exit 1; }
-(cd "$folder" && sha256sum --strict --check SHA256SUMS && zip -qr third-party-notices.zip notices)
+(cd "$folder" && sha256sum --strict --check SHA256SUMS)
+bash scripts/android-sign.sh sign "$folder/Kartotek-debug.apk"
+unset ANDROID_SIGNING_KEY ANDROID_SIGNING_PASSWORD
+(cd "$folder" && sha256sum Kartotek-debug.apk > SHA256SUMS && zip -qr third-party-notices.zip notices)
 body="$(mktemp)"
 {
   cat "$notes"

@@ -3,3 +3,5 @@ apps/vault/apps/web/public/kartotek/*.woff2 -text
 apps/vault/apps/web/public/kartotek/*.txt text eol=lf
 scripts/verify-android-identity.sh text eol=lf
 scripts/android-debug.sh text eol=lf
+scripts/android-sign.sh text eol=lf
+scripts/android-signing-certificate.txt text eol=lf

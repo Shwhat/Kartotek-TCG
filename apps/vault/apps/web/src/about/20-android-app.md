@@ -1,6 +1,8 @@
 # Android app
 
-The Kartotek TCG app is under development, and there is no signed download yet. You can use your phone browser to sign in to your server.
+The Kartotek TCG app is under development. Test versions are on the [releases page](https://github.com/Shwhat/Kartotek-TCG/releases). You can also use your phone browser to sign in to your server.
+
+To update, download `Kartotek-debug.apk` from the newest release on your phone and open it. It installs over the app you have, and you stay signed in. Version 0.65.11 and older must be uninstalled first: wait until all changes are synced, because changes that are not synced are lost.
 
 ## First run
 
