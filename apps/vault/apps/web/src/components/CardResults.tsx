@@ -193,7 +193,7 @@ function ResultList({ props, store }: { props: ResultProps; store: Store }) {
   const currency = store.prefs.currency;
   return (
     <div className="list" role="listbox" aria-label={props.label} ref={root}>
-      <GroupedList view="search" headed={group !== "none"} sections={groupList(cards, group, null, (card) => anyPrice(pricesOf(card), currency))}
+      <GroupedList view="search" whole headed={group !== "none"} sections={groupList(cards, group, null, (card) => anyPrice(pricesOf(card), currency))}
         render={(card) => <ResultRow key={card.id} card={card} props={props} store={store} />} />
       {cards.length < total && <div ref={end} className="gridmore">Loading more cards</div>}
     </div>

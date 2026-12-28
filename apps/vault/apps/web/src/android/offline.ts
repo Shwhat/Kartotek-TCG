@@ -5,7 +5,7 @@ import { deckProfile } from "../../../server/src/deck-profile";
 import type { ClashDetail, Conflict } from "../notes-state";
 import { NOTE_CLASH } from "../note-files";
 import type { CardDetail, Collection, CollectionEntry, DeckCard, DeckDetail, Deck, DeckLink, FinishCode } from "../types";
-import { compactCard, matchCards, matchOnPhone, printingsOf, refreshCatalog, refreshRulings, rulingsOf, searchCards, suggestOnPhone } from "./catalog";
+import { compactCard, matchCards, matchOnPhone, printingsOf, refreshCatalog, refreshRulings, rulingsOf, searchCards, suggestOnPhone } from "./catalog-client";
 import { idbAll, idbDelete, idbGet, idbSet } from "./idb";
 import { appFetch, OfflineError, readJson, SignedOutError } from "./net";
 import { native } from "./platform";
@@ -17,6 +17,7 @@ export type SyncState = "online" | "offline" | "syncing";
 export type SyncStatus = { state: SyncState; pending: number; lastSync: number | null; error?: string | null };
 export type SyncProblem = { label: string; error: string };
 
+type SyncAnswer = { revision: string; catalog: string | null; rulings?: string | null };
 type Queued = { id: string; seq: number; at: number; method: string; url: string; body?: unknown; base?: unknown; label: string };
 type Item = { cardId: string; foil: FinishCode; condition: string; language: string; proxy: boolean; quantity: number; trade?: number };
 
@@ -553,15 +554,19 @@ async function sendQueue(): Promise<SyncProblem[]> {
 
 /**
  * Brings the copy on the phone up to date when anything changed on the server: the lists first, then only the
- * collections and decks whose change time moved. A newer card list and newer rulings are downloaded too.
+ * collections and decks whose change time moved. Says whether anything on the phone was out of date: the server's
+ * revision also moves when it restarts and with this phone's own changes, and then the screens need not load again.
  */
-async function refreshCopy(force: boolean): Promise<boolean> {
-  const state = await readJson<{ revision: string; catalog: string | null; rulings?: string | null }>(await appFetch("/api/sync/state"));
-  let changed = false;
+async function refreshCopy(force: boolean): Promise<{ changed: boolean; state: SyncAnswer }> {
+  const state = await readJson<SyncAnswer>(await appFetch("/api/sync/state"));
+  let changed = force;
   if (force || state.revision !== (await idbGet<string>("meta", "revision"))) {
     const get = async <T>(url: string): Promise<T | null> => {
       try {
         const value = await readJson<T>(await appFetch(url, {}, 60_000));
+        const before = await getCopy(url);
+        // preferences changed on another device arrive as a live update
+        if (url !== "/api/prefs" && before !== undefined && !changed) changed = JSON.stringify(before) !== JSON.stringify(value);
         await setCopy(url, value);
         return value;
       } catch (reason) {
@@ -590,21 +595,34 @@ async function refreshCopy(force: boolean): Promise<boolean> {
       await get(url);
     }
     await idbSet("meta", "revision", state.revision);
-    changed = true;
   }
-  if (state.catalog !== ((await idbGet<string | null>("meta", "catalogStamp")) ?? null) || !(await idbGet("meta", "catalogVersion"))) {
-    if (await refreshCatalog()) changed = true;
-    await idbSet("meta", "catalogStamp", state.catalog);
-  }
-  if (state.rulings && state.rulings !== (await idbGet<string | null>("meta", "rulingsStamp"))) {
+  return { changed, state };
+}
+
+let refreshing: Promise<void> | null = null;
+/** Downloads a newer card list and newer rulings. It can take a while, so only a sync the user asked for waits for it. */
+function refreshCards(state: SyncAnswer): Promise<void> {
+  refreshing ??= (async () => {
     try {
-      await refreshRulings();
-      await idbSet("meta", "rulingsStamp", state.rulings);
+      if (state.catalog !== ((await idbGet<string | null>("meta", "catalogStamp")) ?? null) || !(await idbGet("meta", "catalogVersion"))) {
+        const changed = await refreshCatalog();
+        await idbSet("meta", "catalogStamp", state.catalog);
+        if (changed) window.dispatchEvent(new Event(SYNCED_EVENT));
+      }
+      if (state.rulings && state.rulings !== (await idbGet<string | null>("meta", "rulingsStamp"))) {
+        await refreshRulings();
+        await idbSet("meta", "rulingsStamp", state.rulings);
+      }
     } catch (reason) {
-      if (reason instanceof OfflineError || reason instanceof SignedOutError) throw reason;
+      // tried again at the next sync, which also finds out whether the connection is lost
+      if (!(reason instanceof OfflineError) && !(reason instanceof SignedOutError)) {
+        setStatus({ error: reason instanceof Error ? reason.message : "The card list could not be updated." });
+      }
+    } finally {
+      refreshing = null;
     }
-  }
-  return changed;
+  })();
+  return refreshing;
 }
 
 /** Sends waiting changes, then brings the copy on the phone up to date. Safe to call at any time. */
@@ -613,9 +631,11 @@ export function syncNow(force = false): Promise<void> {
     setStatus({ state: "syncing" });
     try {
       const problems = await sendQueue();
-      const changed = await refreshCopy(force || problems.length > 0);
+      const { changed, state } = await refreshCopy(force || problems.length > 0);
       setStatus({ state: "online", lastSync: Date.now(), error: null });
       refreshRules(force);
+      const cards = refreshCards(state);
+      if (force) await cards;
       if (problems.length) window.dispatchEvent(new CustomEvent<SyncProblem[]>(PROBLEM_EVENT, { detail: problems }));
       if (changed) window.dispatchEvent(new Event(SYNCED_EVENT));
     } catch (reason) {

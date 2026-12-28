@@ -1,6 +1,7 @@
 // ---------- Android app: device sign-in, cross-origin access, sync and the compact catalog ----------
 import { randomBytes, randomUUID } from "node:crypto";
-import { gzipSync } from "node:zlib";
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { tokenKey, type User } from "./auth.js";
@@ -128,7 +129,10 @@ export class Revision {
   }
 }
 
-type CompactCache = { stamp: string; body: Buffer } | null;
+/** The body is a promise, so phones that ask while it is made wait for the same one. */
+type CompactCache = { stamp: string; body: Promise<Buffer> } | null;
+// beside other requests: compressing the card list takes seconds
+const compress = promisify(gzip);
 
 export function registerMobileRoutes(
   app: FastifyInstance,
@@ -276,13 +280,13 @@ export function registerMobileRoutes(
         version: stamp, fields, formats: LEGAL_FORMATS,
         rows: rows.map((row) => fields.map((field) => (field === "legal" ? legal(row.legalities) : row[field] ?? null))),
       };
-      compact = { stamp, body: gzipSync(JSON.stringify(body)) };
+      compact = { stamp, body: compress(JSON.stringify(body)) };
     }
     reply.header("content-type", "application/json; charset=utf-8");
     reply.header("content-encoding", "gzip");
     reply.header("etag", `"${stamp}"`);
     reply.header("cache-control", "no-cache");
-    return reply.send(compact.body);
+    return reply.send(await compact.body);
   });
 
   // every ruling, grouped by card, for the card page on the phone without a connection
@@ -295,12 +299,12 @@ export function registerMobileRoutes(
       for (const row of database.prepare("SELECT oracle_id, published_at, comment FROM rulings ORDER BY oracle_id, published_at, rowid").all()) {
         (grouped[String(row.oracle_id)] ??= []).push([String(row.published_at), String(row.comment)]);
       }
-      rulingsCache = { stamp, body: gzipSync(JSON.stringify({ version: stamp, rulings: grouped })) };
+      rulingsCache = { stamp, body: compress(JSON.stringify({ version: stamp, rulings: grouped })) };
     }
     reply.header("content-type", "application/json; charset=utf-8");
     reply.header("content-encoding", "gzip");
     reply.header("etag", `"${stamp}"`);
     reply.header("cache-control", "no-cache");
-    return reply.send(rulingsCache.body);
+    return reply.send(await rulingsCache.body);
   });
 }
