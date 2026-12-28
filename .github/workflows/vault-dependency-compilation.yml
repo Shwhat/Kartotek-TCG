@@ -27,6 +27,7 @@ on:
       - 'tests/android-cards.mjs'
       - 'tests/android-scan.mjs'
       - 'tests/collection-picked.mjs'
+      - 'tests/collection-bar.mjs'
       - 'tests/custom-set-import.mjs'
       - 'packages/card-providers/**'
       - 'tests/forge-parity.mjs'
@@ -172,7 +173,7 @@ jobs:
           set -euo pipefail
           cp -R apps/vault/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs apps/vault/
+          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/collection-bar.mjs tests/custom-set-import.mjs apps/vault/
           cd apps/vault
           node --import tsx catalog-integration.mjs
           node --import tsx hosted-forge.mjs
@@ -189,6 +190,7 @@ jobs:
           node --import tsx android-cards.mjs
           node --import tsx android-scan.mjs
           node --import tsx collection-picked.mjs
+          node --import tsx collection-bar.mjs
           node --import tsx custom-set-import.mjs
       - name: Build and verify the Android debug package locally on the runner
         working-directory: ${{ runner.temp }}/kartotek-candidate

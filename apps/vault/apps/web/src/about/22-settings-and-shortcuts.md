@@ -22,14 +22,14 @@ Preferences are saved for your account on the server and follow you to every bro
 | Search layout, desktop and phone | Grid, Binder, List | Grid | Options in card search, the deck's Add tab and the trade view; each device type remembers its own |
 | Search card size | Small, Medium, Large | Medium | Options in card search (Grid layout) |
 | Show every printing | On, Off | Off | Options in card search |
-| Include wishlists | On, Off | Off | Options in All collections |
+| Include wishlists | On, Off | Off | The bar in All collections |
 | All cards, not only for trade | On, Off | Off | The You give search of a trade |
 | Switcher sort (collections, decks) | Recently opened, Name, Date created, Card count, Value (collections), Format and Commander (decks) | Recently opened | Sort in the switcher list |
 | Recently opened | When each collection and deck was last opened | None | Opening a collection or deck |
-| Collection sort | Name, Price, highest first, Price, lowest first, Quantity, Set and number | Name | Options in the collection view |
-| Collection layout, desktop | Grid, Binder, List | Grid | Options in the collection view, Grid layout, Binder layout, List layout, B |
+| Collection sort | Name, Price, highest first, Price, lowest first, Quantity, Set and number | Name | The bar in the collection view |
+| Collection layout, desktop | Grid, Binder, List | Grid | The bar in the collection view, Grid layout, Binder layout, List layout, B |
 | Collection layout, phone | Grid, Binder, List | Grid | Options in the collection view on a phone |
-| Card size | Small, Medium, Large | Medium | Options in the collection view (Grid layout) |
+| Card size | Small, Medium, Large | Medium | The bar in the collection view (Grid layout) |
 | Deck view | List, Text, Stacks, Grid | List | The deck's Cards tab |
 | Deck groups | Type, Mana value, Color, Rarity, Tag, None | Type | Group on the deck's Cards tab |
 | Deck sort | Name, Mana value, Price | Name | Sort on the deck's Cards tab |

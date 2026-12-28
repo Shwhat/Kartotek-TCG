@@ -150,7 +150,7 @@ Press **2** (or the **Collection** tab) to open it. The header holds:
 | Wishlist | Shown when the collection is a wishlist |
 | Shared by name, or Shared with names | Shown for shared collections |
 | Filter box | Keeps the rows whose card name, set name, set code or collection name contains the text (Cards tab). The Filters panel also filters the rows (Filtering: Collection) |
-| Options | Sort, layout, card size, deck and trade filters and picking (Cards tab, see below). An amber number shows how many of its filters are on |
+| Group, Sort, layout, card size, deck and trade filters, Select several cards | On the bar itself (Cards tab, see [Options](#options) below). On a phone or when the bar is narrow they are behind an **Options** button, where an amber number shows how many of its filters are on |
 | + Add | Makes the open collection the target collection and goes to the card search, so the cards you add go here (not in All collections) |
 | Count | Cards and unique rows in the collection and its value (wanted value for a wishlist), such as "1,122 cards (314 unique), $390.32". While a filter hides rows, it adds "showing N of M" |
 
@@ -160,11 +160,13 @@ The switcher lists every collection, including those shared with you, with a Wis
 
 ### All collections
 
-**All collections** is always the first entry of the switcher. It lists every row of every collection you own or that is shared with you, each with a badge naming its collection, and its count line adds up every collection. Wishlists are left out unless **Include wishlists** is on in Options (kept for your account). It has the Cards tab only.
+**All collections** is always the first entry of the switcher. It lists every row of every collection you own or that is shared with you, each with a badge naming its collection, and its count line adds up every collection. Wishlists are left out unless **Include wishlists** is on (kept for your account). It has the Cards tab only.
 
 Everything done to a row acts on the row's own collection: counts, Copy details, Remove, Move, marking for trade, and picking several rows across collections (a bulk remove or move is one step for every collection involved, and can be undone).
 
 ### Options
+
+These are on the bar above the cards. On a phone, or when the bar is narrow, the **Options** button opens them.
 
 | Item | Use |
 |---|---|
@@ -176,7 +178,7 @@ Everything done to a row acts on the row's own collection: counts, Copy details,
 | For trade only | Keeps only rows with copies for trade |
 | Include wishlists | All collections only: also lists the rows of wishlists |
 | Select several cards | Turns on checkboxes for picking rows by tap or click |
-| Done | Closes Options |
+| Done | Closes the list opened by the **Options** button |
 
 Above the cards, a tag shows each active filter, with **×** to remove it, and **Clear tags** when there are two or more.
 
@@ -199,7 +201,7 @@ Tags, the filter box and the Filters panel's collection filters stay when you op
 
 ## Card layouts
 
-The Cards tab shows the rows in the current sort and filter in one of three layouts. Each layout is kept for your account, separately for the desktop and the phone. New accounts start with Grid. Change it in **Options**, or with **B**, which switches between Binder and Grid.
+The Cards tab shows the rows in the current sort and filter in one of three layouts. Each layout is kept for your account, separately for the desktop and the phone. New accounts start with Grid. Change it on the bar, or with **B**, which switches between Binder and Grid.
 
 | Layout | Shows |
 |---|---|

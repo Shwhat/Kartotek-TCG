@@ -48,7 +48,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Narrow the list with filter tags by clicking a set code or rarity on an entry, or a bar in Statistics.
 - Show a collection as a grid of card pictures that loads more while scrolling (Small, Medium or Large), as binder pages of nine cards with a page box, or as a list. Each device type remembers its own layout.
 - Open collections from a switcher with search, five sort orders and the keyboard. In the Collection tab one click on a collection in the switcher or the Collections panel opens it; elsewhere one click in the panel makes it where new cards go and a double click opens it.
-- All collections, the first entry of the switcher, lists every entry of every collection with its collection, wishlists included when chosen in Options. Edits act on each entry's own collection.
+- All collections, the first entry of the switcher, lists every entry of every collection with its collection, wishlists included when **Include wishlists** is on. Edits act on each entry's own collection.
 - Filters, tags and the filter box stay when another collection opens.
 - Show statistics: mana curve, colors, types, rarity, finish, top sets by value, average and median prices.
 - Change counts with plus and minus buttons, remove a chosen number of copies, Reduce to 1, or remove entries.

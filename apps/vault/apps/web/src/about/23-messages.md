@@ -175,7 +175,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | There are no cards to add | Adding nothing to the print list | |
 | Add cards to the print list first | Export or Add tokens with an empty print list | Add cards |
 | The listed cards make no tokens that are not already listed | Add tokens with nothing new to add | |
-| Pick cards in a collection first (Select several cards in Options, or Ctrl+click) | Selected cards with no rows picked | Pick rows in a collection |
+| Pick cards in a collection first (Select several cards, or Ctrl+click) | Selected cards with no rows picked | Pick rows in a collection |
 | Name has no missing cards, or Name has no cards | From deck... or Missing cards... with nothing to add | |
 | Create a custom set first (Custom sets tab) | Saving a custom card with no custom set | Create a set |
 | Give the card a name, Give the card a type line, Give the back face a name | Saving a custom card without them | Fill them in |

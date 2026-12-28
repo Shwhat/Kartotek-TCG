@@ -126,7 +126,7 @@ function addFromCollectionDialog(store: Store) {
 
 function addSelected(store: Store) {
   const picked = (store.collection ?? []).filter((entry) => store.checked.has(entryKey(entry)));
-  if (!picked.length) return store.flash("Pick cards in a collection first (Select several cards in Options, or Ctrl+click)", "err");
+  if (!picked.length) return store.flash("Pick cards in a collection first (Select several cards, or Ctrl+click)", "err");
   void store.addToPrintList(picked.map((entry) => ({ card: entry, count: entry.quantity })), `${picked.length} selected ${picked.length === 1 ? "card" : "cards"}`);
 }
 

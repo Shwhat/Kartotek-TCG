@@ -65,9 +65,7 @@ try {
   };
   await check('picked bar', () => page.getByRole('toolbar', { name: 'Picked cards' }).getByRole('button', { name: 'Move...', exact: true }).click());
   await check('right-click menu', fromMenu);
-  await page.getByRole('button', { name: 'Options' }).click();
-  await page.getByRole('button', { name: 'List', exact: true }).click();
-  await page.keyboard.press('Escape');
+  await page.getByRole('group', { name: 'Collection options' }).getByRole('button', { name: 'List', exact: true }).click();
   await check('right-click menu in the list', fromMenu);
   await check('move button', () => card('Alpha').getByRole('button', { name: 'Move 2 picked to another collection' }).click());
 

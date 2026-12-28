@@ -1,5 +1,9 @@
 # Release notes
 
+## Collection options on the bar
+
+- Collections: Group, Sort, the layout, card size, the deck and trade filters and **Select several cards** are on the bar above the cards, one click away. On a phone, or when the bar is narrow, they stay behind **Options**.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.

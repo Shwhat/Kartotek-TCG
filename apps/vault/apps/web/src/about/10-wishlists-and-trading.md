@@ -44,7 +44,7 @@ Any copy in a collection you own can be marked for trade, except proxies. The nu
 | Mark every copy of the picked rows | **Mark for trade** (For trade button), **For trade** in the picked bar, or the right-click menu |
 | Clear the marks of the picked rows | **Unmark for trade**, or **Not for trade** in the picked bar |
 | Mark some copies of one row | **Copy details...** (E), field For trade |
-| Show only rows with copies for trade | **For trade only** in the collection's Options |
+| Show only rows with copies for trade | **For trade only** in the collection's header |
 
 A row with copies for trade shows a FOR TRADE badge with the number. Lowering a row's count lowers its number for trade with it. When copies move to another collection, copies marked for trade stay behind while there are enough copies left; otherwise the marks move with them. Marks can be undone.
 
