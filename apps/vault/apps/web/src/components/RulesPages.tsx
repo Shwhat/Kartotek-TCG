@@ -35,16 +35,16 @@ async function load(check = false) {
   }
   show();
 }
-function useRules() {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    if (listeners.size === 1) void load();
-    return () => {
-      listeners.delete(listener);
-      if (!listeners.size) window.clearTimeout(timer);
-    };
-  }, () => shown);
+/** Outside useRules, so it stays the same function: a new one at each render would subscribe, and load, again and again. */
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (listeners.size === 1) void load();
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) window.clearTimeout(timer);
+  };
 }
+const useRules = () => useSyncExternalStore(subscribe, () => shown);
 
 /** Looks for new rules right away and says what came of it, for the button on a rules page and in Administration. */
 function useCheck(): [boolean, () => void] {

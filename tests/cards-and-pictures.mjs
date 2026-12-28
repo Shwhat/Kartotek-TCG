@@ -144,6 +144,11 @@ try {
   edition = ['20300303', 'March 3, 2030'];
   await rules.getByRole('button', { name: 'Check for new rules' }).click();
   await rules.getByText('Could not check the rules').waitFor({ state: 'detached' });
+  // an open page does not keep asking for the rules
+  let asked = 0;
+  page.on('request', (request) => { if (new URL(request.url()).pathname === '/api/rules') asked += 1; });
+  await page.waitForTimeout(1000);
+  assert.ok(asked <= 1, `the rules were asked for ${asked} times in one second`);
 
   // each piece of information is shown once
   const text = await view.locator('.admpage').innerText();
