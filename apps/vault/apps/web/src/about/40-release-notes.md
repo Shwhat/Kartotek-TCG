@@ -1,5 +1,10 @@
 # Release notes
 
+## Preview cards in the Drawers view of Forge
+
+- The **Drawers** view now shows the card chosen under **Card preview**. Before, only the **Assembly** view did.
+- **Model visibility and opacity** lists **Preview cards** in both views, so you can hide the card or change its opacity.
+
 ## A Wiki page for every format
 
 - The **Wiki** has a new **Formats** section with a page for each way to play: Constructed formats, Commander and Brawl, MTG Arena, Draft and Sealed, group games such as Two-Headed Giant, and older and casual formats.

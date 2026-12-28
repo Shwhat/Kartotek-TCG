@@ -141,7 +141,7 @@ function previewPositionControls() {
     `<option value="${i}" ${i === placement.dividerSlot ? "selected" : ""}>Slot ${i + 1}</option>`).join("")}</select></label>`;
   const cardSnap = placement.defaults.dividerHeight
     ? `<label class="prow">Snap to divider front<input type="checkbox" data-preview-snap ${fields.cardSnap ? "checked" : ""}></label>` : "";
-  return `<details id="preview-positions" ${$("#preview-positions")?.open === false ? "" : "open"}><summary>Preview positions</summary>${workViewKind() === "drawers" ? '<div class="note">Select Assembly to view the divider and example card positions.</div>' : ""}<label class="prow">Drawer<select data-preview-drawer>${keys.map((value) => `<option value="${value}" ${value === key ? "selected" : ""}>Drawer ${value}</option>`).join("")}</select></label>
+  return `<details id="preview-positions" ${$("#preview-positions")?.open === false ? "" : "open"}><summary>Preview positions</summary>${workViewKind() === "drawers" ? '<div class="note">Select Assembly to view the divider position.</div>' : ""}<label class="prow">Drawer<select data-preview-drawer>${keys.map((value) => `<option value="${value}" ${value === key ? "selected" : ""}>Drawer ${value}</option>`).join("")}</select></label>
     <details open data-tree-key="preview:drawer"><summary>Drawer</summary>${control("Drawer opening", "opening")}</details>
     <details open data-tree-key="preview:divider"><summary>Divider</summary>${placement.defaults.dividerHeight ? slots + control("Divider lift", "dividerLift") : '<div class="note">Enable divider slots to position a divider.</div>'}</details>
     <details open data-tree-key="preview:card"><summary>Example card</summary>${placement.defaults.cardHeight ? cardSnap + (fields.cardSnap && cardSnap ? "" : control("Card depth from front", "cardDepth")) + control("Card lift", "cardLift") : ""}</details>
@@ -153,7 +153,7 @@ function refreshPreviewPlacement() {
   if (MODEL?.kind === "drawers") MESHES = drawerPreviewMeshes(MODEL, L.drawers, PROJECT.preview);
   if (VIEW_MODEL?.kind !== "drawers") return;
   VIEW_MESHES = drawerPreviewMeshes(VIEW_MODEL, VIEW_DOC.drawers, PROJECT.preview);
-  if (workViewKind() === "drawers") VIEW_MESHES = VIEW_MESHES.filter((mesh) => !mesh.key.startsWith("label-") && mesh.role !== "divider" && mesh.role !== "card-preview");
+  if (workViewKind() === "drawers") VIEW_MESHES = VIEW_MESHES.filter((mesh) => !mesh.key.startsWith("label-") && mesh.role !== "divider");
   draw2D();
   if (!V3.group) {
     draw3D();

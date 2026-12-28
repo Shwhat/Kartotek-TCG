@@ -24,7 +24,7 @@ The Sets panel has two views, chosen at its top: **Sets** and **Lands and waterm
 
 ## Work area
 
-The Drawers, Labels and Dividers headings in the Properties tree switch between the project's designs for editing. The header shows the previewed design and, for a label or divider, its set and layout. The **Assembly**, **Drawers**, **Labels** and **Dividers** buttons choose what to preview independently of the settings tree. Drawers shows the drawer bodies and housing without labels, dividers or preview cards. The view switch chooses **2D layout**, **3D preview** or **Both**, **Front** and **Back** (divider preview only) choose which face the 2D layout shows, and **Fit** brings the preview back into view. Editing items in the 2D layout and exporting a label or divider PNG require the preview and active design to match.
+The Drawers, Labels and Dividers headings in the Properties tree switch between the project's designs for editing. The header shows the previewed design and, for a label or divider, its set and layout. The **Assembly**, **Drawers**, **Labels** and **Dividers** buttons choose what to preview independently of the settings tree. Drawers shows the drawer bodies, housing and preview cards without labels or dividers. The view switch chooses **2D layout**, **3D preview** or **Both**, **Front** and **Back** (divider preview only) choose which face the 2D layout shows, and **Fit** brings the preview back into view. Editing items in the 2D layout and exporting a label or divider PNG require the preview and active design to match.
 
 | View | Shows |
 |---|---|

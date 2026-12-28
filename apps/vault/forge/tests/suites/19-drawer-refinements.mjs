@@ -187,7 +187,13 @@ export const tests = {
     const r=await t.eval(()=>({view:workViewKind(),roles:VIEW_MESHES.map(m=>m.role),keys:VIEW_MESHES.map(m=>m.key)}));
     t.eq(r.view,'drawers');
     t.ok(r.roles.includes('tray')&&r.roles.includes('housing'),'drawer view includes bodies and housing');
-    t.ok(!r.roles.includes('divider')&&!r.roles.includes('card-preview')&&!r.keys.some(k=>k.startsWith('label-')),'drawer view excludes labels, dividers and cards');
+    t.ok(!r.roles.includes('divider')&&!r.keys.some(k=>k.startsWith('label-')),'drawer view excludes labels and dividers');
+    t.ok(r.roles.includes('card-preview'),'drawer view shows the preview card');
+    const cards=()=>t.eval(()=>V3.group.children.filter(m=>m.userData.previewMesh.role==='card-preview').length);
+    const toggle=t.page.locator('#parttoggles [data-layer="preview-cards"]');
+    t.ok(await cards()>0,'the card is drawn');
+    await toggle.evaluate(el=>el.click()); t.eq(await cards(),0,'model visibility hides the card');
+    await toggle.evaluate(el=>el.click()); t.ok(await cards()>0,'model visibility shows the card again');
     t.eq(await t.page.locator('.visibility-group').count(),1,'model visibility has one shared section');
     await t.page.click('[data-design-kind="label"] > summary'); await t.built();
     t.eq(await t.eval(async()=>await exportLabel('png')),null,'PNG export does not capture an unrelated preview');
