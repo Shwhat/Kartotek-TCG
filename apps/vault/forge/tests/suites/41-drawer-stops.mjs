@@ -1,6 +1,6 @@
 export const tests = {
   'retention settings are opt-in, undoable and survive project save and reopen': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     t.eq(await t.eval(() => L.drawers.stopEnabled),false);
     await t.prop('drawers.antiTipGuides',false);
     await t.prop('drawers.stopEnabled',true);
@@ -285,7 +285,7 @@ export const tests = {
     t.ok(errors.out.at(-1).includes('stop features'));
   },
   'rejected enabling leaves stop dimensions editable so retention can be corrected': async t => {
-    await t.open();await t.act('newDrawers');
+    await t.open();await t.plainDrawers();
     await t.prop('drawers.autoEdges',false);
     await t.prop('drawers.outsideRadius',1);
     await t.prop('drawers.insideRadius',1);
@@ -357,7 +357,7 @@ export const tests = {
     t.ok(result.volumes.length>0 && result.volumes.every(v=>v<0.0001),'actual fitted divider solids clear the housing and guides');
   },
   'pegs track preview opening, clamp at the stop and follow cached drawer colors': async t => {
-    await t.open();await t.act('newDrawers');await t.prop('drawers.stopEnabled',true);
+    await t.open();await t.plainDrawers();await t.prop('drawers.stopEnabled',true);
     const result=await t.eval(async()=>{
       PROJECT.preview=normalizePreviewSettings({drawers:{'1-1':{opening:{unit:'percent',value:100}}}});
       const d=L.drawers,shown=drawerPreviewMeshes(MODEL,d,PROJECT.preview);
@@ -380,7 +380,7 @@ export const tests = {
     t.eq(await t.page.locator('[data-stop-coupon]').count(),1);
   },
   'fit coupon exports actual three bore sizes and a separate head-down test peg': async t => {
-    await t.open();await t.act('newDrawers');await t.prop('drawers.stopEnabled',true);
+    await t.open();await t.plainDrawers();await t.prop('drawers.stopEnabled',true);
     const file=await t.download(()=>t.page.click('[data-stop-coupon]'));
     t.ok(file.name.endsWith('.stl'));
     const bytes=Array.from(file.bytes);
@@ -454,7 +454,7 @@ export const tests = {
     }
   },
   'flange toggle changes round and square pegs, bores and fit coupons': async t => {
-    await t.open();await t.act('newDrawers');await t.prop('drawers.stopEnabled',true);
+    await t.open();await t.plainDrawers();await t.prop('drawers.stopEnabled',true);
     t.eq(await t.eval(()=>L.drawers.stopPegFlange),true,'flanges default on');
     for (const square of [false,true]) {
       await t.prop('drawers.stopPegSquare',square);
@@ -500,7 +500,7 @@ export const tests = {
     t.eq(await t.eval(()=>{const doc=drawerDefaults();delete doc.drawers.stopPegFlange;return normalizeDrawerSystem(doc).drawers.stopPegFlange;}),true,'legacy projects keep their flange');
   },
   'square peg settings and fit survive undo and project reopen': async t => {
-    await t.open();await t.act('newDrawers');
+    await t.open();await t.plainDrawers();
     await t.prop('drawers.stopHoleDiameter',8);
     await t.prop('drawers.stopPegSquare',true);
     await t.prop('drawers.stopEnabled',true);

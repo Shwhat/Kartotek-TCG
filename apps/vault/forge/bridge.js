@@ -127,7 +127,9 @@ window.addEventListener('message', async function connect(event) {
         };
         currentTheme = theme;
         await start();
-        if (project) { initProject(project); render(); applyView(); }
+        if (project) initProject(project);
+        else startProject();
+        render(); applyView();
         // The asynchronous preview supplies this same default. Capture it
         // before the baseline so the first render cannot dirty a new project.
         if (!PREFS.workView) PREFS.workView = workViewKind();

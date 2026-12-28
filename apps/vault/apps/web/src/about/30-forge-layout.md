@@ -51,7 +51,7 @@ Use **Add a row** in Layout to insert a Symbol, Text, Set code, Mana, or Symbol 
 | Divider band | Set symbol + set name | 1.5 mm | 2 mm |
 | Symbol grid | Symbol grid / custom text | 5 mm | 3 mm |
 
-New labels use the default layout, Symbol over text unless another one was made the default, with its text settings when it keeps them. New dividers use Divider band.
+New labels have the set symbol over one line with the set name, with a 6.43 mm margin and a 2.75 mm gap. When another layout was made the default, new labels use that one. New dividers have the rows of Divider band.
 
 ## Row heights
 

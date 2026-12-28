@@ -105,7 +105,7 @@ export const tests = {
 
   'select a built-in symbol, save and reopen it': async t => {
     await t.open();
-    await t.act('newProject');
+    await t.plainProject();
     const picker = t.page.locator('#rows select[data-if=src]').first();
     const choose = async id => {
       await picker.selectOption(id);

@@ -1,5 +1,13 @@
 # Release notes
 
+## New starting settings in Forge
+
+- New Forge projects start with a ready toploader set: one stackable drawer module, a 76 x 100 mm label for its holder and an 80 x 87 mm divider. The module has 10 divider slots, 8 mm magnets, drawer stops, screw joints, dowels and an angled pull.
+- New labels, dividers and drawer systems, and **Reset label to defaults**, use the same settings. Labels and dividers are flush, with a green symbol and white text on black.
+- The starting palette has 12 filament slots. The drawer and its housing start partly transparent in the preview; change that under **Model visibility and opacity**.
+- Projects you already saved keep their designs and colors.
+- Drawers with a strongly softened angled pull export as 3MF again.
+
 ## Plain light and dark themes
 
 - **View** has new plain **Light** and **Dark** themes, in white, gray and blue. **System** follows your device between them.

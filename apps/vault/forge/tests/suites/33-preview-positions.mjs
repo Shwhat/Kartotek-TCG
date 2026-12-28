@@ -11,7 +11,7 @@ async function openPositions(t) {
 export const tests = {
   "repeated tray previews share buffers and retain independent positions": async (t) => {
     await t.open();
-    await t.act("newDrawers");
+    await t.plainDrawers();
     await t.prop("drawers.rows", 2);
     await openPositions(t);
     const before = await t.eval(() => {
@@ -113,7 +113,7 @@ export const tests = {
   },
   "drawer opening has percent and mm units and updates without rebuilding geometry": async (t) => {
     await t.open();
-    await t.act("newProject");
+    await t.plainProject();
     await openPositions(t);
     const before = await t.eval(() => {
       window.previewGeometry = V3.group.children[0].geometry;
@@ -157,7 +157,7 @@ export const tests = {
   },
   "each drawer retains its own preview position and units when depth changes": async (t) => {
     await t.open();
-    await t.act("newDrawers");
+    await t.plainDrawers();
     await t.prop("drawers.rows", 2);
     await openPositions(t);
     await t.page.selectOption("[data-preview-drawer]", "1-1");
@@ -179,7 +179,7 @@ export const tests = {
   },
   "divider and card depth and lift move with the selected drawer": async (t) => {
     await t.open();
-    await t.act("newProject");
+    await t.plainProject();
     await openPositions(t);
     const source = await t.eval(() => {
       const divider = meshBounds(VIEW_MODEL.meshes.filter((mesh) => mesh.role === "divider"));

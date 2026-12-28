@@ -25,7 +25,7 @@ export const tests = {
     t.eq(await t.eval(() => window.previewDrawerBuilds), 5, 'upload changes invalidate the preview');
   },
   'assembly preview retries assets after a temporary load failure': async t => {
-    await t.open(); await t.act('newProject'); await t.pickSet('NEO');
+    await t.open(); await t.plainProject(); await t.pickSet('NEO');
     await t.eval(() => {
       window.previewDrawerBuilds = 0;
       const originalBuild = buildDrawerSystem;

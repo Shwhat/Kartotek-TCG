@@ -59,6 +59,10 @@ const DEFAULT_PALETTE = [
   { name: 'Black', color: '#161616' }, { name: 'White', color: '#FFFFFF' }, { name: 'Red', color: '#C12E1F' }, { name: 'Blue', color: '#0078BF' },
   { name: 'Yellow', color: '#F4EE2A' }, { name: 'Purple', color: '#443089' }, { name: 'Green', color: '#057748' }, { name: 'Grey', color: '#A6A9AA' },
 ];
+// the palette and part opacity that new projects start with. A project saved without a palette keeps DEFAULT_PALETTE
+const STARTING_PALETTE = [...DEFAULT_PALETTE, { name: 'Slot 9', color: '#B00EDD' },
+  { name: 'Slot 10', color: '#888888' }, { name: 'Slot 11', color: '#888888' }, { name: 'Slot 12', color: '#888888' }];
+const STARTING_OPACITY = { 'drawer-1': 0.15, 'module-1': 0.45, 'preview-cavities': 0.26 };
 const RARITY_NAMES = { C: 'Common', U: 'Uncommon', R: 'Rare', M: 'Mythic', S: 'Special', T: 'Timeshifted', WM: 'Watermark' };
 const RARITY_COLORS = { C: '#1a1a1a', U: '#a6a9aa', R: '#e3cd99', M: '#dc7725', S: '#632e77', T: '#632e77', WM: '#1a1a1a' };
 const rarityName = r => RARITY_NAMES[r] || 'Variant ' + r;

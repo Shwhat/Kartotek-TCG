@@ -98,7 +98,7 @@ export const tests = {
     t.eq(await t.eval(()=>{const doc=drawerDefaults();delete doc.drawers.housingWall;return normalizeDrawerSystem(doc).drawers.housingWall;}),3);
   },
   'automatic project sizing follows drawer settings and undo': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     await t.prop('drawers.slotCount',1); await t.prop('drawers.autoFit',true);
     await t.prop('drawers.labelClearX',0.4); await t.prop('drawers.objectWidth',90);
     const r=await t.eval(()=>({label:projectDesign('label').size,divider:projectDesign('divider').size,holderWidth:L.drawers.labelWidth}));
@@ -141,7 +141,7 @@ export const tests = {
     t.near(await t.eval(()=>projectDesign('divider').size.t),original,0.011,'wider slot restores the source thickness');
   },
   'label auto-fit restores base depth when the holder deepens': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     const r=await t.eval(()=>{
       const doc=clone(projectDesign('label')), d=clone(projectDesign('drawers').drawers);
       const original={thickness:doc.size.t,sink:doc.depth.symbol.sink,raise:doc.depth.symbol.raise};
@@ -171,7 +171,7 @@ export const tests = {
     t.eq(await t.eval(()=>MODEL.meshes.filter(m=>m.role==='divider').length),0);
   },
   'preview opens only drawer 1-1 without changing exported parts': async t => {
-    await t.open(); await t.act('newDrawers'); await t.prop('drawers.rows',2);
+    await t.open(); await t.plainDrawers(); await t.prop('drawers.rows',2);
     const r=await t.eval(()=>{
       const d=L.drawers, tray=i=>MODEL.meshes.find(m=>m.key===`drawer-${i}`), shown=i=>MESHES.find(m=>m.key===`drawer-${i}`);
       return Array.from({length:4},(_,i)=>meshBounds([shown(i+1)]).y0-meshBounds([tray(i+1)]).y0);
@@ -181,7 +181,7 @@ export const tests = {
     t.ok(await t.eval(()=>MODEL.meshes.every(m=>m.role!=='card-preview'&&m.role!=='cavity-preview')),'preview aids are excluded from print exports');
   },
   'preview controls independently change opacity and cavity visibility': async t => {
-    await t.open(); await t.act('newDrawers'); await t.prop('drawers.magnetCount',1);
+    await t.open(); await t.plainDrawers(); await t.prop('drawers.magnetCount',1);
     await t.prop('drawers.rows',2);
     await t.page.locator('details.property-group', {hasText:'Model visibility and opacity'}).locator(':scope > summary').click();
     await t.page.uncheck('#parttoggles input[data-layer="preview-cavities"]');
@@ -210,7 +210,7 @@ export const tests = {
     t.ok(await drawer.getByRole('slider',{name:'Drawer 1-1 tray opacity',exact:true}).isVisible());
   },
   'preview presets show nested card layers and the Alpha back is preview only': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     const picker = '#props [data-p="drawers.cardImage"]';
     t.eq(await t.page.locator(picker+' option').allTextContents(), ['WUBRG','Alpha','Sol Ring','Generic']);
     t.eq(await t.page.locator('#props [data-p="drawers.cardWidth"]').count(),0);
@@ -357,7 +357,7 @@ export const tests = {
     }
   },
   'slot positions can exceed twenty or be adjusted individually': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     await t.prop('drawers.slotCount',25);
     t.eq(await t.eval(()=>drawerSlotPositions(L.drawers).length),25);
     await t.prop('drawers.slotMode','individual');
@@ -367,7 +367,7 @@ export const tests = {
     t.ok(await t.eval(()=>drawerMeshIsClosed(MODEL.meshes.find(m=>m.role==='tray'))),'individual slots remain a closed mesh');
   },
   'enclosed magnets are preview-only and retain closed cavities': async t => {
-    await t.open(); await t.act('newDrawers'); await t.prop('drawers.magnetCount',2);
+    await t.open(); await t.plainDrawers(); await t.prop('drawers.magnetCount',2);
     const r=await t.eval(()=>{
       const tray=MODEL.meshes.find(m=>m.key==='drawer-1'), housing=MODEL.meshes.find(m=>m.key==='housing');
       return {tray:drawerMeshIsClosed(tray),housing:drawerMeshIsClosed(housing),
@@ -382,7 +382,7 @@ export const tests = {
     t.eq(await t.eval(()=>JSON.stringify(L)),before,'magnet visibility does not change the document');
   },
   'magnet cavity shells subtract the expected volume from the rear wall': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     const result=await t.eval(()=>{
       const d=clone(L.drawers), dims=drawerDimensions(d);
       const volume=m=>{let v=0;const p=m.pos,I=m.idx;for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;v+=(p[a]*(p[b+1]*p[c+2]-p[b+2]*p[c+1])+p[a+1]*(p[b+2]*p[c]-p[b]*p[c+2])+p[a+2]*(p[b]*p[c+1]-p[b+1]*p[c]))/6;}return v;};
@@ -397,7 +397,7 @@ export const tests = {
     t.near(result.housingDifference,result.expected*result.drawers,0.1,'housing cavities subtract their volume');
   },
   'magnet rear walls are driven by magnet dimensions': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     await t.prop('drawers.drawerRearWall',5); await t.prop('drawers.housingRearWall',7);
     await t.prop('drawers.magnetCount',1); await t.prop('drawers.magnetThickness',5);
     const r=await t.eval(()=>{
@@ -412,7 +412,7 @@ export const tests = {
     t.ok(await t.page.locator('[data-p="drawers.drawerRearWall"]').isEditable() && await t.page.locator('[data-p="drawers.housingRearWall"]').isEditable(),'rear walls are editable without magnets');
   },
   'drawer export offers system and individual print parts and view formats': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     await t.prop('drawers.slotCount',1); await t.prop('drawers.autoFit',true);
     await t.act('exportDlg');
     t.ok(await t.page.locator('#dlg select[name="scope"] option[value="divider-1"]').count(),'divider can be exported individually');
@@ -483,7 +483,7 @@ export const tests = {
     t.near(await t.eval(()=>L.drawers.height),82,0.001,'manual wall-height override');
   },
   'example-sized drawer has a full front and an open curved pull': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     const result = await t.eval(() => {
       const tray = MODEL.meshes.find(m => m.role === 'tray'), front = MODEL.meshes.find(m => m.role === 'front'), handle = MODEL.meshes.find(m => m.name.startsWith('Curved pull handle'));
       const b = meshBounds([tray]), f = meshBounds([front]), h = meshBounds([handle]);
@@ -595,7 +595,7 @@ export const tests = {
     t.ok(r.separate&&r.labelTop<=r.slotTop+0.001,'the insert remains separate and fits the open-top slot');
   },
   'front overlaps each housing opening on three sides without colliding when closed': async t => {
-    await t.open(); await t.act('newDrawers'); await t.prop('drawers.frontPosition','surface'); await t.prop('drawers.rows',2); await t.prop('drawers.holderSlotGap',3.4);
+    await t.open(); await t.plainDrawers(); await t.prop('drawers.frontPosition','surface'); await t.prop('drawers.rows',2); await t.prop('drawers.holderSlotGap',3.4);
     await t.eval(()=>{L.drawers.pullOut=0.1;scheduleBuild();}); await t.built();
     for (const construction of ['single','modular']) {
       await t.prop('drawers.housing',construction);
@@ -629,7 +629,7 @@ export const tests = {
     }
   },
   'recessed fronts sit flush inside closed one-piece housing frames': async t => {
-    await t.open(); await t.act('newDrawers'); await loadSavedFront(t, 'framed'); await t.prop('drawers.rows',2);
+    await t.open(); await t.plainDrawers(); await loadSavedFront(t, 'framed'); await t.prop('drawers.rows',2);
     await t.eval(()=>{L.drawers.pullOut=0;scheduleBuild();}); await t.built();
     for (const construction of ['single','modular']) {
       await t.prop('drawers.housing',construction);
@@ -659,7 +659,7 @@ export const tests = {
     t.eq(old,false,'older projects retain their unrecessed fronts');
   },
   'rounded and chamfered tray edges and top-opening slots form closed printable geometry': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     await t.prop('drawers.slotCount',3);
     let roundedVertices=0;
     for(const style of ['round','chamfer']) {
@@ -798,7 +798,7 @@ export const tests = {
     t.ok(!r.textWarnings.some(w=>w.includes('holder depth')),'raised text alone does not trigger a depth warning');
   },
   'floor and side patterns cut watertight holes independently': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     await t.prop('drawers.perforation.sides','hex');
     const r=await t.eval(()=>{
       const m=MODEL.meshes.find(m=>m.role==='tray'),b=meshBounds([m]),d=L.drawers;
@@ -820,7 +820,7 @@ export const tests = {
     t.eq(await t.eval(()=>[L.drawers.perforation.floor,L.drawers.perforation.sides]),['solid','hex']);
   },
   'all divider patterns make closed side perforations': async t => {
-    await t.open(); await t.act('newDrawers'); await t.prop('drawers.perforation.floor','solid');
+    await t.open(); await t.plainDrawers(); await t.prop('drawers.perforation.floor','solid');
     for (const kind of ['hex','circle','square','diamond','slot']) {
       await t.prop('drawers.perforation.sides',kind);
       const r=await t.eval(()=>{
@@ -937,7 +937,7 @@ export const tests = {
   },
   'new drawer system builds printable trays and reports the interior and outside dimensions': async t => {
     await t.open();
-    await t.act('newDrawers');
+    await t.plainDrawers();
     const r = await t.eval(() => ({
       kind: MODEL.kind,
       schema: L.schema,
@@ -985,7 +985,7 @@ export const tests = {
   },
   'handle choices rebuild matching features': async t => {
     await t.open();
-    await t.act('newDrawers');
+    await t.plainDrawers();
     t.eq(await t.page.locator('[data-p="drawers.handle"] option:enabled').allTextContents(),
       ['Curved pull','Square pull','Angled pull','Purchased knob','No handle']);
     for (const [style,label] of [['loop','Curved pull handle'],['square','Square pull handle'],['angled','Angled pull handle'],['bar','Bar handle'],['knob','Knob'],['recessed','Recessed grip frame'],['none','']]) {
@@ -995,7 +995,7 @@ export const tests = {
     }
   },
   'all handle styles flatten at the front bottom and remain closed': async t => {
-    await t.open(); await t.act('newDrawers'); await t.prop('drawers.handleAlignBottom',false);
+    await t.open(); await t.plainDrawers(); await t.prop('drawers.handleAlignBottom',false);
     for(const style of ['loop','square','angled','bar','knob','recessed']){
       await selectDrawerHandle(t,style); await t.prop('drawers.handleZ',await t.eval(()=>-drawerDimensions(L.drawers).drawerH/2));
       const r=await t.eval(()=>{
@@ -1037,7 +1037,7 @@ export const tests = {
   },
   'invalid dimensions are rejected and oversized warning mode identifies parts': async t => {
     await t.open();
-    await t.act('newDrawers');
+    await t.plainDrawers();
     const changed = await t.eval(() => {
       const before=L.drawers.width;
       const c=clone(L.drawers);c.width=0;
@@ -1050,7 +1050,7 @@ export const tests = {
     t.ok(await t.eval(() => MODEL.info.oversized.length>0),'oversized components are reported');
   },
   'housing build-volume checks use the back-down orientation': async t => {
-    await t.open(); await t.act('newDrawers'); await t.prop('drawers.printer.height',150);
+    await t.open(); await t.plainDrawers(); await t.prop('drawers.printer.height',150);
     t.ok(await t.eval(()=>MODEL.info.oversized.some(s=>s.startsWith('Housing '))), 'the housing depth is checked against build height');
     await t.prop('drawers.printer.height',340);
     t.ok(await t.eval(()=>!MODEL.info.oversized.some(s=>s.startsWith('Housing '))), 'the housing fits when the printer is tall enough');
@@ -1083,14 +1083,14 @@ export const tests = {
   },
   'original-size saved labels that exceed the front are rejected': async t => {
     await t.open();
-    await t.act('newDrawers');
+    await t.plainDrawers();
     await t.page.selectOption('#props [data-p="drawers.labelFit"]','original');
     await t.page.waitForFunction(()=>/does not fit/.test(BUILD_ERR));
     t.ok(await t.eval(()=>MODEL===null),'invalid front geometry is not previewed as valid');
   },
   'automatic split mode refuses an oversized part when no safe split is available': async t => {
     await t.open();
-    await t.act('newDrawers');
+    await t.plainDrawers();
     await t.prop('drawers.perforation.floor','solid');
     await t.prop('drawers.printer.height',5);
     await t.eval(() => { L.drawers.printer.mode='split'; scheduleBuild(); });
@@ -1099,20 +1099,20 @@ export const tests = {
     t.ok(/could not be split into closed pieces|cut through its usable tray opening|attached features that cannot be safely split/i.test(err), `split mode refuses unsafe cuts: ${err}`);
   },
   'automatic splitting refuses perforated trays rather than filling holes': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     await t.eval(()=>{L.drawers.housing='modular';L.drawers.printer.width=75;L.drawers.printer.mode='split';scheduleBuild();});
     await t.page.waitForFunction(()=>BUILD_ERR&&/perforated and cannot be safely split/.test(BUILD_ERR));
     t.ok(await t.eval(()=>MODEL===null),'unsafe perforated cuts do not produce an exportable model');
   },
   'automatic splitting refuses to detach the front and holder': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     await t.eval(()=>{L.drawers.housing='modular';L.drawers.perforation.floor='solid';L.drawers.printer.width=75;L.drawers.printer.mode='split';scheduleBuild();});
     await t.page.waitForFunction(()=>BUILD_ERR&&/attached features that cannot be safely split/.test(BUILD_ERR));
     t.ok(await t.eval(()=>MODEL===null),'splitting does not detach the drawer features');
   },
   'automatic split mode creates closed, in-volume tray and housing pieces': async t => {
     await t.open();
-    await t.act('newDrawers');
+    await t.plainDrawers();
     await t.eval(() => { Object.assign(L.drawers, { housing:'modular',width:68, depth:93, height:18, wall:2, drawerRearWall:2,housingRearWall:2,objectSizing:false,frontOverlap:false,frontExtraWidth:0, frontExtraHeight:0, outsideRadius:0,insideRadius:0,handle:'none', labelMode:'none', labelWidth:42, labelHeight:8 }); L.drawers.housingDepth=drawerDepthMetrics(L.drawers).housing; L.drawers.perforation.floor='solid'; scheduleBuild(); });
     await t.built();
     await t.prop('drawers.printer.width',70);
@@ -1135,7 +1135,7 @@ export const tests = {
   },
   'drawer export contains named assemblies, filament assignments and plate placements': async t => {
     await t.open();
-    await t.act('newDrawers');
+    await t.plainDrawers();
     const expected=await t.eval(()=>{const b=meshBounds([MODEL.meshes.find(m=>m.role==='housing')]);return [b.x1-b.x0,b.z1-b.z0,b.y1-b.y0];});
     const file=await t.download(()=>t.page.evaluate(()=>exportDrawers('bambu')));
     t.ok(file.name.endsWith('.3mf'),'drawer export has a 3MF filename');
@@ -1213,7 +1213,7 @@ export const tests = {
     t.eq(await t.eval(()=>{const d=projectDesign('drawers').drawers;return [d.recessFront,d.recessFrame];}),[true,false],'new projects default to recessed without a frame');
   },
   'divider bottom offset raises only the divider bottom, up to the groove bottoms': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     const state=()=>t.eval(()=>{
       const d=L.drawers, tray=meshBounds([MODEL.meshes.find(m=>m.key==='drawer-1'&&m.role==='tray')]);
       const parts=MODEL.meshes.filter(m=>m.role==='divider'&&m.key.startsWith('divider-1-')), b=meshBounds(parts);
@@ -1249,7 +1249,7 @@ export const tests = {
     t.ok(!(await state()).field,'the field is hidden without divider slots');
   },
   'front edges and top corners shape the face and back and keep the fused body closed': async t => {
-    await t.open(); await t.act('newDrawers'); await t.eval(()=>{L.drawers.pullOut=0;scheduleBuild();}); await t.built();
+    await t.open(); await t.plainDrawers(); await t.eval(()=>{L.drawers.pullOut=0;scheduleBuild();}); await t.built();
     await t.prop('drawers.autoEdges',false);
     const square=await t.eval(()=>meshBounds(MODEL.meshes.filter(m=>m.key==='front-1'||m.key==='holder-1')));
     const measure=()=>t.eval(async()=>{
@@ -1316,7 +1316,7 @@ export const tests = {
     }
   },
   'automatic edge sizes follow the drawer and stay within their limits': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     const sizes=()=>t.eval(()=>{const d=L.drawers;return {auto:d.autoEdges,outside:d.outsideRadius,inside:d.insideRadius,edge:d.frontEdgeSize,corner:d.frontCornerRadius,fillet:d.handleFillet,
       readonly:['outsideRadius','insideRadius','handleFillet'].every(k=>document.querySelector(`#props output[data-p="drawers.${k}"]`)),
       closed:MODEL.meshes.filter(m=>['tray','front','holder','handle'].includes(m.role)).every(drawerMeshIsClosed)};});
@@ -1337,7 +1337,7 @@ export const tests = {
     t.eq([off.outside,off.edge,off.fillet],[r.outside,r.edge,r.fillet],'the last automatic sizes are kept');
   },
   'model visibility shows or hides everything and parts open a right-click menu': async t => {
-    await t.open(); await t.act('newDrawers'); await t.prop('drawers.magnetCount',1); await t.built();
+    await t.open(); await t.plainDrawers(); await t.prop('drawers.magnetCount',1); await t.built();
     await t.eval(()=>{ for(const g of document.querySelectorAll('#props details.visibility-group')) g.open=true; });
     const boxes=()=>t.eval(()=>[...document.querySelectorAll('#parttoggles [data-layer]')].map(x=>[x.dataset.layer,x.checked]));
     await t.page.click('#parttoggles [data-layers="hide"]');
@@ -1396,7 +1396,7 @@ export const tests = {
     t.ok(await t.eval(()=>MODEL.meshes.find(m=>/^label-1-base$/.test(m.key)).slot===7),'the assembly shows the new label color');
   },
   'a project holds several labels that drawers choose and that stay editable': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built(); await t.prop('drawers.columns',3); await t.built();
+    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built(); await t.prop('drawers.columns',3); await t.built();
     const labels=()=>t.eval(()=>designList('label').map(x=>({pid:x.pid,name:x.name,set:(designDoc('label',x).set||{}).code||null})));
     await t.page.click('[data-design-kind="label"] > summary'); await t.built();
     await t.page.click('#props [data-design-act="add"]'); await t.built();
@@ -1434,7 +1434,7 @@ export const tests = {
     t.eq(await t.eval(()=>projectDesign('drawers').drawers.labels.map(x=>x&&designById('label',x.labelId).name)),['Label 1','Label 2',null],'assignments come back');
   },
   'labels can be created from sets and fill the drawers top row first': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built(); await t.prop('drawers.columns',2); await t.prop('drawers.rows',2); await t.built();
+    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built(); await t.prop('drawers.columns',2); await t.prop('drawers.rows',2); await t.built();
     await t.eval(()=>{L.drawers.labels=[null,null,null,null];}); await t.eval(()=>{commit(()=>{});}); await t.built();
     await t.page.click('[data-design-kind="label"] > summary'); await t.built();
     await t.page.click('#props [data-design-act="sets"]');
@@ -1463,7 +1463,7 @@ export const tests = {
     t.ok(await t.eval(()=>MODEL.meshes.some(m=>m.role==='divider')),'the assembly shows the selected divider');
   },
   'a thicker rear wall keeps the inside rim blend without a ledge': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     await t.prop('drawers.slotCount',3);
     t.eq(await t.page.inputValue('[data-p="drawers.insideRim"]'),'round');
     for(const style of ['round','chamfer']) {
@@ -1494,7 +1494,7 @@ export const tests = {
     }
   },
   'new project exports the entire assembly with separate, flat label parts': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     await t.eval(()=>{applyLand(projectDesign('label'),LANDS[0]);});
     await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     const r=await t.eval(async()=>{

@@ -803,7 +803,7 @@ export const tests = {
   },
   'translated tray preview experiment reports geometry sharing fidelity': async t => {
     await t.open();
-    await t.act('newDrawers');
+    await t.plainDrawers();
     await t.prop('drawers.rows', 2);
     const report = await t.eval(() => {
       const renderer = V3.renderer, target = new THREE.WebGLRenderTarget(320, 192);
@@ -1321,7 +1321,7 @@ export const tests = {
     console.log('        LABEL_FRAME_OPPORTUNITY_BENCHMARK ' + JSON.stringify(report));
   },
   'assembly label color reports post-render frame opportunities': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     await t.eval(() => {
       const label = projectDesign('label');

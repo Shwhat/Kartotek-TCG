@@ -45,8 +45,8 @@ try {
   await baseline.route('**/*',r=>r.fulfill({contentType:'text/html',body:html}));
   await baseline.goto('http://localhost/baseline');
   await baseline.waitForFunction(()=>window.TL_READY);
-  await baseline.evaluate(()=>{ L.size.w=81; L.name='Fresh'; render(); });
-  await frame().evaluate(()=>{ L.size.w=81; L.name='Fresh'; render(); });
+  await baseline.evaluate(()=>{ startProject(); L.size.r=3; L.name='Fresh'; render(); });
+  await frame().evaluate(()=>{ L.size.r=3; L.name='Fresh'; render(); });
   const before = await geometry();
   assert.deepEqual(await geometry(baseline),before);
   await baseline.close();
@@ -60,7 +60,7 @@ try {
     window.editor = await Forge.mountForge({...setup,designId:saved.id});
     window.saved = saved;
   });
-  assert.equal(await frame().evaluate(()=>L.size.w),81);
+  assert.equal(await frame().evaluate(()=>L.size.r),3);
   assert.deepEqual(await geometry(),before);
   // The real editor must retain existing rows and dimensions.
   const oldRows = await frame().evaluate(()=>structuredClone(L.arr.rows));
@@ -76,7 +76,7 @@ try {
     throw Error('Unsaved export accepted');
   });
   assert.deepEqual(await frame().evaluate(()=>L.arr.rows.slice(0,-1)),oldRows);
-  assert.equal(await frame().evaluate(()=>L.size.w),81);
+  assert.equal(await frame().evaluate(()=>L.size.r),3);
   await page.evaluate(async ()=>{
     window.saved=await editor.save();
     for(const format of ['stl','3mf']){
@@ -129,7 +129,7 @@ try {
     window.cancel = ctrl;
     window.editor = await Forge.mountForge({...setup,host,designId:saved.id,signal:ctrl.signal});
   });
-  await frame().evaluate(()=>{ L.size.w=82; });
+  await frame().evaluate(()=>{ L.size.r=4; });
   assert.equal(await page.evaluate(async ()=>{
     try { await editor.canLeave(async()=>'save'); } catch(e) { return e.status===409 && editor.isDirty(); }
   }),true);

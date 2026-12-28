@@ -196,7 +196,7 @@ function paletteDlg() {
     const t = e.target;
     if (t.dataset.add) { slots.push({ name: 'Slot ' + (slots.length + 1), color: '#888888' }); redraw(); }
     else if (t.dataset.rm !== undefined) { slots.splice(+t.dataset.rm, 1); redraw(); }
-    else if (t.dataset.reset) { slots = clone(DEFAULT_PALETTE); redraw(); }
+    else if (t.dataset.reset) { slots = clone(STARTING_PALETTE); redraw(); }
     else if (t.dataset.savep) { const n = $('#palname').value.trim(); if (!n) { flash('Enter a name for the color set'); return; } if (savePreset('palettes', { id: 'p_' + uid(), name: n, slots: clone(slots) })) redraw(); }
   };
 }

@@ -1405,7 +1405,8 @@ async function blendAngularGrip(mesh, radius) {
     const prism = keep(keep(core.extrude(b.z1-b.z0-2*radius)).translate([0,0,b.z0+radius]));
     const rounded = keep(prism.minkowskiSum(keep(M.sphere(radius,16))));
     const clip = keep(keep(M.cube([b.x1-b.x0+2,b.y1-b.y0+1,b.z1-b.z0+2])).translate([b.x0-1,b.y0-1,b.z0-1]));
-    const result = keep(rounded.intersect(clip));
+    // Rounding can leave slivers that collapse to zero area when the grip is exported.
+    const result = keep(keep(rounded.intersect(clip)).simplify(0.001));
     if (result.status() !== 'NoError' || result.isEmpty()) throw new Error('Reduce the grip edge blend so the angled handle retains a printable grip.');
     drawerSolidToMesh(mesh, result);
   } finally {

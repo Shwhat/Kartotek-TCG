@@ -59,7 +59,7 @@ export const tests={
     }
   },
   'new and reopened projects fit holders to the narrower front': async t=>{
-    await t.open();await t.act('newProject');
+    await t.open();await t.plainProject();
     t.ok(await t.eval(()=>!BUILD_ERR&&MODEL&&drawerHolderWidthLimit(projectDesign('drawers').drawers)>=projectDesign('drawers').drawers.labelWidth),'new project holder fits');
     await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     await t.prop('drawers.labelWidth',80);
@@ -71,7 +71,7 @@ export const tests={
     t.ok(await t.eval(()=>projectDesign('label').size.w<=projectDesign('drawers').drawers.labelWidth-2*projectDesign('drawers').drawers.labelClearX),'reopened project label matches its resized holder');
   },
   'holder dimensions rotate with the drawer and the Top loader preset fits both orientations': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     const dimensions = () => t.eval(() => [L.drawers.labelWidth,L.drawers.labelHeight].map(r2));
     await t.prop('drawers.labelWidth',55);
@@ -97,7 +97,7 @@ export const tests={
     t.eq(await t.page.locator('output[data-p="size.w"], output[data-p="size.h"], output[data-p="size.t"]').count(),3);
   },
   'the Assembly Toploader preset applies the holder lock and preview together': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     const state = () => t.eval(() => {
       const d=L.drawers, {w,h,t}=projectDesign('label').size;
       return [d.preset,d.labelMode,d.holderSize,d.cardPreviewType,w,h,t];

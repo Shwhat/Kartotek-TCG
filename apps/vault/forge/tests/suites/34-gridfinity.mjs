@@ -52,7 +52,7 @@ export const tests = {
     }
   },
   'Gridfinity settings persist, undo, and validate minimum size': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     await t.prop('drawers.gridfinityTop',true); await t.prop('drawers.gridfinityBottom',true);
     t.eq(await t.eval(()=>[L.drawers.gridfinityTop,L.drawers.gridfinityBottom]),[true,true]);
     await t.act('undo'); t.eq(await t.eval(()=>[L.drawers.gridfinityTop,L.drawers.gridfinityBottom]),[true,false]);

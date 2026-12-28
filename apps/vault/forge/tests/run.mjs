@@ -30,6 +30,9 @@ class Tester {
   ok(v, msg = 'expected true') { if (!v) throw new Error(msg); }
   near(a, b, tol, msg = '') { if (!(Math.abs(a - b) <= tol)) throw new Error(`${msg}: expected ${b} +/- ${tol}, got ${a}`); }
   key(k) { return this.page.keyboard.press(k); }
+  // designs with fixed dimensions (see plain-project.js)
+  async plainProject() { await this.page.evaluate(() => plainProject()); await this.built(); }
+  async plainDrawers() { await this.page.evaluate(() => plainDrawers()); await this.built(); }
   async act(name) { await this.page.evaluate(n => ACTIONS[n](), name); await this.built(); }
   // the dialog's close handler runs in a later task, so wait a moment before waiting for the rebuild
   async confirm() { await this.page.click('#dlgbtns .primary'); await this.page.waitForFunction(() => !$('#dlg').open); await this.page.waitForTimeout(60); await this.built(); }
@@ -78,6 +81,7 @@ for (const f of files) {
       return font && fs.existsSync(font) ? route.fulfill({ path: font }) : route.fulfill({ status: 404, body: '' });
     });
     const page = await ctx.newPage();
+    await page.addInitScript({ path: path.join(ROOT, 'tests', 'plain-project.js') });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('dialog', d => d.accept());

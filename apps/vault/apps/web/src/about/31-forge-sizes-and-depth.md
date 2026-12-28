@@ -32,11 +32,13 @@ Example with the Standard profile on a 2 mm base: the symbol and the text each r
 
 | Profile | Base | Symbol and text |
 |---|---|---|
-| Standard (default for labels) | 2 mm | 0.5 mm sunk, 1 mm above |
+| Standard | 2 mm | 0.5 mm sunk, 1 mm above |
 | Low | 1.6 mm | 0.4 mm sunk, 0.6 mm above |
 | Bold | 2 mm | 0.5 mm sunk, 1.5 mm above |
-| Flush inlay (default for dividers) | 2 mm | 0.5 mm sunk, flush with the top |
+| Flush inlay | 2 mm | 0.5 mm sunk, flush with the top |
 | Engraved | 2 mm | 0.5 mm engraved |
+
+New labels are flush: 1.6 mm thick with the symbol and text 0.4 mm sunk. New dividers are 2 mm thick with 0.2407 mm sunk. Both show as Custom.
 
 Every built-in profile gives the symbol and the text the same depth. **Same depth for symbol and text** (on by default) keeps them equal; turn it off to give each its own values.
 
