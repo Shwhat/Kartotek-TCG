@@ -144,7 +144,7 @@ export function PhysicalLibraryView() {
               {entry.library.locations.map((place) => <span key={place.label}>{place.label}: {place.quantity}</span>)}
               <span>Unallocated: {entry.quantity - entry.library.locations.reduce((total, place) => total + place.quantity, 0)}</span>
             </div>}
-            {!!entry.decks?.length && <span>Linked decks: {entry.decks.map((deck) => `${deck.name} (${deck.quantity})`).join(", ")}. Links do not move physical cards.</span>}
+            {!!entry.decks?.length && <span>Linked decks: {entry.decks.map((deck) => `${deck.name} (${deck.quantity})`).join(", ")}</span>}
           </div>;
           const picture = <button type="button" className="pocket" aria-label={entry.name}
             title={`${entry.name}, ${entry.set_name} ${entry.collector_number}, ${entry.collection_name}`}
