@@ -1,5 +1,10 @@
 # Release notes
 
+## Preview cards in the Drawers view of Forge
+
+- The **Drawers** view now shows the card chosen under **Card preview**. Before, only the **Assembly** view did.
+- **Model visibility and opacity** lists **Preview cards** in both views, so you can hide the card or change its opacity.
+
 ## Update the Magic rules from Administration
 
 - **Administration**, **Cards and pictures** has a new **Magic rules** section. It shows the date the rules took effect and when Kartotek last looked for new ones.

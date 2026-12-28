@@ -312,7 +312,7 @@ async function runBuild() {
       if(controller.signal.aborted || seq!==BUILD_SEQ) return;
       VIEW_MODEL=viewed.model;
       VIEW_MESHES=targetKind===doc.kind?MESHES:targetKind==='drawers'?drawerPreviewMeshes(VIEW_MODEL,VIEW_DOC.drawers,PROJECT.preview):viewed.meshes;
-      if(viewKind==='drawers') VIEW_MESHES=VIEW_MESHES.filter(m=>!m.key.startsWith('label-') && m.role!=='divider' && m.role!=='card-preview');
+      if(viewKind==='drawers') VIEW_MESHES=VIEW_MESHES.filter(m=>!m.key.startsWith('label-') && m.role!=='divider');
       VIEW_ERR='';
     } catch(e) { if(controller.signal.aborted || seq!==BUILD_SEQ) return; console.error(e); VIEW_MODEL=null; VIEW_MESHES=[]; VIEW_ERR='The selected view could not be built: '+e.message; flash(VIEW_ERR); }
   } catch (e) {
@@ -716,10 +716,8 @@ function partToggleItems() {
   });
   if(VIEW_MODEL.kind==='drawers' && VIEW_DOC.kind==='drawers') {
     if(VIEW_DOC.drawers.magnetCount) { items.set('preview-magnets',{name:'Preview magnets',color:'#b9c9d4'});items.set('preview-cavities',{name:'Magnet cavities',color:'#ff3030'}); }
-    if(workViewKind()==='assembly') {
-      items.set('preview-cards',{name:'Preview cards',color:'#bd9b67'});
-      for (const [key,name] of Object.entries(CARD_PREVIEW_LAYERS)) items.set(key,{name});
-    }
+    items.set('preview-cards',{name:'Preview cards',color:'#bd9b67'});
+    for (const [key,name] of Object.entries(CARD_PREVIEW_LAYERS)) items.set(key,{name});
   }
   return items;
 }
