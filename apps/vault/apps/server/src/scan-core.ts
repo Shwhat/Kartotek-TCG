@@ -4,7 +4,7 @@ export const MIN_NAME_SCORE = 0.72;
 
 /** Lower case letters, digits and single spaces only. */
 export function normalize(text: string): string {
-  return text.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  return text.replace(/ß/g, "ss").replace(/æ/gi, "ae").replace(/œ/gi, "oe").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
     .replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
@@ -35,24 +35,32 @@ export const trigrams = (text: string) => {
 };
 
 // flavor: the flavor name a title came from, so the printing that carries it can be chosen
-export type NameIndex = { key: string; names: string[]; normal: string[]; full: string[]; flavor: Array<string | null>; grams: Map<string, number[]> };
-export type NameMatch = { name: string; score: number; read: string; flavor: string | null };
+// language: the language of a name printed in another language than English
+export type NameIndex = { key: string; names: string[]; normal: string[]; full: string[]; flavor: Array<string | null>; language: Array<string | null>; grams: Map<string, number[]> };
+export type NameMatch = { name: string; score: number; read: string; flavor: string | null; language: string | null };
 
-/** Builds the name index from every distinct card name and flavor name. */
-export function buildNameIndex(key: string, rows: Iterable<{ name: unknown; flavor_name: unknown }>): NameIndex {
+/** Builds the name index from every distinct card name, flavor name and name printed in another language. */
+export function buildNameIndex(key: string, rows: Iterable<{ name: unknown; flavor_name: unknown; printed_name?: unknown; lang?: unknown }>): NameIndex {
   const names: string[] = [];
   const normal: string[] = [];
   const full: string[] = [];
   const flavor: Array<string | null> = [];
+  const language: Array<string | null> = [];
+  const known = new Set<string>();
   const grams = new Map<string, number[]>();
-  const add = (shown: string, name: string, flavorName: string | null = null) => {
+  const add = (shown: string, name: string, flavorName: string | null = null, lang: string | null = null) => {
     const text = normalize(shown);
     if (text.length < 2) return;
+    // the same title of the same card comes once for every printing and language
+    const entry = `${text}\n${name}\n${flavorName ?? ""}`;
+    if (known.has(entry)) return;
+    known.add(entry);
     const at = names.length;
     names.push(shown);
     normal.push(text);
     full.push(name);
     flavor.push(flavorName);
+    language.push(lang);
     for (const gram of trigrams(text)) {
       const list = grams.get(gram);
       if (list) list.push(at); else grams.set(gram, [at]);
@@ -67,8 +75,12 @@ export function buildNameIndex(key: string, rows: Iterable<{ name: unknown; flav
     if (typeof row.flavor_name === "string" && row.flavor_name) {
       for (const title of row.flavor_name.split(" // ")) add(title, name, row.flavor_name);
     }
+    // after the English name, which wins when both are the same
+    if (typeof row.printed_name === "string" && row.printed_name && typeof row.lang === "string" && row.lang !== "en") {
+      for (const title of row.printed_name.split(" // ")) add(title, name, null, row.lang);
+    }
   }
-  return { key, names, normal, full, flavor, grams };
+  return { key, names, normal, full, flavor, language, grams };
 }
 
 /** The closest card name to any of the lines, with a score from 0 to 1. */
@@ -84,7 +96,7 @@ export function bestName(index: NameIndex, lines: string[]): NameMatch | null {
       const candidates = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60);
       for (const [at] of candidates) {
         const score = similarity(text, index.normal[at]!);
-        if (!best || score > best.score) best = { name: index.full[at]!, score, read: line.trim(), flavor: index.flavor[at] ?? null };
+        if (!best || score > best.score) best = { name: index.full[at]!, score, read: line.trim(), flavor: index.flavor[at] ?? null, language: index.language[at] ?? null };
       }
     }
   }
@@ -107,7 +119,13 @@ const YEARS = new RegExp(`(?:©|\\(c\\)|&|™|\\b)\\s*(${YEAR})\\s*[-–—]\\s*
 const DIGITS: Record<string, string> = { O: "0", Q: "0", D: "0", I: "1", L: "1", "|": "1", S: "5", Z: "2", B: "8", G: "6" };
 const digits = (text: string) => text.toUpperCase().replace(/[OQDIL|SZBG]/g, (letter) => DIGITS[letter]!);
 
-export type InfoLine = { numbers: string[]; sets: string[]; year?: number };
+// the language as printed beside the set code, and as cards are filed
+const LANGUAGE_OF: Record<string, string> = {
+  EN: "en", DE: "de", FR: "fr", IT: "it", ES: "es", SP: "es", PT: "pt", JA: "ja", JP: "ja", KO: "ko", KR: "ko", RU: "ru", ZHS: "zhs", CS: "zhs", ZHT: "zht", CT: "zht", PH: "ph",
+};
+
+/** languages: the language read beside each set code. */
+export type InfoLine = { numbers: string[]; sets: string[]; year?: number; languages?: Record<string, string> };
 
 /**
  * Collector numbers and set codes printed on the card's info line (for example "0164 C" and "TRK EN"), and the last
@@ -116,6 +134,7 @@ export type InfoLine = { numbers: string[]; sets: string[]; year?: number };
 export function readInfoLine(text: string): InfoLine {
   const numbers = new Set<string>();
   const sets = new Set<string>();
+  const languages: Record<string, string> = {};
   let year: number | undefined;
   // the copyright years are not collector numbers
   const rest = text.replace(YEARS, (_all, _from, to?: string, single?: string, before?: string) => {
@@ -136,17 +155,20 @@ export function readInfoLine(text: string): InfoLine {
     if (!/^\d+$/.test(code) && !["EN", "TM"].includes(code)) sets.add(code.toLowerCase());
   }
   // the code right before the language, in any case, also when the dot between them was lost ("clb EN", "CLBEN")
-  for (const match of rest.matchAll(new RegExp(`\\b([a-z0-9]{3,5})[^a-z0-9\\n]{1,4}(?:${LANGUAGE_CODES})\\b`, "gi"))) {
-    if (!/^\d+$/.test(match[1]!)) sets.add(match[1]!.toLowerCase());
+  for (const match of rest.matchAll(new RegExp(`\\b([a-z0-9]{3,5})[^a-z0-9\\n]{1,4}(${LANGUAGE_CODES})\\b`, "gi"))) {
+    if (/^\d+$/.test(match[1]!)) continue;
+    sets.add(match[1]!.toLowerCase());
+    // only capitals: "of the" and names of artists are not a set and its language
+    if (match[2] === match[2]!.toUpperCase()) languages[match[1]!.toLowerCase()] = LANGUAGE_OF[match[2]!]!;
   }
   for (const match of rest.matchAll(/\b([A-Z0-9]{3,4})EN\b/g)) if (!/^\d+$/.test(match[1]!)) sets.add(match[1]!.toLowerCase());
-  return { numbers: [...numbers], sets: [...sets], ...(year ? { year } : {}) };
+  return { numbers: [...numbers], sets: [...sets], ...(year ? { year } : {}), ...(Object.keys(languages).length ? { languages } : {}) };
 }
 
 /** A set code with letters and digits that are easily mistaken for each other made the same ("C1B" and "CLB"). */
 export const foldCode = (code: string) => digits(code);
 
-export type MatchableCard = { id: string; name: string; set_code: string; collector_number: string; released_at: string | null; flavor_name?: string | null };
+export type MatchableCard = { id: string; name: string; set_code: string; collector_number: string; released_at: string | null; flavor_name?: string | null; lang?: string | null };
 /** Where the matching rules find cards: the server's database or the catalog on the phone. Lists are newest first. */
 export type ScanSource<C extends MatchableCard> = {
   names(): NameIndex;
@@ -164,6 +186,8 @@ export type TextMatch<C> = {
   likely?: string[];
   /** For a card known by name: how many printings it has. */
   printings?: number;
+  /** The language of the card, when it was read and is not English. */
+  language?: string;
 };
 
 // a name read this well is not doubted, even when the set code and collector number belong to another card
@@ -186,10 +210,25 @@ function distinct<C extends MatchableCard>(cards: C[]): C[] {
   });
 }
 
-/** Turns the text read from a card into a printing. */
+/** Turns the text read from a card into a printing, in the language read when the card list has it. */
 export function matchCardText<C extends MatchableCard>(source: ScanSource<C>, lines: string[], info: string): TextMatch<C> {
+  const { languages = {} } = readInfoLine(info);
+  const beside = Object.entries(languages).find(([code]) => source.hasSet(code))?.[1];
+  const inLanguage = (language: string | undefined, cards: C[]) => (language && language !== "en"
+    ? [...cards.filter((card) => card.lang === language), ...cards.filter((card) => card.lang !== language)] : cards);
+  let language = beside;
+  const match = matchPrinting({
+    ...source,
+    numbered: (sets, numbers) => inLanguage(language, source.numbered(sets, numbers)),
+    named: (name) => inLanguage(language, source.named(name)),
+  }, lines, info, (read) => { language ??= read; });
+  return match.card && language && language !== "en" ? { ...match, language } : match;
+}
+
+function matchPrinting<C extends MatchableCard>(source: ScanSource<C>, lines: string[], info: string, onLanguage: (language: string) => void): TextMatch<C> {
   const named = lines.length ? bestName(source.names(), lines) : null;
   const nameOk = named && named.score >= MIN_NAME_SCORE ? named : null;
+  if (nameOk?.language) onLanguage(nameOk.language);
   const { numbers, sets, year } = readInfoLine(info);
   const knownSets = sets.filter((code) => source.hasSet(code));
 

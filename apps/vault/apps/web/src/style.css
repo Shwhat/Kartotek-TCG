@@ -1730,3 +1730,12 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .library-error{color:var(--danger,#b42318)}
 .phone .physical-library{padding:8px}
 .phone .library-taxonomy-role{margin-left:8px}
+.scanpick.on img,.scanpick.on .scanpickname{border:2px solid var(--accent)}
+.scandoubt{margin:0;padding:0 12px 10px;color:#e8ecf2}
+.scanpicker>.scandoubt:first-child{padding-top:12px}
+.scanphoto{flex:none;height:56px;border-radius:4px}
+.scanpickfoot{display:flex;justify-content:flex-end;padding:0 10px 12px}
+.scanmisses{margin:0;color:#c3cbd6}
+.scanmissrow{display:flex;gap:8px}
+.scanpicker .btn,.scansettings .btn{background:#22272e;border-color:#3a424d;color:#e8ecf2}
+.scanpickhead .btn{flex:none}

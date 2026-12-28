@@ -87,10 +87,13 @@ export async function importBulkFile(
     insertBuilder.run(card.producedMana.join(""), card.tokens.length ? JSON.stringify(card.tokens) : "", card.id);
     insertBack.run(card.backImageUrl, card.id);
     const faces = Array.isArray(raw.card_faces) ? raw.card_faces.filter((face): face is Record<string, unknown> => !!face && typeof face === "object") : [];
+    // a card with two faces has its printed names on the faces only
+    const faceNames = faces.map((face) => face.printed_name).filter((name): name is string => typeof name === "string" && !!name);
+    const printedName = typeof raw.printed_name === "string" ? raw.printed_name : faceNames.length ? faceNames.join(" // ") : null;
     insertTreatment.run(
       lang, textList(raw.promo_types), textList(raw.frame_effects), typeof raw.frame === "string" ? raw.frame : "",
       typeof raw.border_color === "string" ? raw.border_color : "", raw.full_art === true ? 1 : 0, textList(raw.keywords),
-      typeof raw.printed_name === "string" ? raw.printed_name : null, card.id,
+      printedName, card.id,
     );
     clearArt.run(card.id);
     for (const art of [raw.illustration_id, ...faces.map((face) => face.illustration_id)]) {
