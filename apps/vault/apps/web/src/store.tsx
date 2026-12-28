@@ -180,8 +180,8 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       forcePasswordChange();
       return;
     }
-    if (!user.admin || isApp()) return;
-    void request<{ settings: { setupDone: boolean } }>("/api/admin/overview").then((overview) => {
+    if (!user.admin) return;
+    if (!isApp()) void request<{ settings: { setupDone: boolean } }>("/api/admin/overview").then((overview) => {
       if (!overview.settings.setupDone) {
         setViewState((current) => {
           if (current !== "admin" && current !== "settings" && current !== "about") setAdminReturn(current);
@@ -192,6 +192,8 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     }).catch(() => undefined);
     let stopped = false;
     const poll = () => {
+      // the app has no status bar, so it asks only for the page that shows them
+      if (isApp() && adminPage.current !== "cards") return Promise.resolve();
       return request<Downloads>("/api/admin/downloads").then((next) => {
         if (!stopped) setDownloads((current) => samePrefs(current, next) ? current : next);
       }).catch((reason) => console.error("Could not refresh the downloads", reason));
@@ -200,6 +202,9 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     downloadsPoll.current = polling.refresh;
     return () => { stopped = true; polling.stop(); downloadsPoll.current = null; };
   }, [user.admin, user.mustChange]);
+  useEffect(() => {
+    if (view === "admin" && adminTab === "cards") refreshDownloads();
+  }, [view, adminTab, refreshDownloads]);
 
   // Forge arranges its panels apart from the other tabs
   const layoutKey = view === "forge" ? "forgeLayout" : "layout";
