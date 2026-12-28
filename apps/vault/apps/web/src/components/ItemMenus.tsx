@@ -1,6 +1,7 @@
 // ---------- right-click and long-press menus on collections and decks, wherever they are listed ----------
 import { sendDeckToPrintDialog } from "../views/ProxiesView";
 import { type Store } from "../store";
+import { bracketDialog } from "./DeckBracket";
 import { type Collection, type Deck, formatName, FORMATS } from "../types";
 import { rowMenu } from "./ContextMenu";
 import { dialog, NEW_COLLECTION, suggestCollectionName } from "./Dialog";
@@ -111,6 +112,7 @@ export function deckMenu(store: Store, deck: Deck) {
         if (!ok) return false;
       }, "Save"),
     },
+    owner && deck.format === "commander" && { label: "Commander bracket...", run: () => withDeck(store, deck, () => bracketDialog(deck, (bracket, done) => store.updateDeckInfo({ bracket }, done))) },
     { label: "Add deck to collection...", run: () => addDeckToCollectionDialog(store, deck) },
     { label: "Send to print list...", run: () => sendDeckToPrintDialog(store, deck) },
     owner && { label: "Send...", run: () => void sendDialog(store, "deck", deck) },

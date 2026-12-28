@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
+import { restoreBackup } from "./backup.js";
 import { buildApp } from "./app.js";
 import { readTags } from "./deck-builder.js";
 import { cardBuilderStatement, cardExtrasStatement, cardInsertStatement, cardPricesStatement, initializeDatabase } from "./database.js";
@@ -89,6 +90,25 @@ describe("deck builder", () => {
     expect(detail.image_url).toBe("https://img/s1.jpg");
     expect(detail.commander).toBe("Goblin Maker");
     expect(detail.cards[0].tags).toEqual(["Tribal", "Lord"]);
+  });
+
+  it("estimates the Commander bracket, and keeps the one chosen through a backup", async () => {
+    const { call, database, deckId } = await server();
+    await call("POST", `/api/decks/${deckId}/cards`, { cardId: "s1", quantity: 1, zone: "main" });
+    await call("PATCH", `/api/decks/${deckId}`, { format: "modern" });
+    expect((await call("GET", `/api/decks/${deckId}`)).json()).toMatchObject({ bracket: null, bracket_estimate: null });
+    await call("PATCH", `/api/decks/${deckId}`, { format: "commander" });
+    expect((await call("GET", `/api/decks/${deckId}`)).json()).toMatchObject({ bracket: null, bracket_estimate: { bracket: 2, reasons: [] } });
+    for (const bracket of [0, 6, 2.5, "3"]) expect((await call("PATCH", `/api/decks/${deckId}`, { bracket })).statusCode).toBe(400);
+    expect((await call("PATCH", `/api/decks/${deckId}`, { bracket: 1 })).statusCode).toBe(200);
+    const backup = (await call("GET", "/api/backup")).json();
+    expect(backup.decks.find((deck: { id: string }) => deck.id === deckId).bracket).toBe(1);
+    expect((await call("PATCH", `/api/decks/${deckId}`, { bracket: null })).statusCode).toBe(200);
+    expect((await call("GET", "/api/decks")).json()[0]).toMatchObject({ bracket: null, bracket_estimate: { bracket: 2 } });
+    const history = (await call("GET", `/api/decks/${deckId}/history`)).json().map((item: { change: string }) => item.change);
+    expect(history).toEqual(expect.arrayContaining(["Bracket set to 1", "Bracket set to the estimate"]));
+    restoreBackup(database, JSON.stringify(backup), Number(database.prepare("SELECT id FROM users").get()!.id));
+    expect((await call("GET", "/api/decks")).json().find((deck: { format: string }) => deck.format === "commander").bracket).toBe(1);
   });
 
   it("finds a printing by name, or by set and number", async () => {

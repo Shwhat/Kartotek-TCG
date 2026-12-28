@@ -1,4 +1,5 @@
 // ---------- shared data types ----------
+import type { Bracket, BracketEstimate } from "../../server/src/deck-bracket";
 import { specialFoil } from "../../server/src/foil-types";
 export { SPECIAL_FOILS, specialFoil } from "../../server/src/foil-types";
 
@@ -163,6 +164,10 @@ export type Deck = Partial<Sharing> & {
   /** Color identity and possible themes inferred from the deck's cards. */
   color_identity?: string;
   themes?: string[];
+  /** The Commander bracket chosen for the deck, or null to go by the estimate. */
+  bracket?: Bracket | null;
+  /** What the cards say about the bracket; null for formats other than Commander and for an empty deck. */
+  bracket_estimate?: BracketEstimate | null;
   /** The value of the cards in the deck (not the maybeboard), each at its printing's price. */
   value?: { usd: number; eur: number };
   /** The collection that receives copies added straight to this deck, remembered per deck. */

@@ -79,6 +79,8 @@ export interface ManaVaultBackup {
     id: string; name: string; format: string; mode: "normal" | "theme"; collection_id?: string | null; created_at: string; updated_at: string;
     /** 0.7.0: the deck description and cover card. */
     description?: string; cover_card_id?: string | null;
+    /** The Commander bracket chosen for the deck, 1 to 5. */
+    bracket?: number | null;
   }>;
   /** tags (0.7.0) holds the deck card's tags, one per line. */
   deckCards: Array<{ deck_id: string; oracle_id: string; printing_id: string | null; quantity: number; zone: string; tags?: string; finish?: number; want_card_id?: string | null; want_finish?: number }>;
@@ -217,7 +219,7 @@ export function createBackup(database: DatabaseSync, userId: number): ManaVaultB
        FROM collection_cards WHERE collection_id IN (SELECT id FROM collections WHERE owner_id = ?) ORDER BY collection_id, card_id, foil, condition, language, proxy`,
     ).all(userId) as ManaVaultBackup["collectionCards"],
     decks: database.prepare(
-      "SELECT id, name, format, mode, collection_id, created_at, updated_at, description, cover_card_id FROM decks WHERE owner_id = ? ORDER BY id",
+      "SELECT id, name, format, mode, collection_id, created_at, updated_at, description, cover_card_id, bracket FROM decks WHERE owner_id = ? ORDER BY id",
     ).all(userId) as ManaVaultBackup["decks"],
     deckCards: database.prepare(
       `SELECT deck_id, oracle_id, printing_id, quantity, zone, tags, finish, want_card_id, want_finish FROM deck_cards
@@ -386,14 +388,14 @@ export function restoreBackup(database: DatabaseSync, source: string, userId: nu
     }
     const deckIds = new Map<string, string>();
     const insertDeck = database.prepare(
-      "INSERT INTO decks (id, owner_id, name, format, mode, collection_id, created_at, updated_at, description, cover_card_id) VALUES (?, ?, ?, ?, 'theme', ?, ?, ?, ?, ?)",
+      "INSERT INTO decks (id, owner_id, name, format, mode, collection_id, created_at, updated_at, description, cover_card_id, bracket) VALUES (?, ?, ?, ?, 'theme', ?, ?, ?, ?, ?, ?)",
     );
     for (const deck of backup.decks) {
       const id = randomUUID();
       deckIds.set(deck.id, id);
       const cover = typeof deck.cover_card_id === "string" && database.prepare("SELECT 1 FROM cards WHERE id = ?").get(deck.cover_card_id) ? deck.cover_card_id : null;
       insertDeck.run(id, userId, deck.name, deck.format, deck.collection_id ? collectionIds.get(deck.collection_id) ?? null : null, deck.created_at, deck.updated_at,
-        typeof deck.description === "string" ? deck.description.slice(0, 20000) : "", cover);
+        typeof deck.description === "string" ? deck.description.slice(0, 20000) : "", cover, [1, 2, 3, 4, 5].includes(Number(deck.bracket)) ? Number(deck.bracket) : null);
     }
     // a deck card without a printing (Normal decks before 0.6.0) takes the newest printing of the card
     const newest = database.prepare("SELECT id FROM cards WHERE oracle_id = ? ORDER BY removed, lang != 'en', released_at IS NULL, released_at DESC, promo, variation LIMIT 1");

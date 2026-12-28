@@ -2,6 +2,7 @@
 import { SetIcon } from "../components/CardMarks";
 import { Suggest } from "../components/Suggest";
 import { SymbolText } from "../components/SymbolPicker";
+import { deckBracket } from "../components/DeckBracket";
 import { DeckProfile } from "../components/DeckProfile";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { request } from "../api";
@@ -225,7 +226,7 @@ export function DecksPanel({ actions }: { actions: Record<string, Action> }) {
   const oneClick = opensOnClick(store);
   const [term, setTerm] = useState("");
   const words = term.trim().toLowerCase();
-  const shown = store.decks.filter((deck) => `${deck.name} ${deck.commander ?? ""} ${(deck.themes ?? []).join(" ")}`.toLowerCase().includes(words));
+  const shown = store.decks.filter((deck) => `${deck.name} ${deck.commander ?? ""} ${(deck.themes ?? []).join(" ")} ${deckBracket(deck)?.label ?? ""}`.toLowerCase().includes(words));
   return (
     <div className="pbody flush">
       <div className="navbar">
