@@ -5,6 +5,12 @@
 - **View** has new plain **Light** and **Dark** themes, in white, gray and blue. **System** follows your device between them.
 - The themes you know are now called **Kartotek Light**, **Kartotek Dark** and **Kartotek System**. Your account keeps the theme it had.
 
+## A shorter View menu
+
+- **Physical Library** and **Play workspace** are gone from the **View** menu. Open them with the **Library** and **Play** tabs.
+- The account menu checks only the workspace in use. The **Forge** workspace no longer stays checked on the other tabs.
+- On slow phones, the card scanner looks longer for the set and number before it asks which printing you have.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.

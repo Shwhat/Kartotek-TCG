@@ -12,7 +12,7 @@ For purchase-linked products, **Separate packs...** records packs taken from con
 
 ## Physical Library
 
-The **Library** tab (also **Physical Library** in View) browses inventory rows from every accessible owned-card collection, excluding wishlists and marking proxies. Search by card, rules text, set or recorded location; filter by collection, decimal role or category, color, creature/noncreature, mana value and cards within a color identity. Colorless cards are included in a chosen color identity. The color filter uses card colors; color identity is a separate deck-building filter.
+The **Library** tab browses inventory rows from every accessible owned-card collection, excluding wishlists and marking proxies. Search by card, rules text, set or recorded location; filter by collection, decimal role or category, color, creature/noncreature, mana value and cards within a color identity. Colorless cards are included in a chosen color identity. The color filter uses card colors; color identity is a separate deck-building filter.
 
 **Options** selects the same **Grid**, **Binder** and **List** card designs used elsewhere. Grid uses the shared Small/Medium/Large card sizes; Binder has nine pockets per page; List shows the usual thumbnail, name and mana row. Desktop and phone remember their layouts separately. Card pictures show standard count, finish and price bubbles, with compact collection and filing metadata. Click a picture to open its Card page.
 

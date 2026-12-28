@@ -1,7 +1,7 @@
 // ---------- scan tracking: turns a stream of reads into one accepted card, without camera or page code ----------
 import type { ScanMatch } from "./scan-state";
 
-/** How long a card known only by name waits for its set code and collector number to be read. */
+/** How long a card known only by name waits for its set code and collector number to be read. Slow reads wait longer, until every area was tried. */
 export const INFO_WAIT_MS = 1500;
 /** Reads after which the wait ends, however quickly they came. */
 export const INFO_WAIT_READS = 6;
@@ -14,9 +14,9 @@ type Evidence = {
   printings: Map<string, { match: ScanMatch; count: number }>;
   /** The latest read by name or by set alone. */
   partial: ScanMatch | null;
-  /** The areas that found the name, and how many others were tried for the set and number. */
+  /** The areas that found the name last, and all that were tried for the set and number. */
   foundIn: number;
-  tried: number;
+  tried: Set<number>;
 };
 export type Tracker = {
   evidence: Evidence | null;
@@ -53,6 +53,7 @@ export function track(state: Tracker, match: ScanMatch | null, now: number): Tra
   const card = match?.card;
   if (!match || !card) {
     state.misses++;
+    state.evidence?.tried.add(state.mode);
     // looking elsewhere for the set and number lost the name: go back to where it was found
     state.mode = state.evidence ? state.evidence.foundIn : (state.mode + 1) % 3;
     if (state.misses < 2) return { kind: "missed" };
@@ -65,9 +66,10 @@ export function track(state: Tracker, match: ScanMatch | null, now: number): Tra
     state.evidence = null;
     return { kind: "held" };
   }
-  if (state.evidence?.oracle !== card.oracle_id) state.evidence = { oracle: card.oracle_id, reads: 0, since: now, printings: new Map(), partial: null, foundIn: state.mode, tried: 0 };
+  if (state.evidence?.oracle !== card.oracle_id) state.evidence = { oracle: card.oracle_id, reads: 0, since: now, printings: new Map(), partial: null, foundIn: state.mode, tried: new Set() };
   const evidence = state.evidence;
   evidence.reads++;
+  evidence.tried.add(state.mode);
   const accept = (found: ScanMatch): TrackerStep => {
     state.held = card.oracle_id;
     state.evidence = null;
@@ -83,12 +85,15 @@ export function track(state: Tracker, match: ScanMatch | null, now: number): Tra
     evidence.partial = match;
     // the name was found but not the set and number: the card may be held larger or smaller than these areas expect
     evidence.foundIn = state.mode;
-    state.mode = (state.mode + 1 + (evidence.tried++ % 2)) % 3;
+    const others = [(state.mode + 1) % 3, (state.mode + 2) % 3];
+    state.mode = others.find((mode) => !evidence.tried.has(mode)) ?? others[evidence.reads % 2]!;
   }
   // a name read poorly needs one more read
   const enough = evidence.reads >= (match.score >= 0.85 ? 2 : 3);
-  const waited = match.printings === 1 || now - evidence.since >= INFO_WAIT_MS || evidence.reads >= INFO_WAIT_READS;
-  if (enough && waited && evidence.partial) return accept(settle(evidence, match));
+  const waited = match.printings === 1 || (now - evidence.since >= INFO_WAIT_MS && evidence.tried.size === 3) || evidence.reads >= INFO_WAIT_READS;
+  // a printing read just now gets its second read before the name counts
+  const confirming = isPrinting(match) && evidence.reads < INFO_WAIT_READS;
+  if (enough && waited && evidence.partial && !confirming) return accept(settle(evidence, match));
   return { kind: "reading", name: card.name, waiting: enough };
 }
 

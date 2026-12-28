@@ -90,6 +90,10 @@ try {
   // Switching tabs keeps the same bars on the page, so nothing flashes, and the menus stay the same.
   const everywhere = await menus();
   assert.deepEqual(await page.locator('#titlebar #menubar > *').allInnerTexts(),['File','View','Help']);
+  for (const id of ['view.library','view.play']) {
+    assert.equal(everywhere.View.includes(id),false);
+  }
+  for (const label of ['Library','Play']) await tab(label).waitFor();
   await page.evaluate(()=>{ window.bars = ['#titlebar','#modetabs','#main','#status'].map(id=>document.querySelector(id)); });
   const sameBars = () => page.evaluate(()=>window.bars.every(bar=>bar.isConnected));
   await button('Forge').click();
@@ -198,9 +202,13 @@ try {
   await pick(user,'Sample layout workspace');
   await float.waitFor();
   assert.equal(await checked(user,'Sample layout workspace'),true);
+  assert.equal(await checked(user,'Deck building workspace'),false);
   // the other tabs keep their own panels, and cannot use these
   await tab('Search').click();
   await float.waitFor({state:'detached'});
+  // only the workspace in use is checked: the Forge one on the Forge tab, the other tabs' own elsewhere
+  assert.equal(await checked(user,'Sample layout workspace'),false);
+  assert.equal(await checked(user,'Deck building workspace'),true);
   await open('View');
   assert.equal(await row('Sets panel').getAttribute('aria-disabled'),'true');
   await page.keyboard.press('Escape');

@@ -55,8 +55,9 @@ export function useWorkspaceActions(actions: Record<string, Action>) {
   const { workspaces, workspace, forgeWorkspace } = store.prefs;
   const forge = (name: string) => isForgeWorkspace(name, workspaces);
   const names = [...PRESET_NAMES, ...Object.keys(workspaces)].filter((name) => !isApp() || !forge(name));
+  const current = store.view === "forge" ? forgeWorkspace : workspace;
   const extra: Record<string, Action> = {};
-  for (const name of names) extra[`ws:${name}`] = { label: `${name} workspace`, icon: "panels", on: (forge(name) ? forgeWorkspace : workspace) === name, run: () => store.applyWorkspace(name) };
+  for (const name of names) extra[`ws:${name}`] = { label: `${name} workspace`, icon: "panels", on: name === current, run: () => store.applyWorkspace(name) };
   const expand = (items: string[]) => items.flatMap((item) => (item === "workspaces" ? names.map((name) => `ws:${name}`) : [item]));
   return { all: { ...actions, ...extra }, expand };
 }

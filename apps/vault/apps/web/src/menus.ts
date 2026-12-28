@@ -11,7 +11,7 @@ export const MENUS: Menu[] = [
   {
     id: "view", name: "View", items: [
       "view.purchases", "view.wiki", "view.forge", "-", "theme.light", "theme.dark", "theme.system", "-", "theme.kartotekLight", "theme.kartotekDark", "theme.kartotekSystem", "-", "prices.pictures", "prices.source", "prices.buylist", "cardLayout", "-",
-      "view.library", "view.play", "panel.filters", "panel.collections", "panel.decks", "panel.card", "panel.decklist", "panel.review",
+      "panel.filters", "panel.collections", "panel.decks", "panel.card", "panel.decklist", "panel.review",
       "panel.sets", "panel.properties", "panel.saved",
     ],
   },

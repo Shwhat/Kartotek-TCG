@@ -28,7 +28,7 @@ Text recognition runs on the device. Camera pictures are never sent to the serve
 3. Cards from before set codes were printed often have a collector number ("146/249"). It identifies the printing when only one printing of the card has that number; the copyright year decides between equal numbers.
 4. The name is compared with every card name in the card database, allowing for small reading mistakes ("Lightning Bo1t" matches Lightning Bolt). Front face names of double-faced cards and flavor names (such as the Godzilla series titles) match too.
 5. A card identified by set code and collector number needs one read. A card identified by collector number alone, or without a readable name, needs two that agree.
-6. A card read by name waits up to about a second and a half for its set and number. Then the name alone counts, after at least two reads (three when the name was hard to read).
+6. A card read by name waits about a second and a half for its set and number, or longer on a slow phone, until the scanner has looked for them in every place. Then the name alone counts, after at least two reads (three when the name was hard to read).
 7. When a read finds nothing, or only the name, the next reads look in wider areas around the top and bottom of the outline, then for a smaller card in the middle, so a card held larger, smaller or off center is still found.
 
 When the printing stays uncertain, the scanner compares the card in view with the pictures of its printings (up to 60, for up to 3 seconds). This happens on the device. The pictures come from the server, so without a connection the order stays newest first. Printings with the same art look alike to it.

@@ -21,6 +21,7 @@ describe("track", () => {
   it("accepts the name when the wait is over, or at once after two reads when there is one printing", () => {
     const state = newTracker();
     track(state, byName(), 0);
+    track(state, byName(), 450);
     expect(track(state, byName(), INFO_WAIT_MS)).toMatchObject({ kind: "accept", match: { by: "name" } });
     const single = newTracker();
     track(single, byName({ printings: 1 }), 0);
@@ -34,6 +35,7 @@ describe("track", () => {
     const other = newTracker();
     track(other, byPrinting("m10", { sure: false }), 0);
     track(other, byName({ likely: ["m11"] }), 450);
+    track(other, byName({ likely: ["m11"] }), 900);
     expect(track(other, byName({ likely: ["m11"] }), 2000)).toMatchObject({ kind: "accept", match: { by: "name", likely: ["m10", "m11"] } });
   });
 
@@ -41,6 +43,7 @@ describe("track", () => {
     const state = newTracker();
     track(state, byName(), 0);
     expect(track(state, null, 450).kind).toBe("missed");
+    track(state, byName(), 900);
     expect(track(state, byName(), 1600).kind).toBe("accept");
     expect(track(state, byName(), 2000).kind).toBe("held");
     track(state, null, 2450);
@@ -58,6 +61,33 @@ describe("track", () => {
     expect(state.mode).toBe(2);
     expect(track(state, byPrinting(), 1350).kind).toBe("accept");
     expect(state.mode).toBe(2);
+  });
+
+  it("gives a printing its second read when slow reads find it after the wait", () => {
+    const state = newTracker();
+    track(state, byName(), 0);
+    track(state, null, 1500);
+    expect(track(state, byPrinting("m10", { sure: false }), 3000).kind).toBe("reading");
+    expect(track(state, byPrinting("m10", { sure: false }), 4500)).toMatchObject({ kind: "accept", match: { by: "printing", card: { id: "m10" } } });
+    // when it is not read again, the name counts and the printing goes first
+    const other = newTracker();
+    track(other, byName(), 0);
+    track(other, byPrinting("m10", { sure: false }), 1500);
+    track(other, byName(), 3000);
+    expect(track(other, byName(), 4500)).toMatchObject({ kind: "accept", match: { by: "name", likely: ["m10"] } });
+  });
+
+  it("tries every area for the set and number before the name counts, however slow the reads are", () => {
+    for (const start of [0, 1, 2]) {
+      const state = { ...newTracker(), mode: start };
+      const areas = [state.mode];
+      expect(track(state, byName(), 0).kind).toBe("reading");
+      areas.push(state.mode);
+      expect(track(state, byName(), 2000).kind).toBe("reading");
+      areas.push(state.mode);
+      expect(new Set(areas).size).toBe(3);
+      expect(track(state, byName(), 4000).kind).toBe("accept");
+    }
   });
 
   it("starts over for another card", () => {
