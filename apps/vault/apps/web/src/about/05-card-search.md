@@ -172,10 +172,14 @@ The desktop and phones each remember their own layout. The deck's Add tab and bo
 
 | Layout | Each result shows |
 |---|---|
-| Grid, Binder | The card picture, an **N printings** badge when the card has more than one printing, and OWNED with every copy you own (the tooltip splits it by finish), the price when Prices on pictures is on, and the buttons (in Binder, under the selected one). Where each sits follows View, Card layout... |
-| List | The image, name, mana cost, type line, set, set code, collector number, rarity, price and an OWNED badge with your copies. Clicking the set code fills the Set code filter; clicking the rarity sets the Rarity filter |
+| Grid, Binder | The card picture, an **N printings** badge when the card has more than one printing, and OWNED with every copy you own (the tooltip splits it by finish, and a click lists the copies), the price when Prices on pictures is on, and the buttons (in Binder, under the selected one). Where each sits follows View, Card layout... |
+| List | The image, name, mana cost, type line, set, set code, collector number, rarity, price and an OWNED badge with your copies (a click lists them). Clicking the set code fills the Set code filter; clicking the rarity sets the Rarity filter |
 
 The add button names where the card goes: **+ name** of the collection or deck selected last, then **+ Wishlist**. It opens the printing chooser titled "Add card name to name" with the printing shown already selected and the finish set by Add as foil, so Enter adds it; another printing or finish can be picked first. A card made in only one printing is added at once when it has one finish; with more finishes only the finish is asked. Owned counts are real copies in your collections and collections shared with you, not wishlists or proxies.
+
+### The copies you own
+
+Click **OWNED** to list the copies it counts. The Collection tab opens on All collections with an **Owned** tag, so you can move, remove, sell, mark for trade or add the copies to a deck as on any collection row; see [Filter tags](/about/collections#filter-tags). With one result per card the list holds every printing of the card, and with **Show every printing** only that printing. Filters set on the Collection tab are cleared so every copy shows.
 
 ## One result per card
 

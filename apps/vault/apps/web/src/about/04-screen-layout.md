@@ -244,7 +244,7 @@ The things that can be placed:
 
 | Item | Holds |
 |---|---|
-| Count and Owned | The number of copies (such as 1x or 2x) or, in card search, OWNED with every copy you own (the tooltip splits it by finish) |
+| Count and Owned | The number of copies (such as 1x or 2x) or, in card search, OWNED with every copy you own (the tooltip splits it by finish, and a click lists the copies) |
 | Printings | N printings in card search |
 | Finish and copy details | REGULAR, FOIL, ETCHED and special foils, condition, language, Proxy and the number for trade |
 | Status marks | Missing, Upgrade wanted, Owned and Other version owned, In deck, Printing removed, Custom |

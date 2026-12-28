@@ -32,7 +32,7 @@ import { StatsPanel } from "./StatsView";
 import { Quantity, Thumb } from "./Views";
 import { buylistOf } from "../types";
 
-const ALL_FACETS: Facets = { rarity: undefined, color: undefined, type: undefined, set: undefined, curve: undefined, finish: undefined, trade: undefined, inDeck: undefined, proxy: undefined };
+const ALL_FACETS: Facets = { rarity: undefined, color: undefined, type: undefined, set: undefined, curve: undefined, finish: undefined, trade: undefined, inDeck: undefined, proxy: undefined, owned: undefined };
 export const SORTS: Array<[CollectionSort, string]> = [
   ["name", "Name"], ["mana", "Mana Value"], ["price-desc", "Price, highest first"], ["price-asc", "Price, lowest first"], ["rarity", "Rarity"], ["color", "Color"],
   ["quantity", "Quantity"], ["set", "Set and number"],
@@ -43,6 +43,7 @@ function facetLabels(store: Store): Array<[keyof Facets, string]> {
   const { facets } = store;
   const set = facets.set ? (store.collection ?? []).find((entry) => entry.set_code === facets.set)?.set_name ?? facets.set.toUpperCase() : "";
   const list: Array<[keyof Facets, string | false | undefined]> = [
+    ["owned", facets.owned && `Owned: ${facets.owned.label}`],
     ["rarity", facets.rarity && `Rarity: ${capitalize(facets.rarity)}`],
     ["color", facets.color && `Color: ${COLOR_NAMES[facets.color] ?? facets.color}`],
     ["type", facets.type && `Type: ${facets.type}`],
