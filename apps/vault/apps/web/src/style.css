@@ -1767,14 +1767,7 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 /* ---------- Settings ---------- */
 .setpage .prow{grid-template-columns:170px minmax(0,320px);margin:8px 0}
 .setpage .prow .seg{justify-self:start}
-.setscan h4{margin:14px 0 6px}
-.setscan .picker,.setscan>.search{max-width:320px}
-.setscan .scancheck{min-height:30px;gap:8px}
-.setscan .scancheck input{width:auto;height:auto;accent-color:auto}
-.setscan .scansetlist{max-width:420px;border-color:var(--line)}
-.setscan .scansetlist .pmrow{color:var(--text)}
 .phone .setpage .prow{grid-template-columns:110px minmax(0,1fr)}
-.phone .setscan .scancheck{min-height:40px}
 .phone #view-settings #pagetabs .phname{display:inline}
 
 .scanpick.on img,.scanpick.on .scanpickname{border:2px solid var(--accent)}

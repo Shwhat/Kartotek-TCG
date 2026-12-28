@@ -3,18 +3,15 @@ import type { ReactNode } from "react";
 import { type Action, PRICE_SOURCE_NOTE, PRICE_SOURCES, setPriceSource } from "../actions";
 import { DeviceList } from "../android/AppScreens";
 import { isApp } from "../android/platform";
-import { ScanSettingRows } from "../components/CardScanner";
 import { choices, Picker } from "../components/Picker";
 import { MENUS } from "../menus";
 import type { Prefs } from "../prefs";
 import { useApp } from "../store";
-import { CONDITIONS, LANGUAGES } from "../types";
 
 type Actions = Record<string, Action>;
 
 const TABS = [
   ["account", "Account"], ["appearance", "Appearance"], ["prices", "Prices"],
-  ["scanner", "Scanner"],
 ] as const;
 type SettingsTab = (typeof TABS)[number][0];
 
@@ -61,7 +58,6 @@ function TabBody({ tab, actions }: { tab: SettingsTab; actions: Actions }) {
     case "account": return <AccountTab actions={actions} />;
     case "appearance": return <AppearanceTab actions={actions} />;
     case "prices": return <PricesTab />;
-    case "scanner": return <ScannerTab />;
   }
 }
 
@@ -115,23 +111,5 @@ function PricesTab() {
       <p className="note">{PRICE_SOURCE_NOTE}</p>
       <Check label="Buylist prices in lists" checked={store.prefs.showBuylist} onChange={(showBuylist) => store.setPrefs({ showBuylist })} />
     </Section>
-  );
-}
-
-function ScannerTab() {
-  const store = useApp();
-  const { prefs } = store;
-  return (
-    <>
-      <Section title="New scans">
-        <div className="prow"><label htmlFor="set-cond">Condition</label>
-          <Picker id="set-cond" label="Condition of new scans" value={prefs.scanCondition} onChange={(scanCondition) => store.setPrefs({ scanCondition })}
-            options={CONDITIONS.map(([value, label]) => ({ value, label }))} /></div>
-        <div className="prow"><label htmlFor="set-lang">Language</label>
-          <Picker id="set-lang" label="Language of new scans" value={prefs.scanLanguage} onChange={(scanLanguage) => store.setPrefs({ scanLanguage })}
-            options={LANGUAGES.map(([value, label]) => ({ value, label }))} /></div>
-      </Section>
-      <Section title="Scanner"><div className="setscan"><ScanSettingRows /></div></Section>
-    </>
   );
 }

@@ -68,11 +68,8 @@ try {
   await view.getByLabel('Prices on pictures').check();
   await go('Prices');
   await pick('Main price source', 'Card Kingdom');
-  await go('Scanner');
-  await view.getByLabel('Vibrate').uncheck();
-  await capture(page, 'settings-scanner');
   // what only one tab uses is in that tab
-  assert.deepEqual(await view.getByRole('navigation').locator('a').allTextContents(), ['Account', 'Appearance', 'Prices', 'Scanner']);
+  assert.deepEqual(await view.getByRole('navigation').locator('a').allTextContents(), ['Account', 'Appearance', 'Prices']);
   await tab('Search');
   await page.getByLabel('Show every printing').check();
   await tab('Proxies');
@@ -81,7 +78,7 @@ try {
   await tab('Library');
   await page.getByLabel('Show where cards are stored').check();
   await capture(page, 'library-bar');
-  const kept = (value) => value.pricesOnPictures && value.mainPriceSource === 'cardkingdom' && value.searchAllPrintings && value.scanVibrate === false && value.proxySheet?.paper === 'a4' && value.libraryTracking && value.theme === 'plain-light';
+  const kept = (value) => value.pricesOnPictures && value.mainPriceSource === 'cardkingdom' && value.searchAllPrintings && value.proxySheet?.paper === 'a4' && value.libraryTracking && value.theme === 'plain-light';
   await until(async () => kept(await prefs(admin)), 'the choices are saved');
 
   // the View menu changes the same setting
@@ -122,7 +119,7 @@ try {
   await inMenu(member.page, 'settings').click();
   await member.page.locator('#view-settings').getByRole('button', { name: 'Change password...' }).waitFor();
   await capture(member.page, 'settings-phone');
-  for (const name of ['Appearance', 'Prices', 'Scanner']) {
+  for (const name of ['Appearance', 'Prices']) {
     await member.page.getByRole('button', { name: /^Settings page:/ }).click();
     await member.page.getByRole('option', { name, exact: true }).click();
     assert.ok(await member.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} fits a phone`);

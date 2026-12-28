@@ -2,7 +2,7 @@
 
 ## Settings only holds what applies everywhere
 
-- The **Search, collections and decks**, **Proxies** and **Library** pages are gone from **Settings**. Their choices are on the tabs that use them, and yours are kept.
+- The **Search, collections and decks**, **Scanner**, **Proxies** and **Library** pages are gone from **Settings**. Their choices are on the tabs that use them and in the scanner, and yours are kept.
 - Which printings searches show is in the **Filters** panel, under **Personal search visibility**.
 - **Track actual physical locations** is now **Show where cards are stored**, on the bar of the Library tab.
 - **Library settings** on the Library tab is now **Sharing and filing codes**, and holds only what belongs to a collection.

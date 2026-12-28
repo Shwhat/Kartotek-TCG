@@ -9,9 +9,8 @@
 | Account | Change password, your signed-in phones, and notifications in the Android app |
 | Appearance | Theme, prices on pictures, card layout |
 | Prices | Main price source, buylist prices in lists |
-| Scanner | Every scanner setting, and the condition and language of new scans |
 
-The View menu changes the same theme, price and card layout settings. What only one tab uses, such as sorting, layout and card size, is on that tab. Changes are saved at once. **Close** or Esc goes back to where you were.
+The View menu changes the same theme, price and card layout settings. What only one tab uses, such as sorting, layout and card size, is on that tab, and scanner settings are in the scanner. Changes are saved at once. **Close** or Esc goes back to where you were.
 
 ## Preferences
 
