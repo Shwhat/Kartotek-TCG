@@ -11,7 +11,7 @@
 
 - The app downloads the Magic rules when you open it, so you can read and search them in the **Wiki** without a connection. You do not have to open the Wiki first.
 - New rules replace them by themselves. Update your server too: the app gets the rules from it.
-- The app no longer freezes when the Wiki opens without a connection, and an open Wiki no longer asks the server for the list of rules again and again.
+- An open Wiki no longer asks the server for the list of rules again and again, in the app and in the browser.
 
 ## Commander brackets in the Wiki
 
