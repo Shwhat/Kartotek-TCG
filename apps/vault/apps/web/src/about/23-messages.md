@@ -55,7 +55,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Server backup written | Back up now |
 | Name turned on, Name turned off, Name is an admin, Name is no longer an admin, Name signed out everywhere, Password of name reset, Name deleted | The buttons in Administration, Accounts |
 | Device signed out | Remove in Administration, Devices |
-| Setup finished, or Setup skipped. Everything is in Administration. | Finish or Skip for now in Setup |
+| Setup finished | Finish setup in Administration, Cards and pictures |
 | Card database updated with N printings | An update finished |
 | Undone: change, or Redone: change | Undo or Redo |
 | Filters cleared | Clear filters, for the open view |

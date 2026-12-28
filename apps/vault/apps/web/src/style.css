@@ -1222,6 +1222,8 @@ ul.skipped{max-height:40vh;overflow:auto;margin:6px 0 0;padding-left:18px;font-s
 .admtable.kv th { width: 160px; color: var(--muted); font-weight: 400; }
 .admtable td.sub, .admtable .sub { color: var(--muted); }
 .admtable tr.off td { opacity: .6; }
+.admscroll { overflow-x: auto; }
+.admtable tr.group th { padding-top: 10px; color: var(--muted); font-weight: 600; }
 .admtable tr.warn td { color: var(--warn); }
 .admtable .badge { margin-left: 6px; }
 .admacts { white-space: normal; }

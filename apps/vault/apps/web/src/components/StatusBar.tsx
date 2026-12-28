@@ -39,7 +39,7 @@ export function StatusBar({ actions, forge }: { actions: Record<string, Action>;
       </span>
       {catalog?.update.isUpdating && <span className="st-warn">Updating card database</span>}
       {store.pictureProgress && (
-        <span id="st-pictures" role="button" tabIndex={-1} title="Open Pictures in Administration" onClick={() => store.openAdmin("pictures")}>
+        <span id="st-pictures" role="button" tabIndex={-1} title="Open Cards and pictures in Administration" onClick={() => store.openAdmin("cards")}>
           {store.pictureProgress.paused ? "Picture downloads paused" : "Downloading pictures"}: {store.pictureProgress.done.toLocaleString()} of {store.pictureProgress.total.toLocaleString()}
         </span>
       )}
