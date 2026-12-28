@@ -194,8 +194,9 @@ Clicking the set code or rarity on a row keeps only the rows that share it, and 
 | Finish | Finish is Regular, Foil or Etched |
 | For trade | Row has copies for trade |
 | In a deck, Not in a deck | Row's copies fill a deck, or fill none |
+| Owned | Copies are the ones counted by **OWNED** in card search, without proxies or wishlists |
 
-Tags, the filter box and the Filters panel's collection filters stay when you open another collection.
+Tags, the filter box and the Filters panel's collection filters stay when you open another collection. The Owned tag is for All collections and goes away when you open one collection.
 
 ## Card layouts
 

@@ -1,5 +1,9 @@
 # Release notes
 
+## Open your copies from OWNED
+
+- Click **OWNED** on a card search result to list those copies in every collection, where you can move, remove, sell, mark for trade or add them to a deck.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.

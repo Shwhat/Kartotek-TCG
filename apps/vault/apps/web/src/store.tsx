@@ -536,6 +536,11 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     anchor.current = null;
   }, [prefs.openCollection, prefs.allWishlists]);
 
+  // the owned copies of a card are listed over every collection, so opening one collection ends that list
+  useEffect(() => {
+    if (prefs.openCollection !== ALL_COLLECTIONS) setFacets(({ owned: _owned, ...rest }) => rest);
+  }, [prefs.openCollection]);
+
   useEffect(() => {
     if (prefs.openCollection) recordItem("collection", prefs.openCollection, true);
   }, [prefs.openCollection, recordItem]);
@@ -1313,6 +1318,9 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     const term = collectionFilter.trim().toLowerCase();
     const currency = prefs.currency;
     const panel = filterSets.collection;
+    // counted like OWNED in card search: no proxies, and nothing from a wishlist
+    const { owned } = facets;
+    const wishlists = new Set(owned ? (collections ?? []).filter((item) => item.kind === "wishlist").map((item) => item.id) : []);
     const shown = (collection ?? []).filter((entry) =>
       (!term || `${entry.name} ${entry.set_name} ${entry.set_code} ${entry.collection_name ?? ""}`.toLowerCase().includes(term)) &&
       matchesFilters(entry, panel, collectionMatch) &&
@@ -1324,6 +1332,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       (!facets.finish || String(entry.foil) === facets.finish) &&
       (!facets.trade || entry.trade > 0) &&
       (!facets.proxy || !!entry.proxy) &&
+      (!owned || (("cardId" in owned ? entry.id === owned.cardId : entry.oracle_id === owned.oracleId) && !entry.proxy && !wishlists.has(entry.collection_id ?? ""))) &&
       (!facets.inDeck || (facets.inDeck === "yes" ? !!entry.decks?.length : !entry.decks?.length)));
     const price = (entry: CollectionEntry) => copyPrice(entry, currency);
     const byName = (a: CollectionEntry, b: CollectionEntry) => a.name.localeCompare(b.name) || a.set_code.localeCompare(b.set_code);
@@ -1338,7 +1347,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       color: (a, b) => COLOR_RANK.indexOf(colorRank(a.colors)) - COLOR_RANK.indexOf(colorRank(b.colors)) || byName(a, b),
     };
     return prefs.collectionSort === "name" ? shown : [...shown].sort(sorts[prefs.collectionSort]);
-  }, [collection, collectionFilter, facets, prefs.currency, prefs.collectionSort, filterSets.collection, collectionMatch]);
+  }, [collection, collectionFilter, facets, prefs.currency, prefs.collectionSort, filterSets.collection, collectionMatch, collections]);
 
   const setFacet = useCallback((change: Facets) => {
     setFacets((current) => {
@@ -1421,6 +1430,22 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     leaveAbout();
   }, [library, markRecent, leaveAbout]);
 
+  /** Lists the copies behind OWNED in card search, in All collections: every printing for a card, one printing with Show every printing. */
+  const showOwned = useCallback((card: Card) => {
+    // only the owned copies are listed, whatever was filtered or picked before
+    setCollectionFilter("");
+    clearFilters("collection");
+    setFacets({ owned: card.printings && card.oracle_id
+      ? { label: card.name, oracleId: card.oracle_id }
+      : { label: `${card.name} (${card.set_code.toUpperCase()}) ${card.collector_number}`, cardId: card.id } });
+    setBinderPage(0);
+    setChecked(new Set());
+    setCollectionTab("cards");
+    if (live.current.prefs.openCollection !== ALL_COLLECTIONS) library.openCollection(ALL_COLLECTIONS);
+    setView("collection");
+    if (cardPagesRef.current.collection) setCardPage(null);
+  }, [clearFilters, library, setView, setCardPage]);
+
   /** A single click on a collection or deck: it becomes where new cards go, and nothing else opens or closes. */
   const targetCollection = useCallback((id: string) => {
     if (id === ALL_COLLECTIONS) return;
@@ -1479,7 +1504,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     addToCollection, setCollectionQuantity, addToDeck, addEntriesToDeck, setDeckQuantity, moveDeckCard, linkOwnedCopies, markUpgrade,
     showReview, downloadBackup, restoreBackup, loadCandidates, setDeckLinks, restoreDeck, loadDeck, restoreWishes,
     applyWorkspace, saveWorkspace, deleteWorkspace,
-    scannerOpen, setScannerOpen, ...scan, cardPage, setCardPage: showCardPage, pressTab, contextMenu, setContextMenu, openCollection, targetCollection, targetDeck,
+    scannerOpen, setScannerOpen, ...scan, cardPage, setCardPage: showCardPage, pressTab, contextMenu, setContextMenu, openCollection, showOwned, targetCollection, targetDeck,
     refreshAfterChange,
   };
 }

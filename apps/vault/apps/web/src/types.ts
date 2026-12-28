@@ -299,7 +299,9 @@ export type Ownership = {
 };
 
 /** Narrowing of the collection list: chosen by clicking a tag on a row or a bar in Statistics. */
-export type Facets = { rarity?: string; color?: string; type?: string; set?: string; curve?: string; finish?: string; trade?: boolean; inDeck?: "yes" | "no"; proxy?: boolean };
+export type Facets = { rarity?: string; color?: string; type?: string; set?: string; curve?: string; finish?: string; trade?: boolean; inDeck?: "yes" | "no"; proxy?: boolean; owned?: OwnedOf };
+/** The owned copies of one card: every printing of it, or only one printing. */
+export type OwnedOf = { label: string } & ({ oracleId: string } | { cardId: string });
 export type CollectionSort = "name" | "price-desc" | "price-asc" | "quantity" | "set" | "mana" | "rarity" | "color";
 
 export const CONDITIONS: Array<[Condition, string]> = [

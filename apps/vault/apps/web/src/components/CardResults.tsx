@@ -78,10 +78,6 @@ function useMoreOnScroll(search: CardSearch, label = "") {
   return { root, end };
 }
 
-function OwnedBadge({ owned, grouped }: { owned?: number; grouped?: boolean }) {
-  return owned ? <span className="badge own" title={`You own ${owned} ${owned === 1 ? "copy" : "copies"} of this ${grouped ? "card" : "printing"}`}>OWNED {owned}</span> : null;
-}
-
 /** How many you own, by finish, such as "Owned: Regular 2, Foil 1". */
 export function ownedLine(card: FoundCard): string {
   const parts = card.ownedFinishes
@@ -91,9 +87,15 @@ export function ownedLine(card: FoundCard): string {
   return parts.length ? `Owned: ${parts.join(", ")}` : "";
 }
 
-/** Owned copies as one pip on a search picture (0.18.0): OWNED with the count of every finish; the tooltip splits it by finish. */
+/** Owned copies on a search result: OWNED with the count of every finish, split by finish in the tooltip. A click lists the copies. */
 function OwnedPip({ card }: { card: FoundCard }) {
-  return card.owned ? <span className="badge own" title={ownedLine(card)}>OWNED {card.owned}</span> : null;
+  const store = useApp();
+  if (!card.owned) return null;
+  return (
+    <button type="button" className="tag badge own" title={`${ownedLine(card)}. Show ${card.owned === 1 ? "this copy" : "these copies"}`}
+      aria-label={`Owned ${card.owned}, show the copies of ${card.name}`} onDoubleClick={(event) => event.stopPropagation()}
+      onClick={(event) => { event.stopPropagation(); store.showOwned(card); }}>OWNED {card.owned}</button>
+  );
 }
 
 /** "12 printings" for a grouped search result with more than one. */
@@ -142,7 +144,7 @@ function ResultRow({ card, props, store }: { card: FoundCard; props: ResultProps
       onClick={() => props.onPick(card)} onDoubleClick={() => props.onOpen(card)} {...rowMenu(store, card.name, () => props.menu(card))}>
       {display !== "text" && <Thumb url={card.image_url} />}
       <div className="rowmain">
-        <div className="rowtitle"><b>{card.name}</b>{card.custom && <span className="badge custom">Custom</span>}<ManaCost cost={card.mana_cost} /><PrintingsBadge card={card} /><OwnedBadge owned={card.owned} grouped={!!card.printings} /></div>
+        <div className="rowtitle"><b>{card.name}</b>{card.custom && <span className="badge custom">Custom</span>}<ManaCost cost={card.mana_cost} /><PrintingsBadge card={card} /><OwnedPip card={card} /></div>
         <div className="rowsub">{card.type_line}</div>
         {detailed && card.oracle_text && <div className="search-oracle"><SymbolText text={card.oracle_text} /></div>}
         {detailed && card.power != null && <div>{card.power}/{card.toughness}</div>}
