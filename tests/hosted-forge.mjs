@@ -90,6 +90,10 @@ try {
   // Switching tabs keeps the same bars on the page, so nothing flashes, and the menus stay the same.
   const everywhere = await menus();
   assert.deepEqual(await page.locator('#titlebar #menubar > *').allInnerTexts(),['File','View','Help']);
+  for (const id of ['view.library','view.play']) {
+    assert.equal(everywhere.View.includes(id),false);
+  }
+  for (const label of ['Library','Play']) await tab(label).waitFor();
   await page.evaluate(()=>{ window.bars = ['#titlebar','#modetabs','#main','#status'].map(id=>document.querySelector(id)); });
   const sameBars = () => page.evaluate(()=>window.bars.every(bar=>bar.isConnected));
   await button('Forge').click();

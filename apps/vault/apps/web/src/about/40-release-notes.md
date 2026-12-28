@@ -1,5 +1,9 @@
 # Release notes
 
+## A shorter View menu
+
+- **Physical Library** and **Play workspace** are gone from the **View** menu. Open them with the **Library** and **Play** tabs.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.
