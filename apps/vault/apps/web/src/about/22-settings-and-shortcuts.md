@@ -14,7 +14,7 @@
 | Proxies | The print list's order and layout, and the sheet settings |
 | Library | Tracking physical locations, and the layout of Library cards |
 
-The View menu and the Options in each tab change the same settings, so use whichever is closer. Changes are saved at once. **Close** or Esc goes back to where you were.
+The View menu and the options on each tab change the same settings, so use whichever is closer. Changes are saved at once. **Close** or Esc goes back to where you were.
 
 ## Preferences
 

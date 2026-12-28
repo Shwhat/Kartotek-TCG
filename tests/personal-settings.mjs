@@ -37,6 +37,10 @@ try {
 
   // the first account is the admin; the second is not
   const admin = await open('keeper', { width: 1400, height: 900 });
+  // an unfinished setup would open Administration on every visit
+  const setup = await admin.context.request.put('/api/admin/settings', { headers: { 'x-mana-vault': '1' }, data: { setupDone: true } });
+  assert.ok(setup.ok(), await setup.text());
+  await admin.page.goto('/app/collection');
   const member = await open('reader', { width: 1400, height: 900 });
   const { page } = admin;
   await page.locator('#acct').click();
@@ -56,10 +60,10 @@ try {
     await page.getByRole('option', { name: choice, exact: true }).click();
   };
   await go('Appearance');
-  await pick('Theme', 'Dark theme');
+  await pick('Theme', 'Dark');
   await until(() => page.evaluate(() => document.documentElement.dataset.theme === 'dark'), 'the theme changes at once');
   await capture(page, 'settings-appearance-dark');
-  await pick('Theme', 'Light theme');
+  await pick('Theme', 'Light');
   await view.getByLabel('Prices on pictures').check();
   await go('Prices');
   await pick('Main price source', 'Card Kingdom');
@@ -74,7 +78,7 @@ try {
   await capture(page, 'settings-proxies');
   await go('Library');
   await view.getByLabel('Track actual physical locations').check();
-  const kept = (value) => value.pricesOnPictures && value.mainPriceSource === 'cardkingdom' && value.searchAllPrintings && value.scanVibrate === false && value.proxySheet?.paper === 'a4' && value.libraryTracking && value.theme === 'light';
+  const kept = (value) => value.pricesOnPictures && value.mainPriceSource === 'cardkingdom' && value.searchAllPrintings && value.scanVibrate === false && value.proxySheet?.paper === 'a4' && value.libraryTracking && value.theme === 'plain-light';
   await until(async () => kept(await prefs(admin)), 'the choices are saved');
 
   // the View menu changes the same setting

@@ -16,7 +16,7 @@
 - **Settings...** in the account menu opens a page with your own settings: account, appearance, prices, search, collections, decks, scanner, proxies and Library. They apply to your account only.
 - **Change password** and your signed-in phones moved from the account menu to the Account page of Settings.
 - **Administration...** is in its own group of the account menu, shown only to admins, and holds what applies to the whole server.
-- The View menu and the Options in each tab still work and change the same settings.
+- The View menu and the options on each tab still work and change the same settings.
 
 ## Card details show on every picture
 

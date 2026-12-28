@@ -48,9 +48,7 @@ try {
   const filter = page.getByRole('textbox', { name: 'Filter collection' });
   await filter.fill('Forest');
   const list = page.getByRole('listbox', { name: 'Collection' });
-  await page.getByRole('button', { name: 'Options' }).click();
-  await page.getByRole('button', { name: 'List', exact: true }).click();
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('group', { name: 'Collection options' }).getByRole('button', { name: 'List', exact: true }).click();
 
   await tab('Search').click();
   const owned = (name) => page.getByRole('button', { name: new RegExp(`^Owned \\d+, show the copies of ${name}$`) });
@@ -89,9 +87,7 @@ try {
 
   // with Show every printing the number and the list are for one printing
   await tab('Search').click();
-  await page.getByRole('button', { name: 'Options' }).click();
   await page.getByLabel('Show every printing').check();
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByText('OWNED 30', { exact: true }).click();
   await tag('Island (BBB) 2').waitFor();
   await list.getByRole('option').nth(1).waitFor();

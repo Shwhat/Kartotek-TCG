@@ -53,6 +53,8 @@ try {
     await page.getByText('Moved 4 cards to Main collection').first().waitFor();
     assert.deepEqual(await held(to.id), ['Alpha 1', 'Carol 3'], what);
     assert.deepEqual(await held(from.id), ['Bravo 2', 'Delta 4'], what);
+    // the window closes a moment after the message, and undo waits for that
+    await dialog.waitFor({ state: 'hidden' });
     await page.keyboard.press('Control+z');
     await card('Carol').waitFor();
     assert.deepEqual(await held(to.id), [], `${what}, undone`);

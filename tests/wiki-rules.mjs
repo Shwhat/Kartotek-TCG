@@ -28,7 +28,7 @@ try {
   page.setDefaultTimeout(10_000);
   // the first account starts in Administration
   await page.goto('/');
-  await page.getByRole('button', { name: 'Skip for now' }).click();
+  await page.getByRole('button', { name: 'Finish setup' }).click();
   await page.getByRole('tab', { name: 'Wiki', exact: true }).or(page.getByRole('button', { name: 'Wiki', exact: true })).first().click();
 
   // no connection at first, then Try again
