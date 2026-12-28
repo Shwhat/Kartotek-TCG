@@ -1,7 +1,8 @@
-"""Give every update its own numbered section in the release notes. Run it in a build, before the app is bundled.
+"""Give every update one numbered section in the release notes. Run it in a build, before the app is bundled.
 
 A pull request adds its section as "## Short title", without a number. This writes the version and date of the merge that
-brought it, in the same count as scripts/app-version.py, and adds a short section for merges that brought none.
+brought it, in the same count as scripts/app-version.py, and adds a short section for merges that brought none. A merge
+that brought several gets one section, with each title as a smaller heading in it.
 With a file name, the result goes there and the source stays as it is. Without one, the source file is changed.
 """
 from pathlib import Path
@@ -75,10 +76,14 @@ def numbered(text):
     out = unmerged
     for commit, (version, date) in updates.items():
         heading = "## " + ".".join(map(str, version)) + f" ({date})"
-        if commit not in merged:
+        brought = merged.get(commit, [])
+        if not brought:
             out.append(f"{heading}\n\n{QUIET}\n\n")
-        for title, body in merged.get(commit, []):
+        elif len(brought) == 1:
+            title, body = brought[0]
             out.append(f"{heading}: {title}\n{body}")
+        else:
+            out.append(f"{heading}\n\n" + "".join(f"### {title}\n{body}" for title, body in brought))
     return top + "".join(out + old)
 
 

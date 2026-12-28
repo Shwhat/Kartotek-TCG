@@ -2,15 +2,10 @@ Android test build of Kartotek TCG, for Android 8.0 or newer.
 
 ## What's new since the last debug build
 
-- **Card scanner.** Fewer wrong cards and fewer questions about which printing you have. **Wrong card?** beside the last scan puts the right one in its place.
-- **Settings in the Menu.** Account, appearance and prices are in one place, with **Light**, **Dark** or **System** and a **Kartotek colors** switch.
-- **Card pictures** show the count, finish and price on every card.
-- **Decks** show their Commander bracket.
-- **OWNED** on a card search result lists your copies.
-- **Magic rules** in the Wiki.
-- **Library** cards are filed by call number, and **Show where cards are stored** is on the Library tab.
-- **Pick several cards** and add them to a deck or move them together.
-- Signing in through an https address no longer shows "Origin not allowed".
+- **Magic rules without a connection.** The app downloads the rules when you open it, so you can read and search them in the **Wiki** anywhere.
+- **A Wiki page for every format**, with deck size, starting life, legal cards and what is special about it.
+- **Commander brackets** are explained in the Wiki, and you can choose a deck's bracket in **Deck settings...**.
+- The Wiki no longer asks the server for the Magic rules over and over.
 
 Update your server first: the app needs the matching server version for the new features.
 
