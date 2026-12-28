@@ -9,6 +9,7 @@ A deck has a name, a format, a description, a cover card and cards in up to four
 | Deck name | Text, 1 to 100 characters | Yes | None | Shown in the title bar, the deck switcher, Deck list and Decks panel |
 | Format | Commander, Standard, Pioneer, Modern, Legacy, Pauper, Vintage, Brawl, Standard Brawl, Historic, Explorer, Timeless, Alchemy, Oathbreaker, Pauper Commander, Duel Commander, Premodern, Old School, Penny Dreadful, PreDH or Casual | Yes | Commander | The format the deck is checked against (see Format and legality). Casual decks are not checked |
 | Description | The text of the deck's top notes page, up to 20,000 characters | No | Empty | Edited on the Notes tab; see [Notes and the Wiki](/about/notes-and-the-wiki) |
+| Commander bracket | Estimate from the cards, or 1 to 5 | No | Estimate from the cards | Shown on Commander decks (see Commander bracket) |
 | Cover card | Any printing in the deck | No | The first commander | Shown in the deck switcher and on the Notes tab |
 | Collection for the deck | One of your collections | No | None | The collection that receives copies added straight to the deck, remembered per deck (see below) |
 
@@ -30,7 +31,7 @@ The **All**, **Commander**, **Main**, **Sideboard** and **Maybe** buttons above 
 ## Opening decks
 
 - **The deck switcher**: the button with the deck's name at the left of the deck view header (on a phone, at the top of the Decks tab). It opens a list of every deck with its cover card, commander, format and card count. Type to find a deck by name, commander or format; Up and Down move through the list, Enter opens the highlighted deck and Esc closes the list. One click on a deck makes it where new cards go and keeps the list open; a double click opens it. In the Android app one tap opens the deck, and the open deck is where new cards go; browsers work as described here. **Sort** orders the list by Recently opened, Name, Date created, Card count, Format or Commander; the choice is kept for your account. **New deck...** is at the bottom of the list.
-- **Decks panel**: decks are grouped by format, each with its card count and value. One click on a deck makes it where new cards go without leaving the view you are in (see [Collections](/about/collections)); a double click opens it in the deck view. The deck shows **Adding here** while it is where cards go. Right-click or long press a deck for its menu: Open, Rename..., Deck format..., Send to print list..., Send..., Export..., Delete or Leave. **Send to print list...** asks each time what to send: **The whole deck (not the maybeboard)**, **Missing cards only**, or **Chosen zones** (Commander, Main deck, Sideboard, Maybeboard). Each card goes in its deck printing and count, as one step that can be undone.
+- **Decks panel**: decks are grouped by format, each with its card count and value. One click on a deck makes it where new cards go without leaving the view you are in (see [Collections](/about/collections)); a double click opens it in the deck view. The deck shows **Adding here** while it is where cards go. Right-click or long press a deck for its menu: Open, Rename..., Deck settings..., Send to print list..., Send..., Export..., Delete or Leave. **Send to print list...** asks each time what to send: **The whole deck (not the maybeboard)**, **Missing cards only**, or **Chosen zones** (Commander, Main deck, Sideboard, Maybeboard). Each card goes in its deck printing and count, as one step that can be undone.
 - **Open deck...** (Ctrl+O) lists every deck with its format and card count.
 - **New deck...** (File menu, Decks panel, deck switcher) asks for the name and format. **Create deck** creates it and opens it; **Choose a precon...** opens the preconstructed deck list instead.
 - **Add to...** in the scanner offers **New deck...** too (see [Scanning cards](/about/scanning-cards)).
@@ -250,7 +251,7 @@ With MTGJSON data, the commander check uses MTGJSON's list of which formats each
 
 ## Commander bracket
 
-A Commander deck shows its bracket from the official Commander Brackets (Beta) of December 14, 2026: beside the format in the deck's header, and in the Decks panel, deck switcher and Deck list header. **Est. bracket 3** is an estimate from the cards; **Bracket 3** is one you chose. Click it in the header, or choose **Commander bracket...** in the deck's right-click menu, to see the cards behind the estimate and to choose the bracket yourself. **Use the estimate** goes back to it.
+A Commander deck shows its bracket from the official Commander Brackets (Beta) of December 14, 2026: beside the format in the deck's header, and in the Decks panel, deck switcher and Deck list header. It is an estimate from the cards until you choose one yourself. Click it in the header, or choose **Commander bracket...** in the deck's right-click menu, to see the cards behind the estimate and to choose the bracket yourself. You can also choose it in **Deck settings...** in that menu, and at the top of the deck's Notes tab. **Use the estimate** goes back to it. **How brackets work** in that window opens the explanation in the Wiki, with the Game Changers and the other cards that count.
 
 | Bracket | Name | Game Changers | Fast mana Game Changers | Two-card combos, more than one extra turn | Mass land denial |
 |---|---|---|---|---|---|
@@ -321,7 +322,7 @@ The commanders are shown in the command zone. The bar shows the turn, the cards 
 
 ## Notes
 
-The Notes tab shows the **Cover card** (choose any card in the deck, or The commander) and the format at the top, then the deck's notes: its top page, which is the deck's description, and any child pages, such as a primer, a sideboard guide or combo notes. See [Notes and the Wiki](/about/notes-and-the-wiki).
+The Notes tab shows the **Cover card** (choose any card in the deck, or The commander), the format and, for a Commander deck, the bracket at the top, then the deck's notes: its top page, which is the deck's description, and any child pages, such as a primer, a sideboard guide or combo notes. See [Notes and the Wiki](/about/notes-and-the-wiki).
 
 ## History
 

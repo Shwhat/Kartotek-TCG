@@ -3,6 +3,7 @@ import { useState } from "react";
 import { type Bracket, type BracketReason, BRACKETS_AS_OF } from "../../../server/src/deck-bracket";
 import type { Store } from "../store";
 import type { Deck } from "../types";
+import { openBracketGuide } from "./BracketPages";
 import { customDialog } from "./Dialog";
 
 const BRACKETS: Array<{ id: Bracket; name: string; about: string }> = [
@@ -14,18 +15,22 @@ const BRACKETS: Array<{ id: Bracket; name: string; about: string }> = [
 ];
 const bracketName = (id: Bracket) => `${id}, ${BRACKETS[id - 1]!.name}`;
 
+/** The bracket choices as a list, for the deck settings: the estimate ("") and the five brackets. */
+export const bracketChoices = (deck: Deck): Array<[string, string]> => [
+  ["", deck.bracket_estimate ? `Estimate from the cards (${deck.bracket_estimate.bracket})` : "Estimate from the cards"],
+  ...BRACKETS.map((item): [string, string] => [String(item.id), `${item.id}. ${item.name}`]),
+];
+export const readBracket = (value: string) => (value ? Number(value) as Bracket : null);
+export const bracketSaved = (bracket: Bracket | null) => (bracket ? `Bracket set to ${bracketName(bracket)}` : "Bracket follows the estimate");
+
 type BracketDeck = Pick<Deck, "format" | "bracket" | "bracket_estimate">;
 
 /** The bracket a deck shows: the one chosen for it, or else the estimate. Null when it has none. */
-export function deckBracket(deck: BracketDeck): { id: Bracket; estimated: boolean; title: string; label: string } | null {
+export function deckBracket(deck: BracketDeck): { id: Bracket; title: string; label: string } | null {
   if (deck.format !== "commander") return null;
   const id = deck.bracket ?? deck.bracket_estimate?.bracket;
   if (!id) return null;
-  const estimated = !deck.bracket;
-  return {
-    id, estimated, label: estimated ? `Est. bracket ${id}` : `Bracket ${id}`,
-    title: `Commander bracket ${bracketName(id)}${estimated ? ", estimated from the cards" : ""}`,
-  };
+  return { id, label: `Bracket ${id}`, title: `Commander bracket ${bracketName(id)}, ${deck.bracket ? "chosen for this deck" : "estimated from the cards"}` };
 }
 
 function reasonText({ kind, bracket, cards }: BracketReason): string {
@@ -38,23 +43,23 @@ function reasonText({ kind, bracket, cards }: BracketReason): string {
 }
 
 /** Shows what the cards say about the bracket, and sets the deck's own. `save` returns false when it could not be saved. */
-export function bracketDialog(deck: Deck, save: (bracket: Bracket | null, done: string) => Promise<boolean>) {
-  customDialog(`Commander bracket of ${deck.name}`, (close) => <BracketWindow deck={deck} save={save} close={close} />, 620, "Cancel");
+export function bracketDialog(store: Store, deck: Deck, save: (bracket: Bracket | null, done: string) => Promise<boolean>) {
+  customDialog(`Commander bracket of ${deck.name}`, (close) => <BracketWindow store={store} deck={deck} save={save} close={close} />, 620, "Cancel");
 }
 
 /** The bracket window for the open deck. */
 export function openBracketDialog(store: Store) {
   if (!store.deck) return store.flash("Open a deck first", "err");
-  bracketDialog(store.deck, (bracket, done) => store.updateDeckInfo({ bracket }, done));
+  bracketDialog(store, store.deck, (bracket, done) => store.updateDeckInfo({ bracket }, done));
 }
 
-function BracketWindow({ deck, save, close }: { deck: Deck; save: Parameters<typeof bracketDialog>[1]; close: () => void }) {
+function BracketWindow({ store, deck, save, close }: { store: Store; deck: Deck; save: Parameters<typeof bracketDialog>[2]; close: () => void }) {
   const estimate = deck.bracket_estimate ?? null;
   const [chosen, setChosen] = useState<Bracket | null>(deck.bracket ?? null);
   const [busy, setBusy] = useState(false);
   const apply = async () => {
     setBusy(true);
-    const saved = await save(chosen, chosen ? `Bracket set to ${bracketName(chosen)}` : "Bracket follows the estimate");
+    const saved = await save(chosen, bracketSaved(chosen));
     setBusy(false);
     if (saved) close();
   };
@@ -87,7 +92,7 @@ function BracketWindow({ deck, save, close }: { deck: Deck; save: Parameters<typ
       {chosen !== null && estimate && chosen < estimate.bracket && (
         <p className="note err" role="status">The cards listed above are not allowed in bracket {chosen} unless your group agrees.</p>
       )}
-      <p className="note">Official Commander Brackets (Beta) of {BRACKETS_AS_OF}.</p>
+      <p className="note">Official Commander Brackets (Beta) of {BRACKETS_AS_OF}. <button type="button" className="rulelink" onClick={() => { close(); openBracketGuide(store); }}>How brackets work</button></p>
       <div className="btnrow"><button type="button" className="btn primary" disabled={busy} onClick={() => void apply()}>Save</button></div>
     </div>
   );

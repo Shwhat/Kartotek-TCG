@@ -10,7 +10,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Card name added to Deck name (with the count when more than one, the zone when not the main deck, and ", from collection name" when a copy was linked) | Add to deck, Quick add |
 | Card name tagged tags, or Tags removed from Card name | Tags... |
 | Deck name updated: N added, N changed, N removed | Edit as text |
-| Format set to format | Deck format... |
+| Deck settings saved | Deck settings... |
 | Card name is the cover card, Cover card changed, or Cover card removed | Choosing the cover card |
 | Grid layout, Binder layout | Switching the collection layout with B |
 | Card name linked to collection names, or Card name is now missing | Link copies |

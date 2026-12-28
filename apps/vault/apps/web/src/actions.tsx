@@ -19,7 +19,7 @@ import { preconCollectionDialog, preconDeckDialog } from "./components/Precons";
 import { barcodeDialog, virtualPacksDialog } from "./components/PurchaseDialogs";
 import { refreshCardSearches } from "./card-search";
 import { type Prefs, savePrefsNow, type ThemeMode, themeOf, themeParts } from "./prefs";
-import { editTextDialog, formatDialog, tagsDialog } from "./components/DeckDialogs";
+import { deckSettingsDialog, editTextDialog, tagsDialog } from "./components/DeckDialogs";
 import { entryKey } from "./library-state";
 import { exportDialog, importPages, newPageDialog, newPageFromWeb, openWikiPage, templatesDialog } from "./components/NotesPane";
 import { DEFAULT_WORKSPACE, FORGE_PANELS, FORGE_WORKSPACE, isForgeWorkspace, isOpen, type PanelId, PANELS, PRESET_NAMES, removePanel } from "./dock";
@@ -351,7 +351,7 @@ export function useActions(store: Store): Record<string, Action> {
       "deck.stats": { label: "Deck statistics", short: "Statistics", icon: "stats", on: store.view === "deck" && store.deckTab === "stats", run: () => showDeckTab("stats") },
       "deck.playtest": { label: "Playtest", short: "Playtest", icon: "playtest", disabled: !deck, on: store.view === "deck" && store.deckTab === "playtest", run: () => showDeckTab("playtest") },
       "deck.history": { label: "Deck history", short: "History", icon: "history", disabled: !deck, on: store.view === "deck" && store.deckTab === "history", run: () => showDeckTab("history") },
-      "deck.format": { label: "Deck format...", short: "Format", icon: "legal", disabled: !deck, run: () => formatDialog(store) },
+      "deck.format": { label: "Deck settings...", short: "Settings", icon: "legal", disabled: !deck, run: () => deckSettingsDialog(store) },
       "deck.editText": { label: "Edit as text...", short: "Edit as text", icon: "edittext", disabled: !deck, run: () => editTextDialog(store) },
       "deck.tags": {
         label: "Tags...", short: "Tags", icon: "tag", disabled: !deckCard,

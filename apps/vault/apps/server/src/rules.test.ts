@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { buildApp } from "./app.js";
 import type { NoteFetcher } from "./notes.js";
-import { parseRules, RULES_PAGE, rulesFileOn, searchRules } from "./rules.js";
+import { parseRules, searchRules } from "./rulebook.js";
+import { RULES_PAGE, rulesFileOn } from "./rules.js";
 import { sampleRules } from "./rules-sample.js";
 
 const file = (date: string) => `https://media.wizards.com/2026/downloads/MagicCompRules ${date}.txt`;
@@ -55,6 +56,7 @@ it("downloads once, updates when Wizards names a new file and keeps the last goo
   const check = async () => (await app.inject({ method: "POST", url: "/api/rules/check" })).json();
   try {
     expect(asked).toEqual([]);
+    expect((await app.inject("/api/rules/book")).statusCode).toBe(404);
     expect(await get("/api/rules")).toMatchObject({ ready: false, checking: true });
     expect(await check()).toMatchObject({ ready: true, checking: false, error: null, effective: "January 2, 2030" });
     const files = () => asked.filter((url) => url !== RULES_PAGE).length;
@@ -64,6 +66,7 @@ it("downloads once, updates when Wizards names a new file and keeps the last goo
     expect(asked).toHaveLength(before);
     expect(await get("/api/rules/pages/100")).toMatchObject({ title: "100. Setup", section: "1. Basics" });
     expect((await app.inject("/api/rules/pages/999")).statusCode).toBe(404);
+    expect(await get("/api/rules/book")).toMatchObject({ source: file("20300102").replace(" ", "%20"), book: parseRules(body) });
     await check();
     expect(asked).toHaveLength(before + 1);
     expect(files()).toBe(1); // the same file is not downloaded again
