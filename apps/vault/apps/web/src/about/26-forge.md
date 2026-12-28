@@ -13,7 +13,7 @@ The Forge tab first shows your projects. A project holds label designs, divider 
 | Start a project | **New project** |
 | Open a project | Click its name |
 | Rename a project | Type a name at the top of the open project, then **Save** |
-| Save a project | **Save** beside the name, or File, Save project |
+| Save a project | **Save** beside the name |
 | Go back to the list | **Projects** |
 | Delete a project | **Delete** in the list. It asks first and cannot be undone |
 
@@ -27,7 +27,7 @@ If somebody saved the same project from another window, saving stops and says so
 2. In the Sets panel, type part of a set name or code in the search box, for example `neo`.
 3. Click the set. The label is built in the work area: the symbol in the upper part and the set name and code below it.
 4. Adjust the label in the Properties panel, for example its size or colors.
-5. Use **File**, **Export** to download it. Check part alignment, including height, and filament assignments in the slicer.
+5. Use **Export**, **Export...** to download it. Check part alignment, including height, and filament assignments in the slicer.
 6. Type a project name and choose **Save**.
 
 ## Where things are
@@ -37,13 +37,13 @@ If somebody saved the same project from another window, saving stops and says so
 | Pick a set | Sets panel, Sets view |
 | Change size, layout, symbol, text, depth or colors | Properties panel |
 | Change the filament colors | Properties, Colors, Filament colors |
-| Export | File, Export |
-| Keep a design inside the project | File, Save design, then the Saved labels panel or File, Open saved design |
+| Export | Export, Export... |
+| Keep a design inside the project | Options, Save design, then the Saved labels panel or Open, Saved design |
 | Add a second symbol | Layout group, Add a row, Set symbol, then Source: Another set and its set code |
 | Move or turn an item | 2D layout: click it and drag it, or use its square and round handles |
-| Label many sets at once | File, Export many, choose what to build, then tick the sets |
-| Make a drawer divider | Pick a set, then File, New divider |
-| Make drawers | File, New drawer system |
+| Label many sets at once | Export, Export many, choose what to build, then tick the sets |
+| Make a drawer divider | Pick a set, then New, Divider |
+| Make drawers | New, Drawer system |
 | Start a label for cards you own | **Suggest text** in **Collection labels**; see [Collections](/about/collections) |
 | Use your own symbol | **Private symbols** under the project list; see [Sets and symbols](/about/forge-sets) |
 

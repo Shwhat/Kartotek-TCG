@@ -1,5 +1,5 @@
 import { APP_NAME } from "./brand.js";
-import { StrictMode, useEffect, useRef, useState } from "react";
+import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { useNarrow } from "./narrow";
 import { createRoot } from "react-dom/client";
 import { type Action, useActions } from "./actions";
@@ -23,6 +23,7 @@ import "./style.css";
 import "./kartotek.css";
 
 import ForgeWorkspace from "./views/ForgeWorkspace";
+import { type ForgeBar, forgeActions } from "./views/forge-menus";
 
 function isTyping(target: EventTarget | null) {
   const element = target as HTMLElement | null;
@@ -36,7 +37,7 @@ function useKeyboard(store: Store, actions: Record<string, Action>) {
       if (action && !action.disabled) action.run();
     };
     const onKey = (event: KeyboardEvent) => {
-      if (store.view === "forge" || isDialogOpen() || document.getElementById("dropdown") || store.scannerOpen) return;
+      if (isDialogOpen() || document.getElementById("dropdown") || store.scannerOpen) return;
       const typing = isTyping(event.target);
       const ctrl = event.ctrlKey || event.metaKey;
       if (ctrl && !event.altKey) {
@@ -44,11 +45,14 @@ function useKeyboard(store: Store, actions: Record<string, Action>) {
         if (typing && (key === "z" || key === "y")) return;
         if (key === "z") { event.preventDefault(); run(event.shiftKey ? "redo" : "undo"); }
         else if (key === "y") { event.preventDefault(); run("redo"); }
+        else if (store.view === "forge") return;
         else if (key === "o") { event.preventDefault(); run("openDeck"); }
         else if (key === "a" && !typing && store.view === "collection") { event.preventDefault(); run("pickAll"); }
         return;
       }
-      if (typing || event.altKey) return;
+      if (event.key === "F1") { event.preventDefault(); run("shortcuts"); return; }
+      // the open project uses single keys of its own
+      if (typing || event.altKey || store.view === "forge") return;
       switch (event.key) {
         case "/": event.preventDefault(); run("find"); break;
         case "1": run("view.cards"); break;
@@ -111,7 +115,15 @@ function App({ user, prefs }: { user: User; prefs: Prefs }) {
   if (inForge && !forgeUsed) setForgeUsed(true);
   const leaveForge = useRef<((next: () => void) => void) | null>(null);
   const signout = own.signout;
-  const actions = signout ? { ...own, signout: { ...signout, run: () => { if (leaveForge.current) leaveForge.current(signout.run); else signout.run(); } } } : own;
+  const [forgeBar, setForgeBar] = useState<ForgeBar | null>(null);
+  // where the shell shows Forge; the open project itself stays mounted here, so it survives a change of tab or shell
+  const [forgeSlot, setForgeSlot] = useState<HTMLElement | null>(null);
+  const actions = useMemo((): Record<string, Action> => ({
+    ...own,
+    ...(signout ? { signout: { ...signout, run: () => { if (leaveForge.current) leaveForge.current(signout.run); else signout.run(); } } } : {}),
+    ...(inForge ? forgeActions(own, forgeBar) : {}),
+  }), [own, signout, inForge, forgeBar]);
+  const forge = inForge ? { slot: setForgeSlot, bar: forgeBar } : null;
   // the Android app always uses the phone layout
   const narrow = useNarrow() || isApp();
   useKeyboard(store, actions);
@@ -125,8 +137,8 @@ function App({ user, prefs }: { user: User; prefs: Prefs }) {
   }, []);
   return (
     <StoreContext.Provider value={store}>
-      {forgeUsed && <ForgeWorkspace shown={inForge} actions={actions} leave={leaveForge} />}
-      {inForge ? null : narrow ? <PhoneShell actions={actions} /> : <DesktopShell actions={actions} />}
+      {narrow ? <PhoneShell actions={actions} forge={forge} /> : <DesktopShell actions={actions} forge={forge} />}
+      {forgeUsed && <ForgeWorkspace slot={forgeSlot} leave={leaveForge} publish={setForgeBar} shortcuts={() => actions.shortcuts?.run()} />}
       <DialogHost />
       <WishAskHost />
       {store.scannerOpen && !narrow && !store.cardPage && <CardScanner onClose={() => store.setScannerOpen(false)} />}

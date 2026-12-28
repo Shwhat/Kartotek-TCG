@@ -3,14 +3,14 @@ export const tests = {
     await t.open();
     await t.act('newProject');
     await t.eval(() => { window.showSaveFilePicker = undefined; });
-    await t.menu('file', 'saveProject');
+    await t.menu('export', 'saveProject');
     t.eq(await t.page.inputValue('#f_location'), 'download');
     t.eq(await t.page.locator('#f_location option').count(), 2);
     const file = await t.download(() => t.confirm());
     t.eq(JSON.parse(file.bytes).format, 'TopLabel project');
     await t.act('newDrawers');
     const chooser = t.page.waitForEvent('filechooser');
-    await t.menu('file', 'openProjectFile');
+    await t.menu('open', 'openProjectFile');
     await (await chooser).setFiles({name: file.name, mimeType: 'application/json', buffer: file.bytes});
     await t.page.waitForFunction(() => PROJECT.fileSaved && PROJECT.active === 'label');
     t.eq(await t.eval(() => PROJECT.tabs.drawers.doc.drawers.slotCount), 27);
@@ -32,7 +32,7 @@ export const tests = {
     const file = await t.download(() => t.eval(() => exportProjectSettings('drawers')));
     await t.eval(() => { PREFS.palette = []; LAYER_OPACITY.clear(); });
     const chooser = t.page.waitForEvent('filechooser');
-    await t.menu('file', 'openProjectFile');
+    await t.menu('open', 'openProjectFile');
     await (await chooser).setFiles({name: file.name, mimeType: 'application/json', buffer: file.bytes});
     await t.page.waitForFunction(() => L.kind === 'drawers' && LAYER_OPACITY.has('handle-1'));
     await t.built();

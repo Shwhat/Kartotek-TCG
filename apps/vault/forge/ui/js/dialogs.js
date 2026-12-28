@@ -55,11 +55,6 @@ function confirmDiscard() {
   return !unsaved || confirm('This design or project has changes that are not saved. Continue without saving?');
 }
 
-function shortcuts() {
-  const k = [['Ctrl+N', 'New label'], ['Ctrl+Shift+N', 'New divider'], ['Ctrl+O', 'Open a saved label'], ['Ctrl+S', 'Save the label'], ['Ctrl+Shift+S', 'Save the label under a new name'], ['Ctrl+E', 'Export...'], ['Ctrl+Shift+E', 'Export many...'], ['Ctrl+Z / Ctrl+Y', 'Undo, redo'], ['Ctrl+L', 'Add a text row'], ['2, 3, B', '2D layout, 3D preview, both views'], ['F', 'Fit the label in the view'], ['G', 'Layout guides on or off'], ['/', 'Search the set list'], ['Up, Down', 'In the set list: move through the sets'], ['Enter', 'In the set list: use the highlighted set; in a dialog: confirm'], ['Esc', 'Close a menu, or a dialog'], ['F1', 'This list'], ['Click, drag (2D)', 'Pick and move an item; its square handle scales it, its round handle turns it'], ['Arrows, Shift+arrows (2D)', 'Move the picked item by 0.1 mm or 1 mm'], ['Delete (2D)', 'Remove the picked item'], ['Drag (3D)', 'Turn the view'], ['Right drag or Shift drag (3D)', 'Move the view'], ['Wheel (3D)', 'Zoom']];
-  dialog('Keyboard shortcuts', [], null, 'OK', `<div class="kbd">${k.map(([a, b]) => `<b>${a}</b><span>${b}</span>`).join('')}</div>`);
-}
-
 // ---------- size, arrangement, depth ----------
 function sizeOpts() { return SIZE_PRESETS.concat((SAVED.presets.sizes || [])).map(p => [p.id, `${p.name} (${p.w} x ${p.h} x ${p.t} mm)`]).concat([['custom', 'Custom']]); }
 function applySize(p) { L.size.preset = p.id; L.size.w = p.w; L.size.h = p.h; L.size.t = p.t; }

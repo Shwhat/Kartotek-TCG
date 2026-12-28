@@ -57,7 +57,7 @@ export const tests = {
     t.eq(await t.eval(()=>[L.drawers.gridfinityTop,L.drawers.gridfinityBottom]),[true,true]);
     await t.act('undo'); t.eq(await t.eval(()=>[L.drawers.gridfinityTop,L.drawers.gridfinityBottom]),[true,false]);
     await t.act('redo');
-    await t.menu('file','saveProject'); await t.page.selectOption('#dlg [name=location]','project'); await t.confirm();
+    await t.menu('export', 'saveProject'); await t.page.selectOption('#dlg [name=location]','project'); await t.confirm();
     await t.page.waitForFunction(()=>SAVED.labels.some(item=>item.label.kind==='project'));
     await t.eval(()=>{const item=SAVED.labels.find(item=>item.label.kind==='project');openProject(item.label,item.id);}); await t.built();
     const state=await t.eval(()=>{

@@ -69,11 +69,11 @@ System follows the device's light or dark setting and changes with it. A new ver
 - Up to 150 edits are kept. The history lasts until the page is reloaded.
 - Imports, backup restores, creating, changing or deleting collections and decks, sending and accepting, card database updates, preference changes, changes to a trade's lines, and accepting a trade from another account cannot be undone. A backup restore, or deleting or leaving a collection or deck, clears the history.
 - An undo sets the counts back to what they were before the edit. If someone else changed the same card in the meantime, their change to that card is replaced.
-- The Undo and Redo items name the edit they affect. A message confirms each one, such as "Undone: Add Sol Ring".
+- The Undo and Redo buttons name the edit they affect. A message confirms each one, such as "Undone: Add Sol Ring".
 
 ## Keyboard shortcuts
 
-Shortcuts work when no text box, menu or window has focus, except the Ctrl shortcuts, which work anywhere outside a text box. **Keyboard shortcuts** in the Help menu shows this list.
+Shortcuts work when no text box, menu or window has focus, except the Ctrl shortcuts, which work anywhere outside a text box. **Keyboard shortcuts** in the Help menu, or F1, shows this list and the Forge shortcuts.
 
 ### Search
 

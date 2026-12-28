@@ -149,7 +149,7 @@ function manageWorkspaces() {
     savePrefs(); $('#dlg').close('cancel'); manageWorkspaces();
   };
 }
-$('#st-warn').addEventListener('click', () => { showPanel('right'); const w = $('#propwarn'); if (w) w.scrollIntoView({ block: 'nearest' }); });
+$('#st-warn').addEventListener('click', () => ACTIONS.showWarnings());
 
 function renderStatus() {
   if (!L) return;

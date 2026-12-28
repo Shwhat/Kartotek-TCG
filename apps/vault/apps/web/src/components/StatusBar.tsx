@@ -7,10 +7,12 @@ import { customDialog } from "./Dialog";
 import { useApp, zoneLabel } from "../store";
 import { changeCollectionDialog } from "./PurchaseDialogs";
 import { PURCHASES_CHANGED } from "../live";
+import type { ForgeBar } from "../views/forge-menus";
 
 const VIEW_NAMES = { home: "Home", cards: "Card search", collection: "Collection", library: "Physical Library", deck: "Deck", play: "Play", trade: "Trade", proxies: "Proxies", purchases: "Purchases", wiki: "Wiki", forge: "Forge", about: "About", admin: "Administration" } as const;
 
-export function StatusBar({ actions }: { actions: Record<string, Action> }) {
+/** `forge` is what the open Forge project says about itself, such as its size. */
+export function StatusBar({ actions, forge }: { actions: Record<string, Action>; forge?: ForgeBar | null }) {
   const store = useApp();
   const { catalog } = store;
   const count = store.view === "cards" ? `${store.cards.length} ${store.cards.length === 1 ? "result" : "results"}`
@@ -27,6 +29,8 @@ export function StatusBar({ actions }: { actions: Record<string, Action> }) {
     <div id="status">
       <span id="st-view">{VIEW_NAMES[store.view]}</span>
       {count && <span id="st-count">{count}</span>}
+      {forge?.status.map((text, index) => <span className="st-forge" key={index}>{text}</span>)}
+      {forge?.warnings && <span className="st-warn pt" role="button" title="Show the warnings in Properties" onClick={() => forge.run("showWarnings")}>{forge.warnings}</span>}
       {picked > 0 && <span id="st-picked">{picked} picked</span>}
       <span id="st-catalog" title={catalog?.update.scheduled ? `Automatic refresh every ${catalog.update.intervalHours} hours` : "Automatic refresh is off"}>
         {catalog

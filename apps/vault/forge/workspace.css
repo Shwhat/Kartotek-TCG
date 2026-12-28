@@ -34,3 +34,6 @@
 /* Drop-down lists */
 .dd:hover, .dd:hover .k { color:var(--accent-text); }
 #dropdown .ddhead { padding-left:26px; }
+
+/* Vault's status bar shows these texts */
+#status { display:none; }

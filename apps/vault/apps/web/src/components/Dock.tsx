@@ -24,7 +24,8 @@ function startPointerDrag(event: ReactPointerEvent, onMove: (dx: number, dy: num
   window.addEventListener("pointerup", up);
 }
 
-export function Dock({ renderPanel, children }: { renderPanel: (panel: PanelId) => ReactNode; children: ReactNode }) {
+/** `bare` shows the work area without the panels. */
+export function Dock({ renderPanel, bare = false, children }: { renderPanel: (panel: PanelId) => ReactNode; bare?: boolean; children: ReactNode }) {
   const store = useApp();
   const layout = store.prefs.layout;
   const setLayout = store.setLayout;
@@ -153,7 +154,7 @@ export function Dock({ renderPanel, children }: { renderPanel: (panel: PanelId) 
 
   function renderArea(id: AreaId) {
     const area = layout[id];
-    if (!area.columns.length) return null;
+    if (bare || !area.columns.length) return null;
     const style = id === "bottom" ? { height: area.size } : { width: area.size };
     return (
       <div className="dock" id={`dock-${id}`} style={style}>
@@ -220,7 +221,7 @@ export function Dock({ renderPanel, children }: { renderPanel: (panel: PanelId) 
       </div>
       {renderArea("right")}
       <div id="dockfloat">
-        {layout.floating.map((item) => (
+        {!bare && layout.floating.map((item) => (
           <div className={moving === item.id ? "dfloat moving" : "dfloat"} key={item.id} style={{ left: item.x, top: item.y, width: item.w, height: item.h }}>
             <div className="dgrip" onPointerDown={(event) => floatMove(event, item.id, "move")} title="Drag to move" />
             {renderGroup(item.group)}

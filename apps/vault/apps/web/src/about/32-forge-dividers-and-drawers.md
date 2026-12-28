@@ -193,7 +193,7 @@ A divider is a plate that stands in a card drawer between groups of cards. Its s
 ## Making a divider
 
 1. Pick a set in the Sets panel.
-2. Select **New divider** (File, New divider, Ctrl+Shift+N). The divider starts with the set of the open label.
+2. Select **New divider** (New, Divider, Ctrl+Shift+N). The divider starts with the set of the open label.
 3. Adjust it in the Properties panel and export it like a label.
 
 Picking another set in the Sets panel changes the open divider. Dividers are saved, opened and deleted with the saved labels; the Saved labels panel marks them "divider".
@@ -214,7 +214,7 @@ The default shape, **Card catalog divider**, is a 71.92 x 72 x 2.16 mm plate. It
 | Tab height (mm) | 20.4 | Height of the narrower lower part; 0 for no tab |
 | Tab inset (mm) | 2.5 | How much narrower the tab is on each side; 0 for no tab |
 
-Changing any value makes the shape Custom. **Save shape** in the Properties panel keeps the outline and the pattern under a name in the project. Choosing a shape fills in all its values. Edit, Manage presets lists and deletes saved divider shapes. Scale in the Size dialog changes the width, height, corners, top band, tab, margins and text size together; the thickness and the pattern stay.
+Changing any value makes the shape Custom. **Save shape** in the Properties panel keeps the outline and the pattern under a name in the project. Choosing a shape fills in all its values. Options, Manage presets lists and deletes saved divider shapes. Scale in the Size dialog changes the width, height, corners, top band, tab, margins and text size together; the thickness and the pattern stay.
 
 **Size to drawer interior** keeps the divider bottom above the floor by the configured clearance and sets the top according to **Divider height**. **Automatic**, the default for new projects, places the highest point 3 mm below the inside ceiling of the housing. **Manual** uses the chosen height above the drawer edge. When slots are enabled, its upper width reaches into the grooves, its lower tab is narrowed to fit between the walls, and its thickness is reduced if needed to fit between the grooves. Fit is a starting point and needs physical testing.
 
@@ -254,4 +254,4 @@ The back carries the same symbol and text as the front, mirrored so they read co
 
 ## How a divider is built
 
-The divider is one closed solid with the pattern holes through it and pockets cut into the front and the back. The symbol and text on each face are separate parts on their filament slots. In the 2D layout, **Front** and **Back** at the top of the work area (or View, Front of the divider (2D) and Back of the divider (2D)) choose the face; the back is shown as seen from behind, so its content reads the right way round. The 3D preview shows both faces, and the boxes at the bottom left show or hide each part, including the back ones.
+The divider is one closed solid with the pattern holes through it and pockets cut into the front and the back. The symbol and text on each face are separate parts on their filament slots. In the 2D layout, **Front** and **Back** at the top of the work area (or View in the Forge row, Front of the divider (2D) and Back of the divider (2D)) choose the face; the back is shown as seen from behind, so its content reads the right way round. The 3D preview shows both faces, and the boxes at the bottom left show or hide each part, including the back ones.

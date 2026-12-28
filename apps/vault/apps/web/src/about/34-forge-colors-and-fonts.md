@@ -35,7 +35,7 @@ A two-tone symbol whose outline and fill would share a slot takes, for the fill 
 
 ## Fonts
 
-Forge has 33 font families built in. They are free to use under the SIL Open Font License and are part of Kartotek, so they work without the internet. Help, Fonts and notices lists them with their styles.
+Forge has 33 font families built in. They are free to use under the SIL Open Font License and are part of Kartotek, so they work without the internet. Options, Fonts and notices lists them with their styles.
 
 | Group | Fonts |
 |---|---|

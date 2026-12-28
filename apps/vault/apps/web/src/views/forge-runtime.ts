@@ -5,6 +5,10 @@ export type EditorInterface = {
   menus:{id:string;items:EditorMenuItem[]}[];
   workspaces:{name:string;on:boolean}[];
   undo:boolean; redo:boolean;
+  /** What the status bar says about the open design. */
+  status:string[];
+  /** How many warnings the design has, in words; empty without any. */
+  warnings:string;
 };
 export type LeaveChoice = "save" | "discard" | "cancel";
 export type Editor = Omit<WorkspaceHandle, "canLeave"> & {
@@ -56,6 +60,7 @@ export interface ForgeRuntime {
     theme: Theme;
     onSave(doc: DesignDocument): void;
     onInterface(state: EditorInterface): void;
+    onShortcuts(): void;
   }): Promise<Editor>;
 }
 

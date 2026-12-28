@@ -8,18 +8,17 @@ From top to bottom: the title bar with the menus, the mode tabs, the main area (
 
 ## Title bar and menus
 
-The title bar shows the program name, the server name when one is set in Administration, the **File**, **Edit**, **View** and **Help** menus, the name of the open deck, and the account menu on the right (your user name). An amber count beside your user name shows offers waiting in your Inbox. The account menu holds **Inbox...** (with the number waiting), **Change password...**, **Devices...**, **Administration...** (admins only, see [Administration](/about/administration)), every workspace (such as Deck building workspace, checked when in use), **Save workspace...**, **Manage workspaces...**, **Reset panels** and **Sign out**.
+The title bar shows the program name, the server name when one is set in Administration, the **File**, **View** and **Help** menus, the name of the open deck (or of the open project in Forge), and the account menu on the right (your user name). An amber count beside your user name shows offers waiting in your Inbox. The account menu holds **Inbox...** (with the number waiting), **Change password...**, **Devices...**, **Administration...** (admins only, see [Administration](/about/administration)), every workspace (such as Deck building workspace, checked when in use), **Save workspace...**, **Manage workspaces...**, **Reset panels** and **Sign out**.
 
-Click a menu to open it. While a menu is open, pointing at another menu opens that one. Each command shows its shortcut on the right, and a check mark shows a choice that is on. Esc or a click elsewhere closes the menu. A command that cannot be used right now is not shown.
+Click a menu to open it. While a menu is open, pointing at another menu opens that one. Each command shows its shortcut on the right, and a check mark shows a choice that is on. Esc or a click elsewhere closes the menu. The menus are the same on every tab. A command that cannot be used right now is grayed out.
 
 | Menu | Commands |
 |---|---|
-| File | New collection..., New deck..., Add precon as deck... (Precon deck), Add precon to collection... (Precon to collection), Import..., Export..., Export purchase history... (Export purchases), New purchase..., New card sale... or Sell selected cards... when cards are picked in a collection (Sell), Scan barcode... (Scan barcode), Open virtual packs... (Virtual packs), New notes page... (New page), New page from web address... (From web), Import pages..., Export notes..., Notes templates... (Templates), Scan card..., Download backup, Restore backup..., Update card database (Update database, admins only), Sign out |
-| Edit | Undo, Redo, Find, Select all cards, Clear filters |
-| View | Purchases view (Purchases), Wiki view (Wiki); Light theme, Dark theme, System theme; Prices on pictures; Main price source... (Price source); Buylist prices in lists (Buylist); Card layout...; Filters panel, Collections panel, Decks panel, Card panel, Deck list panel, Import review panel |
+| File | New collection..., New deck..., New Forge project, Add precon as deck... (Precon deck), Add precon to collection... (Precon to collection), Import..., Export..., Export purchase history... (Export purchases), New purchase..., New card sale... or Sell selected cards... when cards are picked in a collection (Sell), Scan barcode... (Scan barcode), Open virtual packs... (Virtual packs), New notes page... (New page), New page from web address... (From web), Import pages..., Export notes..., Notes templates... (Templates), Scan card..., Download backup, Restore backup..., Update card database (Update database, admins only), Sign out |
+| View | Purchases view (Purchases), Wiki view (Wiki), Forge view (Forge); Light theme, Dark theme, System theme; Prices on pictures; Main price source... (Price source); Buylist prices in lists (Buylist); Card layout...; Filters panel, Collections panel, Decks panel, Card panel, Deck list panel, Import review panel |
 | Help | Search user guide, Keyboard shortcuts, About ManaWorks Vault |
 
-Undo and Redo show the change they will reverse or repeat, for example "Undo Add Sol Ring". The same two commands are arrow buttons in the title bar right after the Help menu (and in the phone's top bar): the tooltip names the change, such as "Undo Add Sol Ring (Ctrl+Z)", and a button is greyed out when there is nothing to undo or redo. **Import...** and **Export...** open the import and export windows; see [Import and export](/about/import-and-export).
+Undo and Redo are arrow buttons in the title bar right after the Help menu (and in the phone's top bar). The tooltip names the change, such as "Undo Add Sol Ring (Ctrl+Z)", and a button is grayed out when there is nothing to undo or redo. In an open Forge project they undo and redo the edits of that project. **Import...** and **Export...** open the import and export windows; see [Import and export](/about/import-and-export).
 
 **Search user guide** in Help searches guide page titles, headings and text. Choose a result to open its section. This search does not include personal Wiki pages, and works offline in the Android app.
 
@@ -27,7 +26,7 @@ Undo and Redo show the change they will reverse or repeat, for example "Undo Add
 
 Under the title bar, the mode tabs switch the program between its parts. The tab of the part in use is highlighted.
 
-The **Forge** tab opens the label, divider and drawer designer, next to the other tabs. An open project stays open while you use another tab. In an open project, File, Edit, View and Help hold the Forge commands, and the account menu holds the Forge workspaces. See [Forge](/about/forge).
+The **Forge** tab opens the label, divider and drawer designer, next to the other tabs. An open project stays open while you use another tab. Its own commands are in the row at the top of the Forge tab. See [Forge](/about/forge).
 
 In a web browser, Back and Forward move between main views, individual collections, decks, Wiki pages, purchase entries, trades, card pages, Forge projects and About guide pages. Their addresses can be bookmarked and opened after signing in. Access permissions still apply; an unavailable item reports an error. Filters, sub-tabs, dialogs and live game state are not included in bookmarks.
 Deck updates in progress continue to refresh the selected deck when switching views.
@@ -198,7 +197,7 @@ Below 900 pixels wide, and always in the Android app, the title bar, menus, mode
 - The current view, filling the screen. Phones open on Home. The card search adds a **Filters** button under the search box.
 - A bottom tab bar: **Home**, **Search**, **Collection**, **Decks**, **Play**, **Trade**, **Proxies** and **Scan**. Search is card search. Decks shows the open deck, with the deck switcher at the top. Play opens the [solo game](/about/play). Scan opens the camera scanner in place of the view (see [Scanning cards](/about/scanning-cards)). Purchases and Wiki open from their buttons on Home and from the View section of the Menu.
 - Tapping a card opens its card page (except while picking rows).
-- **Menu** opens a sheet with one section per menu (File, Edit, View, Help). Tapping a section opens it. The last section, **Account**, is open and holds Inbox, Change password, Devices and Sign out; the Android app adds Sync now, Notifications and Check for updates. Commands that do not apply are not shown.
+- **Menu** opens a sheet with one section per menu (File, View, Help). Tapping a section opens it. The last section, **Account**, is open and holds Inbox, Change password, Devices and Sign out; the Android app adds Sync now, Notifications and Check for updates. Commands that cannot be used right now are grayed out.
 - Sheets that slide up from the bottom: **Filters**, **Menu** and the scanned list in the scanner. Close a sheet with **Close**, by tapping outside it, or with Esc.
 - In a collection, **Select several cards** in **Options** turns on checkboxes; tap rows to pick them and use the bar above the list to move them, add them to a deck or remove them.
 - Messages appear as a short banner above the tab bar.

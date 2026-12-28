@@ -253,7 +253,7 @@ A right-click (a long press on a phone) on a set opens its menu, the same as on 
 | Release date | Date | No | Today for a new set. Cards of the set get the date |
 | Rarity colors (a one-color SVG main symbol) | Check box | No | On by default. A card of a rarity with no symbol of its own draws an SVG main symbol in its rarity colors with a white outline: black for common, silver for uncommon, gold for rare, orange for mythic rare and purple for special. Off: the symbol keeps its own colors |
 
-**Save** (**Create set** for a new set) saves every change at once, the symbols included, and can be undone and redone (Edit, Undo and Redo). Undo of a new set deletes it. **Not saved yet** shows while there are changes. **New card in this set** opens the card maker on a new card in the set. Another account's set is shown read only, with "Made by name. Only its maker can change it."
+**Save** (**Create set** for a new set) saves every change at once, the symbols included, and can be undone and redone (the arrows in the title bar). Undo of a new set deletes it. **Not saved yet** shows while there are changes. **New card in this set** opens the card maker on a new card in the set. Another account's set is shown read only, with "Made by name. Only its maker can change it."
 
 ### Symbols
 

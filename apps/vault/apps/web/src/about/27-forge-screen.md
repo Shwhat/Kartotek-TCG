@@ -1,19 +1,20 @@
 # Forge screen
 
-An open Forge project has the Sets panel on the left, the work area in the middle with the Saved labels panel under it, the Properties panel on the right and a status line at the bottom. Panels can be moved or floated.
+An open Forge project has the Sets panel on the left, the work area in the middle with the Saved labels panel under it, the Properties panel on the right and the status bar at the bottom. Panels can be moved or floated.
 
-## Menus
+## Forge commands
 
-| Menu | Items |
+The row at the top of the Forge tab holds the project name, **Save**, **Projects**, **Collection labels** and these lists:
+
+| Button | Items |
 |---|---|
-| File | New label, New divider, New drawer system, Open saved design, Open project or settings file, Save design, Save design as, Rename label, Delete saved label, Save project file, Save project profile, Manage project profiles, Export, Export many, Export current settings, Export all settings |
-| Edit | Undo, Redo, Manage presets, Reset label to defaults, Reset project to defaults |
-| View | 2D layout, 3D preview, Both views, Fit to view, Front of the divider (2D), Back of the divider (2D), Layout guides, Preview background colors, Show sets, Show lands and watermarks, and each panel |
-| Help | Keyboard shortcuts, Open demo labels, Fonts and notices |
+| New | Label, Divider, Drawer system |
+| Open | Saved design, Project or settings file |
+| Export | Export, Export many, Save project file, Export current settings, Export all settings |
+| View | 2D layout, 3D preview, Both views, Fit to view, Front of the divider (2D), Back of the divider (2D), Layout guides, Preview background colors, Show sets, Show lands and watermarks, each panel, the workspaces of the project, Save workspace, Manage workspaces, Reset panels |
+| Options | Save design, Save design as, Rename label, Delete saved label, Manage presets, Save project profile, Manage project profiles, Reset label to defaults, Reset project to defaults, Open demo labels, Fonts and notices |
 
-These are the menus of the title bar while a Forge project is open. File also has New project, Open project, Save project and Sign out. View also opens Purchases, Wiki, Library and Play and sets the theme for all of Kartotek. Help also has About Kartotek. A check mark shows what is on.
-
-The account menu holds the workspaces of the project, Save workspace, Manage workspaces and Reset panels beside your account commands.
+A check mark shows what is on. File, View and Help in the title bar are the same as on every other tab, and Undo and Redo are the arrows beside them.
 
 Commands for the open design are also available where they are used, such as the Properties panel and the work-area view controls.
 
@@ -52,7 +53,7 @@ The three panels (Sets, Properties, Saved labels) sit in three docks: left, righ
 | Click a tab | Shows that panel when a dock holds more than one; they share the dock as tabs |
 | Drag the inner edge of a dock | Resizes it |
 | View, then a panel's name | Hides or shows the panel |
-| Account menu, Reset panels | Restores the selected built-in panel layout, or Design when using a saved workspace |
+| View, Reset panels | Restores the selected built-in panel layout, or Design when using a saved workspace |
 
 ## Preview positions
 
@@ -95,9 +96,9 @@ Where each panel is, which tab is in front, sizes and visibility are saved with 
 
 ## Workspaces
 
-The account menu lists Design, Focused, Library and saved workspaces for quick switching. **Manage workspaces** can use or delete saved workspaces; built-in names are reserved. **Save workspace** stores the current panel arrangement, sizes, visibility, active design tab and 2D/3D view under a name. A workspace changes how the screen looks, not the designs. Workspaces are saved with the project.
+**View** in the Forge row lists Design, Focused, Library and saved workspaces for quick switching. **Manage workspaces** can use or delete saved workspaces; built-in names are reserved. **Save workspace** stores the current panel arrangement, sizes, visibility, active design tab and 2D/3D view under a name. A workspace changes how the screen looks, not the designs. Workspaces are saved with the project.
 
-## Status line
+## Status bar
 
 | Item | Shows |
 |---|---|
@@ -105,7 +106,7 @@ The account menu lists Design, Focused, Library and saved workspaces for quick s
 | Parts | Number of parts and triangles, or "Building..." while the label is being rebuilt |
 | Warnings | Number of warnings; click to show them in the Properties panel |
 | Sets | How many sets the Sets panel lists |
-| Message | Short confirmation of the last action, at the right |
+| Message | Short confirmation of the last action |
 
 ## Expanding the settings tree
 

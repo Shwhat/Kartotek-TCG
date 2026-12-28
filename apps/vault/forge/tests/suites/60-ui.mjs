@@ -80,10 +80,10 @@ export const tests = {
     t.eq(await t.eval(() => [$('#dlg input[name=w]').step, $('#dlg input[name=scale]').step]), ['0.1', '1']);
     await t.key('Escape');
   },
-  'keyboard shortcuts dialog opens by keyboard': async t => {
+  'F1 asks Vault for its list of shortcuts': async t => {
     await t.open();
-    await t.key('F1');
-    t.ok(await t.eval(() => $('#dlg').open && $('#dlgtitle').textContent === 'Keyboard shortcuts'), 'shortcuts');
+    await t.eval(() => { window.asked = 0; ACTIONS.shortcuts = () => { window.asked++; }; }); await t.key('F1');
+    t.eq(await t.eval(() => window.asked), 1);
     await t.key('Escape');
   },
   'demo labels build and identify known unprintable topology': async t => {

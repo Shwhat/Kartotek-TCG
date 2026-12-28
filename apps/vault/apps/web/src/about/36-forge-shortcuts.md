@@ -1,6 +1,6 @@
 # Forge shortcuts
 
-These work in an open Forge project. Help, Keyboard shortcuts (F1) shows them there. The shortcuts of the rest of Kartotek are in [Settings and shortcuts](/about/settings-and-shortcuts).
+These work in an open Forge project. Help, Keyboard shortcuts (F1) shows them too. The shortcuts of the rest of Kartotek are in [Settings and shortcuts](/about/settings-and-shortcuts).
 
 ## Labels and files
 

@@ -340,7 +340,7 @@ A click or Enter opens an entry; the right-click menu has **Open**.
 
 ## Undo
 
-Saving, editing and deleting entries, **Open...**, **Set current value...**, **Untie**, card sales and **Make purchases from imported prices...** can be undone (Edit, Undo). Undo of Open... removes the opening and the ties of its cards; the cards stay in the collection, except the cards a decklist added, which are taken out again. Redo of Open... and Untie asks you to do them again from the entry.
+Saving, editing and deleting entries, **Open...**, **Set current value...**, **Untie**, card sales and **Make purchases from imported prices...** can be undone (the arrow in the title bar). Undo of Open... removes the opening and the ties of its cards; the cards stay in the collection, except the cards a decklist added, which are taken out again. Redo of Open... and Untie asks you to do them again from the entry.
 
 ## Export
 

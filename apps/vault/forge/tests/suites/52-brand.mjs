@@ -130,12 +130,12 @@ export const tests = {
     await t.built();
     t.eq(await picker.inputValue(), ids[0]);
     await t.eval(() => { window.showSaveFilePicker = undefined; });
-    await t.menu('file', 'saveProject');
+    await t.menu('export', 'saveProject');
     const file = await t.download(() => t.confirm());
     t.eq(JSON.parse(file.bytes).format, 'TopLabel project');
     await choose(ids[1]);
     const chooser = t.page.waitForEvent('filechooser');
-    await t.menu('file', 'openProjectFile');
+    await t.menu('open', 'openProjectFile');
     await (await chooser).setFiles({name: file.name, mimeType: 'application/json', buffer: file.bytes});
     await t.page.waitForFunction(() => PROJECT.fileSaved && L.arr.rows[0].items[0].src === 'brand-arcane-core');
     await t.built();

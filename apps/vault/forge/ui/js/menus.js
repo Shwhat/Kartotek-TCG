@@ -1,23 +1,23 @@
 // ---------- menus, actions and keyboard shortcuts ----------
-// The same File, Edit, View and Help as the rest of Kartotek. Vault draws them (see bridge.js) and
+// The commands of an open project. Vault draws them as lists on the Forge page (see bridge.js) and
 // sends back the chosen command. Items are [label, action, shortcut, checked, disabled].
 const MENUS = {
-  file: () => [
-    ['New label', 'newLabel', 'Ctrl+N'], ['New divider', 'newDivider', 'Ctrl+Shift+N'], ['New drawer system', 'newDrawers'], '-',
-    ['Open saved design...', 'openDlg', 'Ctrl+O'], ['Open project or settings file...', 'openProjectFile'], '-',
-    ['Save design', 'save', 'Ctrl+S'], ['Save design as...', 'saveAs', 'Ctrl+Shift+S'], ['Rename label...', 'renameLabel'], ['Delete saved label...', 'deleteLabel'], '-',
-    ['Save project file...', 'saveProject'], ['Save project profile...', 'saveProjectProfile'], ['Manage project profiles...', 'manageProjectProfiles'], '-',
-    ['Export...', 'exportDlg', 'Ctrl+E'], ['Export many...', 'batchDlg', 'Ctrl+Shift+E'], ['Export current settings', 'exportSettings'], ['Export all settings', 'exportAllSettings']],
-  edit: () => [
-    ['Undo', 'undo', 'Ctrl+Z', false, !undoStack.length], ['Redo', 'redo', 'Ctrl+Y', false, !redoStack.length], '-',
-    ['Manage presets...', 'managePresets'], ['Reset label to defaults', 'resetLabel'], ['Reset project to defaults', 'newProject']],
+  new: () => [['Label', 'newLabel', 'Ctrl+N'], ['Divider', 'newDivider', 'Ctrl+Shift+N'], ['Drawer system', 'newDrawers']],
+  open: () => [['Saved design...', 'openDlg', 'Ctrl+O'], ['Project or settings file...', 'openProjectFile']],
+  export: () => [
+    ['Export...', 'exportDlg', 'Ctrl+E'], ['Export many...', 'batchDlg', 'Ctrl+Shift+E'], '-',
+    ['Save project file...', 'saveProject'], ['Export current settings', 'exportSettings'], ['Export all settings', 'exportAllSettings']],
   view: () => [
     ['2D layout', 'view2d', '2', PREFS.view === '2d'], ['3D preview', 'view3d', '3', PREFS.view === '3d'], ['Both views', 'viewBoth', 'B', PREFS.view === 'both'],
     ['Fit to view', 'fitView', 'F'], ['Front of the divider (2D)', 'side2dFront'], ['Back of the divider (2D)', 'side2dBack'], '-',
     ['Layout guides', 'toggleGuides', 'G', PREFS.guides], ['Preview background colors...', 'surfaceColors'], '-',
     ['Show sets', 'showSets'], ['Show lands and watermarks', 'showWatermarks'], '-',
     ...PANEL_KEYS.map(k => [PANELS[k].title + ' panel', { left: 'panelLeft', right: 'panelRight', bottom: 'panelBottom' }[k], '', PREFS.panels[k]])],
-  help: () => [['Keyboard shortcuts', 'shortcuts', 'F1'], ['Open demo labels', 'demo'], '-', ['Fonts and notices...', 'fontsDlg']],
+  options: () => [
+    ['Save design', 'save', 'Ctrl+S'], ['Save design as...', 'saveAs', 'Ctrl+Shift+S'], ['Rename label...', 'renameLabel'], ['Delete saved label...', 'deleteLabel'], '-',
+    ['Manage presets...', 'managePresets'], ['Save project profile...', 'saveProjectProfile'], ['Manage project profiles...', 'manageProjectProfiles'], '-',
+    ['Reset label to defaults', 'resetLabel'], ['Reset project to defaults', 'newProject'], '-',
+    ['Open demo labels', 'demo'], ['Fonts and notices...', 'fontsDlg']],
 };
 // one row of a drop-down list: a check mark column, the label and the shortcut, laid out as in Vault
 const menuRow = (label, attrs, key = '', on = false) => `<div class="dd" ${attrs}><span class="ck">${on ? '&#10003;' : ''}</span><span class="dl">${esc(label)}</span><span class="k">${esc(key || '')}</span></div>`;
@@ -77,11 +77,14 @@ const ACTIONS = {
   togglePanels: () => { const all = PREFS.panels.left && PREFS.panels.right && PREFS.panels.bottom; PREFS.panels = { left: !all, right: !all, bottom: !all }; savePrefs(); applyPanels(); },
   panelLeft: () => togglePanel('left'), panelRight: () => togglePanel('right'), panelBottom: () => togglePanel('bottom'),
   workspaceManage: () => manageWorkspaces(), workspaceSave: () => saveWorkspaceDlg(),
-  shortcuts: () => shortcuts(), demo: () => demoDlg(),
+  // Vault lists the shortcuts (see bridge.js)
+  shortcuts: () => {},
+  showWarnings: () => { showPanel('right'); const w = $('#propwarn'); if (w) w.scrollIntoView({ block: 'nearest' }); },
+  demo: () => demoDlg(),
 };
 function runAction(name) {
   closeMenus();
-  if (L.kind === 'drawers' && !/^(newProject|saveProjectProfile|manageProjectProfiles|exportSettings|exportAllSettings|newDrawers|exportDlg|exportDrawers|newLabel|newDivider|openDlg|openProjectFile|save|saveAs|saveProject|renameLabel|deleteLabel|undo|redo|view2d|view3d|viewBoth|viewDrawings|side2dFront|side2dBack|fitView|fitProjectLabel|fitProjectDivider|toggleGuides|surfaceColors|togglePanels|panel|resetDock|workspace|shortcuts)/.test(name)) {
+  if (L.kind === 'drawers' && !/^(newProject|saveProjectProfile|manageProjectProfiles|exportSettings|exportAllSettings|newDrawers|exportDlg|exportDrawers|newLabel|newDivider|openDlg|openProjectFile|save|saveAs|saveProject|renameLabel|deleteLabel|undo|redo|view2d|view3d|viewBoth|viewDrawings|side2dFront|side2dBack|fitView|fitProjectLabel|fitProjectDivider|toggleGuides|surfaceColors|togglePanels|panel|resetDock|workspace|shortcuts|showWarnings)/.test(name)) {
     flash('Open a label or divider to use this command. Drawer export uses Export drawer 3MF.'); return;
   }
   ACTIONS[name]();

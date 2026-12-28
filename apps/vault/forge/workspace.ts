@@ -138,6 +138,7 @@ export type EditorInterface = {
   menus:{id:string;items:EditorMenuItem[]}[];
   workspaces:{name:string;on:boolean}[];
   undo:boolean; redo:boolean;
+  status:string[]; warnings:string;
 };
 // Labels come from the sandboxed editor. Keep only bounded plain text and flags.
 function parseInterface(value:any):EditorInterface {
@@ -153,13 +154,16 @@ function parseInterface(value:any):EditorInterface {
     menus:list(value.menus).map(menu=>({id:text(menu.id),items:list(menu.items).map(item=>item==='-'?'-':
       {id:text(item.id),label:text(item.label),key:text(item.key),on:item.on===true,disabled:item.disabled===true})})),
     workspaces:list(value.workspaces).map(w=>({name:text(w.name),on:w.on===true})),
-    undo:value.undo===true, redo:value.redo===true
+    undo:value.undo===true, redo:value.redo===true,
+    status:list(value.status).map(text), warnings:text(value.warnings)
   };
 }
 
 type EditorContext = c.MountContext & {
   /** Vault draws the menus from this. */
   onInterface?:(state:EditorInterface)=>void;
+  /** Vault has one list of shortcuts, opened here when F1 is pressed in the editor. */
+  onShortcuts?:()=>void;
   designId?:string|null; name?:string; theme?:c.Theme;
   onSave?:(doc:c.DesignDocument)=>void;
   editorHTML?:string;
@@ -229,6 +233,7 @@ export async function mountForge(ctx:EditorContext) {
     if (data.interface) {
       try { ctx.onInterface?.(parseInterface(data.interface)); } catch { /* Keep the last valid menus. */ }
     }
+    else if (data.shortcuts) ctx.onShortcuts?.();
     else if (data.changed) { dirty = true; changes++; }
     else pending.get(data.id)?.(data.value);
   };

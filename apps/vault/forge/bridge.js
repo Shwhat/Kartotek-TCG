@@ -26,13 +26,16 @@ window.addEventListener('message', async function connect(event) {
     e.preventDefault();
     if ($('#dlgform').reportValidity()) $('#dlg').close(button.value);
   });
+  ACTIONS.shortcuts = () => port.postMessage({shortcuts:true});
   // Vault draws the menus and sends back the chosen command.
   let commands = new Set(), published;
   function publish() {
-    const menus = ['file','edit','view','help'].map(id => ({id,items:MENUS[id]().map(item =>
+    const menus = Object.keys(MENUS).map(id => ({id,items:MENUS[id]().map(item =>
       item === '-' ? '-' : {id:item[1],label:item[0],key:item[2] || '',on:!!item[3],disabled:!!item[4]})}));
-    commands = new Set(['undo','redo','workspaceSave','workspaceManage','resetDock',...menus.flatMap(menu => menu.items.map(item => item.id))]);
-    const state = {menus,workspaces:workspaceEntries().map(w => ({name:w.name,on:w.name === PREFS.workspace})),undo:!!undoStack.length,redo:!!redoStack.length};
+    commands = new Set(['undo','redo','showWarnings','workspaceSave','workspaceManage','resetDock',...menus.flatMap(menu => menu.items.map(item => item.id))]);
+    const state = {menus,workspaces:workspaceEntries().map(w => ({name:w.name,on:w.name === PREFS.workspace})),undo:!!undoStack.length,redo:!!redoStack.length,
+      warnings:$('#st-warn').textContent.slice(0,200),
+      status:['size','parts','lib','msg'].map(id=>$('#st-'+id).textContent.slice(0,200)).filter(Boolean)};
     const text = JSON.stringify(state);
     if (text === published) return;
     published = text;
