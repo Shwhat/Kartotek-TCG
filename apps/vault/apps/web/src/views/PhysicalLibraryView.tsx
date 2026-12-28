@@ -97,7 +97,7 @@ export function PhysicalLibraryView() {
             onChange={(event) => store.setPrefs({ libraryTracking: event.target.checked })} /> Show where cards are stored</label>
         </BarOptions>
       </header>
-      <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, set, then collector number. A call number is a suggested place, not proof of a physical location. Wishlists are excluded.</p>
+      <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, set, then collector number. Wishlists are excluded.</p>
       {notice && <p role="status" className="note">{notice} <button type="button" className="btn small" onClick={() => setNotice("")}>Dismiss Library notice</button></p>}
       {settings && <LibrarySettings collections={collections} onSaved={reload} />}
       <div className="library-filters">
@@ -146,7 +146,7 @@ export function PhysicalLibraryView() {
               {entry.library.locations.map((place) => <span key={place.label}>{place.label}: {place.quantity}</span>)}
               <span>Unallocated: {entry.quantity - entry.library.locations.reduce((total, place) => total + place.quantity, 0)}</span>
             </div>}
-            {!!entry.decks?.length && <span>Linked decks: {entry.decks.map((deck) => `${deck.name} (${deck.quantity})`).join(", ")}. Links do not move physical cards.</span>}
+            {!!entry.decks?.length && <span>Linked decks: {entry.decks.map((deck) => `${deck.name} (${deck.quantity})`).join(", ")}</span>}
           </div>;
           const picture = <button type="button" className="pocket" aria-label={entry.name}
             title={`${entry.name}, ${entry.set_name} ${entry.collector_number}, ${entry.collection_name}`}
@@ -335,7 +335,7 @@ function TaxonomyEditor({ collection, onSaved }: { collection: LibraryCollection
       <button type="button" className="btn primary" onClick={() => void save()}>Save sharing and codes</button>
     </fieldset>
     {!collection.canEdit && <p className="note">Only the owner can enable sharing. Library data is private while sharing is off.</p>}
-    {changedCodes.length > 0 && <p className="note">Pending code changes: {changedCodes.map((node) => `${node.label} -> ${node.code}`).join("; ")}. No recorded location will be renamed.</p>}
+    {changedCodes.length > 0 && <p className="note">Pending code changes: {changedCodes.map((node) => `${node.label} -> ${node.code}`).join("; ")}.</p>}
     {error && <p role="alert" className="library-error">{error} Refresh the Library before retrying a conflicting edit.</p>}
   </div>;
 }

@@ -87,7 +87,7 @@ export function FiltersPanel({ actions }: { actions: Record<string, Action> }) {
             onKeyDown={(event) => { if (filters.syntaxMode === "online" && event.key === "Enter") set({ syntax: syntaxDraft }); }} /></div>
         {filters.syntaxMode === "online" && <>
           <button type="button" className="btn small" onClick={() => set({ syntax: syntaxDraft })}>Search Scryfall</button>
-          <p className="note">Only this syntax is sent to Scryfall. Other filters stay local. Broad searches may take several minutes.</p>
+          <p className="note">Broad searches may take several minutes.</p>
         </>}
         {error && <p role="alert">{error}</p>}
       </div>
