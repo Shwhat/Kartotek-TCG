@@ -63,7 +63,9 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   const [adminTab, setAdminTab] = useState("accounts");
   const adminPage = useRef<string | null>(null);
   adminPage.current = view === "admin" ? adminTab : null;
-  const [adminReturn, setAdminReturn] = useState<View>("cards");
+  const [settingsTab, setSettingsTab] = useState("account");
+  /** Where Administration or Settings was opened from. */
+  const [adminReturn, setAdminReturn] = useState<Exclude<View, "about">>("cards");
   const [aboutSlug, setAboutSlug] = useState(() => window.location.pathname.replace(/^\/about\/?/, ""));
   const [aboutTarget, setAboutTarget] = useState<{ section: string } | null>(null);
   // each view keeps its own filters: card search, the open collection, the deck, the deck's Add tab and the two trade searches
@@ -182,7 +184,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     void request<{ settings: { setupDone: boolean } }>("/api/admin/overview").then((overview) => {
       if (!overview.settings.setupDone) {
         setViewState((current) => {
-          if (current !== "admin" && current !== "about") setAdminReturn(current);
+          if (current !== "admin" && current !== "settings" && current !== "about") setAdminReturn(current);
           return "admin";
         });
         setAdminTab("setup");
@@ -280,20 +282,21 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     setView(next);
   }, [setCardPage, setView]);
 
-  /** Administration replaces the work area; closing it goes back to where it was opened from. */
-  const openAdmin = useCallback((tab = "accounts") => {
+  /** Administration and Settings replace the work area; closing them goes back to where they were opened from. */
+  const openOver = useCallback((page: "admin" | "settings") => {
     deckRequest.current++;
     setViewState((current) => {
-      if (current !== "admin" && current !== "about") setAdminReturn(current);
-      return "admin";
+      if (current !== "admin" && current !== "settings" && current !== "about") setAdminReturn(current);
+      return page;
     });
-    setAdminTab(tab);
-    shownView.current = "admin";
+    shownView.current = page;
     if (!isApp()) {
-      writePath(pathFor("admin", cardPagesRef.current.admin ?? null));
+      writePath(pathFor(page, cardPagesRef.current[page] ?? null));
     } else if (window.location.pathname.startsWith("/about")) window.history.pushState(null, "", "/");
   }, [pathFor, writePath]);
+  const openAdmin = useCallback((tab = "accounts") => { setAdminTab(tab); openOver("admin"); }, [openOver]);
   const closeAdmin = useCallback(() => setView(adminReturn), [adminReturn, setView]);
+  const openSettings = useCallback((tab = "account") => { setSettingsTab(tab); openOver("settings"); }, [openOver]);
 
   /** Going anywhere else closes the About guide, so it never hides what was opened. */
   const leaveAbout = useCallback((skipHistory = false) => {
@@ -1292,10 +1295,10 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   }, [prefs.workspaces, setPrefs, setView, flash]);
 
   const saveWorkspace = useCallback((name: string) => {
-    const workspaceView = view === "about" ? lastView : view;
+    const workspaceView = view === "about" ? lastView : view === "settings" ? (adminReturn === "forge" ? "cards" : adminReturn) : view;
     setPrefs((current) => ({ workspaces: { ...current.workspaces, [name]: { layout: clone(workspaceView === "forge" ? current.forgeLayout : current.layout), view: workspaceView } }, ...(workspaceView === "forge" ? { forgeWorkspace: name } : { workspace: name }) }));
     flash(`Workspace ${name} saved`);
-  }, [view, lastView, setPrefs, flash]);
+  }, [view, lastView, adminReturn, setPrefs, flash]);
 
   const deleteWorkspace = useCallback((name: string) => {
     setPrefs((current) => {
@@ -1460,7 +1463,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
 
   return {
     user, prefs, setPrefs, adoptPrefs, searchVisibilityBypass, setSearchVisibilityBypass, dockLayout, setLayout, showPanel, focusPanel,
-    view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, serverName, pictureProgress, adoptPictureProgress,
+    view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, settingsTab, setSettingsTab, openSettings, closeSettings: closeAdmin, serverName, pictureProgress, adoptPictureProgress,
     filters, setFilters, filtersActive, cards, loading, searchError, searchInput, search,
     ownedHooks, filterSets, filterScope, scopeFilters, setScopeFilters, clearFilters, tradeSide, setTradeSide,
     collection, visibleCollection, collectionFilter, setCollectionFilter, reloadCollection, facets, setFacet, binderPage, setBinderPage,

@@ -551,8 +551,8 @@ function PrintingPicker({ picker, onPick, onClose }: { picker: Picker; onPick: (
   );
 }
 
-/** Scanner settings: how scans are matched, what is added, and what the camera screen shows. */
-function ScanSettings({ onClose }: { onClose: () => void }) {
+/** Scanner settings: how scans are matched, what is added, and what the camera screen shows. In the scanner and in Settings. */
+export function ScanSettingRows() {
   const store = useApp();
   const { prefs } = store;
   const [query, setQuery] = useState("");
@@ -571,40 +571,48 @@ function ScanSettings({ onClose }: { onClose: () => void }) {
     <label className="scancheck"><input type="checkbox" checked={prefs[key]} onChange={(event) => store.setPrefs({ [key]: event.target.checked })} /><span>{label}</span></label>
   );
   return (
+    <>
+      {check("scanQuick", "Quick mode (takes the likeliest printing)")}
+      {check("scanSounds", "Play sounds")}
+      {check("scanVibrate", "Vibrate")}
+      {check("scanProxy", "Mark as proxy")}
+      <label className="scanselect">Camera
+        <Picker label="Camera" value={prefs.scanCamera} onChange={(value) => store.setPrefs({ scanCamera: value === "user" ? "user" : "environment" })}
+          options={choices([["environment", "Back camera"], ["user", "Front camera"]])} />
+      </label>
+      <h4>Filters</h4>
+      <input className="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Set" aria-label="Find a set" />
+      {sets.length > 0 && (
+        <div className="scansetlist">
+          {sets.slice(0, 30).map((set) => (
+            <button key={set.code} type="button" className="pmrow" onClick={() => {
+              if (!prefs.scanSets.includes(set.code)) store.setPrefs({ scanSets: [...prefs.scanSets, set.code] });
+              setQuery("");
+            }}><SetIcon code={set.code} />{set.name} <span className="badge">{set.code.toUpperCase()}</span></button>
+          ))}
+        </div>
+      )}
+      <div className="chips">
+        {prefs.scanSets.map((code) => (
+          <span className="chip" key={code}>{code.toUpperCase()}
+            <button type="button" aria-label={`Remove ${code.toUpperCase()}`} onClick={() => store.setPrefs({ scanSets: prefs.scanSets.filter((item) => item !== code) })}>×</button></span>
+        ))}
+      </div>
+      {check("scanIgnorePromos", "Ignore promos")}
+      {check("scanFoil", "Prefer foil if possible")}
+      <h4>On screen</h4>
+      {check("scanShowTotal", "Display total value")}
+      {check("scanShowOwned", "Display copies in collection")}
+    </>
+  );
+}
+
+function ScanSettings({ onClose }: { onClose: () => void }) {
+  return (
     <div className="scansettings" role="dialog" aria-label="Scanner settings">
       <div className="scanpickhead"><b>Settings</b><button type="button" className="btn small" onClick={onClose}>Done</button></div>
       <div className="scansetbody">
-        {check("scanQuick", "Quick mode (takes the likeliest printing)")}
-        {check("scanSounds", "Play sounds")}
-        {check("scanVibrate", "Vibrate")}
-        {check("scanProxy", "Mark as proxy")}
-        <label className="scanselect">Camera
-          <Picker label="Camera" value={prefs.scanCamera} onChange={(value) => store.setPrefs({ scanCamera: value === "user" ? "user" : "environment" })}
-            options={choices([["environment", "Back camera"], ["user", "Front camera"]])} />
-        </label>
-        <h4>Filters</h4>
-        <input className="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Set" aria-label="Find a set" />
-        {sets.length > 0 && (
-          <div className="scansetlist">
-            {sets.slice(0, 30).map((set) => (
-              <button key={set.code} type="button" className="pmrow" onClick={() => {
-                if (!prefs.scanSets.includes(set.code)) store.setPrefs({ scanSets: [...prefs.scanSets, set.code] });
-                setQuery("");
-              }}><SetIcon code={set.code} />{set.name} <span className="badge">{set.code.toUpperCase()}</span></button>
-            ))}
-          </div>
-        )}
-        <div className="chips">
-          {prefs.scanSets.map((code) => (
-            <span className="chip" key={code}>{code.toUpperCase()}
-              <button type="button" aria-label={`Remove ${code.toUpperCase()}`} onClick={() => store.setPrefs({ scanSets: prefs.scanSets.filter((item) => item !== code) })}>×</button></span>
-          ))}
-        </div>
-        {check("scanIgnorePromos", "Ignore promos")}
-        {check("scanFoil", "Prefer foil if possible")}
-        <h4>On screen</h4>
-        {check("scanShowTotal", "Display total value")}
-        {check("scanShowOwned", "Display copies in collection")}
+        <ScanSettingRows />
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ import { changeCollectionDialog } from "./PurchaseDialogs";
 import { PURCHASES_CHANGED } from "../live";
 import type { ForgeBar } from "../views/forge-menus";
 
-const VIEW_NAMES = { home: "Home", cards: "Card search", collection: "Collection", library: "Physical Library", deck: "Deck", play: "Play", trade: "Trade", proxies: "Proxies", purchases: "Purchases", wiki: "Wiki", forge: "Forge", about: "About", admin: "Administration" } as const;
+const VIEW_NAMES = { home: "Home", cards: "Card search", collection: "Collection", library: "Physical Library", deck: "Deck", play: "Play", trade: "Trade", proxies: "Proxies", purchases: "Purchases", wiki: "Wiki", forge: "Forge", about: "About", admin: "Administration", settings: "Settings" } as const;
 
 /** `forge` is what the open Forge project says about itself, such as its size. */
 export function StatusBar({ actions, forge }: { actions: Record<string, Action>; forge?: ForgeBar | null }) {

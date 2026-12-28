@@ -229,7 +229,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Sign in with a user name and password. Sign-up is open, by one-time invite code, or closed.
 - Admins: first-run Setup, and Administration with Accounts, Sign-up, Card database, Pictures, Storage and backups, Devices, Security, Server and Activity. Settings set by environment variables are locked and say which variable sets them.
 - Change your password, which signs out your other devices and phones.
-- See the phones signed in to your account in Devices..., and remove any of them.
+- See the phones signed in to your account in Settings, and remove any of them.
 - Keep theme, panel layout, workspace, card layout, where new cards go, open collection and proxy sheet choices per account. Theme, card layout, list groupings, sorts, scanner settings, the proxy sheet and saved workspaces follow the account to other devices at once.
 
 ### Interface

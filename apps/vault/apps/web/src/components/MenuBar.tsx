@@ -76,7 +76,7 @@ export function useVaultBar(actions: Record<string, Action>, docname?: string): 
   const { all, expand } = useWorkspaceActions(actions);
   return {
     menus: MENUS.map((menu) => ({ ...menu, items: expand(menu.items) })),
-    account: expand(ACCOUNT_MENU.filter((id) => id !== "admin" || !!store.user.admin)),
+    account: expand(ACCOUNT_MENU.filter((id) => id !== "admin" || !!store.user.admin)).filter((id, index, list) => id !== "-" || list[index - 1] !== "-"),
     all, docname: docname ?? (store.deck ? `Deck: ${store.deck.name}` : ""),
   };
 }

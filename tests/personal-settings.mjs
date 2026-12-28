@@ -1,0 +1,118 @@
+// The personal Settings page: apart from Administration, saved per account, and in step with the View menu.
+// Run from a disposable Vault workspace with NODE_ENV=test, after the web build.
+import { buildApp } from './apps/server/src/app.js';
+import { chromium } from 'playwright';
+import { DatabaseSync } from 'node:sqlite';
+import { resolve } from 'node:path';
+import assert from 'node:assert/strict';
+
+const app = await buildApp(new DatabaseSync(':memory:'), resolve('apps/web/dist'), undefined, undefined, {
+  passwordIterations: 1000, allowUnprotectedBootstrap: true, signup: true, pictureDownloads: false, mtgjsonSchedule: false });
+const baseURL = await app.listen({ host: '127.0.0.1', port: 0 });
+const browser = await chromium.launch();
+const failures = [];
+try {
+  const open = async (name, viewport) => {
+    const context = await browser.newContext({ baseURL, viewport, deviceScaleFactor: 2 });
+    const response = await context.request.post('/api/signup', { headers: { 'x-mana-vault': '1' }, data: { name, password: 'synthetic test' } });
+    assert.ok(response.ok(), await response.text());
+    const page = await context.newPage();
+    page.setDefaultTimeout(10_000);
+    page.on('pageerror', (error) => failures.push(error.message));
+    await page.goto('/app/collection');
+    return { context, page };
+  };
+  const capture = async (page, name) => {
+    if (process.env.KARTOTEK_EVIDENCE) await page.screenshot({ path: resolve(process.env.KARTOTEK_EVIDENCE, `${name}.png`) });
+  };
+  const until = async (check, what) => {
+    for (let tries = 0; tries < 50; tries += 1) {
+      if (await check()) return;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    assert.fail(what);
+  };
+  const prefs = async ({ context }) => (await context.request.get('/api/prefs')).json();
+  const inMenu = (page, id) => page.locator(`[data-action="${id}"]`);
+
+  // the first account is the admin; the second is not
+  const admin = await open('keeper', { width: 1400, height: 900 });
+  const member = await open('reader', { width: 1400, height: 900 });
+  const { page } = admin;
+  await page.locator('#acct').click();
+  await inMenu(page, 'settings').waitFor();
+  assert.equal(await inMenu(page, 'admin').count(), 1);
+  assert.equal(await inMenu(page, 'password').count(), 0);
+  await capture(page, 'account-menu');
+  await inMenu(page, 'settings').click();
+  const view = page.locator('#view-settings');
+  await view.getByRole('button', { name: 'Change password...' }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/app/settings');
+  await capture(page, 'settings-account');
+
+  const go = (name) => view.getByRole('navigation').getByText(name, { exact: true }).click();
+  const pick = async (label, choice) => {
+    await view.getByRole('button', { name: new RegExp(`^${label}:`) }).click();
+    await page.getByRole('option', { name: choice, exact: true }).click();
+  };
+  await go('Appearance');
+  await pick('Theme', 'Dark theme');
+  await until(() => page.evaluate(() => document.documentElement.dataset.theme === 'dark'), 'the theme changes at once');
+  await capture(page, 'settings-appearance-dark');
+  await pick('Theme', 'Light theme');
+  await view.getByLabel('Prices on pictures').check();
+  await go('Prices');
+  await pick('Main price source', 'Card Kingdom');
+  await go('Search, collections and decks');
+  await view.getByLabel('Show every printing').check();
+  await capture(page, 'settings-lists');
+  await go('Scanner');
+  await view.getByLabel('Vibrate').uncheck();
+  await capture(page, 'settings-scanner');
+  await go('Proxies');
+  await pick('Paper', 'A4 (210 x 297 mm)');
+  await capture(page, 'settings-proxies');
+  await go('Library');
+  await view.getByLabel('Track actual physical locations').check();
+  const kept = (value) => value.pricesOnPictures && value.mainPriceSource === 'cardkingdom' && value.searchAllPrintings && value.scanVibrate === false && value.proxySheet?.paper === 'a4' && value.libraryTracking && value.theme === 'light';
+  await until(async () => kept(await prefs(admin)), 'the choices are saved');
+
+  // the View menu changes the same setting
+  await go('Appearance');
+  await page.locator('[data-menu=View]').click();
+  await inMenu(page, 'prices.pictures').click();
+  await until(async () => !(await view.getByLabel('Prices on pictures').isChecked()), 'the View menu changes the same setting');
+  await view.getByRole('button', { name: 'Close Settings' }).click();
+  await page.waitForURL(/\/app\/collection/);
+  await page.goto('/app/settings');
+  await view.waitFor();
+  await page.keyboard.press('Escape');
+  await view.waitFor({ state: 'detached' });
+
+  // the other account keeps its own settings and is not offered Administration
+  const other = await prefs(member);
+  assert.notEqual(other.mainPriceSource, 'cardkingdom');
+  assert.notEqual(other.libraryTracking, true);
+  await member.page.locator('#acct').click();
+  await inMenu(member.page, 'settings').waitFor();
+  assert.equal(await inMenu(member.page, 'admin').count(), 0);
+
+  // the phone layout
+  await member.page.setViewportSize({ width: 390, height: 844 });
+  await member.page.goto('/app/home');
+  await member.page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await inMenu(member.page, 'settings').click();
+  await member.page.locator('#view-settings').getByRole('button', { name: 'Change password...' }).waitFor();
+  await capture(member.page, 'settings-phone');
+  for (const name of ['Appearance', 'Prices', 'Search, collections and decks', 'Scanner', 'Proxies', 'Library']) {
+    await member.page.getByRole('button', { name: /^Settings page:/ }).click();
+    await member.page.getByRole('option', { name, exact: true }).click();
+    assert.ok(await member.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} fits a phone`);
+    if (name === 'Search, collections and decks') await capture(member.page, 'settings-phone-lists');
+  }
+  assert.deepEqual(failures, []);
+  console.log('Personal settings: pass');
+} finally {
+  await browser.close();
+  await app.close();
+}

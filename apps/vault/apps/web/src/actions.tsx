@@ -40,6 +40,19 @@ export type Action = {
 /** The stores an account can choose as its main price source (0.21.0); only stores priced in US dollars, so totals stay in one currency. */
 export const PRICE_SOURCES: Array<[Prefs["mainPriceSource"], string]> = [["tcgplayer", "TCGplayer"], ["cardkingdom", "Card Kingdom"], ["cardsphere", "CardSphere"], ["scryfall", "Scryfall"]];
 
+export const PRICE_SOURCE_NOTE = "Collection value, statistics, deck value, Purchases, trades, the print list and sorting by price use this store. When it has no price for a printing and finish, TCGplayer, Scryfall, Card Kingdom and CardSphere are tried in that order. Value when pulled and Value when added keep the price they were saved with.";
+
+/** Changes the account's main price source and loads every price again. */
+export async function setPriceSource(store: Store, source: Prefs["mainPriceSource"]) {
+  if (source === store.prefs.mainPriceSource) return;
+  // saved at once, so the prices loaded next come from the new source
+  await savePrefsNow({ ...store.prefs, mainPriceSource: source });
+  store.adoptPrefs({ mainPriceSource: source });
+  await store.refreshAfterChange();
+  refreshCardSearches();
+  store.flash(`Prices now come from ${PRICE_SOURCES.find(([id]) => id === source)?.[1] ?? source}`);
+}
+
 export const SHORTCUTS: Array<[group: string, key: string, action: string]> = [
   ["Search", "/", "find"],
   ["Search", "1", "view.cards"],
@@ -164,15 +177,8 @@ export function useActions(store: Store): Record<string, Action> {
       "prices.source": {
         label: "Main price source...", short: "Price source", icon: prefs.currency,
         run: () => dialog("Main price source", [["source", "Main price source", prefs.mainPriceSource, "select", PRICE_SOURCES]], async (values) => {
-          const source = String(values.source) as Prefs["mainPriceSource"];
-          if (source === prefs.mainPriceSource) return;
-          // saved at once, so the prices loaded next come from the new source
-          await savePrefsNow({ ...prefs, mainPriceSource: source });
-          store.adoptPrefs({ mainPriceSource: source });
-          await store.refreshAfterChange();
-          refreshCardSearches();
-          store.flash(`Prices now come from ${PRICE_SOURCES.find(([id]) => id === source)?.[1] ?? source}`);
-        }, "Save", <p className="note">Collection value, statistics, deck value, Purchases, trades, the print list and sorting by price use this store. When it has no price for a printing and finish, TCGplayer, Scryfall, Card Kingdom and CardSphere are tried in that order. Value when pulled and Value when added keep the price they were saved with.</p>, 480),
+          await setPriceSource(store, String(values.source) as Prefs["mainPriceSource"]);
+        }, "Save", <p className="note">{PRICE_SOURCE_NOTE}</p>, 480),
       },
       "prices.buylist": {
         label: "Buylist prices in lists", short: "Buylist", icon: prefs.currency, on: prefs.showBuylist,
@@ -505,6 +511,10 @@ export function useActions(store: Store): Record<string, Action> {
       admin: {
         label: "Administration...", short: "Administration", icon: "gear", disabled: !store.user.admin,
         run: () => store.openAdmin(),
+      },
+      settings: {
+        label: "Settings...", short: "Settings", icon: "colsettings", on: store.view === "settings",
+        run: () => store.openSettings(),
       },
       devices: {
         label: "Devices...", short: "Devices", icon: "phone",

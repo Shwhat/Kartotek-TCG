@@ -33,7 +33,7 @@ import { Quantity, Thumb } from "./Views";
 import { buylistOf } from "../types";
 
 const ALL_FACETS: Facets = { rarity: undefined, color: undefined, type: undefined, set: undefined, curve: undefined, finish: undefined, trade: undefined, inDeck: undefined, proxy: undefined };
-const SORTS: Array<[CollectionSort, string]> = [
+export const SORTS: Array<[CollectionSort, string]> = [
   ["name", "Name"], ["mana", "Mana Value"], ["price-desc", "Price, highest first"], ["price-asc", "Price, lowest first"], ["rarity", "Rarity"], ["color", "Color"],
   ["quantity", "Quantity"], ["set", "Set and number"],
 ];

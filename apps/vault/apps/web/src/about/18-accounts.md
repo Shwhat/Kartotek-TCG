@@ -38,13 +38,13 @@ Admin accounts open **Administration...** from the account menu (see [Administra
 
 ## Changing your password
 
-1. Open the account menu (your user name at the right of the title bar) and choose **Change password...**.
+1. Open the account menu (your user name at the right of the title bar, or Menu on the phone), choose **Settings...**, then **Change password...** on the Account page.
 2. Enter the current password and the new one twice, then choose **Change password**.
 3. Every other browser and every phone signed in to the account is signed out. This browser (or phone) stays signed in.
 
 ## Devices
 
-Each phone signed in with the Android app has its own device sign-in. **Devices...** (account menu, or Menu on the phone) lists them with the time each last reached the server; **This phone** marks the phone in use. **Remove** signs a phone out. Phones do not appear in the list for browser sessions.
+Each phone signed in with the Android app has its own device sign-in. **Your phones** in **Settings...** (account menu, or Menu on the phone) lists them with the time each last reached the server; **This phone** marks the phone in use. **Remove** signs a phone out. Phones do not appear in the list for browser sessions.
 
 ## Protection against guessing
 
