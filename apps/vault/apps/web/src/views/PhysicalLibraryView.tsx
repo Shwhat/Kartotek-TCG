@@ -95,7 +95,7 @@ export function PhysicalLibraryView() {
             onSize={(librarySize) => store.setPrefs({ librarySize })} />
         </BarOptions>
       </header>
-      <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, set, then collector number. A call number is a suggested place, not proof of a physical location. Wishlists are excluded.</p>
+      <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, set, then collector number. Wishlists are excluded.</p>
       {notice && <p role="status" className="note">{notice} <button type="button" className="btn small" onClick={() => setNotice("")}>Dismiss Library notice</button></p>}
       {settings && <LibrarySettings collections={collections} onSaved={reload} />}
       <div className="library-filters">
@@ -335,7 +335,7 @@ function TaxonomyEditor({ collection, onSaved }: { collection: LibraryCollection
       <button type="button" className="btn primary" onClick={() => void save()}>Save taxonomy and sharing</button>
     </fieldset>
     {!collection.canEdit && <p className="note">Only the owner can enable sharing. Library data is private while sharing is off.</p>}
-    {changedCodes.length > 0 && <p className="note">Pending code changes: {changedCodes.map((node) => `${node.label} -> ${node.code}`).join("; ")}. No recorded location will be renamed.</p>}
+    {changedCodes.length > 0 && <p className="note">Pending code changes: {changedCodes.map((node) => `${node.label} -> ${node.code}`).join("; ")}.</p>}
     {error && <p role="alert" className="library-error">{error} Refresh the Library before retrying a conflicting edit.</p>}
   </div>;
 }

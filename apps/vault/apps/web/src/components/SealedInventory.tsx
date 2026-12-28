@@ -68,7 +68,7 @@ function ProductEditor({ collectionId, item, close, changed }: { collectionId: s
         <p className="note">Catalog matching is optional. Accessories and other products can be entered by name.</p></>}
       <div className="prow"><label htmlFor="sealed-count">Sealed quantity</label><input id="sealed-count" className="num" type="number" min={item ? 0 : 1} max={10000} value={count} onChange={(event) => setCount(event.target.value)} /></div>
       <div className="prow"><label htmlFor="sealed-packs">Packs per product</label><input id="sealed-packs" className="num" type="number" min={0} max={10000} value={packs} onChange={(event) => setPacks(event.target.value)} /></div>
-      <p className="note">Enter zero for individual packs, decks or accessories. Pack contents are never guessed.</p>
+      <p className="note">Enter zero for individual packs, decks or accessories.</p>
       <div className="btnrow end"><button type="button" className="btn primary" disabled={busy} onClick={() => void save()}>Save product</button></div>
     </div>
   );
@@ -96,7 +96,6 @@ function LinkPurchase({ collectionId, close, changed }: { collectionId: string; 
   };
   return <div className="purchaseedit">
     {error && <p className="note err" role="alert">{error}</p>}
-    <p className="note">The purchase remains the source of quantities. Linking does not create another purchase or duplicate products.</p>
     {lines?.length === 0 && <p className="note">No unlinked product lines found.</p>}
     {lines?.map((line) => <div className="prow" key={line.id}><span>{line.label} ({line.date}), {line.sealed} sealed{line.packsLeft !== null ? `, ${line.packsLeft} packs left` : ""}</span>
       <button type="button" className="btn small" disabled={busy} onClick={() => void link(line.id)}>Link</button></div>)}
@@ -246,7 +245,7 @@ export function SealedInventory({ collectionId }: { collectionId: string }) {
       <button type="button" className="btn primary" onClick={() => customDialog("Add sealed product", (close) => <ProductEditor collectionId={collectionId} close={close} changed={changed} />, 620, "Cancel")}>Add product...</button>
       {owner && <button type="button" className="btn" onClick={() => customDialog("Link purchase product", (close) => <LinkPurchase collectionId={collectionId} close={close} changed={changed} />, 620, "Cancel")}>Link purchase...</button>}
     </div>
-    <p className="note">Track unopened products in this collection. Opening adds only confirmed cards; linked purchases keep their own quantities.</p>
+    <p className="note">Track unopened products in this collection.</p>
     {error && <p className="note err" role="alert">{error}</p>}
     {!items && !error && <p className="note">Loading sealed inventory</p>}
     {shown?.length === 0 && <p className="note">No sealed products in this collection.</p>}

@@ -298,7 +298,7 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
                 await call(base+"/snapshots/"+page.snapshotId);
                 await editor.appendStorageText(design,text);close();
               },"Open the matching label or divider tab in Forge, then try again.")}>Add text row</button>
-              <p className="note">Adds an editable row to the active design. Saving and exporting leave inventory unchanged.</p>
+              <p className="note">Adds an editable row to the active design.</p>
             </>}
           </>}
           <div className="btnrow">
