@@ -1160,6 +1160,9 @@ ul.skipped{max-height:40vh;overflow:auto;margin:6px 0 0;padding-left:18px;font-s
 /* the page chooser of the About guide shows only on narrow screens */
 .picker.abselect{display:none}
 @media (max-width:900px){.picker.abselect{display:flex}}
+/* docked panels can leave little room in a wide window too: then the list of pages is a picker above the page */
+.aboutwrap{container:pages / inline-size}
+@container pages (max-width:600px){.about{grid-template-columns:minmax(0,1fr)}.abtoc{display:none}.picker.abselect{display:flex}}
 .phone .picker.abselect{display:flex}
 .resowned{font-size:11px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge.prints{background:#2b3442;color:#fff}
@@ -1766,6 +1769,9 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 
 /* ---------- Settings ---------- */
 .setpage .prow{grid-template-columns:170px minmax(0,320px);margin:8px 0}
+/* on a very narrow page the choice goes under its label */
+.setpage{container:settings / inline-size}
+@container settings (max-width:380px){.setpage .prow{grid-template-columns:minmax(0,320px)}}
 .setpage .prow .seg{justify-self:start}
 .setpage .psheet{margin-top:18px;border-top:1px solid var(--line2);padding-top:10px}
 .setvisible label{display:inline-flex;align-items:center;gap:8px;margin:3px 0}

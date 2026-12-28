@@ -4,6 +4,7 @@
 
 - **View** and **Settings**, **Appearance** now have one choice of **Light**, **Dark** or **System**, and a **Kartotek colors** switch that works with each of them.
 - With the switch on you get the Kartotek look, with it off the plain one. Your account keeps the look it had.
+- **Settings**, **Administration** and the guide no longer cut off choices when open panels leave them little room. The list of pages becomes a menu at the top of the page.
 
 ## Plain light and dark themes
 
