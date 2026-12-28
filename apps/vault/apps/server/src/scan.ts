@@ -8,7 +8,7 @@ export { MIN_NAME_SCORE, normalize, readInfoLine, similarity } from "./scan-core
 
 export type ScanCard = {
   id: string; oracle_id: string; name: string; set_code: string; set_name: string; collector_number: string;
-  rarity: string; image_url: string | null; finishes: string; released_at: string | null; flavor_name: string | null;
+  rarity: string; image_url: string | null; finishes: string; released_at: string | null; flavor_name: string | null; lang: string;
 };
 export type ScanMatch = TextMatch<ScanCard>;
 
@@ -27,7 +27,7 @@ export class NameMatcher {
     ).get();
     const key = `${String(stamp?.count)}:${String(stamp?.updated)}`;
     if (this.index?.key === key) return this.index;
-    this.index = buildNameIndex(key, this.database.prepare("SELECT DISTINCT name, flavor_name FROM cards WHERE custom = 0").all() as Array<{ name: unknown; flavor_name: unknown }>);
+    this.index = buildNameIndex(key, this.database.prepare("SELECT DISTINCT name, flavor_name, printed_name, lang FROM cards WHERE custom = 0 ORDER BY lang != 'en'").all() as Array<{ name: unknown; flavor_name: unknown; printed_name: unknown; lang: unknown }>);
     return this.index;
   }
 

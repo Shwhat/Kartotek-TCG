@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artScore, rankPrintings, resize, type Thumb, thumbFrom } from "./art-match";
+import { clearWinner, compareCard, type Likeness, looksDifferent, rankPrintings, resize, type Thumb, thumbFrom } from "./art-match";
 
 /** A made-up card picture: a border, and smooth color shapes that depend on the seed. */
 function picture(seed: number, width = 32, height = 45, border = 20): Thumb {
@@ -28,26 +28,46 @@ describe("artScore", () => {
   it("finds the printing whose picture is in view, off center and in other light", () => {
     for (const [scale, left, top] of [[0.96, 5, 8], [0.88, 11, 3], [0.84, 2, 18]] as const) {
       const view = seen(picture(3), scale, left, top);
-      const right = artScore(view, picture(3));
+      const right = compareCard(view, picture(3)).whole;
       expect(right).toBeGreaterThan(0.85);
-      for (const other of [1, 2, 4, 5]) expect(artScore(view, picture(other))).toBeLessThan(right - 0.2);
+      for (const other of [1, 2, 4, 5]) expect(compareCard(view, picture(other)).whole).toBeLessThan(right - 0.2);
     }
   });
 
   it("tells a white border from a black one", () => {
     const view = seen(picture(3, 32, 45, 240), 0.96, 5, 8);
-    expect(artScore(view, picture(3, 32, 45, 240))).toBeGreaterThan(artScore(view, picture(3, 32, 45, 10)));
+    expect(compareCard(view, picture(3, 32, 45, 240)).whole).toBeGreaterThan(compareCard(view, picture(3, 32, 45, 10)).whole);
   });
 });
 
 describe("rankPrintings", () => {
   const cards = ["a", "b", "c", "d"].map((id) => ({ id }));
-  const order = (likely?: string[], scores?: Array<[string, number]>) => rankPrintings(cards, likely, new Map(scores)).map((card) => card.id).join("");
+  const order = (likely?: string[], scores?: Array<[string, number]>) => rankPrintings(cards, likely, new Map(scores?.map(([id, value]) => [id, { whole: value, art: value }]))).map((card) => card.id).join("");
 
   it("puts the printings that fit the text first, then those that look alike, and otherwise keeps the order", () => {
     expect(order()).toBe("abcd");
     expect(order(["c", "b"])).toBe("cbad");
     expect(order([], [["d", 0.9], ["b", 0.4]])).toBe("dbac");
     expect(order(["c", "b"], [["d", 0.9], ["b", 0.4]])).toBe("bcda");
+  });
+});
+
+describe("deciding by picture", () => {
+  const like = (value: number, art = value): Likeness => ({ whole: value, art });
+  const cards = ["a", "b", "c"].map((id) => ({ id }));
+  const winner = (...scores: Array<Likeness | null>) => clearWinner(cards, new Map(scores.flatMap((score, index) => (score ? [[cards[index]!.id, score]] : []))))?.id;
+
+  it("picks a printing only with a high likeness and a clear lead over every other", () => {
+    expect(winner(like(0.85), like(0.5), like(0.3))).toBe("a");
+    expect(winner(like(0.85), like(0.8), like(0.3))).toBeUndefined();
+    expect(winner(like(0.5), like(0.1), like(0.1))).toBeUndefined();
+    expect(winner(like(0.85), like(0.5), null)).toBeUndefined();
+  });
+
+  it("sees another card behind the same frame", () => {
+    const view = seen(picture(3), 0.96, 5, 8);
+    expect(looksDifferent(compareCard(view, picture(3)))).toBe(false);
+    expect(looksDifferent(like(0.6, 0))).toBe(true);
+    expect(looksDifferent(null)).toBe(false);
   });
 });

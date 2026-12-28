@@ -8,7 +8,7 @@ import { idbGet, idbSet } from "./idb";
 import { appFetch, OfflineError } from "./net";
 
 export type CompactCard = Card & {
-  oracle_id: string; color_identity: string; finishes: string; flavor_name: string | null; promo: number; variation: number; released_at: string | null;
+  oracle_id: string; color_identity: string; finishes: string; flavor_name: string | null; printed_name?: string | null; promo: number; variation: number; released_at: string | null;
 };
 type Stored = { version: string; fields: string[]; rows: unknown[][]; formats?: string[] };
 /** The cards by name and by set, for scan matching. */
@@ -218,7 +218,7 @@ export async function matchOnPhone(lines: string[], info: string): Promise<TextM
   const current = await needCatalog();
   const { byName, bySet } = groupsOf(current);
   return matchCardText<CompactCard>({
-    names: () => (current.names ??= buildNameIndex(current.version, current.cards)),
+    names: () => (current.names ??= buildNameIndex(current.version, [...current.cards].sort((a, b) => Number((a.lang || "en") !== "en") - Number((b.lang || "en") !== "en")))),
     hasSet: (code) => bySet.has(code),
     numbered: (sets, numbers) => sets.flatMap((code) => (bySet.get(code) ?? []).filter((card) => numbers.includes(card.collector_number))).sort(newest),
     named: (name) => (byName.get(name) ?? []).filter((card) => !card.custom).sort(newest),

@@ -24,6 +24,15 @@
 - **Prices on pictures** is now on. Turn it off in the **View** menu, or drag **Price** into **Hidden** in **Card layout...**.
 - Giving **Price** a place in **Card layout...** turns prices on.
 
+## Fewer wrong cards in the scanner
+
+- **Wrong card?** beside the last scan puts the right printing or another card in its place. The scanner keeps what it saw on your device, and **Wrong scans** in the scanner settings saves it as one file you can send.
+- The scanner compares each card with its picture before adding it. When the artwork is clearly another card's, it reads the card again, and then asks.
+- Cards held at an angle or off center are straightened before they are read.
+- When the picture of one printing clearly wins, the scanner adds it without asking.
+- Card names in German, French, Italian, Spanish and Portuguese are found when those languages are in your card database, and the language is filled in. After this update, the next card database update adds the names of cards with two faces.
+- Foils with a star beside the set code are added as foil.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.

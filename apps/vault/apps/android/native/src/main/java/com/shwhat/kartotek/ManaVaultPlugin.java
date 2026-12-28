@@ -268,6 +268,7 @@ public class ManaVaultPlugin extends Plugin {
             return;
         }
         if (recognizer == null) recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+        final boolean symbols = Boolean.TRUE.equals(call.getBoolean("symbols", false));
         final int width = bitmap.getWidth();
         final int height = bitmap.getHeight();
         recognizer.process(InputImage.fromBitmap(bitmap, 0))
@@ -278,11 +279,8 @@ public class ManaVaultPlugin extends Plugin {
                         Rect box = line.getBoundingBox();
                         if (box == null) continue;
                         JSObject item = new JSObject();
-                        item.put("text", line.getText());
-                        item.put("left", box.left);
-                        item.put("top", box.top);
-                        item.put("right", box.right);
-                        item.put("bottom", box.bottom);
+                        putBox(item, line.getText(), box);
+                        if (symbols) item.put("symbols", symbolsOf(line));
                         lines.put(item);
                     }
                 }
@@ -293,6 +291,29 @@ public class ManaVaultPlugin extends Plugin {
                 call.resolve(result);
             })
             .addOnFailureListener(error -> call.reject("Text recognition failed: " + error.getMessage()));
+    }
+
+    private static void putBox(JSObject item, String text, Rect box) {
+        item.put("text", text);
+        item.put("left", box.left);
+        item.put("top", box.top);
+        item.put("right", box.right);
+        item.put("bottom", box.bottom);
+    }
+
+    /** The characters of a line with their places, for measuring the foil star. */
+    private static JSArray symbolsOf(Text.Line line) {
+        JSArray symbols = new JSArray();
+        for (Text.Element element : line.getElements()) {
+            for (Text.Symbol symbol : element.getSymbols()) {
+                Rect box = symbol.getBoundingBox();
+                if (box == null) continue;
+                JSObject item = new JSObject();
+                putBox(item, symbol.getText(), box);
+                symbols.put(item);
+            }
+        }
+        return symbols;
     }
 
     // ---------- notifications ----------
