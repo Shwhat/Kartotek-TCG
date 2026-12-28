@@ -37,11 +37,11 @@ try {
   await openDecks();
   await page.locator('.switcher').click();
   const row = page.locator('.swrow').filter({ hasText: 'Blood Moon Rising' });
-  await row.getByText('Est. bracket 4').waitFor();
+  await row.getByText('Bracket 4', { exact: true }).waitFor();
   await row.click();
 
-  const badge = page.locator('.deckhead').getByRole('button', { name: /bracket \d$/i });
-  assert.equal(await badge.textContent(), 'Est. bracket 4');
+  const badge = page.locator('.deckhead').getByRole('button', { name: /^Bracket \d$/ });
+  assert.equal(await badge.textContent(), 'Bracket 4');
   await badge.click();
   const dialog = page.locator('dialog#dlg[open]');
   await dialog.getByText('Estimate from the cards: 4, High-Power').waitFor();
@@ -64,7 +64,24 @@ try {
   await badge.click();
   await dialog.getByRole('radio', { name: /^Use the estimate/ }).check();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.locator('.deckhead').getByRole('button', { name: 'Est. bracket 4', exact: true }).waitFor();
+  await page.locator('.deckhead').getByRole('button', { name: 'Bracket 4', exact: true }).waitFor();
+
+  // the same choice in Deck settings and on the Notes tab
+  const pick = async (within, option) => {
+    await within.getByRole('combobox', { name: 'Commander bracket' }).or(within.getByRole('button', { name: /^Commander bracket/ })).first().click();
+    await page.getByRole('option', { name: option }).click();
+  };
+  await page.locator('.deckhead').getByRole('button', { name: 'Commander', exact: true }).click();
+  await dialog.getByText('Deck settings', { exact: true }).waitFor();
+  await pick(dialog, /^5\. Unlimited/);
+  await shot('deck-settings');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.deckhead').getByRole('button', { name: 'Bracket 5', exact: true }).waitFor();
+  await page.getByRole('tab', { name: 'Notes', exact: true }).click();
+  await pick(page.locator('.deckinfo'), /^Estimate from the cards \(4\)/);
+  await page.locator('.deckhead').getByRole('button', { name: 'Bracket 4', exact: true }).waitFor();
+  await shot('deck-notes');
+  await page.getByRole('tab', { name: 'Cards', exact: true }).click();
 
   await page.setViewportSize({ width: 390, height: 800 });
   await badge.click();
@@ -72,6 +89,27 @@ try {
   const box = await dialog.boundingBox();
   assert.ok(box.x >= 0 && box.x + box.width <= 390, 'the window fits a phone');
   await shot('bracket-phone');
+
+  // the explanation in the Wiki, from the bracket window
+  await dialog.getByRole('button', { name: 'How brackets work' }).click();
+  const heading = (name) => page.getByRole('heading', { name, exact: true });
+  await heading("How a deck gets its bracket").waitFor();
+  assert.equal(await dialog.count(), 0);
+  assert.match(page.url(), /wiki\?item=brackets%3Aestimate$/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the page fits a phone');
+  await shot('wiki-phone');
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const tree = page.getByRole('tree', { name: 'Commander brackets' });
+  await tree.getByText('The five brackets').click();
+  await page.getByRole('cell', { name: 'High-Power' }).waitFor();
+  await shot('wiki-brackets');
+  await page.getByRole('button', { name: /^Next: How a deck/ }).click();
+  await heading("How a deck gets its bracket").waitFor();
+  await shot('wiki-estimate');
+  await page.getByRole('textbox', { name: 'Search notes' }).fill('smothering tithe');
+  await page.getByRole('listbox', { name: 'Commander bracket pages found' }).getByText('Cards that count').click();
+  await heading('Cards that count').waitFor();
+  await shot('wiki-cards');
   assert.deepEqual(errors, []);
   console.log('deck bracket passed');
 } finally {

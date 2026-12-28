@@ -25,21 +25,23 @@ type Line = { a: number; b: number; score: number };
 
 /**
  * The strongest lines near one side of the outline. A line is given by where it crosses the start (a) and the end (b)
- * of that side; across: how fast the picture changes across the side at (along, across).
+ * of that side. change: how fast the picture changes across the side, at along * alongStep + across * acrossStep.
  */
-function linesNear(change: (along: number, across: number) => number, from: number, to: number, expected: number, reach: number, limit: number): Line[] {
+function linesNear(change: Float32Array, alongStep: number, acrossStep: number, from: number, to: number, expected: number, reach: number, limit: number): Line[] {
   const found: Line[] = [];
   const low = Math.max(1, Math.round(expected - reach)), high = Math.min(limit - 2, Math.round(expected + reach));
   const steps = 48;
-  for (let a = low; a <= high; a++) for (let b = low; b <= high; b++) {
+  const rows = Int32Array.from({ length: steps + 1 }, (_, step) => Math.round(from + ((to - from) * step) / steps) * alongStep);
+  const strength = (a: number, b: number) => {
     let total = 0;
     for (let step = 0; step <= steps; step++) {
-      const part = step / steps;
-      const value = change(Math.round(from + (to - from) * part), Math.round(a + (b - a) * part));
-      // a few very strong places do not make a line
-      total += Math.max(-24, Math.min(24, value));
+      total += change[rows[step]! + Math.round(a + ((b - a) * step) / steps) * acrossStep]!;
     }
-    const score = Math.abs(total) / (steps + 1);
+    return Math.abs(total) / (steps + 1);
+  };
+  // every second place first, which an edge cannot slip through, then the places around the strongest ones
+  for (let a = low; a <= high; a += 2) for (let b = low; b <= high; b += 2) {
+    const score = strength(a, b);
     if (score >= FAINTEST) found.push({ a, b, score });
   }
   found.sort((x, y) => y.score - x.score);
@@ -48,7 +50,14 @@ function linesNear(change: (along: number, across: number) => number, from: numb
     if (line.score < found[0]!.score * 0.3 || kept.length >= 6) break;
     if (kept.every((other) => Math.abs(other.a - line.a) + Math.abs(other.b - line.b) >= 5)) kept.push(line);
   }
-  return kept;
+  return kept.map((line) => {
+    let best = line;
+    for (let a = Math.max(low, line.a - 1); a <= Math.min(high, line.a + 1); a++) for (let b = Math.max(low, line.b - 1); b <= Math.min(high, line.b + 1); b++) {
+      const score = strength(a, b);
+      if (score > best.score) best = { a, b, score };
+    }
+    return best;
+  }).sort((x, y) => y.score - x.score);
 }
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -69,19 +78,21 @@ export function looksLikeCard(quad: Quad): boolean {
 
 /** The card's corners in a gray picture where it is expected at a box, or null when no clear card is found. */
 export function findCard(gray: ArrayLike<number>, width: number, height: number, expected: Box): Quad | null {
-  const at = (x: number, y: number) => gray[y * width + x] ?? 0;
-  const inside = (x: number, y: number) => x >= 1 && y >= 1 && x < width - 1 && y < height - 1;
-  const acrossX = (y: number, x: number) => (inside(x, y) ? at(x + 1, y) - at(x - 1, y) : 0);
-  const acrossY = (x: number, y: number) => (inside(x, y) ? at(x, y + 1) - at(x, y - 1) : 0);
+  // how fast the picture changes from left to right and from top to bottom; a few very strong places do not make a line
+  const acrossX = new Float32Array(width * height), acrossY = new Float32Array(width * height);
+  for (let y = 1; y < height - 1; y++) for (let x = 1, at = y * width + 1; x < width - 1; x++, at++) {
+    acrossX[at] = Math.max(-24, Math.min(24, gray[at + 1]! - gray[at - 1]!));
+    acrossY[at] = Math.max(-24, Math.min(24, gray[at + width]! - gray[at - width]!));
+  }
   // the corners are rounded, so a line is followed between them
   const inset = expected.width * 0.12;
   const x0 = expected.x + inset, x1 = expected.x + expected.width - inset;
   const y0 = expected.y + inset, y1 = expected.y + expected.height - inset;
   const reach = expected.width * REACH;
-  const left = linesNear(acrossX, y0, y1, expected.x, reach, width);
-  const right = linesNear(acrossX, y0, y1, expected.x + expected.width, reach, width);
-  const top = linesNear(acrossY, x0, x1, expected.y, reach, height);
-  const bottom = linesNear(acrossY, x0, x1, expected.y + expected.height, reach, height);
+  const left = linesNear(acrossX, width, 1, y0, y1, expected.x, reach, width);
+  const right = linesNear(acrossX, width, 1, y0, y1, expected.x + expected.width, reach, width);
+  const top = linesNear(acrossY, 1, width, x0, x1, expected.y, reach, height);
+  const bottom = linesNear(acrossY, 1, width, x0, x1, expected.y + expected.height, reach, height);
   // where an upright line (x changes with y) and a level line (y changes with x) cross
   const cross = (upright: Line, level: Line): Point => {
     const m = (upright.b - upright.a) / (y1 - y0), n = (level.b - level.a) / (x1 - x0);

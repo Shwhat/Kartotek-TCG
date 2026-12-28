@@ -83,13 +83,15 @@ class AppVersionTests(unittest.TestCase):
         self.merge(lambda: self.git("mv", str(notes), str(folder / "40-release-notes.md")))
         notes = folder / "40-release-notes.md"
         self.merge(lambda: (add("Bigger step"), self.set_version("1.3.0")))
+        self.merge(lambda: (add("Second topic"), add("First topic"), self.git("add", "-A")))
         add("Not merged")
         run(["python3", "scripts/release-notes.py"], cwd=self.repo, check=True)
         result = notes.read_text()
         headings = [re.sub(r"\(20\d\d-\d\d-\d\d\)", "(date)", line[3:]) for line in result.splitlines() if line.startswith("## ")]
-        self.assertEqual(headings, ["Not merged", "1.3.0 (date): Bigger step", "1.2.4 (date)", "1.2.3 (date)",
+        self.assertEqual(headings, ["Not merged", "1.3.1 (date)", "1.3.0 (date): Bigger step", "1.2.4 (date)", "1.2.3 (date)",
                                     "1.2.2 (date): Scan (faster)", "1.2.1 (date)", "1.2.0 (date): Start"])
-        self.assertEqual(result.count("- New."), 3)
+        self.assertRegex(result, r"## 1\.3\.1 \([^)]+\)\n\n### First topic\n\n- New\.\n\n### Second topic\n\n- New\.\n\n## 1\.3\.0")
+        self.assertEqual(result.count("- New."), 5)
 
     def test_release_notes_can_be_numbered(self):
         notes = (VAULT / "apps/web/src/about/40-release-notes.md").read_text()

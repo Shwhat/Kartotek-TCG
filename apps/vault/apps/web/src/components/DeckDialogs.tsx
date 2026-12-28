@@ -1,9 +1,10 @@
-// ---------- deck builder dialogs: tags, format and editing the deck as text ----------
+// ---------- deck builder dialogs: tags, settings and editing the deck as text ----------
 import { useState } from "react";
 import { request } from "../api";
 import { deckText } from "../deck-rules";
 import type { Store } from "../store";
-import { type DeckCard, FORMATS, formatName } from "../types";
+import { type Deck, type DeckCard, FORMATS, formatName } from "../types";
+import { bracketChoices, readBracket } from "./DeckBracket";
 import { customDialog, dialog } from "./Dialog";
 
 /** Tags for one deck card, typed with commas between them. Tags already used in the deck are listed. */
@@ -19,13 +20,19 @@ export function tagsDialog(store: Store, card: DeckCard) {
   }, "Save", used.length ? <p className="note">Tags in this deck: {used.join(", ")}</p> : <p className="note">Separate tags with commas, such as Ramp, Card draw</p>);
 }
 
-export function formatDialog(store: Store) {
-  const deck = store.deck;
+/** Deck settings: the format and the Commander bracket. The deck must be the open one, which the changes are saved to. */
+export function deckSettingsDialog(store: Store, deck: Deck | null = store.deck) {
   if (!deck) return store.flash("Open a deck first", "err");
-  dialog("Deck format", [["format", "Format", deck.format, "select", FORMATS.map((format) => [format, formatName(format)])]], async (values) => {
-    const ok = await store.updateDeckInfo({ format: String(values.format) }, `Format set to ${formatName(String(values.format))}`);
-    if (!ok) return false;
-  }, "Save");
+  const before = String(deck.bracket ?? "");
+  dialog("Deck settings", [
+    ["format", "Format", deck.format, "select", FORMATS.map((format) => [format, formatName(format)])],
+    ["bracket", "Commander bracket", before, "select", bracketChoices(deck)],
+  ], async (values) => {
+    const format = String(values.format), bracket = String(values.bracket);
+    const change = { ...(format !== deck.format ? { format } : {}), ...(bracket !== before ? { bracket: readBracket(bracket) } : {}) };
+    if (!Object.keys(change).length) return;
+    if (!(await store.updateDeckInfo(change, "Deck settings saved"))) return false;
+  }, "Save", <p className="note">The bracket shows on decks in the Commander format.</p>);
 }
 
 type Report = { added: number; removed: number; changed: number; unmatched: Array<{ row: number; name: string; reason: string }> };

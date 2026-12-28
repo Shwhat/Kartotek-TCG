@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScanMatch } from "./scan-state";
-import { INFO_WAIT_MS, likeness, newTracker, releaseCard, SwapWatch, track } from "./scan-tracker";
+import { holdCard, INFO_WAIT_MS, likeness, newTracker, releaseCard, SwapWatch, track } from "./scan-tracker";
 
 const card = (id: string, oracle = "o-bolt") => ({ id, oracle_id: oracle, name: oracle, set_code: id }) as unknown as ScanMatch["card"];
 const byName = (more: Partial<ScanMatch> = {}): ScanMatch => ({ card: card("newest"), score: 1, by: "name", read: "", printings: 4, ...more });
@@ -94,6 +94,14 @@ describe("track", () => {
     const state = newTracker();
     track(state, byName(), 0);
     expect(track(state, byName({ card: card("x", "o-other") }), 1600)).toMatchObject({ kind: "reading", waiting: false });
+  });
+
+  it("does not count a card again that was decided by its picture", () => {
+    const state = newTracker();
+    track(state, byName(), 0);
+    holdCard(state, "o-bolt");
+    expect(track(state, byPrinting(), 450).kind).toBe("held");
+    expect(track(state, byPrinting("x", { card: card("x", "o-other") }), 900).kind).toBe("accept");
   });
 
   it("counts the same card again once it was swapped", () => {

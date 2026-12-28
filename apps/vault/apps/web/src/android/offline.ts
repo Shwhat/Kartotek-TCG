@@ -9,6 +9,7 @@ import { compactCard, matchCards, matchOnPhone, printingsOf, refreshCatalog, ref
 import { idbAll, idbDelete, idbGet, idbSet } from "./idb";
 import { appFetch, OfflineError, readJson, SignedOutError } from "./net";
 import { native } from "./platform";
+import { answerRules, keepRules, refreshRules } from "./rules-offline";
 import { startPolling } from "../polling";
 import { newUuid } from "../uuid";
 
@@ -43,7 +44,7 @@ function setStatus(change: Partial<SyncStatus>) {
 // ---------- the copy on the phone ----------
 
 /** Answers that are kept for offline use: everything under /api except these. */
-const NOT_KEPT = /^\/api\/(cards\?|cards\/match\?|cards\/[^/]+\/printings|catalog\/(?!lists$)|backup|sync|devices|users|scan\/|health|config)/;
+const NOT_KEPT = /^\/api\/(cards\?|cards\/match\?|cards\/[^/]+\/printings|catalog\/(?!lists$)|backup|sync|devices|users|scan\/|health|config|rules)/;
 const keep = (url: string) => url.startsWith("/api/") && !NOT_KEPT.test(url);
 const getCopy = <T>(url: string) => idbGet<T>("cache", url);
 const setCopy = (url: string, value: unknown) => idbSet("cache", url, value);
@@ -375,6 +376,7 @@ async function answerOnPhone(url: string): Promise<unknown> {
     const notes = await answerNotes(path, new URLSearchParams(query));
     if (notes !== undefined) return notes;
   }
+  if (path === "/api/rules" || path.startsWith("/api/rules/")) return answerRules(path, new URLSearchParams(query));
   if (path === "/api/catalog/suggest") return suggestOnPhone(new URLSearchParams(query), await getCopy<Record<string, string[]>>("/api/catalog/lists"));
   let match: RegExpExecArray | null;
   if ((match = /^\/api\/cards\/([^/]+)\/printings$/.exec(path))) return printingsOf(decodeURIComponent(match[1]!));
@@ -469,6 +471,7 @@ export async function appRequest<T>(url: string, init: RequestInit = {}): Promis
         try {
           const value = await network<T>(url, init);
           if (keep(url)) void setCopy(url, value);
+          if (url === "/api/rules") keepRules(value);
           return value;
         } catch (reason) {
           if (!(reason instanceof OfflineError)) throw reason;
@@ -496,6 +499,7 @@ export async function appRequest<T>(url: string, init: RequestInit = {}): Promis
       const answer = await network<T>(url, init);
       // keep the copy on the phone in step, so it is right even if the connection drops before the next sync
       await applyLocally(method, url, parseBody(init)).catch(() => null);
+      if (url === "/api/rules/check") keepRules(answer);
       return answer;
     } catch (reason) {
       if (!(reason instanceof OfflineError)) throw reason;
@@ -611,6 +615,7 @@ export function syncNow(force = false): Promise<void> {
       const problems = await sendQueue();
       const changed = await refreshCopy(force || problems.length > 0);
       setStatus({ state: "online", lastSync: Date.now(), error: null });
+      refreshRules(force);
       if (problems.length) window.dispatchEvent(new CustomEvent<SyncProblem[]>(PROBLEM_EVENT, { detail: problems }));
       if (changed) window.dispatchEvent(new Event(SYNCED_EVENT));
     } catch (reason) {

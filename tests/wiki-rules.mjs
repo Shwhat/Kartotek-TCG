@@ -42,6 +42,11 @@ try {
   await page.getByText('Example: Ann places a blue widget.').waitFor();
   assert.match(page.url(), /item=rules%3A100$/);
   await shot(page, 'rules-page');
+  // an open page asks for the contents once, not over and over
+  let asked = 0;
+  page.on('request', (request) => { if (request.url().endsWith('/api/rules')) asked += 1; });
+  await page.waitForTimeout(1000);
+  assert.ok(asked <= 1, `asked ${asked} times`);
 
   // a rule number in the text opens that rule, and Back returns
   await page.getByRole('button', { name: '200.2a', exact: true }).first().click();

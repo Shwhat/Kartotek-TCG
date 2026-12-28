@@ -47,7 +47,7 @@ The app always uses the phone layout described in [Screen layout](/about/screen-
 
 ## Without a connection
 
-The phone keeps a copy of your library: every collection and deck you own or share, with their cards, set completion, the Inbox, the trade list and your preferences, plus the card list (every printing's name, set, collector number, type, mana cost, rules text, power and toughness, rarity, colors, finishes and image address) and every card's rulings.
+The phone keeps a copy of your library: every collection and deck you own or share, with their cards, set completion, the Inbox, the trade list and your preferences, plus the card list (every printing's name, set, collector number, type, mana cost, rules text, power and toughness, rarity, colors, finishes and image address) and every card's rulings. It also keeps the Magic rules of the Wiki.
 
 The app goes **Offline** only when the server cannot be reached: when a request fails, a quick check of the server follows, and only when that also fails does the app go offline. A slow answer or another error keeps it online. While offline, the visible app checks again every 10 seconds, and whenever it is used.
 
@@ -60,6 +60,7 @@ The app goes **Offline** only when the server cannot be reached: when a request 
 | Adding and changing deck cards | Collection settings other than the name and description |
 | Renaming collections and decks, creating collections and decks (New collection... and New deck... in Add to, and the Import window's new collection) | Sending, accepting and declining offers |
 | Scanning cards and adding the scanned list | Updating the card database |
+| Reading and searching the Magic rules, formats and Commander brackets in the Wiki | Checking for new Magic rules |
 | Undo and redo | Devices, Change password and statistics not opened before |
 | Reading, searching, changing, making, moving, pinning and deleting notes pages, adding pictures to them, and pasting web pages (pictures are copied once online) | Notes templates, page history, importing and exporting notes, and New page from web address... |
 
@@ -91,6 +92,8 @@ Every change made offline waits on the phone in order. Changes are sent:
 - when you tap the sync button in the top bar, or choose **Sync now** (Menu, Account).
 
 After sending, the phone downloads the lists of collections and decks, then only the collections and decks that changed on the server since the last sync, a newer card list when the server's card database was updated or a custom card changed, and newer rulings.
+
+The Magic rules download the first time the app opens with a connection. After that the app looks once a day whether the server has newer ones.
 
 How the server applies offline changes:
 

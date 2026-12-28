@@ -1,5 +1,37 @@
 # Release notes
 
+## A faster scanner, Wiki formats and deck brackets
+
+### A faster card scanner
+
+- Cards are recognized much sooner, above all in the Android app. The scanner reads only the name and the bottom line of a card, and straightens it only when the first read was not enough.
+- A card whose name, set code and number were all read well is added at once. The others are still checked against their picture.
+- The pictures of a card's printings load while the scanner is still reading, so choosing between them takes less time.
+
+### Preview cards in the Drawers view of Forge
+
+- The **Drawers** view now shows the card chosen under **Card preview**. Before, only the **Assembly** view did.
+- **Model visibility and opacity** lists **Preview cards** in both views, so you can hide the card or change its opacity.
+
+### A Wiki page for every format
+
+- The **Wiki** has a new **Formats** section with a page for each way to play: Constructed formats, Commander and Brawl, MTG Arena, Draft and Sealed, group games such as Two-Headed Giant, and older and casual formats.
+- Each page has the deck size, copies, sideboard, starting life and legal cards, what is special about the format, and links to its rules, its official page and its ban list.
+- **All formats** compares them in one list. The search box finds formats too.
+- **Search cards legal in** on a page opens the card search for that format.
+
+### Magic rules without a connection in the Android app
+
+- The app downloads the Magic rules when you open it, so you can read and search them in the **Wiki** without a connection. You do not have to open the Wiki first.
+- New rules replace them by themselves. Update your server too: the app gets the rules from it.
+
+### Commander brackets in the Wiki
+
+- The **Wiki** has a new **Commander brackets** section: what the five brackets mean, how Kartotek works out a deck's bracket, and every card that counts. The search box finds it too.
+- **How brackets work** in a deck's bracket window opens it.
+- Decks now show just **Bracket 4** instead of "Est. bracket 4". Click it to see whether it comes from the cards or was chosen.
+- **Deck settings...** in a deck's right-click menu replaces **Deck format...**. It sets the format and the bracket. The bracket is also at the top of a deck's Notes tab.
+
 ## Magic rules no longer reload over and over
 
 - The **Wiki** and **Administration**, **Cards and pictures** kept asking the server for the Magic rules while they were open, which could slow Kartotek down. They now ask once.

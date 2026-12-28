@@ -1,9 +1,10 @@
 // ---------- Commander brackets: what a deck's cards say about its bracket ----------
 // The rules and the Game Changers list of the official Commander Brackets (Beta) update of December 14, 2026:
-// https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026
-// When Wizards of the Coast changes them, update this file and the Commander bracket section of the guide.
+// the address in BRACKETS_SOURCE. When Wizards of the Coast changes them, update this file, the Wiki pages in
+// web/src/components/BracketPages.tsx, the choices in DeckBracket.tsx and the Commander bracket section of the guide.
 
 export const BRACKETS_AS_OF = "December 14, 2026";
+export const BRACKETS_SOURCE = "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026";
 export type Bracket = 1 | 2 | 3 | 4 | 5;
 export type BracketReason = {
   kind: "game_changers" | "fast_mana" | "extra_turns" | "combo" | "land_denial";
@@ -20,27 +21,31 @@ const FAST_MANA = [
   "Ancient Tomb", "Chrome Mox", "Gaea's Cradle", "Gemstone Caverns", "Grim Monolith", "Lion's Eye Diamond", "Mana Vault", "Mishra's Workshop",
   "Mox Amber", "Mox Diamond", "Mox Opal", "Serra's Sanctum",
 ];
-export const GAME_CHANGERS = [
-  // disruption
-  "Aura Shards", "Braids, Cabal Minion", "Cyclonic Rift", "Drannith Magistrate", "Farewell", "Fierce Guardianship", "Force of Will", "Glacial Chasm",
-  "Grand Arbiter Augustin IV", "Humility", "Narset, Parter of Veils", "Notion Thief", "Opposition Agent", "Orcish Bowmasters", "Teferi's Protection",
-  "Tergrid, God of Fright", "The Tabernacle at Pendrell Vale",
-  // tutors
-  "Crop Rotation", "Demonic Consultation", "Demonic Tutor", "Enlightened Tutor", "Entomb", "Gamble", "Gifts Ungiven", "Imperial Seal", "Intuition",
-  "Mystical Tutor", "Natural Order", "Survival of the Fittest", "Tainted Pact", "Vampiric Tutor", "Worldly Tutor",
-  // resource advantage
-  "Bolas's Citadel", "Field of the Dead", "Griselbrand", "Jeska's Will", "Mana Drain", "Necropotence", "Rhystic Study", "Seedborn Muse",
-  "Smothering Tithe", "Sylvan Primordial", "The One Ring",
-  ...FAST_MANA,
-  // combo pieces
-  "Ad Nauseam", "Displacer Kitten", "Thassa's Oracle", "Underworld Breach",
+/** The official list, by the official categories. */
+export const GAME_CHANGER_GROUPS: Array<{ name: string; cards: string[] }> = [
+  { name: "Disruption", cards: [
+    "Aura Shards", "Braids, Cabal Minion", "Cyclonic Rift", "Drannith Magistrate", "Farewell", "Fierce Guardianship", "Force of Will", "Glacial Chasm",
+    "Grand Arbiter Augustin IV", "Humility", "Narset, Parter of Veils", "Notion Thief", "Opposition Agent", "Orcish Bowmasters", "Teferi's Protection",
+    "Tergrid, God of Fright", "The Tabernacle at Pendrell Vale",
+  ] },
+  { name: "Tutors", cards: [
+    "Crop Rotation", "Demonic Consultation", "Demonic Tutor", "Enlightened Tutor", "Entomb", "Gamble", "Gifts Ungiven", "Imperial Seal", "Intuition",
+    "Mystical Tutor", "Natural Order", "Survival of the Fittest", "Tainted Pact", "Vampiric Tutor", "Worldly Tutor",
+  ] },
+  { name: "Resource advantage", cards: [
+    "Bolas's Citadel", "Field of the Dead", "Griselbrand", "Jeska's Will", "Mana Drain", "Necropotence", "Rhystic Study", "Seedborn Muse",
+    "Smothering Tithe", "Sylvan Primordial", "The One Ring",
+  ] },
+  { name: "Permanent fast mana", cards: FAST_MANA },
+  { name: "Combo pieces", cards: ["Ad Nauseam", "Displacer Kitten", "Thassa's Oracle", "Underworld Breach"] },
 ];
+export const GAME_CHANGERS = GAME_CHANGER_GROUPS.flatMap((group) => group.cards);
 
 /**
  * Mass land denial. The official definition is cards that regularly destroy, exile or bounce other lands, keep lands
  * tapped, or change what four or more lands make. There is no official list, so these are the known ones.
  */
-const LAND_DENIAL = [
+export const LAND_DENIAL = [
   "Apocalypse", "Armageddon", "Back to Basics", "Bend or Break", "Blood Moon", "Boom // Bust", "Burning of Xinye", "Cataclysm", "Catastrophe",
   "Contamination", "Death Cloud", "Decree of Annihilation", "Destructive Force", "Devastation", "Epicenter", "Fall of the Thran", "Global Ruin",
   "Harbinger of the Seas", "Hokori, Dust Drinker", "Impending Disaster", "Infernal Darkness", "Jokulhaups", "Keldon Firebombers", "Magus of the Moon",
@@ -49,7 +54,7 @@ const LAND_DENIAL = [
 ];
 
 /** Well-known two-card combos: each card on the left with each card on the right. */
-const COMBOS: Array<[string[], string[]]> = [
+export const COMBOS: Array<[string[], string[]]> = [
   [["Thassa's Oracle", "Laboratory Maniac", "Jace, Wielder of Mysteries"], ["Demonic Consultation", "Tainted Pact"]],
   [["Thassa's Oracle", "Jace, Wielder of Mysteries"], ["Enter the Infinite"]],
   [["Exquisite Blood", "Bloodthirsty Conqueror"], ["Sanguine Bond", "Vito, Thorn of the Dusk Rose", "Enduring Tenacity", "Marauding Blight-Priest",

@@ -1,15 +1,9 @@
 // ---------- the Magic rules in the Wiki: the contents, the rules pages and the rules found by the search box ----------
 import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { RuleHit as Hit, RulesContents as Contents, RulesPage as Page } from "../../../server/src/rulebook";
 import { request } from "../api";
 import { useKept } from "../kept";
 import { useApp } from "../store";
-
-type Contents = {
-  ready: boolean; checking: boolean; error: string | null; effective: string | null; source: string | null; checkedAt: string | null;
-  sections: Array<{ number: string; title: string; chapters: Array<{ number: string; title: string }> }>;
-};
-type Page = { id: string; title: string; section: string | null; rules: Array<{ number: string; lines: string[] }> };
-type Hit = { id: string; label: string; where: string; snippet: string };
 
 // ---------- the contents, read once and shared by the tree and the open page ----------
 
