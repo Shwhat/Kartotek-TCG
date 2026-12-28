@@ -39,10 +39,10 @@ export function resize(thumb: Thumb, width: number, height: number): Thumb {
 }
 
 /** How alike the card and the part of the view at (left, top) are, from -1 to 1. Each color is compared by itself, so tinted light matters little. */
-function alikeAt(view: Thumb, card: Thumb, left: number, top: number, part = { x0: 0, y0: 0, x1: card.width, y1: card.height }): number {
+function alikeAt(view: Thumb, card: Thumb, left: number, top: number, part = { x0: 0, y0: 0, x1: card.width, y1: card.height }, colors = [0, 1, 2]): number {
   const count = (part.x1 - part.x0) * (part.y1 - part.y0);
   let total = 0;
-  for (let plane = 0; plane < 3; plane++) {
+  for (const plane of colors) {
     const a = view.planes[plane]!, b = card.planes[plane]!;
     let sumA = 0, sumB = 0, squareA = 0, squareB = 0, cross = 0;
     for (let y = part.y0; y < part.y1; y++) {
@@ -54,7 +54,7 @@ function alikeAt(view: Thumb, card: Thumb, left: number, top: number, part = { x
     const spread = (squareA - (sumA * sumA) / count) * (squareB - (sumB * sumB) / count);
     if (spread > 1e-6) total += (cross - (sumA * sumB) / count) / Math.sqrt(spread);
   }
-  return total / 3;
+  return total / colors.length;
 }
 
 /** How alike two cards are, from -1 to 1: over the whole card, and over the place of the artwork alone. */
@@ -88,17 +88,19 @@ export function compareCard(view: Thumb, card: Thumb): Likeness {
     const maxTop = view.height - sized.height;
     if (maxLeft < 0 || maxTop < 0) continue;
     let at = { left: 0, top: 0, score: -1 };
+    // the place is found in green alone, the color nearest to brightness, which takes a third of the time
     const look = (left: number, top: number) => {
-      const score = alikeAt(view, sized, left, top);
+      const score = alikeAt(view, sized, left, top, undefined, [1]);
       if (score > at.score) at = { left, top, score };
     };
     // every second place first, then the places around the best one
     for (let top = 0; top <= maxTop; top += 2) for (let left = 0; left <= maxLeft; left += 2) look(left, top);
     const { left, top } = at;
     for (let y = Math.max(0, top - 1); y <= Math.min(maxTop, top + 1); y++) for (let x = Math.max(0, left - 1); x <= Math.min(maxLeft, left + 1); x++) look(x, y);
-    if (at.score <= best.whole) continue;
+    const whole = alikeAt(view, sized, at.left, at.top);
+    if (whole <= best.whole) continue;
     const art = { x0: Math.round(sized.width * 0.1), x1: Math.round(sized.width * 0.9), y0: Math.round(sized.height * 0.13), y1: Math.round(sized.height * 0.54) };
-    best = { whole: at.score, art: alikeAt(view, sized, at.left, at.top, art) };
+    best = { whole, art: alikeAt(view, sized, at.left, at.top, art) };
   }
   return best;
 }
@@ -142,8 +144,11 @@ export function tiltedCard(source: CanvasImageSource, card: Box): Quad | null {
   return quad.map((point) => ({ x: room.x + point.x / scale, y: room.y + point.y / scale })) as Quad;
 }
 
-const grayOf = (image: ImageData) => Float32Array.from({ length: image.width * image.height }, (_, index) =>
-  0.299 * image.data[index * 4]! + 0.587 * image.data[index * 4 + 1]! + 0.114 * image.data[index * 4 + 2]!);
+function grayOf({ data, width, height }: ImageData): Float32Array {
+  const gray = new Float32Array(width * height);
+  for (let index = 0, from = 0; index < gray.length; index++, from += 4) gray[index] = 0.299 * data[from]! + 0.587 * data[from + 1]! + 0.114 * data[from + 2]!;
+  return gray;
+}
 
 /** The card in the outline, or at the corners found, with some room around it, for comparing with printings. */
 export function viewThumb(source: CanvasImageSource, card: Box, quad: Quad | null = null): Thumb | null {
@@ -166,9 +171,11 @@ export function grayView(source: CanvasImageSource, card: Box): Float32Array | n
 
 // ---------- the printings' pictures ----------
 const COMPARE_LIMIT = 60;
-const COMPARE_MS = 3000;
+const COMPARE_MS = 2000;
 const KEEP = 600;
 const pictures = new Map<string, Thumb>();
+// pictures on their way, so that one fetched ahead is not asked for twice
+const coming = new Map<string, Promise<Thumb | null>>();
 // a server from before small pictures were offered sends full-size ones, which are too slow to compare
 let offersSmall = true;
 
@@ -176,6 +183,30 @@ async function pictureOf(card: { id: string; custom?: number | boolean }, back =
   const key = back ? `${card.id}:back` : card.id;
   const kept = pictures.get(key);
   if (kept) return kept;
+  let fetched = coming.get(key);
+  if (!fetched) {
+    fetched = fetchPicture(card, key, back).finally(() => coming.delete(key));
+    coming.set(key, fetched);
+  }
+  return fetched;
+}
+
+/** Fetches printings' pictures before they are needed, a few at a time so that other requests get through. ready: whether every picture came. */
+export function fetchAhead(cards: Array<{ id: string; custom?: number | boolean }>): { stop: () => void; ready: Promise<boolean> } {
+  const waiting = cards.slice(0, COMPARE_LIMIT);
+  let complete = cards.length <= COMPARE_LIMIT;
+  const worker = async () => {
+    for (let card = waiting.shift(); card && offersSmall; card = waiting.shift()) if (!(await pictureOf(card))) complete = false;
+  };
+  const stop = () => {
+    waiting.length = 0;
+    complete = false;
+  };
+  const ready = Promise.all(Array.from({ length: 4 }, () => worker().catch(stop))).then(() => complete && offersSmall);
+  return { stop, ready };
+}
+
+async function fetchPicture(card: { id: string; custom?: number | boolean }, key: string, back: boolean): Promise<Thumb | null> {
   const response = await fetchFile(`/api/card-images/${encodeURIComponent(card.id)}?size=small${back ? "&face=back" : ""}`);
   if (!response.ok) return null;
   if (!card.custom && response.headers.get("content-type")?.includes("png")) {

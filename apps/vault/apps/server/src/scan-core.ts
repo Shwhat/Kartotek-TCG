@@ -36,7 +36,7 @@ export const trigrams = (text: string) => {
 
 // flavor: the flavor name a title came from, so the printing that carries it can be chosen
 // language: the language of a name printed in another language than English
-export type NameIndex = { key: string; names: string[]; normal: string[]; full: string[]; flavor: Array<string | null>; language: Array<string | null>; grams: Map<string, number[]> };
+export type NameIndex = { key: string; names: string[]; normal: string[]; full: string[]; flavor: Array<string | null>; language: Array<string | null>; grams: Map<string, number[]>; places: Map<string, number> };
 export type NameMatch = { name: string; score: number; read: string; flavor: string | null; language: string | null };
 
 /** Builds the name index from every distinct card name, flavor name and name printed in another language. */
@@ -48,6 +48,7 @@ export function buildNameIndex(key: string, rows: Iterable<{ name: unknown; flav
   const language: Array<string | null> = [];
   const known = new Set<string>();
   const grams = new Map<string, number[]>();
+  const places = new Map<string, number>();
   const add = (shown: string, name: string, flavorName: string | null = null, lang: string | null = null) => {
     const text = normalize(shown);
     if (text.length < 2) return;
@@ -61,6 +62,7 @@ export function buildNameIndex(key: string, rows: Iterable<{ name: unknown; flav
     full.push(name);
     flavor.push(flavorName);
     language.push(lang);
+    if (!places.has(text)) places.set(text, at);
     for (const gram of trigrams(text)) {
       const list = grams.get(gram);
       if (list) list.push(at); else grams.set(gram, [at]);
@@ -80,27 +82,48 @@ export function buildNameIndex(key: string, rows: Iterable<{ name: unknown; flav
       for (const title of row.printed_name.split(" // ")) add(title, name, null, row.lang);
     }
   }
-  return { key, names, normal, full, flavor, language, grams };
+  return { key, names, normal, full, flavor, language, grams, places };
 }
 
 /** The closest card name to any of the lines, with a score from 0 to 1. */
 export function bestName(index: NameIndex, lines: string[]): NameMatch | null {
+  const read = lines.flatMap((line) => variants(normalize(line)).filter((text) => text.length >= 3).map((text) => ({ line, text })));
+  const found = (at: number, score: number, line: string): NameMatch =>
+    ({ name: index.full[at]!, score, read: line.trim(), flavor: index.flavor[at] ?? null, language: index.language[at] ?? null });
+  // most lines are read without a mistake, and then nothing needs to be compared
+  for (const { line, text } of read) {
+    const at = index.places.get(text);
+    if (at !== undefined) return found(at, 1, line);
+  }
   let best: NameMatch | null = null;
-  for (const line of lines) {
-    for (const text of variants(normalize(line))) {
-      if (text.length < 3) continue;
-      const counts = new Map<number, number>();
-      for (const gram of trigrams(text)) {
-        for (const at of index.grams.get(gram) ?? []) counts.set(at, (counts.get(at) ?? 0) + 1);
-      }
-      const candidates = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60);
-      for (const [at] of candidates) {
-        const score = similarity(text, index.normal[at]!);
-        if (!best || score > best.score) best = { name: index.full[at]!, score, read: line.trim(), flavor: index.flavor[at] ?? null, language: index.language[at] ?? null };
-      }
+  const counts = new Uint16Array(index.normal.length);
+  for (const { line, text } of read) {
+    for (const at of mostShared(index, text, counts, 60)) {
+      const name = index.normal[at]!;
+      // the difference in length alone already rules many names out
+      if (best && 1 - Math.abs(name.length - text.length) / Math.max(name.length, text.length) <= best.score) continue;
+      const score = similarity(text, name);
+      if (!best || score > best.score) best = found(at, score, line);
     }
   }
   return best;
+}
+
+/** The names that share the most groups of three letters with a text, most first. counts: all zero, and left so. */
+function mostShared(index: NameIndex, text: string, counts: Uint16Array, limit: number): number[] {
+  const touched: number[] = [];
+  const grams = trigrams(text);
+  for (const gram of grams) for (const at of index.grams.get(gram) ?? []) {
+    if (!counts[at]) touched.push(at);
+    counts[at]! += 1;
+  }
+  const groups: number[][] = Array.from({ length: grams.size + 1 }, () => []);
+  for (const at of touched) {
+    const group = groups[counts[at]!]!;
+    if (group.length < limit) group.push(at);
+    counts[at] = 0;
+  }
+  return groups.reverse().flat().slice(0, limit);
 }
 
 /** The line itself, plus versions without stray characters at the ends (mana symbols and frame edges read as text). */

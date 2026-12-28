@@ -2,7 +2,7 @@
 import type { ScanMatch } from "./scan-state";
 
 /** How long a card known only by name waits for its set code and collector number to be read. Slow reads wait longer, until every area was tried. */
-export const INFO_WAIT_MS = 1500;
+export const INFO_WAIT_MS = 900;
 /** Reads after which the wait ends, however quickly they came. */
 export const INFO_WAIT_READS = 6;
 
@@ -34,6 +34,12 @@ export const newTracker = (): Tracker => ({ evidence: null, misses: 0, held: nul
 export function releaseCard(state: Tracker) {
   state.evidence = null;
   state.held = null;
+}
+
+/** The card was decided by its picture while its text was still being read: it is not counted again while it stays in view. */
+export function holdCard(state: Tracker, oracle: string) {
+  state.evidence = null;
+  state.held = oracle;
 }
 
 /** Whether a match names one printing (not just a set that holds several). */
@@ -100,7 +106,7 @@ export function track(state: Tracker, match: ScanMatch | null, now: number): Tra
 // ---------- noticing that the card in view was swapped ----------
 
 /** Two samples of the view this unlike the counted card mean that a hand or another card is in the way. */
-const SAME_VIEW = 0.5;
+export const SAME_VIEW = 0.5;
 
 /** How alike two gray pictures of the same size are, from -1 to 1, whatever their brightness and contrast. */
 export function likeness(a: ArrayLike<number>, b: ArrayLike<number>): number {

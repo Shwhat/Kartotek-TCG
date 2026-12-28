@@ -20,9 +20,9 @@ const cards = {
   reprint:{id:id(6), set:'twn', number:'13', released:'2016-04-01', art:4, border:'#111', info:[]},
   german:{id:id(7), set:'qrs', number:'146', released:'2009-07-17', art:2, border:'#111', info:['1993-2009 Wizards 146/249'], name:'Hafenlaterne', lang:'de'}
 };
-// what a camera may show besides: a foil held at an angle, and a card with another card's name and number
+// what a camera may show besides: a foil held at an angle, and a card with another card's name and an old card's number
 const foil = {...cards.newest, info:['0187/361 R', 'XYZ', 'EN'], star:true, turn:7};
-const stranger = {...cards.newest, art:9};
+const stranger = {...cards.numbered, art:9};
 const db = new DatabaseSync(':memory:');
 const small = new Map();
 const app = await buildApp(db, resolve('apps/web/dist'), undefined, undefined, {
@@ -110,12 +110,14 @@ try {
       context.restore();
     };
     const canvas = document.createElement('canvas');
-    canvas.width = 2160;
-    canvas.height = 3840;
+    canvas.width = 1440;
+    canvas.height = 2560;
     const context = canvas.getContext('2d');
+    // everything below is placed in a picture of 2160 by 3840
+    context.scale(2 / 3, 2 / 3);
     window.table = (card, hand = false) => {
       context.fillStyle = '#5b5148';
-      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillRect(0, 0, 2160, 3840);
       // a little off the middle of the outline, and a little smaller
       if (card) window.drawCard(context, card, 440, 1100, 1300);
       if (hand) { context.fillStyle = '#c58c6b'; context.fillRect(200, 900, 1500, 2600); }
@@ -151,7 +153,7 @@ try {
   };
   await page.locator('.ptab', {hasText:'Scan'}).click();
   await page.locator('.scancam video').waitFor();
-  assert.equal(await page.evaluate(() => window.asked[0]), 3840);
+  assert.equal(await page.evaluate(() => window.asked[0]), 2560);
 
   await show(cards.newest);
   await until(['1 xyz'], 'set code and collector number');

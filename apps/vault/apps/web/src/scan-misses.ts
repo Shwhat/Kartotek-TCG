@@ -4,6 +4,8 @@ import type { ScanCard, ScanMatch } from "./scan-state";
 
 /** What the scanner saw and decided when it added a card. */
 export type ScanEvidence = {
+  /** How long the last read took, in milliseconds: until the text was read, and until the card was found. */
+  time?: { text: number; match: number } | null;
   picture: Blob | null;
   lines: string[];
   info: string;

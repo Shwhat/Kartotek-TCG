@@ -21,19 +21,19 @@ Tapping or clicking the camera picture focuses on that point where the camera al
 
 ## How a card is recognized
 
-A card held at an angle or off center is straightened first, when its edges can be seen against the table. Text recognition runs on the device. Camera pictures are never sent to the server; only the text read from them is.
+When the first read does not settle which card it is, a card held at an angle or off center is straightened for the next one, when its edges can be seen against the table. Text recognition runs on the device. Camera pictures are never sent to the server; only the text read from them is.
 
 1. The scanner reads the name line at the top of the card and the information line at the bottom left, which on cards printed since 2019 holds the collector number and set code (for example "0164 C" and "TRK EN").
 2. The set code and collector number identify the exact printing when they agree with the name. A set code with letters and digits mixed up ("C1B" for CLB) still counts when the card has a printing with that number in the set it resembles.
 3. Cards from before set codes were printed often have a collector number ("146/249"). It identifies the printing when only one printing of the card has that number; the copyright year decides between equal numbers.
 4. The name is compared with every card name in the card database, allowing for small reading mistakes ("Lightning Bo1t" matches Lightning Bolt). Front face names of double-faced cards and flavor names (such as the Godzilla series titles) match too, and so do names printed in other languages that use the Latin alphabet, when the card database holds those languages.
 5. A card identified by set code and collector number needs one read. A card identified by collector number alone, or without a readable name, needs two that agree.
-6. A card read by name waits about a second and a half for its set and number, or longer on a slow phone, until the scanner has looked for them in every place. Then the name alone counts, after at least two reads (three when the name was hard to read).
+6. A card read by name waits about a second for its set and number, or longer on a slow phone, until the scanner has looked for them in every place. Then the name alone counts, after at least two reads (three when the name was hard to read). When the picture of one printing already clearly wins after two reads, that printing is added without waiting longer.
 7. When a read finds nothing, or only the name, the next reads look in wider areas around the top and bottom of the outline, then for a smaller card in the middle, so a card held larger, smaller or off center is still found.
 
-When the printing stays uncertain, the scanner compares the card in view with the pictures of its printings (up to 60, for up to 3 seconds). This happens on the device. The pictures come from the server, so without a connection the order stays newest first. Printings with the same art look alike to it. When every printing was compared and one clearly wins, it is added without asking.
+When the printing stays uncertain, the scanner compares the card in view with the pictures of its printings (up to 60, for up to 2 seconds). This happens on the device. The pictures come from the server, so without a connection the order stays newest first. Printings with the same art look alike to it. When every printing was compared and one clearly wins, it is added without asking.
 
-A card known by its number is compared with its own picture too. When the artwork is clearly another card's, the message says that it does not look like the card, and the scanner reads again. If the same card comes out once more, you are asked. Without a connection this check is left out.
+A card whose name, set code and collector number were all read well is added at once. Any other card known by its number is compared with its own picture first. When the artwork is clearly another card's, the message says that it does not look like the card, and the scanner reads again. If the same card comes out once more, you are asked. Without a connection this check is left out.
 
 **Foil**: newer foils print a star between the set code and the language, other cards a dot. A card with a star is added as foil. Older foils have no star, so choose **Foil** on the strip for them.
 

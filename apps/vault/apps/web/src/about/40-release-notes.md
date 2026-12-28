@@ -1,5 +1,11 @@
 # Release notes
 
+## A faster card scanner
+
+- Cards are recognized much sooner, above all in the Android app. The scanner reads only the name and the bottom line of a card, and straightens it only when the first read was not enough.
+- A card whose name, set code and number were all read well is added at once. The others are still checked against their picture.
+- The pictures of a card's printings load while the scanner is still reading, so choosing between them takes less time.
+
 ## Magic rules no longer reload over and over
 
 - The **Wiki** and **Administration**, **Cards and pictures** kept asking the server for the Magic rules while they were open, which could slow Kartotek down. They now ask once.

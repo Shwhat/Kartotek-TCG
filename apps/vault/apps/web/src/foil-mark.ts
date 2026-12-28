@@ -8,6 +8,13 @@ const LANGUAGES = "EN|DE|FR|IT|ES|SP|PT|JA|JP|KO|KR|RU|CS|CT|PH";
 const STARS = /[★☆✩✪✫✬✭✮✯✰⭐⋆]/;
 const MARK_LINE = new RegExp(`^(?:.*[^A-Z0-9])?([A-Z0-9]{3,5})([^A-Z0-9]{0,4})(${LANGUAGES})(?![A-Z0-9])`);
 
+/** Whether a line has a set code and a language, so that the mark between them can be looked at. */
+export const hasMarkPlace = (glyphs: Glyph[]) => MARK_LINE.test(textOf(inOrder(glyphs)));
+
+const inOrder = (glyphs: Glyph[]) => glyphs.filter((glyph) => glyph.text.trim()).sort((a, b) => a.left - b.left);
+// one character for each glyph, so that places in the text are places in the list
+const textOf = (letters: Glyph[]) => letters.map((glyph) => (STARS.test(glyph.text) ? "★" : [...glyph.text][0]!)).join("");
+
 /** A star is nearly as tall as the letters beside it; a dot is about half as tall or less. */
 const STAR_HEIGHT = 0.66;
 const DOT_HEIGHT = 0.58;
@@ -18,10 +25,8 @@ const DOT_HEIGHT = 0.58;
  * reads the star as many different characters.
  */
 export function foilMark(glyphs: Glyph[], picture: Gray): boolean | undefined {
-  const letters = glyphs.filter((glyph) => glyph.text.trim()).sort((a, b) => a.left - b.left);
-  // one character for each glyph, so that places in the text are places in the list
-  const text = letters.map((glyph) => (STARS.test(glyph.text) ? "★" : [...glyph.text][0]!)).join("");
-  const match = MARK_LINE.exec(text);
+  const letters = inOrder(glyphs);
+  const match = MARK_LINE.exec(textOf(letters));
   if (!match) return undefined;
   if (STARS.test(match[2]!)) return true;
   const languageAt = match.index + match[0].length - match[3]!.length;

@@ -7,12 +7,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { APP_VERSION, downloadBlob, request } from "../api";
 import { isApp, native } from "../android/platform";
 import { Icon } from "../icons";
-import { clearWinner, compareArt, grayView, likenessOf, type Likeness, looksDifferent, rankPrintings, type Thumb, tiltedCard, viewThumb } from "../art-match";
+import { clearWinner, compareArt, fetchAhead, grayView, likenessOf, type Likeness, looksDifferent, rankPrintings, type Thumb, tiltedCard, viewThumb } from "../art-match";
 import { type Box, guideBox, guideInVideo, loadRecognizer, readCard, type ReadText } from "../recognize";
 import { clearMisses, keepMiss, listMisses, missesFile, type ScanEvidence, type ScanMiss } from "../scan-misses";
 import { drawPart, type Quad, quadOf } from "../straighten";
 import { finishCode, finishFor, hasFinish, matchText, scanCount, type ScanCard, type ScanDestination, type ScanItem, type ScanMatch } from "../scan-state";
-import { newTracker, releaseCard, SwapWatch, track } from "../scan-tracker";
+import { holdCard, likeness, newTracker, releaseCard, SAME_VIEW, SwapWatch, track } from "../scan-tracker";
 import { type Store, useApp } from "../store";
 import { CONDITIONS, type CardDetail, LANGUAGES, money, priceOf, type SetInfo } from "../types";
 import { closeDialog, confirmDialog, customDialog, dialog, isDialogOpen } from "./Dialog";
@@ -66,8 +66,9 @@ function useCamera(facing: "environment" | "user") {
       return;
     }
     setStatus("Starting camera");
-    // the small print at the bottom of a card needs the sharpest video a back camera has; others give their nearest size
-    const sharp = { width: { ideal: 3840 }, height: { ideal: 2160 } };
+    // the small print at the bottom of a card needs sharp video, but every read takes longer with a larger one: at this
+    // size its letters are about 17 pixels tall, and text recognition needs 16
+    const sharp = { width: { ideal: 2560 }, height: { ideal: 1440 } };
     const plain = { width: { ideal: 1920 }, height: { ideal: 1080 } };
     const get = (size: typeof sharp, deviceId?: string | null) => navigator.mediaDevices.getUserMedia({
       video: deviceId ? { deviceId: { exact: deviceId }, ...size } : { facingMode: { ideal: facing }, ...size }, audio: false,
@@ -77,7 +78,7 @@ function useCamera(facing: "environment" | "user") {
       try {
         return await get(sharp, deviceId);
       } catch (reason) {
-        // a camera that cannot start at its full size gets the usual one
+        // a camera that cannot start at this size gets the usual one
         if (reason instanceof DOMException && ["NotAllowedError", "NotFoundError"].includes(reason.name)) throw reason;
         return get(plain, deviceId);
       }
@@ -245,22 +246,33 @@ export function oneLanguage(options: ScanCard[], language: string): ScanCard[] {
 }
 
 /** What the camera saw and what was read when a card was accepted. */
-type Seen = { thumb: Thumb | null; still: HTMLCanvasElement | null; tilted: Quad | null; text: ReadText };
-type LastScan = { card: ScanCard; evidence: Omit<ScanEvidence, "picture">; still: HTMLCanvasElement | null; thumb: Thumb | null };
+type Seen = Still & { tilted: Quad | null; text: ReadText; time: { text: number; match: number } };
+/** A picture of the outline and some room around it, and where the outline is in it and in the video. */
+type Still = { still: HTMLCanvasElement | null; outline: Box; card: Box };
+type LastScan = { card: ScanCard; evidence: Omit<ScanEvidence, "picture">; seen: Seen | null };
 
 const STILL_ROOM = 0.2;
-/**
- * One picture of the outline and some room around it, taken from the video once for each read. The card's corners and the
- * picture for comparing are worked out from it, which is much quicker than from the full video.
- */
-function lookAt(source: HTMLVideoElement, card: Box): Pick<Seen, "thumb" | "still" | "tilted"> {
-  const still = drawPart(source, quadOf(card), { x: -STILL_ROOM, y: -STILL_ROOM, width: 1 + 2 * STILL_ROOM, height: 1 + 2 * STILL_ROOM }, 1000);
+/** Taken from the video once for each read; what else is needed of the card's picture is worked out from it later. */
+function lookAt(source: HTMLVideoElement, card: Box): Still {
+  const still = drawPart(source, quadOf(card), { x: -STILL_ROOM, y: -STILL_ROOM, width: 1 + 2 * STILL_ROOM, height: 1 + 2 * STILL_ROOM }, 800);
   const scale = still.width / (card.width * (1 + 2 * STILL_ROOM));
-  const inStill = { x: STILL_ROOM * card.width * scale, y: STILL_ROOM * card.height * scale, width: card.width * scale, height: card.height * scale };
-  const corners = tiltedCard(still, inStill);
-  const tilted = corners && corners.map((point) => ({ x: card.x + (point.x - inStill.x) / scale, y: card.y + (point.y - inStill.y) / scale })) as Quad;
-  return { still, tilted, thumb: viewThumb(still, inStill, corners) };
+  return { still, card, outline: { x: STILL_ROOM * card.width * scale, y: STILL_ROOM * card.height * scale, width: card.width * scale, height: card.height * scale } };
 }
+
+/** The card's corners in the video when it is tilted or away from the outline. */
+function cornersOf({ still, outline, card }: Still): Quad | null {
+  const corners = still && tiltedCard(still, outline);
+  const scale = outline.width / card.width;
+  return corners && corners.map((point) => ({ x: card.x + (point.x - outline.x) / scale, y: card.y + (point.y - outline.y) / scale })) as Quad;
+}
+
+/** The card in view as it is compared with the pictures of printings. */
+const thumbOf = ({ still, outline }: Still): Thumb | null => still && viewThumb(still, outline, tiltedCard(still, outline));
+
+/** Whether the name, the set code and the collector number were all read well and belong together: no picture can add to that. */
+const isCertain = (match: ScanMatch) => match.by === "printing" && match.exact !== false && match.sure !== false && match.score >= 0.9;
+
+const printingsOf = (card: ScanCard) => request<ScanCard[]>(`/api/cards/${encodeURIComponent(card.id)}/printings`);
 
 /** The printings a scan may become under the scanner's set and promo filters, newest first. */
 export function allowedPrintings(options: ScanCard[], sets: string[], ignorePromos: boolean, language?: string): ScanCard[] {
@@ -291,6 +303,10 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
   // the card whose picture last did not look like the card in view
   const doubted = useRef<string | null>(null);
   const [fixing, setFixing] = useState<ScanItem | null>(null);
+  // the printings of a card known by name, fetched with their pictures while the scanner still looks for its set and number
+  const ahead = useRef<{ id: string; options: Promise<ScanCard[]>; stop: () => void; ready: ScanCard[] | null } | null>(null);
+  // whether the next read looks for the card's edges first; the outline alone is quicker and fits most cards
+  const straighten = useRef(false);
   // reading rests while an accepted card's printing is looked up
   const resolving = useRef(false);
   // when the counted card was last seen being swapped; reads begun before that still show the old card
@@ -300,7 +316,10 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+      ahead.current?.stop();
+    };
   }, []);
   const isPaused = useCallback(() => {
     const { listOpen: list, settingsOpen: settings, picker: choosing, fixing: wrong, store: current } = live.current;
@@ -334,13 +353,15 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
 
   /** Adds a printing to the scanned list with the copy details read from the card, or chosen in the strip and settings. */
   const accept = useCallback((card: ScanCard, match: ScanMatch, seen: Seen | null, likeness: Likeness | null = null, how = "") => {
+    ahead.current?.stop();
+    ahead.current = null;
     const current = live.current.store;
     const { prefs: settings } = current;
     const foil = finishFor(card, settings.scanFoil || seen?.text.foil === true);
     current.addScanned(card, foil, 1, { condition: settings.scanCondition, language: match.language ?? settings.scanLanguage, proxy: settings.scanProxy });
     lastScan.current = {
-      card, still: seen?.still ?? null, thumb: seen?.thumb ?? null,
-      evidence: { lines: seen?.text.lines ?? [], info: seen?.text.info ?? "", by: match.by, score: match.score, likeness, straightened: !!seen?.tilted, foil: seen?.text.foil ?? null },
+      card, seen,
+      evidence: { lines: seen?.text.lines ?? [], info: seen?.text.info ?? "", by: match.by, score: match.score, likeness, straightened: !!seen?.tilted, foil: seen?.text.foil ?? null, time: seen?.time ?? null },
     };
     doubted.current = null;
     if (settings.scanVibrate) navigator.vibrate?.(60);
@@ -367,10 +388,9 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
     const { scanSets: sets, scanIgnorePromos: ignorePromos, scanQuick: quick, scanLanguage } = live.current.store.prefs;
     const language = match.language ?? scanLanguage;
     const seen = view.current;
-    const thumb = seen?.thumb ?? null;
     /** Adds the only printing that fits, unless its picture is clearly another card's. */
     const addChecked = async (only: ScanCard) => {
-      const likeness = await likenessOf(thumb, only);
+      const likeness = isCertain(match) || !seen ? null : await likenessOf(thumbOf(seen), only);
       if (!mounted.current) return;
       if (!looksDifferent(likeness)) {
         accept(only, match, seen, likeness);
@@ -392,7 +412,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
     }
     let options: ScanCard[];
     try {
-      options = await request<ScanCard[]>(`/api/cards/${encodeURIComponent(card.id)}/printings`);
+      options = await ((ahead.current?.id === card.id && ahead.current.options) || printingsOf(card));
     } catch (reason) {
       setWarning(`Could not load printings: ${message(reason)}`);
       return;
@@ -413,7 +433,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
     // the likeliest printing goes first: those that fit the text read, then those that look most like the card
     const first = rankPrintings(allowed, match.likely);
     setHint(`Comparing pictures of ${card.name}`);
-    const scores = await compareArt(thumb, first);
+    const scores = await compareArt(seen && thumbOf(seen), first);
     const ranked = rankPrintings(first, match.likely, scores);
     if (!mounted.current) return;
     const best = scores.get(ranked[0]!.id) ?? null;
@@ -440,27 +460,74 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
     if (!scan || card?.id === item.card.id) return;
     lastScan.current = null;
     try {
-      const picture = scan.still ? await new Promise<Blob | null>((done) => scan.still!.toBlob(done, "image/jpeg", 0.85)) : null;
+      const picture = scan.seen?.still ? await new Promise<Blob | null>((done) => scan.seen!.still!.toBlob(done, "image/jpeg", 0.85)) : null;
       await keepMiss(current.user.id, { ...scan.evidence, picture }, item.card, card);
     } catch {
       // storage can be full or blocked; the correction itself is done
     }
   }, []);
 
+  /** Asks for the printings of a card and their pictures, before it is certain that they are needed. */
+  const lookAhead = useCallback((card: ScanCard) => {
+    if (ahead.current?.id === card.id) return;
+    ahead.current?.stop();
+    const options = printingsOf(card);
+    let stopped = false;
+    let stopPictures = () => {};
+    const entry: NonNullable<typeof ahead.current> = { id: card.id, options, stop: () => { stopped = true; stopPictures(); }, ready: null };
+    ahead.current = entry;
+    options.then((all) => {
+      const { scanSets, scanIgnorePromos, scanLanguage } = live.current.store.prefs;
+      if (stopped) return undefined;
+      const cards = oneLanguage(allowedPrintings(all, scanSets, scanIgnorePromos, scanLanguage), scanLanguage);
+      const pictures = fetchAhead(cards);
+      stopPictures = pictures.stop;
+      return pictures.ready.then((ready) => { if (ready) entry.ready = cards; });
+    }).catch(() => {
+      // asked for again when the card is accepted
+      if (ahead.current === entry) ahead.current = null;
+    });
+  }, []);
+
+  /** A card known by name needs no further reads for its set and number when one of its pictures already clearly wins. */
+  const decideByPicture = useCallback(async (match: ScanMatch) => {
+    const seen = view.current;
+    const entry = ahead.current;
+    const cards = entry?.id === match.card!.id && !match.language ? entry.ready : null;
+    if (!seen || !cards || cards.length < 2 || tracker.current.evidence?.printings.size) return;
+    const scores = await compareArt(thumbOf(seen), cards);
+    const winner = clearWinner(rankPrintings(cards, [], scores), scores);
+    if (!winner || !mounted.current) return;
+    holdCard(tracker.current, match.card!.oracle_id);
+    accept(winner, match, seen, scores.get(winner.id), `, ${winner.set_code.toUpperCase()} by its picture`);
+  }, [accept]);
+
   const handle = useCallback((match: ScanMatch | null) => {
     const step = track(tracker.current, match, performance.now());
     if (step.kind === "searching") setHint("Point the camera at a card and fill the outline");
-    else if (step.kind === "reading") setHint(step.waiting ? `Reading the set and number of ${step.name}` : `Reading ${step.name}`);
+    else if (step.kind === "reading") {
+      setHint(step.waiting ? `Reading the set and number of ${step.name}` : `Reading ${step.name}`);
+      if (match?.card && match.by === "name" && match.score >= 0.85) {
+        lookAhead(match.card);
+        if (step.waiting) {
+          resolving.current = true;
+          void decideByPicture(match).finally(() => { resolving.current = false; });
+        }
+      }
+      // a printing that needs a second read is checked against its picture after it
+      else if (match?.card && match.by === "printing" && match.exact !== false) fetchAhead([match.card]);
+    }
     else if (step.kind === "accept") {
       resolving.current = true;
       void resolve(step.match).finally(() => { resolving.current = false; });
     }
-  }, [resolve]);
+  }, [decideByPicture, lookAhead, resolve]);
 
-  // the scanning loop: about twice a second while the camera and text recognition are ready
+  // the scanning loop: about twice a second while the camera and text recognition are ready, and without rests while a card is being read
   useEffect(() => {
     if (engine !== "ready") return;
     let stopped = false;
+    let lastSight: Float32Array | null = null;
     void (async () => {
       while (!stopped) {
         const started = performance.now();
@@ -473,18 +540,30 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
             const card = guideInVideo(element.videoWidth || 1, element.videoHeight || 1, box.clientWidth || 1, box.clientHeight || 1);
             // after a read that finds no card, the next read tries wider areas, then a smaller card in the middle
             const modes = ["card", "wide", "small"] as const;
-            const { still, tilted, thumb } = element.videoWidth ? lookAt(element, card) : { still: null, tilted: null, thumb: null };
-            const text = await readCard(element, card, modes[tracker.current.mode], tilted);
+            const look = element.videoWidth ? lookAt(element, card) : { still: null, outline: card, card };
+            // a card that was just put down is read from the outline first, wherever the search on the empty table was
+            const sight = tracker.current.misses && look.still ? grayView(look.still, look.outline) : null;
+            if (sight && lastSight && likeness(sight, lastSight) < SAME_VIEW) {
+              tracker.current.mode = 0;
+              straighten.current = false;
+            }
+            lastSight = sight;
+            const mode = modes[tracker.current.mode]!;
+            const tilted = straighten.current ? cornersOf(look) : null;
+            const text = await readCard(element, card, tilted ? "card" : mode, tilted);
+            const read = performance.now();
             const match = text && (text.lines.length || text.info.trim()) ? await matchText(text.lines, text.info) : null;
             if (!stopped && started > swapped.current) {
-              if (match?.card && text) view.current = { thumb, still, tilted, text };
+              if (match?.card && text) view.current = { ...look, tilted, text, time: { text: Math.round(read - started), match: Math.round(performance.now() - read) } };
               handle(match);
+              // a card found stays with the way it was found; otherwise the edges are looked for in every second read
+              if (!match?.card || (match.by !== "printing" && !tracker.current.held)) straighten.current = !straighten.current;
             }
           } catch (reason) {
             if (!stopped) setHint(`Scanning stopped for a moment: ${message(reason)}`);
           }
         }
-        await sleep(Math.max(120, 450 - (performance.now() - started)));
+        await sleep(tracker.current.evidence ? 30 : Math.max(100, 400 - (performance.now() - started)));
       }
     })();
     return () => { stopped = true; };
@@ -512,7 +591,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
         swapped.current = performance.now();
         held = null;
       }
-    }, 150);
+    }, 250);
     return () => window.clearInterval(timer);
   }, [engine, camera.ready, camera.video, isPaused]);
 
@@ -582,7 +661,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
         {prefs.scanProxy && <span className="scanlock proxy">PROXY</span>}
       </div>
       {picker && <PrintingPicker picker={picker} onPick={(card) => { setPicker(null); accept(card, picker.match, picker.seen); }} onClose={() => { setPicker(null); setHint("Point the camera at a card and fill the outline"); }} />}
-      {fixing && <WrongCard item={fixing} thumb={lastScan.current?.card.id === fixing.card.id ? lastScan.current.thumb : null} still={lastScan.current?.card.id === fixing.card.id ? lastScan.current.still : null}
+      {fixing && <WrongCard item={fixing} seen={lastScan.current?.card.id === fixing.card.id ? lastScan.current.seen : null}
         onPick={(card) => void correct(fixing, card)} onClose={() => setFixing(null)} />}
       {settingsOpen && <ScanSettings onClose={() => setSettingsOpen(false)} />}
     </div>
@@ -655,14 +734,15 @@ function PrintingRow({ cards, onPick, empty, current }: { cards: ScanCard[]; onP
 }
 
 /** Corrects the last scan: another printing of the card, another card by name, or no card at all. */
-function WrongCard({ item, thumb, still, onPick, onClose }: {
-  item: ScanItem; thumb: Thumb | null; still: HTMLCanvasElement | null; onPick: (card: ScanCard | null) => void; onClose: () => void;
+function WrongCard({ item, seen, onPick, onClose }: {
+  item: ScanItem; seen: Seen | null; onPick: (card: ScanCard | null) => void; onClose: () => void;
 }) {
   const store = useApp();
   const [name, setName] = useState(item.card.name);
   const [cards, setCards] = useState<ScanCard[] | null>(null);
   const [failed, setFailed] = useState("");
-  const [photo] = useState(() => still?.toDataURL("image/jpeg", 0.7) ?? null);
+  const [photo] = useState(() => seen?.still?.toDataURL("image/jpeg", 0.7) ?? null);
+  const [thumb] = useState(() => seen && thumbOf(seen));
   const language = item.language ?? store.prefs.scanLanguage;
   useEffect(() => {
     let active = true;
@@ -670,7 +750,7 @@ function WrongCard({ item, thumb, still, onPick, onClose }: {
       try {
         const same = name.trim() === item.card.name;
         const card = same ? item.card : name.trim().length >= 2 ? (await matchText([name.trim()], "")).card : null;
-        const all = card ? await request<ScanCard[]>(`/api/cards/${encodeURIComponent(card.id)}/printings`) : [];
+        const all = card ? await printingsOf(card) : [];
         if (!active) return;
         setFailed("");
         const options = oneLanguage(all, language);
