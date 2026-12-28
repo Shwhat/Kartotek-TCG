@@ -1,6 +1,7 @@
 import { APP_NAME } from "./brand.js";
 // ---------- actions: every command is defined once and called by name from menus, tabs, buttons and keys ----------
 import { addCard, addCardToWishlist } from "./components/AddButtons";
+import { withPricePlaced } from "./card-layout";
 import { cardLayoutDialog } from "./components/CardFrame";
 import { useMemo } from "react";
 import { addFromDeckDialog } from "./views/ProxiesView";
@@ -157,7 +158,7 @@ export function useActions(store: Store): Record<string, Action> {
       },
       "prices.pictures": {
         label: "Prices on pictures", short: "Prices", icon: prefs.currency, on: prefs.pricesOnPictures,
-        run: () => { store.setPrefs({ pricesOnPictures: !prefs.pricesOnPictures }); store.flash(prefs.pricesOnPictures ? "Prices on pictures off" : "Prices on pictures on"); },
+        run: () => { store.setPrefs(prefs.pricesOnPictures ? { pricesOnPictures: false } : { pricesOnPictures: true, cardLayout: withPricePlaced(prefs.cardLayout) }); store.flash(prefs.pricesOnPictures ? "Prices on pictures off" : "Prices on pictures on"); },
       },
       cardLayout: { label: "Card layout...", short: "Card layout", icon: "panels", run: cardLayoutDialog },
       // 0.21.0: the store whose prices every figure uses, chosen per account

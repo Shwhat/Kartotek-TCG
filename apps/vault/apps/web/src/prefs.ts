@@ -1,5 +1,5 @@
 // ---------- preferences: saved per user on the server ----------
-import { type CardLayoutPrefs, defaultCardLayout, readCardLayout } from "./card-layout";
+import { type CardLayoutPrefs, defaultCardLayout, readCardLayout, readPricesOnPictures } from "./card-layout";
 import { request, APP_VERSION } from "./api";
 import { isApp } from "./android/platform";
 import { DEFAULT_WORKSPACE, FORGE_WORKSPACE, isOpen, openPanel, PRESETS, type Layout, readLayout, type Workspace } from "./dock";
@@ -92,7 +92,7 @@ export type Prefs = {
   scanShowTotal: boolean;
   /** Scanner: show how many copies of the last card are already in your collections. */
   scanShowOwned: boolean;
-  /** A price pip on card pictures (0.14.0), off by default. */
+  /** A price pip on card pictures (0.14.0), where the card layout places it. */
   pricesOnPictures: boolean;
   /** The print list's order, layout and card size (0.14.0). */
   printSort: PrintSort;
@@ -125,7 +125,7 @@ export function defaultPrefs(): Prefs {
     collectionSwitchSort: "recent", deckSwitchSort: "recent", recent: {}, deckView: "list", deckGroup: "type", deckSort: "name",
     listGroups: { collection: "none", search: "none", print: "none" }, listFolds: [],
     scanVibrate: true, scanFoil: false, scanCamera: "environment", scanQuick: false, scanSounds: true, scanSets: [], scanIgnorePromos: false,
-    scanProxy: false, scanCondition: "NM", scanLanguage: "en", scanShowTotal: false, scanShowOwned: false, pricesOnPictures: false, printSort: "added", printLayout: "list", printSize: "m",
+    scanProxy: false, scanCondition: "NM", scanLanguage: "en", scanShowTotal: false, scanShowOwned: false, pricesOnPictures: true, printSort: "added", printLayout: "list", printSize: "m",
     proxySheet: DEFAULT_SHEET, proxyTab: "print", cardLayout: defaultCardLayout(), chooserLayout: "grid", chooserSize: "m", tieLayout: "list", tieSize: "m", appVersion: APP_VERSION,
   };
 }
@@ -204,7 +204,7 @@ export function mergePrefs(saved: unknown): Prefs {
     scanLanguage: typeof value.scanLanguage === "string" && /^[a-z]{2,3}$/.test(value.scanLanguage) ? value.scanLanguage : "en",
     scanShowTotal: value.scanShowTotal === true,
     scanShowOwned: value.scanShowOwned === true,
-    pricesOnPictures: value.pricesOnPictures === true,
+    pricesOnPictures: readPricesOnPictures(value.pricesOnPictures, value.cardLayout),
     printSort: PRINT_SORTS.find(([sort]) => sort === value.printSort)?.[0] ?? "added",
     printLayout: value.printLayout === "grid" || value.printLayout === "binder" ? value.printLayout : "list",
     printSize: value.printSize === "s" || value.printSize === "l" ? value.printSize : "m",

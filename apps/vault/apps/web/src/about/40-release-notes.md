@@ -1,5 +1,11 @@
 # Release notes
 
+## Card details show on every picture
+
+- Card pictures in Grid and Binder show the details placed in **View**, **Card layout...** on every card, including a single regular copy: 1x, REGULAR and the price. Before, a card like that showed nothing.
+- **Prices on pictures** is now on. Turn it off in the **View** menu, or drag **Price** into **Hidden** in **Card layout...**.
+- Giving **Price** a place in **Card layout...** turns prices on.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.

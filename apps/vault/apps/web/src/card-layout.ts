@@ -7,7 +7,10 @@ export type PipSlot = "tl" | "tr" | "bl" | "br" | "left" | "right" | "full" | "b
 export type PipLayout = Record<PipSlot, PipItem[]>;
 /** The parts of the program that show card pictures with pips. */
 export type LayoutSection = "search" | "collection" | "library" | "deck" | "trade" | "proxies";
-/** Older layouts gain new items on the second line: Finish lines in version 2, Library roles in version 3. */
+/**
+ * Older layouts gain new items on the second line: Finish lines in version 2, Library roles in version 3. Version 4 changed
+ * no places: from then on a saved Prices on pictures choice is kept (see readPricesOnPictures).
+ */
 export type CardLayoutPrefs = { same: boolean; all: PipLayout; sections: Record<LayoutSection, PipLayout>; version?: number };
 
 export const PIP_ITEMS: Array<[PipItem, string]> = [
@@ -51,7 +54,7 @@ export function defaultPipLayout(): PipLayout {
 
 export function defaultCardLayout(): CardLayoutPrefs {
   const sections = Object.fromEntries(LAYOUT_SECTIONS.map(([section]) => [section, defaultPipLayout()])) as Record<LayoutSection, PipLayout>;
-  return { same: true, all: defaultPipLayout(), sections, version: 3 };
+  return { same: true, all: defaultPipLayout(), sections, version: 4 };
 }
 
 /** A saved layout, with unknown places and things dropped and each thing in one place at most. */
@@ -89,7 +92,24 @@ export function readCardLayout(value: unknown): CardLayoutPrefs {
     const source = saved.sections?.[section] ?? (section === "library" ? saved.sections?.collection : undefined);
     return [section, source ? upgrade(readPipLayout(source)) : all];
   })) as Record<LayoutSection, PipLayout>;
-  return { same: saved.same !== false, all, sections, version: 3 };
+  return { same: saved.same !== false, all, sections, version: 4 };
+}
+
+/**
+ * Whether prices show on pictures. Before layout version 4 prices were off unless turned on in the View menu, even while the
+ * layout placed them, so an "off" saved back then is not taken as a choice: a placed price shows.
+ */
+export function readPricesOnPictures(value: unknown, savedLayout: unknown): boolean {
+  const version = (savedLayout as Partial<CardLayoutPrefs> | null | undefined)?.version ?? 1;
+  return version < 4 || value !== false;
+}
+
+/** The layout for turning prices on: when every layout in use hides the price, it goes back under the picture at the right. */
+export function withPricePlaced(prefs: CardLayoutPrefs): CardLayoutPrefs {
+  const place = (layout: PipLayout) => moveItem(layout, "price", "right");
+  if (prefs.same) return isPlaced(prefs.all, "price") ? prefs : { ...prefs, all: place(prefs.all) };
+  if (LAYOUT_SECTIONS.some(([section]) => isPlaced(prefs.sections[section], "price"))) return prefs;
+  return { ...prefs, sections: Object.fromEntries(LAYOUT_SECTIONS.map(([section]) => [section, place(prefs.sections[section])])) as Record<LayoutSection, PipLayout> };
 }
 
 /** The layout used by one section. */

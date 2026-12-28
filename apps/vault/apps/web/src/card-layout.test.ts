@@ -1,6 +1,6 @@
 // Tests for 0.18.0: the card layout model (places, moving, hiding, one layout or one per section).
 import { describe, expect, it } from "vitest";
-import { defaultCardLayout, defaultPipLayout, hiddenItems, layoutFor, moveItem, readCardLayout, readPipLayout, setLayout, setSame } from "./card-layout";
+import { defaultCardLayout, defaultPipLayout, hiddenItems, layoutFor, moveItem, readCardLayout, readPipLayout, readPricesOnPictures, setLayout, setSame, withPricePlaced } from "./card-layout";
 
 describe("card layout", () => {
   it("starts with the pips in one row, the price at its right and the buttons at the bottom", () => {
@@ -31,6 +31,24 @@ describe("card layout", () => {
     expect(readCardLayout({ all: { left: ["count"] } }).all.full).toEqual(["lines", "roles"]);
     expect(readCardLayout({ version: 2, all: { left: ["count"] } }).all.full).toEqual(["roles"]);
     expect(readCardLayout({ version: 3, all: { left: ["count"] } }).all.full).toEqual([]);
+  });
+
+  it("shows a placed price unless it was turned off since layout version 4", () => {
+    expect(readPricesOnPictures(undefined, undefined)).toBe(true);
+    expect(readPricesOnPictures(false, { version: 3 })).toBe(true);
+    expect(readPricesOnPictures(false, { version: 4 })).toBe(false);
+    expect(readPricesOnPictures(true, { version: 4 })).toBe(true);
+  });
+
+  it("gives the price a place when prices are turned on and every layout hides it", () => {
+    const base = defaultCardLayout();
+    expect(withPricePlaced(base)).toBe(base);
+    const hidden = setLayout(base, "deck", moveItem(base.all, "price", "off"));
+    expect(withPricePlaced(hidden).all.right).toEqual(["price"]);
+    const oneHidden = setLayout(setSame(base, false, "deck"), "deck", moveItem(base.all, "price", "off"));
+    expect(withPricePlaced(oneHidden)).toBe(oneHidden);
+    const allHidden = setSame(hidden, false, "deck");
+    expect(withPricePlaced(allHidden).sections.trade.right).toEqual(["price"]);
   });
 
   it("inherits Collections for a new Library section and preserves intentionally hidden roles", () => {
