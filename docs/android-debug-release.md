@@ -1,17 +1,28 @@
-Android test build of Kartotek TCG 0.64.0, for Android 8.0 or newer.
+Android test build of Kartotek TCG, for Android 8.0 or newer.
 
 ## What's new since the last debug build
 
-- **Card images over plain HTTP.** Card images, set symbols and note pictures now load when the server uses an `http://` address on your home network.
-- **Every card section on the phone.** A card's page shows its full image and the same sections as the web app's Card panel, including Format legality, Printing, Store prices, Price history and Owned.
-- Engine AI games and multiplayer tables are removed. Solo play stays for trying out a deck.
+- **Card scanner.** Fewer wrong cards and fewer questions about which printing you have. **Wrong card?** beside the last scan puts the right one in its place.
+- **Settings in the Menu.** Account, appearance and prices are in one place, with **Light**, **Dark** or **System** and a **Kartotek colors** switch.
+- **Card pictures** show the count, finish and price on every card.
+- **Decks** show their Commander bracket.
+- **OWNED** on a card search result lists your copies.
+- **Magic rules** in the Wiki.
+- **Library** cards are filed by call number, and **Show where cards are stored** is on the Library tab.
+- **Pick several cards** and add them to a deck or move them together.
+- Signing in through an https address no longer shows "Origin not allowed".
+
+Update your server first: the app needs the matching server version for the new features.
 
 ## Install
 
-Download `Kartotek-debug.apk` below and open it on your phone. If Android refuses to install it over an older test build, sync any waiting changes first, then uninstall that build. Uninstalling removes the app's data from the phone.
+1. In the app you have now, wait until all changes are synced. Changes that are not synced are lost in the next step.
+2. Uninstall that app. Every test build is signed with a different key, so Android does not install one over another. Your cards stay on the server.
+3. Download `Kartotek-debug.apk` below on your phone, open it, and allow installing from this source if Android asks.
+4. Sign in to your server again.
 
 ## Limitations
 
 - This is a debug-signed development build, not a stable release.
-- The image and card page changes have not been confirmed on a physical phone.
+- The scanner, theme and page changes have not been confirmed on a physical phone.
 - Passwords sent to a plain HTTP server are not encrypted. Use it only on a network you trust.
