@@ -25,7 +25,7 @@ import type { Card, CollectionEntry, DeckDetail } from "../types";
 import { Quantity, Thumb } from "./Views";
 import { CountPip, PricePip } from "../components/CardMarks";
 import { CardFrame } from "../components/CardFrame";
-import { LayoutRows, OptionsButton } from "../components/Options";
+import { BarOptions, LayoutRows } from "../components/Options";
 import type { GridSize } from "../types";
 import { CollectionPicker } from "../components/CollectionPicker";
 
@@ -126,7 +126,7 @@ function addFromCollectionDialog(store: Store) {
 
 function addSelected(store: Store) {
   const picked = (store.collection ?? []).filter((entry) => store.checked.has(entryKey(entry)));
-  if (!picked.length) return store.flash("Pick cards in a collection first (Select several cards in Options, or Ctrl+click)", "err");
+  if (!picked.length) return store.flash("Pick cards in a collection first (Select several cards, or Ctrl+click)", "err");
   void store.addToPrintList(picked.map((entry) => ({ card: entry, count: entry.quantity })), `${picked.length} selected ${picked.length === 1 ? "card" : "cards"}`);
 }
 
@@ -312,17 +312,17 @@ function PrintLines({ lines }: { lines: PrintLine[] }) {
   );
 }
 
-/** Sort and Options (layout and card size) for the print list, like the other card lists. */
+/** Sort, group, layout and card size for the print list, like the other card lists. */
 function PrintListBar() {
   const store = useApp();
   return (
     <div className="navbar printbar">
       <Picker label="Sort the print list" prefix="Sort: " value={store.prefs.printSort} options={choices(PRINT_SORTS)} onChange={(value) => store.setPrefs({ printSort: value as PrintSort })} />
-      <OptionsButton title="Print list options">
+      <BarOptions title="Print list options" min={420}>
         <ListOptionRows id="print-opt" group={store.prefs.listGroups.print} onGroup={(group) => store.setPrefs({ listGroups: { ...store.prefs.listGroups, print: group } })} />
         <LayoutRows name="Print list" layout={store.prefs.printLayout} size={store.prefs.printSize}
           onLayout={(printLayout) => store.setPrefs({ printLayout })} onSize={(printSize) => store.setPrefs({ printSize })} />
-      </OptionsButton>
+      </BarOptions>
     </div>
   );
 }
@@ -352,7 +352,8 @@ async function uploadBack(store: Store) {
   }
 }
 
-function SheetPanel() {
+/** The sheet settings, on the Print tab and in Settings. */
+export function SheetPanel() {
   const store = useApp();
   const sheet = store.prefs.proxySheet;
   const set = (change: Partial<SheetSettings>) => store.setPrefs({ proxySheet: { ...sheet, ...change } });

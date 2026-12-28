@@ -39,7 +39,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Keep any number of collections per account, each with a name and description. Every account starts with a Main collection.
 - Add any printing as a regular, foil or etched copy with Enter, a double-click or one add button that names where the card goes (+ name) and opens the printing chooser with the shown printing selected; a card with one printing skips the printing chooser: with one finish it is added at once, with more only the finish is asked.
 - See where cards go: an Adding here mark in the Collections and Decks panels, and ADDING TO in the status bar, which switches between the open deck and the target collection. Cycle the collections with C.
-- See one picture per printing in Grid and Binder, with a pip bar under the picture for the count, FOIL or ETCHED, condition, language, Proxy and the number for trade, so the pips never cover the card. A printing held as more than one kind of copy gets a line under the picture for each, with its pips and count. Card pictures show no prices; the List layout has them.
+- See one picture per printing in Grid and Binder, with a pip bar under the picture for the count, finish, condition, language, Proxy, the number for trade and the price, so the pips never cover the card. A printing held as more than one kind of copy gets a line under the picture for each, with its pips and count.
 - Change the printing or finish of all or some copies (such as one of two copies to the foil version), keeping their count, condition, language, trade marks and details, and choose whether the decks they fill change too or keep their version.
 - Right-click or long press a collection (panel or switcher) to open, rename, change settings, send, export, delete or leave it.
 - Record each copy's finish (regular, foil or etched), condition (Mint to Damaged) and language with Copy details.
@@ -48,7 +48,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Narrow the list with filter tags by clicking a set code or rarity on an entry, or a bar in Statistics.
 - Show a collection as a grid of card pictures that loads more while scrolling (Small, Medium or Large), as binder pages of nine cards with a page box, or as a list. Each device type remembers its own layout.
 - Open collections from a switcher with search, five sort orders and the keyboard. In the Collection tab one click on a collection in the switcher or the Collections panel opens it; elsewhere one click in the panel makes it where new cards go and a double click opens it.
-- All collections, the first entry of the switcher, lists every entry of every collection with its collection, wishlists included when chosen in Options. Edits act on each entry's own collection.
+- All collections, the first entry of the switcher, lists every entry of every collection with its collection, wishlists included when **Include wishlists** is on. Edits act on each entry's own collection.
 - Filters, tags and the filter box stay when another collection opens.
 - Show statistics: mana curve, colors, types, rarity, finish, top sets by value, average and median prices.
 - Change counts with plus and minus buttons, remove a chosen number of copies, Reduce to 1, or remove entries.
@@ -140,6 +140,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Notes on every deck and collection (the Notes tab; a deck's top page is its description), and pages not attached to anything, in trees of child pages.
 - A rich text editor with a toolbar and typed shortcuts: headings, bold, italic, strikethrough, code, lists, checklists, quotes, code blocks, dividers, tables, web links, page links (`[[`), card links with the card's picture, and pictures that are pasted, dropped or chosen. Pages save themselves and are stored as markdown.
 - The Wiki tab: search across every page, Pinned, Recent, and the Decks, Collections and My pages sections, with drag and drop to reorder pages and move them between decks, collections and My pages.
+- The official Magic rules in the Wiki, with search by word or rule number, links between rules, the Glossary, and new versions picked up by themselves.
 - Built-in templates (Deck primer, Combo, Sideboard guide, Collection plan) and your own, from Save as template....
 - History of each page with Restore, and a choice of which text to keep when two people save the same page.
 - Notes follow sharing; My pages stay private.
@@ -227,14 +228,14 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 ### Accounts
 
 - Sign in with a user name and password. Sign-up is open, by one-time invite code, or closed.
-- Admins: first-run Setup, and Administration with Accounts, Sign-up, Card database, Pictures, Storage and backups, Devices, Security, Server and Activity. Settings set by environment variables are locked and say which variable sets them.
+- Admins: first-run setup, and Administration with Accounts, Sign-up, Cards and pictures, Storage and backups, Devices, Security, Server and Activity. Settings set by environment variables are locked and say which variable sets them.
 - Change your password, which signs out your other devices and phones.
-- See the phones signed in to your account in Devices..., and remove any of them.
+- See the phones signed in to your account in Settings, and remove any of them.
 - Keep theme, panel layout, workspace, card layout, where new cards go, open collection and proxy sheet choices per account. Theme, card layout, list groupings, sorts, scanner settings, the proxy sheet and saved workspaces follow the account to other devices at once.
 
 ### Interface
 
-- Desktop layout with a title bar holding the File, View and Help menus, the same on every tab, mode tabs (Home, Search, Collection, Decks, Trade, Proxies) that switch the program, dockable panels, workspaces and a status bar. Commands for one collection, deck, card or trade are where it is shown (right-click menus, headers, Options).
+- Desktop layout with a title bar holding the File, View and Help menus, the same on every tab, mode tabs (Home, Search, Collection, Decks, Trade, Proxies) that switch the program, dockable panels, workspaces and a status bar. Commands for one collection, deck, card or trade are where it is shown (right-click menus and headers).
 - Right-click menus on cards, rows, collections and decks; a long press opens them on a phone.
 - Card page with art, rules text, power and toughness, every version with market prices, rulings, and where you own the card.
 - Desktop Card panel with expandable versions, rulings, format legality, store prices, price history, products containing the card, printed text and leadership, plus printing, ownership and actions. Browsing a version does not change the selected card; failed detail requests can be retried.
@@ -249,7 +250,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - A pip bar under every card picture (above each picture in deck Stacks) holds all the pips, so nothing covers the card.
 - Card layout (View menu): drag the count, printings, finish, status marks, price and buttons to the corners of the picture, the row under it (left or right), a second line or the bottom, or hide them; one layout for every section or one per section (Card search, Collections, Decks, Trade, Proxies).
 - Live updates: changes made in the app, on another device or by someone sharing a collection or deck show on open pages within a second or two, without reloading.
-- Prices on pictures (View menu): a price pip on every card picture, off by default.
+- Prices on pictures (View menu): a price pip on every card picture, on by default.
 
 ### Android app
 
@@ -330,7 +331,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - 2D layout with dimensions and layout guides, 3D preview with orbit, pan and zoom, or both side by side.
 - Choose Assembly, Drawers, Labels or Dividers independently of the settings tree; Drawers shows the bodies and housing without labels, dividers or preview cards.
 - Parts can be hidden in the views one by one.
-- Light and dark theme with individually configurable preview background colors.
+- Plain and Kartotek themes, each light and dark, with individually configurable preview background colors.
 - A hierarchical component settings tree, a shared visibility section, visibly read-only driven values and hover hints for numeric limits.
 - Sets, Properties and Saved labels are ordinary Kartotek panels: dock, stack, tab or float them together with the others, in an arrangement kept for the Forge tab. Workspaces can hold it.
 

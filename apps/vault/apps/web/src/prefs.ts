@@ -1,5 +1,5 @@
 // ---------- preferences: saved per user on the server ----------
-import { type CardLayoutPrefs, defaultCardLayout, readCardLayout } from "./card-layout";
+import { type CardLayoutPrefs, defaultCardLayout, readCardLayout, readPricesOnPictures } from "./card-layout";
 import { request, APP_VERSION } from "./api";
 import { isApp } from "./android/platform";
 import { DEFAULT_WORKSPACE, FORGE_WORKSPACE, isOpen, openPanel, PRESETS, type Layout, readLayout, type Workspace } from "./dock";
@@ -8,7 +8,9 @@ import { type ListGroup, type ListScope, readGroup, readSort } from "./list-grou
 import { type CollectionLayout, type CollectionSort, type Currency, type DeckGroup, type DeckSort, type DeckView, type GridSize, SEARCH_SORTS, type SearchSort, type SortScope, type SwitchSort, type Zone } from "./types";
 import { defaultSearchVisibility, isSearchVisibility, type SearchVisibility } from "../../server/src/search-visibility";
 
-export type Theme = "light" | "dark" | "system";
+/** "light", "dark" and "system" are the Kartotek themes, as accounts saved them before the plain ones existed. */
+export const THEMES = ["plain-light", "plain-dark", "plain-system", "light", "dark", "system"] as const;
+export type Theme = typeof THEMES[number];
 
 export type Prefs = {
   libraryTracking: boolean;
@@ -92,7 +94,7 @@ export type Prefs = {
   scanShowTotal: boolean;
   /** Scanner: show how many copies of the last card are already in your collections. */
   scanShowOwned: boolean;
-  /** A price pip on card pictures (0.14.0), off by default. */
+  /** A price pip on card pictures (0.14.0), where the card layout places it. */
   pricesOnPictures: boolean;
   /** The print list's order, layout and card size (0.14.0). */
   printSort: PrintSort;
@@ -125,7 +127,7 @@ export function defaultPrefs(): Prefs {
     collectionSwitchSort: "recent", deckSwitchSort: "recent", recent: {}, deckView: "list", deckGroup: "type", deckSort: "name",
     listGroups: { collection: "none", search: "none", print: "none" }, listFolds: [],
     scanVibrate: true, scanFoil: false, scanCamera: "environment", scanQuick: false, scanSounds: true, scanSets: [], scanIgnorePromos: false,
-    scanProxy: false, scanCondition: "NM", scanLanguage: "en", scanShowTotal: false, scanShowOwned: false, pricesOnPictures: false, printSort: "added", printLayout: "list", printSize: "m",
+    scanProxy: false, scanCondition: "NM", scanLanguage: "en", scanShowTotal: false, scanShowOwned: false, pricesOnPictures: true, printSort: "added", printLayout: "list", printSize: "m",
     proxySheet: DEFAULT_SHEET, proxyTab: "print", cardLayout: defaultCardLayout(), chooserLayout: "grid", chooserSize: "m", tieLayout: "list", tieSize: "m", appVersion: APP_VERSION,
   };
 }
@@ -141,7 +143,7 @@ export function mergePrefs(saved: unknown): Prefs {
     libraryLayout: layoutOf(value.libraryLayout, "grid"),
     libraryLayoutPhone: layoutOf(value.libraryLayoutPhone, layoutOf(value.libraryLayout, "grid")),
     librarySize: value.librarySize === "s" || value.librarySize === "l" ? value.librarySize : "m",
-    theme: value.theme === "dark" || value.theme === "system" ? value.theme : "light",
+    theme: THEMES.find((item) => item === value.theme) ?? "light",
     mainPriceSource: (["tcgplayer", "cardkingdom", "cardsphere", "scryfall"] as const).find((item) => item === value.mainPriceSource) ?? "tcgplayer",
     showBuylist: value.showBuylist === true,
     foil: value.foil === true,
@@ -204,7 +206,7 @@ export function mergePrefs(saved: unknown): Prefs {
     scanLanguage: typeof value.scanLanguage === "string" && /^[a-z]{2,3}$/.test(value.scanLanguage) ? value.scanLanguage : "en",
     scanShowTotal: value.scanShowTotal === true,
     scanShowOwned: value.scanShowOwned === true,
-    pricesOnPictures: value.pricesOnPictures === true,
+    pricesOnPictures: readPricesOnPictures(value.pricesOnPictures, value.cardLayout),
     printSort: PRINT_SORTS.find(([sort]) => sort === value.printSort)?.[0] ?? "added",
     printLayout: value.printLayout === "grid" || value.printLayout === "binder" ? value.printLayout : "list",
     printSize: value.printSize === "s" || value.printSize === "l" ? value.printSize : "m",
@@ -293,14 +295,21 @@ if (typeof window !== "undefined") {
 
 const media = typeof window !== "undefined" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
-/** Sets data-theme on the page to light or dark, following the system setting when the theme is system. */
+const followsSystem = (theme: Theme) => theme === "system" || theme === "plain-system";
+
+/** Sets data-theme on the page to light or dark, following the system setting for a system theme, and data-style for a plain theme. */
 export function applyTheme(theme: Theme) {
-  const dark = theme === "dark" || (theme === "system" && !!media?.matches);
+  const dark = theme === "dark" || theme === "plain-dark" || (followsSystem(theme) && !!media?.matches);
+  const plain = theme.startsWith("plain-");
   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  if (plain) document.documentElement.dataset.style = "plain";
+  else delete document.documentElement.dataset.style;
+  // the browser or phone colors its own bar to match the title bar
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", plain ? (dark ? "#101317" : "#2B3442") : "#3F2812");
 }
 
 export function watchSystemTheme(getTheme: () => Theme) {
-  const listener = () => { if (getTheme() === "system") applyTheme("system"); };
+  const listener = () => { const theme = getTheme(); if (followsSystem(theme)) applyTheme(theme); };
   media?.addEventListener("change", listener);
   return () => media?.removeEventListener("change", listener);
 }

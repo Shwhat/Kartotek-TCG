@@ -4,6 +4,7 @@ import { Icon } from "../icons";
 import { useEffect, useState, type FormEvent } from "react";
 import { APP_VERSION } from "../api";
 import { customDialog } from "../components/Dialog";
+import { wipeMisses } from "../scan-misses";
 import { idbWipe } from "./idb";
 import { appFetch, readJson } from "./net";
 import { onSyncStatus, syncNow, syncStatus, type SyncProblem, type SyncStatus } from "./offline";
@@ -75,6 +76,7 @@ export function AppSignIn({ onDone }: { onDone: () => void }) {
       const result = (await response.json().catch(() => ({}))) as { error?: string; token?: string; id?: number; name?: string };
       if (!response.ok || !result.token) throw new Error(result.error ?? "Something went wrong.");
       await idbWipe();
+      await wipeMisses().catch(() => undefined);
       await saveSettings({ server: info.server, token: result.token, user: result.name ?? name.trim(), userId: result.id ?? 0 });
       onDone();
       return;
@@ -137,6 +139,7 @@ export async function signOutApp(): Promise<void> {
   await appFetch("/api/logout", { method: "POST", body: "{}" }, 5000).catch(() => undefined);
   await native().setNotifications({ enabled: false, wifiOnly: false }).catch(() => undefined);
   await idbWipe().catch(() => undefined);
+  await wipeMisses().catch(() => undefined);
   await clearSettings();
   window.location.reload();
 }

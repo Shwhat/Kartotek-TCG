@@ -55,8 +55,9 @@ export function useWorkspaceActions(actions: Record<string, Action>) {
   const { workspaces, workspace, forgeWorkspace } = store.prefs;
   const forge = (name: string) => isForgeWorkspace(name, workspaces);
   const names = [...PRESET_NAMES, ...Object.keys(workspaces)].filter((name) => !isApp() || !forge(name));
+  const current = store.view === "forge" ? forgeWorkspace : workspace;
   const extra: Record<string, Action> = {};
-  for (const name of names) extra[`ws:${name}`] = { label: `${name} workspace`, icon: "panels", on: (forge(name) ? forgeWorkspace : workspace) === name, run: () => store.applyWorkspace(name) };
+  for (const name of names) extra[`ws:${name}`] = { label: `${name} workspace`, icon: "panels", on: name === current, run: () => store.applyWorkspace(name) };
   const expand = (items: string[]) => items.flatMap((item) => (item === "workspaces" ? names.map((name) => `ws:${name}`) : [item]));
   return { all: { ...actions, ...extra }, expand };
 }
@@ -75,7 +76,7 @@ export function useVaultBar(actions: Record<string, Action>, docname?: string): 
   const { all, expand } = useWorkspaceActions(actions);
   return {
     menus: MENUS.map((menu) => ({ ...menu, items: expand(menu.items) })),
-    account: expand(ACCOUNT_MENU.filter((id) => id !== "admin" || !!store.user.admin)),
+    account: expand(ACCOUNT_MENU.filter((id) => id !== "admin" || !!store.user.admin)).filter((id, index, list) => id !== "-" || list[index - 1] !== "-"),
     all, docname: docname ?? (store.deck ? `Deck: ${store.deck.name}` : ""),
   };
 }

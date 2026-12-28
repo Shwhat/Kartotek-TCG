@@ -1,8 +1,11 @@
 // ---------- text recognition: reads the name line and the info line from the card in the camera guide ----------
-import { isApp, native } from "./android/platform";
+import { isApp, native, type TextLine } from "./android/platform";
+import { foilMark, type Glyph } from "./foil-mark";
+import { drawPart, partWidth, type Quad, quadOf } from "./straighten";
 type OcrWorker = Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>>;
 
-export type ReadText = { lines: string[]; info: string };
+/** foil: whether the info line carries the foil star, when that could be told. */
+export type ReadText = { lines: string[]; info: string; foil?: boolean };
 export type Box = { x: number; y: number; width: number; height: number };
 
 /** Card proportions (63 x 88 mm). */
@@ -62,6 +65,13 @@ export function prepare(source: CanvasImageSource, card: Box, part: Box, outWidt
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return canvas;
   context.drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  return clarify(canvas);
+}
+
+/** Turns a picture of text into dark text on light, in gray with the contrast stretched. */
+function clarify(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return canvas;
   const image = context.getImageData(0, 0, canvas.width, canvas.height);
   const data = image.data;
   const histogram = new Uint32Array(256);
@@ -131,10 +141,26 @@ export async function stopRecognizer() {
 
 const linesOf = (text: string) => text.split(/\r?\n/).map((line) => line.trim().replace(/\s+/g, " ")).filter((line) => line.length >= 3);
 
-/** Reads the name and info lines from the card in the guide. */
-export async function readCard(source: HTMLVideoElement, card: Box, mode: ReadMode = "card"): Promise<ReadText | null> {
+/** The gray levels of a canvas, for measuring the foil star. */
+function grayCanvas(canvas: HTMLCanvasElement) {
+  const data = canvas.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height).data;
+  return { width: canvas.width, height: canvas.height, data: Uint8Array.from({ length: canvas.width * canvas.height }, (_, index) => Math.round(0.299 * data[index * 4]! + 0.587 * data[index * 4 + 1]! + 0.114 * data[index * 4 + 2]!)) };
+}
+
+/** The foil mark in any of the lines read from a canvas. */
+function foilIn(lines: Glyph[][], canvas: HTMLCanvasElement): boolean | undefined {
+  if (!lines.some((line) => line.length > 4)) return undefined;
+  const gray = grayCanvas(canvas);
+  return lines.map((line) => foilMark(line, gray)).find((found) => found !== undefined);
+}
+
+/**
+ * Reads the name and info lines from the card in the guide. tilted: the card's corners when it was found away from the
+ * outline; the first areas are then read from the card drawn upright, the wider ones still from the outline.
+ */
+export async function readCard(source: HTMLVideoElement, card: Box, mode: ReadMode = "card", tilted: Quad | null = null): Promise<ReadText | null> {
   if (window.__manaVaultScanText) return window.__manaVaultScanText();
-  if (isApp()) return readOnPhone(source, card, mode);
+  if (isApp()) return readOnPhone(source, card, mode, tilted);
   if (!worker) await loadRecognizer();
   if (!worker) return null;
   const limit = { width: source.videoWidth, height: source.videoHeight };
@@ -144,29 +170,27 @@ export async function readCard(source: HTMLVideoElement, card: Box, mode: ReadMo
       width: card.width * SMALL_CARD, height: card.height * SMALL_CARD,
     };
   }
-  const read = async (parts: Box[]) => {
+  let foil: boolean | undefined;
+  const read = async (parts: Box[], marks = false) => {
     let text = "";
-    for (const part of parts) text += `${(await worker!.recognize(prepare(source, card, part, 1000, limit))).data.text}\n`;
+    for (const part of parts) {
+      const canvas = tilted && mode === "card" ? clarify(drawPart(source, tilted, part, 1000)) : prepare(source, card, part, 1000, limit);
+      const { data } = await worker!.recognize(canvas, {}, { text: true, blocks: marks });
+      text += `${data.text}\n`;
+      if (marks) foil ??= foilIn((data.blocks ?? []).flatMap((block) => block.paragraphs).flatMap((item) => item.lines)
+        .map((line) => line.words.flatMap((word) => word.symbols).map((symbol) => ({ text: symbol.text, left: symbol.bbox.x0, top: symbol.bbox.y0, right: symbol.bbox.x1, bottom: symbol.bbox.y1 }))), canvas);
+    }
     return text;
   };
   const name = await read(mode === "card" ? [NAME_PART] : NAME_STRIPS);
-  const info = await read(mode === "card" ? [INFO_PART] : INFO_STRIPS);
-  return { lines: linesOf(name).slice(0, 8), info: info.slice(0, 300) };
+  const info = await read(mode === "card" ? [tilted ? { ...INFO_PART, height: 0.15 } : INFO_PART] : INFO_STRIPS, true);
+  return { lines: linesOf(name).slice(0, 8), info: info.slice(0, 300), ...(foil === undefined ? {} : { foil }) };
 }
 
-/** Part of the video as a JPEG for the phone's text recognition, no wider than a limit; small parts can be enlarged. */
-function picture(source: HTMLVideoElement, area: Box, limit: number, enlarge = 1) {
-  const left = Math.max(0, area.x);
-  const top = Math.max(0, area.y);
-  const width = Math.min(source.videoWidth, area.x + area.width) - left;
-  const height = Math.min(source.videoHeight, area.y + area.height) - top;
-  if (width <= 0 || height <= 0) return null;
-  const scale = Math.min(enlarge, limit / width);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(width * scale));
-  canvas.height = Math.max(1, Math.round(height * scale));
-  canvas.getContext("2d")?.drawImage(source, left, top, width, height, 0, 0, canvas.width, canvas.height);
-  return { left, top, scale, image: canvas.toDataURL("image/jpeg", 0.9).replace(/^data:[^,]*,/, "") };
+/** Part of the card as a JPEG for the phone's text recognition, no wider than a limit; small parts can be enlarged. */
+function picture(source: HTMLVideoElement, quad: Quad, part: Box, limit: number, enlarge = 1) {
+  const canvas = drawPart(source, quad, part, Math.min(limit, partWidth(quad, part) * enlarge));
+  return { part, canvas, image: canvas.toDataURL("image/jpeg", 0.9).replace(/^data:[^,]*,/, "") };
 }
 
 /**
@@ -174,25 +198,29 @@ function picture(source: HTMLVideoElement, area: Box, limit: number, enlarge = 1
  * close-up of the bottom edge, as sharp as the camera gives it, for the small info line. Each line read is sorted into
  * the name line or the info line by where it sits on the card.
  */
-export async function readOnPhone(source: HTMLVideoElement, card: Box, mode: ReadMode = "card"): Promise<ReadText | null> {
-  const margin = mode === "card" ? 0.08 : 0.2;
-  const target = mode === "small"
+export async function readOnPhone(source: HTMLVideoElement, card: Box, mode: ReadMode = "card", tilted: Quad | null = null): Promise<ReadText | null> {
+  const target = mode === "card" && tilted ? tilted : quadOf(mode === "small"
     ? { x: card.x + (card.width * (1 - SMALL_CARD)) / 2, y: card.y + (card.height * (1 - SMALL_CARD)) / 2, width: card.width * SMALL_CARD, height: card.height * SMALL_CARD }
-    : card;
+    : card);
+  // a smaller card is looked for in the whole outline and the margin around it
+  const margin = mode === "card" ? 0.08 : mode === "wide" ? 0.2 : (1.4 / SMALL_CARD - 1) / 2;
   const slack = mode === "card" ? 0.03 : 0.12;
-  const whole = picture(source, { x: card.x - card.width * margin, y: card.y - card.height * margin, width: card.width * (1 + 2 * margin), height: card.height * (1 + 2 * margin) }, 1280);
-  const close = picture(source, { x: target.x - target.width * 0.06, y: target.y + target.height * (0.84 - slack), width: target.width * 0.82, height: target.height * (0.2 + 2 * slack) }, 1400, 2);
-  if (!whole) return null;
-  const read = async (part: typeof whole) => (await native().recognize({ image: part.image })).lines.map((line) => ({
-    text: line.text,
-    x: (part.left + line.left / part.scale - target.x) / target.width,
-    y: (part.top + (line.top + line.bottom) / 2 / part.scale - target.y) / target.height,
-  }));
-  const [all, bottom] = await Promise.all([read(whole), close ? read(close) : []]);
+  const whole = picture(source, target, { x: -margin, y: -margin, width: 1 + 2 * margin, height: 1 + 2 * margin }, 1280);
+  const close = picture(source, target, { x: -0.06, y: 0.84 - slack, width: 0.82, height: 0.2 + 2 * slack }, 1400, 2);
+  const read = async ({ part, canvas, image }: typeof whole, symbols = false) => {
+    const { lines } = await native().recognize({ image, ...(symbols ? { symbols } : {}) });
+    return lines.map((line: TextLine) => ({
+      text: line.text, symbols: line.symbols ?? [],
+      x: part.x + (line.left / canvas.width) * part.width,
+      y: part.y + ((line.top + line.bottom) / 2 / canvas.height) * part.height,
+    }));
+  };
+  const [all, bottom] = await Promise.all([read(whole), read(close, true)]);
   const text = sortLines(all, mode);
+  const foil = foilIn(bottom.map((line) => line.symbols), close.canvas);
   // the close-up is the better read; the whole picture stands in when nothing was found in it
   const info = sortLines(bottom, mode).info;
-  return /\d/.test(info) ? { ...text, info } : text;
+  return { ...text, ...(/\d/.test(info) ? { info } : {}), ...(foil === undefined ? {} : { foil }) };
 }
 
 /** Sorts lines (positions as fractions of the card) into the name line near the top and the info line at the bottom left. */

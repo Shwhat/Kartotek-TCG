@@ -21,6 +21,7 @@ import { ContextMenuHost } from "./ContextMenu";
 import { PurchasesView } from "../views/PurchasesView";
 import { WikiView } from "../views/WikiView";
 import { PlayView } from "../views/PlayView";
+import { SettingsView } from "../views/SettingsView";
 import { PhysicalLibraryView } from "../views/PhysicalLibraryView";
 import { Dock } from "./Dock";
 import { type Bar, ModeTabs, TitleBar, UndoButtons, useVaultBar } from "./MenuBar";
@@ -35,6 +36,7 @@ function CenterView({ actions, onFilters }: { actions: Record<string, Action>; o
   if (store.cardPage) return <CardPage actions={actions} />;
   if (store.view === "about") return <About />;
   if (store.view === "admin") return <AdminView />;
+  if (store.view === "settings") return <SettingsView actions={actions} />;
   if (store.view === "home") return <HomeView actions={actions} />;
   if (store.view === "collection") return <CollectionView actions={actions} />;
   if (store.view === "library") return <PhysicalLibraryView />;

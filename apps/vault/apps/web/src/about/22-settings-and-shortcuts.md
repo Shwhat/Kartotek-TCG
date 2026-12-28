@@ -1,12 +1,28 @@
 # Settings and shortcuts
 
+## The Settings page
+
+**Settings...** in the account menu (your user name at the top right, or Menu on the phone) holds your own settings. They apply to your account only. Settings for the whole server are in [Administration](/about/administration), which only admins see.
+
+| Page | What is on it |
+|---|---|
+| Account | Change password, your signed-in phones, and notifications in the Android app |
+| Appearance | Theme, prices on pictures, card layout |
+| Prices | Main price source, buylist prices in lists |
+| Search, collections and decks | Grouping, sorting, layout and card size, every printing, and which printings searches show |
+| Scanner | Every scanner setting, and the condition and language of new scans |
+| Proxies | The print list's order and layout, and the sheet settings |
+| Library | Tracking physical locations, and the layout of Library cards |
+
+The View menu and the options on each tab change the same settings, so use whichever is closer. Changes are saved at once. **Close** or Esc goes back to where you were.
+
 ## Preferences
 
 Preferences are saved for your account on the server and follow you to every browser and device. Theme, card layout, list groupings, sorts, Show every printing, scanner settings, the proxy sheet and saved workspaces also change at once on the other pages and devices open for your account; where each device is working (the open collection or deck and where new cards go) stays its own until it is reloaded. The scanned list is kept on each device (see [Scanning cards](/about/scanning-cards)).
 
 | Setting | Choices | Default | Where to change it |
 |---|---|---|---|
-| Theme | Light, Dark, System | Light | View menu, phone Menu |
+| Theme | Light, Dark, System, Kartotek Light, Kartotek Dark, Kartotek System. The two System choices follow your device between light and dark. | Kartotek Light | View menu, phone Menu |
 | Track actual physical locations | On, Off | Off | Library settings; turning off retains allocations |
 | Decimal taxonomy order and codes | Category/role display order and independently editable filing codes | Initial 50-node taxonomy | Library settings, Taxonomy collection; changes are saved per collection |
 | Library sharing | On, Off | Off | Library settings; only the collection owner can change sharing |
@@ -19,23 +35,23 @@ Preferences are saved for your account on the server and follow you to every bro
 | Where new cards go | The collection or deck selected last | Your first collection | Clicking a collection or deck in its panel outside the Collection and Decks tabs, ADDING TO in the status bar, + Add in the collection view, C |
 | Target collection | Any of your collections | Your first collection | Collections panel, collection switcher, ADDING TO in the status bar, + Add in the collection view, C |
 | Open collection | Any of your collections, or All collections | Your first collection | Collection switcher, Collections panel |
-| Search layout, desktop and phone | Grid, Binder, List | Grid | Options in card search, the deck's Add tab and the trade view; each device type remembers its own |
-| Search card size | Small, Medium, Large | Medium | Options in card search (Grid layout) |
-| Show every printing | On, Off | Off | Options in card search |
-| Include wishlists | On, Off | Off | Options in All collections |
+| Search layout, desktop and phone | Grid, Binder, List | Grid | The bar in card search, the deck's Add tab and the trade view; each device type remembers its own |
+| Search card size | Small, Medium, Large | Medium | The bar in card search (Grid layout) |
+| Show every printing | On, Off | Off | The bar in card search |
+| Include wishlists | On, Off | Off | The bar in All collections |
 | All cards, not only for trade | On, Off | Off | The You give search of a trade |
 | Switcher sort (collections, decks) | Recently opened, Name, Date created, Card count, Value (collections), Format and Commander (decks) | Recently opened | Sort in the switcher list |
 | Recently opened | When each collection and deck was last opened | None | Opening a collection or deck |
-| Collection sort | Name, Price, highest first, Price, lowest first, Quantity, Set and number | Name | Options in the collection view |
-| Collection layout, desktop | Grid, Binder, List | Grid | Options in the collection view, Grid layout, Binder layout, List layout, B |
+| Collection sort | Name, Price, highest first, Price, lowest first, Quantity, Set and number | Name | The bar in the collection view |
+| Collection layout, desktop | Grid, Binder, List | Grid | The bar in the collection view, Grid layout, Binder layout, List layout, B |
 | Collection layout, phone | Grid, Binder, List | Grid | Options in the collection view on a phone |
-| Card size | Small, Medium, Large | Medium | Options in the collection view (Grid layout) |
+| Card size | Small, Medium, Large | Medium | The bar in the collection view (Grid layout) |
 | Deck view | List, Text, Stacks, Grid | List | The deck's Cards tab |
 | Deck groups | Type, Mana value, Color, Rarity, Tag, None | Type | Group on the deck's Cards tab |
 | Deck sort | Name, Mana value, Price | Name | Sort on the deck's Cards tab |
-| Prices on pictures | On, Off | Off | View menu |
+| Prices on pictures | On, Off | On | View menu |
 | Print list sort | Order added, Name, Set, Mana value, Rarity, Color, Price, Count | Order added | Sort on the Print tab |
-| Print list layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Options on the Print tab |
+| Print list layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Above the list on the Print tab |
 | Printing chooser layout and card size | Grid, List, Binder; Small, Medium, Large | Grid, Medium | Options in the printing chooser |
 | Add existing copies... layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Options in Add existing copies... |
 | Card layout | Where the count, printings, finish, status marks, price and buttons sit; one layout for all sections or one per section | Pips in one row under the picture with the price at its right, buttons at the bottom, same layout everywhere | View, Card layout... |

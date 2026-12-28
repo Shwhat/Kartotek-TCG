@@ -35,6 +35,7 @@ A ready-made Docker image for AMD64 and ARM64 is published as ghcr.io/shwhat/kar
 - Sending is limited to accounts on the same server.
 - Imports accept files up to 5 MB and 5,000 rows; backups up to 250 MB.
 - Card pictures not downloaded to the server need internet access to Scryfall's image servers.
+- The Magic rules in the Wiki need internet access to Wizards of the Coast's website to download and update.
 - Prices are as old as the last card database update. Price history has one entry per day a price changed.
 - Only English printings and Scryfall's unofficial languages are kept; official translations are not.
 - The server update check reads GitHub's release list; installing an update is done in Dockhand.
@@ -71,6 +72,7 @@ A ready-made Docker image for AMD64 and ARM64 is published as ghcr.io/shwhat/kar
 | Fontsource font files (33 families) | Built-in Forge fonts | SIL Open Font License 1.1 |
 | Fastify, @fastify/static | Web server | MIT |
 | Scryfall data and pictures (Art Tags and Oracle Tags included) | Card data, tags, prices and card pictures | Scryfall's API terms; card pictures are by Wizards of the Coast |
+| Magic: The Gathering Comprehensive Rules | The Magic rules in the Wiki, downloaded by the server from Wizards of the Coast | © Wizards of the Coast LLC; not included with Kartotek |
 | csv-parse | Reading CSV files | MIT |
 | stream-json, stream-chain | Reading the card catalog and MTGJSON's files one entry at a time | BSD 3-Clause |
 | MTGJSON data | Card records, store prices and history, booster contents, sealed products and barcodes, decklists, TCGplayer SKUs, keyword and card type lists | MIT |

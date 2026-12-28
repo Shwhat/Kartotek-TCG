@@ -10,8 +10,8 @@ export const MENUS: Menu[] = [
   },
   {
     id: "view", name: "View", items: [
-      "view.purchases", "view.wiki", "view.forge", "-", "theme.light", "theme.dark", "theme.system", "-", "prices.pictures", "prices.source", "prices.buylist", "cardLayout", "-",
-      "view.library", "view.play", "panel.filters", "panel.collections", "panel.decks", "panel.card", "panel.decklist", "panel.review",
+      "view.purchases", "view.wiki", "view.forge", "-", "theme.light", "theme.dark", "theme.system", "-", "theme.kartotekLight", "theme.kartotekDark", "theme.kartotekSystem", "-", "prices.pictures", "prices.source", "prices.buylist", "cardLayout", "-",
+      "panel.filters", "panel.collections", "panel.decks", "panel.card", "panel.decklist", "panel.review",
       "panel.sets", "panel.properties", "panel.saved",
     ],
   },
@@ -34,10 +34,11 @@ export const MODE_TABS: Array<{ action: string; name: string; view: string }> = 
 ];
 
 /**
- * The account menu at the top right (desktop and phone). Workspaces live here since 0.18.0: switching (the list of
+ * The account menu at the top right (desktop and phone). Settings holds what belongs to the account; Administration, for
+ * admins only, holds what applies to the whole server, so the two are kept apart. Workspaces live here since 0.18.0: switching (the list of
  * workspaces) and saving, managing and resetting them. Workspaces are left out on a phone (DESKTOP_ONLY).
  */
-export const ACCOUNT_MENU = ["inbox", "password", "devices", "admin", "-", "workspaces", "-", "workspace.save", "workspace.manage", "workspace.reset", "-", "signout"];
+export const ACCOUNT_MENU = ["inbox", "settings", "-", "workspaces", "-", "workspace.save", "workspace.manage", "workspace.reset", "-", "admin", "-", "signout"];
 export const APP_MENU = ["app.sync", "app.notifications", "app.update"];
 
 /** Menu items that only make sense with the desktop panels. */

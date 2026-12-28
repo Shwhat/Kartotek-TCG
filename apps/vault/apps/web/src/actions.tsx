@@ -1,6 +1,7 @@
 import { APP_NAME } from "./brand.js";
 // ---------- actions: every command is defined once and called by name from menus, tabs, buttons and keys ----------
 import { addCard, addCardToWishlist } from "./components/AddButtons";
+import { withPricePlaced } from "./card-layout";
 import { cardLayoutDialog } from "./components/CardFrame";
 import { useMemo } from "react";
 import { addFromDeckDialog } from "./views/ProxiesView";
@@ -17,7 +18,7 @@ import { addDeckToCollectionDialog } from "./components/ItemMenus";
 import { preconCollectionDialog, preconDeckDialog } from "./components/Precons";
 import { barcodeDialog, virtualPacksDialog } from "./components/PurchaseDialogs";
 import { refreshCardSearches } from "./card-search";
-import { type Prefs, savePrefsNow } from "./prefs";
+import { type Prefs, savePrefsNow, type Theme } from "./prefs";
 import { editTextDialog, formatDialog, tagsDialog } from "./components/DeckDialogs";
 import { entryKey } from "./library-state";
 import { exportDialog, importPages, newPageDialog, newPageFromWeb, openWikiPage, templatesDialog } from "./components/NotesPane";
@@ -39,6 +40,19 @@ export type Action = {
 /** Every keyboard shortcut, in the order the shortcut list shows them. */
 /** The stores an account can choose as its main price source (0.21.0); only stores priced in US dollars, so totals stay in one currency. */
 export const PRICE_SOURCES: Array<[Prefs["mainPriceSource"], string]> = [["tcgplayer", "TCGplayer"], ["cardkingdom", "Card Kingdom"], ["cardsphere", "CardSphere"], ["scryfall", "Scryfall"]];
+
+export const PRICE_SOURCE_NOTE = "Collection value, statistics, deck value, Purchases, trades, the print list and sorting by price use this store. When it has no price for a printing and finish, TCGplayer, Scryfall, Card Kingdom and CardSphere are tried in that order. Value when pulled and Value when added keep the price they were saved with.";
+
+/** Changes the account's main price source and loads every price again. */
+export async function setPriceSource(store: Store, source: Prefs["mainPriceSource"]) {
+  if (source === store.prefs.mainPriceSource) return;
+  // saved at once, so the prices loaded next come from the new source
+  await savePrefsNow({ ...store.prefs, mainPriceSource: source });
+  store.adoptPrefs({ mainPriceSource: source });
+  await store.refreshAfterChange();
+  refreshCardSearches();
+  store.flash(`Prices now come from ${PRICE_SOURCES.find(([id]) => id === source)?.[1] ?? source}`);
+}
 
 export const SHORTCUTS: Array<[group: string, key: string, action: string]> = [
   ["Search", "/", "find"],
@@ -127,9 +141,9 @@ export function useActions(store: Store): Record<string, Action> {
         else store.showPanel(panel);
       },
     });
-    const theme = (value: "light" | "dark" | "system", label: string, icon: string): Action => ({
+    const theme = (value: Theme, label: string, icon: string): Action => ({
       label, icon, on: prefs.theme === value,
-      run: () => { store.setPrefs({ theme: value }); store.flash(label); },
+      run: () => { store.setPrefs({ theme: value }); store.flash(`${label} theme`); },
     });
     const allTrade = markable.length > 0 && markable.every((item) => item.trade >= item.quantity && !item.proxy);
     const deckCard = store.view === "deck" && store.selection?.view === "deck" ? deck?.cards.find((card) => String(card.entry_id) === store.selection?.key) ?? null : null;
@@ -157,22 +171,15 @@ export function useActions(store: Store): Record<string, Action> {
       },
       "prices.pictures": {
         label: "Prices on pictures", short: "Prices", icon: prefs.currency, on: prefs.pricesOnPictures,
-        run: () => { store.setPrefs({ pricesOnPictures: !prefs.pricesOnPictures }); store.flash(prefs.pricesOnPictures ? "Prices on pictures off" : "Prices on pictures on"); },
+        run: () => { store.setPrefs(prefs.pricesOnPictures ? { pricesOnPictures: false } : { pricesOnPictures: true, cardLayout: withPricePlaced(prefs.cardLayout) }); store.flash(prefs.pricesOnPictures ? "Prices on pictures off" : "Prices on pictures on"); },
       },
       cardLayout: { label: "Card layout...", short: "Card layout", icon: "panels", run: cardLayoutDialog },
       // 0.21.0: the store whose prices every figure uses, chosen per account
       "prices.source": {
         label: "Main price source...", short: "Price source", icon: prefs.currency,
         run: () => dialog("Main price source", [["source", "Main price source", prefs.mainPriceSource, "select", PRICE_SOURCES]], async (values) => {
-          const source = String(values.source) as Prefs["mainPriceSource"];
-          if (source === prefs.mainPriceSource) return;
-          // saved at once, so the prices loaded next come from the new source
-          await savePrefsNow({ ...prefs, mainPriceSource: source });
-          store.adoptPrefs({ mainPriceSource: source });
-          await store.refreshAfterChange();
-          refreshCardSearches();
-          store.flash(`Prices now come from ${PRICE_SOURCES.find(([id]) => id === source)?.[1] ?? source}`);
-        }, "Save", <p className="note">Collection value, statistics, deck value, Purchases, trades, the print list and sorting by price use this store. When it has no price for a printing and finish, TCGplayer, Scryfall, Card Kingdom and CardSphere are tried in that order. Value when pulled and Value when added keep the price they were saved with.</p>, 480),
+          await setPriceSource(store, String(values.source) as Prefs["mainPriceSource"]);
+        }, "Save", <p className="note">{PRICE_SOURCE_NOTE}</p>, 480),
       },
       "prices.buylist": {
         label: "Buylist prices in lists", short: "Buylist", icon: prefs.currency, on: prefs.showBuylist,
@@ -439,9 +446,12 @@ export function useActions(store: Store): Record<string, Action> {
         label: store.redoStack.length ? `Redo ${store.redoStack[store.redoStack.length - 1]!.label}` : "Redo", short: "Redo", icon: "redo", key: "Ctrl+Y",
         disabled: !store.redoStack.length, run: () => void store.redo(),
       },
-      "theme.light": theme("light", "Light theme", "sun"),
-      "theme.dark": theme("dark", "Dark theme", "theme"),
-      "theme.system": theme("system", "System theme", "system"),
+      "theme.light": theme("plain-light", "Light", "sun"),
+      "theme.dark": theme("plain-dark", "Dark", "theme"),
+      "theme.system": theme("plain-system", "System", "system"),
+      "theme.kartotekLight": theme("light", "Kartotek Light", "sun"),
+      "theme.kartotekDark": theme("dark", "Kartotek Dark", "theme"),
+      "theme.kartotekSystem": theme("system", "Kartotek System", "system"),
       "panel.filters": panelAction("filters"),
       "panel.collections": panelAction("collections"),
       "panel.decks": panelAction("decks"),
@@ -502,6 +512,10 @@ export function useActions(store: Store): Record<string, Action> {
       admin: {
         label: "Administration...", short: "Administration", icon: "gear", disabled: !store.user.admin,
         run: () => store.openAdmin(),
+      },
+      settings: {
+        label: "Settings...", short: "Settings", icon: "colsettings", on: store.view === "settings",
+        run: () => store.openSettings(),
       },
       devices: {
         label: "Devices...", short: "Devices", icon: "phone",

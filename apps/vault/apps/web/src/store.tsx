@@ -20,6 +20,7 @@ import {
 } from "./types";
 import { candidateLabel } from "./components/LibraryDialogs";
 import { type Finish, parseQuickAdd } from "./deck-rules";
+import type { Bracket } from "../../server/src/deck-bracket";
 import { usePhone } from "./narrow";
 import { keptValue, resetTab, setKept } from "./kept";
 import { useCardSearch } from "./card-search";
@@ -63,7 +64,9 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   const [adminTab, setAdminTab] = useState("accounts");
   const adminPage = useRef<string | null>(null);
   adminPage.current = view === "admin" ? adminTab : null;
-  const [adminReturn, setAdminReturn] = useState<View>("cards");
+  const [settingsTab, setSettingsTab] = useState("account");
+  /** Where Administration or Settings was opened from. */
+  const [adminReturn, setAdminReturn] = useState<Exclude<View, "about">>("cards");
   const [aboutSlug, setAboutSlug] = useState(() => window.location.pathname.replace(/^\/about\/?/, ""));
   const [aboutTarget, setAboutTarget] = useState<{ section: string } | null>(null);
   // each view keeps its own filters: card search, the open collection, the deck, the deck's Add tab and the two trade searches
@@ -182,15 +185,15 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     void request<{ settings: { setupDone: boolean } }>("/api/admin/overview").then((overview) => {
       if (!overview.settings.setupDone) {
         setViewState((current) => {
-          if (current !== "admin" && current !== "about") setAdminReturn(current);
+          if (current !== "admin" && current !== "settings" && current !== "about") setAdminReturn(current);
           return "admin";
         });
-        setAdminTab("setup");
+        setAdminTab("cards");
       }
     }).catch(() => undefined);
     let stopped = false;
     const poll = () => {
-      if (adminPage.current === "pictures") return Promise.resolve();
+      if (adminPage.current === "cards") return Promise.resolve();
       return request<{ status: { running: boolean; paused: boolean; done: number; total: number } }>("/api/admin/pictures").then((summary) => {
         if (stopped) return;
         adoptPictureProgress(summary.status);
@@ -280,20 +283,21 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     setView(next);
   }, [setCardPage, setView]);
 
-  /** Administration replaces the work area; closing it goes back to where it was opened from. */
-  const openAdmin = useCallback((tab = "accounts") => {
+  /** Administration and Settings replace the work area; closing them goes back to where they were opened from. */
+  const openOver = useCallback((page: "admin" | "settings") => {
     deckRequest.current++;
     setViewState((current) => {
-      if (current !== "admin" && current !== "about") setAdminReturn(current);
-      return "admin";
+      if (current !== "admin" && current !== "settings" && current !== "about") setAdminReturn(current);
+      return page;
     });
-    setAdminTab(tab);
-    shownView.current = "admin";
+    shownView.current = page;
     if (!isApp()) {
-      writePath(pathFor("admin", cardPagesRef.current.admin ?? null));
+      writePath(pathFor(page, cardPagesRef.current[page] ?? null));
     } else if (window.location.pathname.startsWith("/about")) window.history.pushState(null, "", "/");
   }, [pathFor, writePath]);
+  const openAdmin = useCallback((tab = "accounts") => { setAdminTab(tab); openOver("admin"); }, [openOver]);
   const closeAdmin = useCallback(() => setView(adminReturn), [adminReturn, setView]);
+  const openSettings = useCallback((tab = "account") => { setSettingsTab(tab); openOver("settings"); }, [openOver]);
 
   /** Going anywhere else closes the About guide, so it never hides what was opened. */
   const leaveAbout = useCallback((skipHistory = false) => {
@@ -536,6 +540,11 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     anchor.current = null;
   }, [prefs.openCollection, prefs.allWishlists]);
 
+  // the owned copies of a card are listed over every collection, so opening one collection ends that list
+  useEffect(() => {
+    if (prefs.openCollection !== ALL_COLLECTIONS) setFacets(({ owned: _owned, ...rest }) => rest);
+  }, [prefs.openCollection]);
+
   useEffect(() => {
     if (prefs.openCollection) recordItem("collection", prefs.openCollection, true);
   }, [prefs.openCollection, recordItem]);
@@ -618,7 +627,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
         console.error("Could not refresh card database status", reason);
       }
     };
-    const polling = startPolling(refresh, () => adminPage.current === "catalog" || adminPage.current === "setup" ? Math.min(delay, 4000) : delay);
+    const polling = startPolling(refresh, () => adminPage.current === "cards" ? Math.min(delay, 4000) : delay);
     catalogPoll.current = polling.refresh;
     return () => {
       active = false;
@@ -1170,7 +1179,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   }, [pushUndo, flash, fail, reloadDeck]);
 
   /** Changes the open deck's format, description or cover card. */
-  const updateDeckInfo = useCallback(async (change: { format?: string; description?: string; coverCardId?: string | null }, done: string) => {
+  const updateDeckInfo = useCallback(async (change: { format?: string; description?: string; coverCardId?: string | null; bracket?: Bracket | null }, done: string) => {
     const current = live.current.deck;
     if (!current) return false;
     try {
@@ -1292,10 +1301,10 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   }, [prefs.workspaces, setPrefs, setView, flash]);
 
   const saveWorkspace = useCallback((name: string) => {
-    const workspaceView = view === "about" ? lastView : view;
+    const workspaceView = view === "about" ? lastView : view === "settings" ? (adminReturn === "forge" ? "cards" : adminReturn) : view;
     setPrefs((current) => ({ workspaces: { ...current.workspaces, [name]: { layout: clone(workspaceView === "forge" ? current.forgeLayout : current.layout), view: workspaceView } }, ...(workspaceView === "forge" ? { forgeWorkspace: name } : { workspace: name }) }));
     flash(`Workspace ${name} saved`);
-  }, [view, lastView, setPrefs, flash]);
+  }, [view, lastView, adminReturn, setPrefs, flash]);
 
   const deleteWorkspace = useCallback((name: string) => {
     setPrefs((current) => {
@@ -1313,6 +1322,9 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     const term = collectionFilter.trim().toLowerCase();
     const currency = prefs.currency;
     const panel = filterSets.collection;
+    // counted like OWNED in card search: no proxies, and nothing from a wishlist
+    const { owned } = facets;
+    const wishlists = new Set(owned ? (collections ?? []).filter((item) => item.kind === "wishlist").map((item) => item.id) : []);
     const shown = (collection ?? []).filter((entry) =>
       (!term || `${entry.name} ${entry.set_name} ${entry.set_code} ${entry.collection_name ?? ""}`.toLowerCase().includes(term)) &&
       matchesFilters(entry, panel, collectionMatch) &&
@@ -1324,6 +1336,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       (!facets.finish || String(entry.foil) === facets.finish) &&
       (!facets.trade || entry.trade > 0) &&
       (!facets.proxy || !!entry.proxy) &&
+      (!owned || (("cardId" in owned ? entry.id === owned.cardId : entry.oracle_id === owned.oracleId) && !entry.proxy && !wishlists.has(entry.collection_id ?? ""))) &&
       (!facets.inDeck || (facets.inDeck === "yes" ? !!entry.decks?.length : !entry.decks?.length)));
     const price = (entry: CollectionEntry) => copyPrice(entry, currency);
     const byName = (a: CollectionEntry, b: CollectionEntry) => a.name.localeCompare(b.name) || a.set_code.localeCompare(b.set_code);
@@ -1338,7 +1351,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       color: (a, b) => COLOR_RANK.indexOf(colorRank(a.colors)) - COLOR_RANK.indexOf(colorRank(b.colors)) || byName(a, b),
     };
     return prefs.collectionSort === "name" ? shown : [...shown].sort(sorts[prefs.collectionSort]);
-  }, [collection, collectionFilter, facets, prefs.currency, prefs.collectionSort, filterSets.collection, collectionMatch]);
+  }, [collection, collectionFilter, facets, prefs.currency, prefs.collectionSort, filterSets.collection, collectionMatch, collections]);
 
   const setFacet = useCallback((change: Facets) => {
     setFacets((current) => {
@@ -1421,6 +1434,22 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     leaveAbout();
   }, [library, markRecent, leaveAbout]);
 
+  /** Lists the copies behind OWNED in card search, in All collections: every printing for a card, one printing with Show every printing. */
+  const showOwned = useCallback((card: Card) => {
+    // only the owned copies are listed, whatever was filtered or picked before
+    setCollectionFilter("");
+    clearFilters("collection");
+    setFacets({ owned: card.printings && card.oracle_id
+      ? { label: card.name, oracleId: card.oracle_id }
+      : { label: `${card.name} (${card.set_code.toUpperCase()}) ${card.collector_number}`, cardId: card.id } });
+    setBinderPage(0);
+    setChecked(new Set());
+    setCollectionTab("cards");
+    if (live.current.prefs.openCollection !== ALL_COLLECTIONS) library.openCollection(ALL_COLLECTIONS);
+    setView("collection");
+    if (cardPagesRef.current.collection) setCardPage(null);
+  }, [clearFilters, library, setView, setCardPage]);
+
   /** A single click on a collection or deck: it becomes where new cards go, and nothing else opens or closes. */
   const targetCollection = useCallback((id: string) => {
     if (id === ALL_COLLECTIONS) return;
@@ -1460,7 +1489,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
 
   return {
     user, prefs, setPrefs, adoptPrefs, searchVisibilityBypass, setSearchVisibilityBypass, dockLayout, setLayout, showPanel, focusPanel,
-    view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, serverName, pictureProgress, adoptPictureProgress,
+    view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, settingsTab, setSettingsTab, openSettings, closeSettings: closeAdmin, serverName, pictureProgress, adoptPictureProgress,
     filters, setFilters, filtersActive, cards, loading, searchError, searchInput, search,
     ownedHooks, filterSets, filterScope, scopeFilters, setScopeFilters, clearFilters, tradeSide, setTradeSide,
     collection, visibleCollection, collectionFilter, setCollectionFilter, reloadCollection, facets, setFacet, binderPage, setBinderPage,
@@ -1479,7 +1508,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     addToCollection, setCollectionQuantity, addToDeck, addEntriesToDeck, setDeckQuantity, moveDeckCard, linkOwnedCopies, markUpgrade,
     showReview, downloadBackup, restoreBackup, loadCandidates, setDeckLinks, restoreDeck, loadDeck, restoreWishes,
     applyWorkspace, saveWorkspace, deleteWorkspace,
-    scannerOpen, setScannerOpen, ...scan, cardPage, setCardPage: showCardPage, pressTab, contextMenu, setContextMenu, openCollection, targetCollection, targetDeck,
+    scannerOpen, setScannerOpen, ...scan, cardPage, setCardPage: showCardPage, pressTab, contextMenu, setContextMenu, openCollection, showOwned, targetCollection, targetDeck,
     refreshAfterChange,
   };
 }

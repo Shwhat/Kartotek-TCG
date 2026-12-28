@@ -36,7 +36,7 @@ A buylist price is what a store pays for a card. The buylist of a card is the hi
 
 Each card database update saves the day's Scryfall prices of every printing whose price changed since the last saved day. Each day's MTGJSON prices are saved the same way for every store: a day is kept only when it differs from the day before, and a day already saved is never changed. ManaWorks Vault's own history older than 90 days is kept.
 
-The first time, an admin can download MTGJSON's last 90 days of every store's prices (Administration, Card database, MTGJSON), so the charts start with history; see [Administration](/about/administration).
+The first time, an admin can download MTGJSON's last 90 days of every store's prices (Administration, Cards and pictures, Other card data), so the charts start with history; see [Administration](/about/administration).
 
 **Price history** on the card page shows one line per store for the finish chosen (Regular, Foil, Etched). The store buttons choose **US dollar stores** (every store priced in US dollars on one chart, the main source first) or one store; Cardmarket and Cardhoarder are shown on their own. Each store keeps its color; a legend names them and each line is labeled at its end. Moving over the chart shows the day and every store's price under the pointer. **Show table** lists every day with each store's price. A printing with no saved history shows "No price history yet. Prices are saved with each card database update and each day's MTGJSON prices."
 

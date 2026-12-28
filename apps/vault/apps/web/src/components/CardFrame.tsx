@@ -65,16 +65,23 @@ function CardLayoutEditor() {
   const [picked, setPicked] = useState<PipItem | null>(null);
   const layout = layoutFor(prefs, section);
   const save = (next: PipLayout) => store.setPrefs({ cardLayout: setLayout(prefs, section, next) });
+  // with Prices on pictures off the price is in Hidden here too; giving it a place turns prices on
+  const pricesOff = !store.prefs.pricesOnPictures;
+  const shown = pricesOff ? moveItem(layout, "price", "off") : layout;
+  const move = (item: PipItem, slot: PipSlot | "off", before?: PipItem) => {
+    if (item === "price" && slot !== "off") store.setPrefs({ pricesOnPictures: true });
+    save(moveItem(layout, item, slot, before));
+  };
   const place = (slot: PipSlot | "off", before?: PipItem) => {
     if (!picked) return;
-    save(moveItem(layout, picked, slot, before));
+    move(picked, slot, before);
     setPicked(null);
   };
   const chip = (item: PipItem) => (
     <button key={item} type="button" draggable data-item={item} className={picked === item ? "clchip on" : "clchip"} aria-pressed={picked === item}
       onDragStart={(event) => { event.dataTransfer.setData("text/plain", item); setPicked(item); }}
       onDragEnd={() => setPicked(null)}
-      onDrop={(event) => { event.preventDefault(); event.stopPropagation(); const item2 = event.dataTransfer.getData("text/plain") as PipItem; if (item2 && item2 !== item) { save(moveItem(layout, item2, slotOf(layout, item) ?? "off", item)); setPicked(null); } }}
+      onDrop={(event) => { event.preventDefault(); event.stopPropagation(); const item2 = event.dataTransfer.getData("text/plain") as PipItem; if (item2 && item2 !== item) { move(item2, slotOf(shown, item) ?? "off", item); setPicked(null); } }}
       onDragOver={(event) => event.preventDefault()}
       onClick={(event) => { event.stopPropagation(); setPicked(picked === item ? null : item); }}>{ITEM_NAME[item]}</button>
   );
@@ -86,18 +93,18 @@ function CardLayoutEditor() {
       onDrop={(event) => {
         event.preventDefault();
         const item = event.dataTransfer.getData("text/plain") as PipItem;
-        if (item) save(moveItem(layout, item, slot));
+        if (item) move(item, slot);
         setPicked(null);
       }}>
       <span className="clname" aria-hidden="true">{slot === "off" ? "Hidden" : SHORT[slot]}</span>
-      {(slot === "off" ? hiddenItems(layout) : layout[slot]).map(chip)}
+      {(slot === "off" ? hiddenItems(shown) : shown[slot]).map(chip)}
     </div>
   );
   return (
     <div className="cleditor">
       <label className="checkrow"><input type="checkbox" checked={prefs.same} onChange={(event) => store.setPrefs({ cardLayout: setSame(prefs, event.target.checked, section) })} /> Same layout everywhere</label>
       {!prefs.same && <Segments label="Section" value={section} options={LAYOUT_SECTIONS} onChange={setSection} />}
-      <p className="note">Drag each item to a place around the card, or into Hidden. Or click an item, then click a place.</p>
+      <p className="note">Drag each item to a place around the card, or into Hidden. Or click an item, then click a place. An item shows only on cards it applies to.</p>
       <div className="clsample">
         <div className="clpicture">
           {zone("tl", "corner tl")}{zone("tr", "corner tr")}{zone("bl", "corner bl")}{zone("br", "corner br")}
@@ -109,7 +116,7 @@ function CardLayoutEditor() {
       </div>
       <div className="clhidden">{zone("off", "off")}</div>
       <div className="btnrow end">
-        <button type="button" className="btn" onClick={() => save(defaultPipLayout())}>Reset to default</button>
+        <button type="button" className="btn" onClick={() => { store.setPrefs({ pricesOnPictures: true }); save(defaultPipLayout()); }}>Reset to default</button>
       </div>
     </div>
   );

@@ -90,6 +90,10 @@ try {
   // Switching tabs keeps the same bars on the page, so nothing flashes, and the menus stay the same.
   const everywhere = await menus();
   assert.deepEqual(await page.locator('#titlebar #menubar > *').allInnerTexts(),['File','View','Help']);
+  for (const id of ['view.library','view.play']) {
+    assert.equal(everywhere.View.includes(id),false);
+  }
+  for (const label of ['Library','Play']) await tab(label).waitFor();
   await page.evaluate(()=>{ window.bars = ['#titlebar','#modetabs','#main','#status'].map(id=>document.querySelector(id)); });
   const sameBars = () => page.evaluate(()=>window.bars.every(bar=>bar.isConnected));
   await button('Forge').click();
@@ -119,13 +123,13 @@ try {
   await link('New project').click();
   await name.fill('Sample divider');
   await editor.waitFor();
-  await pick('View','Dark theme');
+  await pick('View','Kartotek Dark');
   await page.locator('html[data-theme=dark]').waitFor();
   const frame = editor.contentFrame();
   await frame.locator('html[data-theme=dark]').waitFor();
   assert.equal(await frame.locator('#menubar').isVisible(),false);
   assert.deepEqual(await menus(),everywhere);
-  assert.equal(await checked('View','Dark theme'),true);
+  assert.equal(await checked('View','Kartotek Dark'),true);
   assert.equal(await chosen('View','3D preview'),true);
   await choose('View','2D layout');
   await frame.locator('[data-view="2d"].on').waitFor();
@@ -198,9 +202,13 @@ try {
   await pick(user,'Sample layout workspace');
   await float.waitFor();
   assert.equal(await checked(user,'Sample layout workspace'),true);
+  assert.equal(await checked(user,'Deck building workspace'),false);
   // the other tabs keep their own panels, and cannot use these
   await tab('Search').click();
   await float.waitFor({state:'detached'});
+  // only the workspace in use is checked: the Forge one on the Forge tab, the other tabs' own elsewhere
+  assert.equal(await checked(user,'Sample layout workspace'),false);
+  assert.equal(await checked(user,'Deck building workspace'),true);
   await open('View');
   assert.equal(await row('Sets panel').getAttribute('aria-disabled'),'true');
   await page.keyboard.press('Escape');
@@ -351,7 +359,7 @@ try {
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
   await mobile.getByRole('button',{name:'Menu',exact:true}).click();
   await mobile.locator('.pmenu summary').getByText('View',{exact:true}).click();
-  await mobile.locator('.pmenu').getByRole('button',{name:'Light theme',exact:true}).click();
+  await mobile.locator('.pmenu').getByRole('button',{name:'Kartotek Light',exact:true}).click();
   await mobile.locator('html[data-theme=light]').waitFor();
   await mobile.locator('.pmenu').waitFor({state:'detached'});
   const small = mobile.frameLocator('iframe[title="Forge project editor"]');

@@ -8,14 +8,14 @@ From top to bottom: the title bar with the menus, the mode tabs, the main area (
 
 ## Title bar and menus
 
-The title bar shows the program name, the server name when one is set in Administration, the **File**, **View** and **Help** menus, the name of the open deck (or of the open project in Forge), and the account menu on the right (your user name). An amber count beside your user name shows offers waiting in your Inbox. The account menu holds **Inbox...** (with the number waiting), **Change password...**, **Devices...**, **Administration...** (admins only, see [Administration](/about/administration)), every workspace (such as Deck building workspace, checked when in use), **Save workspace...**, **Manage workspaces...**, **Reset panels** and **Sign out**.
+The title bar shows the program name, the server name when one is set in Administration, the **File**, **View** and **Help** menus, the name of the open deck (or of the open project in Forge), and the account menu on the right (your user name). An amber count beside your user name shows offers waiting in your Inbox. The account menu holds **Inbox...** (with the number waiting), **Settings...**, **Administration...** (admins only, see [Administration](/about/administration)), every workspace (such as Deck building workspace, checked when in use), **Save workspace...**, **Manage workspaces...**, **Reset panels** and **Sign out**.
 
 Click a menu to open it. While a menu is open, pointing at another menu opens that one. Each command shows its shortcut on the right, and a check mark shows a choice that is on. Esc or a click elsewhere closes the menu. The menus are the same on every tab. A command that cannot be used right now is grayed out.
 
 | Menu | Commands |
 |---|---|
 | File | New collection..., New deck..., New Forge project, Add precon as deck... (Precon deck), Add precon to collection... (Precon to collection), Import..., Export..., Export purchase history... (Export purchases), New purchase..., New card sale... or Sell selected cards... when cards are picked in a collection (Sell), Scan barcode... (Scan barcode), Open virtual packs... (Virtual packs), New notes page... (New page), New page from web address... (From web), Import pages..., Export notes..., Notes templates... (Templates), Scan card..., Download backup, Restore backup..., Update card database (Update database, admins only), Sign out |
-| View | Purchases view (Purchases), Wiki view (Wiki), Forge view (Forge); Light theme, Dark theme, System theme; Prices on pictures; Main price source... (Price source); Buylist prices in lists (Buylist); Card layout...; Filters panel, Collections panel, Decks panel, Card panel, Deck list panel, Import review panel |
+| View | Purchases view (Purchases), Wiki view (Wiki), Forge view (Forge); Light, Dark, System, Kartotek Light, Kartotek Dark, Kartotek System (themes); Prices on pictures; Main price source... (Price source); Buylist prices in lists (Buylist); Card layout...; Filters panel, Collections panel, Decks panel, Card panel, Deck list panel, Import review panel |
 | Help | Search user guide, Keyboard shortcuts, About ManaWorks Vault |
 
 Undo and Redo are arrow buttons in the title bar right after the Help menu (and in the phone's top bar). The tooltip names the change, such as "Undo Add Sol Ring (Ctrl+Z)", and a button is grayed out when there is nothing to undo or redo. In an open Forge project they undo and redo the edits of that project. **Import...** and **Export...** open the import and export windows; see [Import and export](/about/import-and-export).
@@ -49,7 +49,7 @@ The views of a collection (Cards, Completion, Missing, Statistics, Notes) and of
 
 ## Where other commands are
 
-Commands for one collection, deck, card or trade are where that thing is shown: its header, its Options button, its right-click menu, or the Trade and Proxies views.
+Commands for one collection, deck, card or trade are where that thing is shown: its header, its right-click menu, or the Trade and Proxies views.
 
 | Command | Where |
 |---|---|
@@ -58,7 +58,7 @@ Commands for one collection, deck, card or trade are where that thing is shown: 
 | Copy details..., Change printing..., Move..., Mark for trade or Unmark for trade, Add to print list, Sell..., Reduce to 1, Remove | Right-click menu of a collection card; Move selected..., Remove selected... and Reduce to 1 also act on the picked cards (see [Collections](/about/collections)) |
 | Link copies..., Link owned copies, Tags..., Move to a zone, Remove from deck | Right-click menu of a deck card |
 | All zones, Commander, Main deck, Sideboard, Maybeboard (Cycle target zone, Cycle zone) | The zone buttons above the deck's cards and in the Deck list panel, Z, ZONE in the status bar |
-| Grid layout, Binder layout, List layout (Grid, Binder, List) | Options in the collection header, B |
+| Grid layout, Binder layout, List layout (Grid, Binder, List) | The collection header, B |
 | Add missing cards to wishlist, Add missing deck cards to wishlist (Missing to wishlist) | The Missing tab of a collection, the Ownership tab of a deck |
 | Deck history, Playtest | The tabs of the deck view |
 | New trade..., Complete trade..., Send trade..., Copy trade list, Share trade binder... | The Trade view |
@@ -72,7 +72,7 @@ Commands for one collection, deck, card or trade are where that thing is shown: 
 | Export missing deck cards (text) (Missing text) | Export missing on the Ownership tab |
 | Open deck... | Ctrl+O, the deck switcher |
 | Add to deck, Add to wishlist, Add as proxy | The Add buttons on search results and the Card panel, D, W |
-| Inbox..., Change password..., Devices..., Administration... (Inbox, Password, Devices, Administration) | The account menu |
+| Inbox..., Settings..., Administration... (Inbox, Settings, Administration) | The account menu |
 
 ## Right-click menus
 
@@ -185,7 +185,7 @@ A workspace is a saved panel layout and view. Four are built in:
 | Card database | Number of printings and the date of the last update; pointing at it shows the automatic update schedule |
 | Updating card database | Shown in amber while an update runs |
 | Last update failed | Shown in red after a failed update; click it to read the reason |
-| Downloading pictures: N of N | Shown to admins while card pictures download to the server, or "Picture downloads paused"; click it to open Pictures in Administration |
+| Downloading pictures: N of N | Shown to admins while card pictures download to the server, or "Picture downloads paused"; click it to open Cards and pictures in Administration |
 | OPENING | Shown while a purchase opening is active, with its name; click it to open its purchase entry (see [Purchases](/about/purchases)) |
 | ADDING TO | Where Enter, a double-click and the add button put cards: the target collection, the opening's name while an opening is active, or DECK name when a deck was selected last. With a deck open, click to switch between the deck and the target collection; without one, click to cycle the target collection |
 | FOIL | Click to switch Add as foil on or off (highlighted when on) |
@@ -200,9 +200,9 @@ Below 900 pixels wide, and always in the Android app, the title bar, menus, mode
 - The current view, filling the screen. Phones open on Home. The card search adds a **Filters** button under the search box.
 - A bottom tab bar: **Home**, **Search**, **Collection**, **Decks**, **Play**, **Trade**, **Proxies** and **Scan**. Search is card search. Decks shows the open deck, with the deck switcher at the top. Play opens the [solo game](/about/play). Scan opens the camera scanner in place of the view (see [Scanning cards](/about/scanning-cards)). Purchases and Wiki open from their buttons on Home and from the View section of the Menu.
 - Tapping a card opens its card page (except while picking rows).
-- **Menu** opens a sheet with one section per menu (File, View, Help). Tapping a section opens it. The last section, **Account**, is open and holds Inbox, Change password, Devices and Sign out; the Android app adds Sync now, Notifications and Check for updates. Commands that cannot be used right now are grayed out.
+- **Menu** opens a sheet with one section per menu (File, View, Help). Tapping a section opens it. The last section, **Account**, is open and holds Inbox, Settings, Administration (admins only) and Sign out; the Android app adds Sync now, Notifications and Check for updates. Commands that cannot be used right now are grayed out.
 - Sheets that slide up from the bottom: **Filters**, **Menu** and the scanned list in the scanner. Close a sheet with **Close**, by tapping outside it, or with Esc.
-- In a collection, **Select several cards** in **Options** turns on checkboxes; tap rows to pick them and use the bar above the list to move them, add them to a deck or remove them.
+- In a collection, **Select several cards** (under **Options** on a phone) turns on checkboxes; tap rows to pick them and use the bar above the list to move them, add them to a deck or remove them.
 - Messages appear as a short banner above the tab bar.
 - Rows of tabs and buttons wrap onto more lines when they do not fit, instead of scrolling sideways.
 - On card pictures, the pips and buttons follow the card layout (see Card layout below).
@@ -215,8 +215,8 @@ The List layout of a deck, a collection, All collections, card search and the pr
 
 | Item | Use |
 |---|---|
-| Group by (Options) | Type, SubType, Type and Tag (decks), Rarity, Color, Color Identity, Mana Value, Set, Artist, Tag (decks) or No grouping. Kept for your account, separately for decks, collections, card search and the print list |
-| Sort (Options) | Name, Mana Value, Price, Rarity or Color, within each group |
+| Group | Type, SubType, Type and Tag (decks), Rarity, Color, Color Identity, Mana Value, Set, Artist, Tag (decks) or No grouping. Kept for your account, separately for decks, collections, card search and the print list |
+| Sort | Name, Mana Value, Price, Rarity or Color, within each group |
 | Headings | Each group heading shows its count. A click folds the group shut or opens it; folded groups are kept for your account |
 | Columns | On a wide screen the groups are set out in columns that fill the width; on a phone, one column |
 | Mana cost | Shown as mana symbols |
@@ -244,13 +244,13 @@ The things that can be placed:
 
 | Item | Holds |
 |---|---|
-| Count and Owned | The number of copies (such as 2x) or, in card search, OWNED with every copy you own (the tooltip splits it by finish) |
+| Count and Owned | The number of copies (such as 1x or 2x) or, in card search, OWNED with every copy you own (the tooltip splits it by finish, and a click lists the copies) |
 | Printings | N printings in card search |
-| Finish and copy details | FOIL, ETCHED and special foils, condition, language, Proxy and the number for trade |
+| Finish and copy details | REGULAR, FOIL, ETCHED and special foils, condition, language, Proxy and the number for trade |
 | Status marks | Missing, Upgrade wanted, Owned and Other version owned, In deck, Printing removed, Custom |
 | Finish lines | The lines under a picture that stands for more than one kind of copy (such as REGULAR 1 and FOIL 1), one per kind, to pick one. With Finish lines hidden, clicking such a picture asks which kind of copy, listing each with its finish and count |
 | Library roles | Role bubbles on Physical Library pictures; move or hide them without changing classifications |
-| Price | The price, when Prices on pictures is on |
-| Buttons | The add buttons (+ name, + Wishlist) or the print list count and Remove |
+| Price | The price, for a card with a known price. With Prices on pictures off it is in Hidden; giving it a place turns prices on |
+| Buttons | The add buttons (+ name, + Wishlist) or the print list count and Remove. Pictures in Collections and Decks have no buttons; right-click a card for its commands |
 
 Drag an item to a place, or click an item and then a place; dropping it on another item puts it before that one. **Same layout everywhere** (on by default) uses one layout for every section; turned off, a section choice (Card search, Collections, Library, Decks, Trade, Proxies) sets each on its own, starting from the current layout. **Reset to default** puts the pips in one row under the picture with the price at its right, finish lines and Library roles on the second line, and buttons at the bottom. Older layouts gain newly introduced bubbles on the second line while preserving existing placements; the new Library section inherits Collections. The layout is kept per account and used on every device.

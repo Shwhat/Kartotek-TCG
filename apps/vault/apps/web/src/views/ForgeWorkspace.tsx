@@ -44,7 +44,11 @@ function dockedFrame(space: HTMLElement): Frame {
 const clip = (boxes: Box[]) => `path("${boxes.map(box => `M${box.left} ${box.top}h${box.width}v${box.height}h${-box.width}z`).join("") || "M0 0"}")`;
 
 const NEW_PROJECT: ForgeAddress = { page: "editor", id: null };
-const theme = () => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+const theme = () => {
+  const { theme, style } = document.documentElement.dataset;
+  const mode = theme === "dark" ? "dark" : "light";
+  return style === "plain" ? `plain-${mode}` as const : mode;
+};
 
 /**
  * The Forge tab: the projects list and the label, divider and drawer designer. It stays mounted while another tab is
@@ -236,7 +240,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     access.current = controller;
     const { signal } = controller;
     const observer = new MutationObserver(() => editor.current?.setTheme(theme()));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-style"] });
     const stop = () => {
       controller.abort();
       session.current = null;

@@ -1,17 +1,19 @@
 // ---------- switcher: one searchable list for opening a collection or a deck ----------
 import { choices, Picker } from "./Picker";
+import { deckBracket } from "./DeckBracket";
 import { DeckProfile } from "./DeckProfile";
 import { collectionMenu, deckMenu } from "./ItemMenus";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Action } from "../actions";
 import { Icon } from "../icons";
 import { useApp } from "../store";
-import { ALL_COLLECTIONS, type Collection, type Currency, formatName, money, type SwitchSort } from "../types";
+import { ALL_COLLECTIONS, type Collection, type Currency, type Deck, formatName, money, type SwitchSort } from "../types";
 
 type Item = {
   id: string; name: string; detail: string; badge?: string; created: string; updated: string; cards: number; value: number; format: string; commander: string;
   image?: string | null;
   color_identity?: string; themes?: string[];
+  bracket?: Deck["bracket"]; bracket_estimate?: Deck["bracket_estimate"];
   /** Stays at the top of the list whatever the sort: All collections. */
   pinned?: boolean;
 };
@@ -42,6 +44,7 @@ export function Switcher({ kind, actions }: { kind: "collection" | "deck"; actio
       badge: item.role === "member" || (item.sharedWith?.length ?? 0) > 0 ? "Shared" : undefined,
       created: item.created_at ?? "", updated: item.updated_at ?? "", cards: item.card_count ?? 0, value: 0, format: item.format,
       commander: item.commander ?? "", image: item.image_url, color_identity: item.color_identity, themes: item.themes,
+      bracket: item.bracket, bracket_estimate: item.bracket_estimate,
     }))), [kind, store.collections, store.decks, currency, store.prefs.allWishlists]);
   const current = items.find((item) => item.id === currentId);
   const label = current?.name ?? (kind === "collection" ? "Choose a collection" : "Choose a deck");
@@ -70,7 +73,7 @@ function SwitcherList({ kind, items, currentId, anchor, actions, onClose }: {
   const recent = store.prefs.recent;
   const shown = useMemo(() => {
     const words = term.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const list = items.filter((item) => words.every((word) => `${item.name} ${item.commander} ${item.format} ${(item.themes ?? []).join(" ")}`.toLowerCase().includes(word)));
+    const list = items.filter((item) => words.every((word) => `${item.name} ${item.commander} ${item.format} ${(item.themes ?? []).join(" ")} ${deckBracket(item)?.label ?? ""}`.toLowerCase().includes(word)));
     const byName = (a: Item, b: Item) => a.name.localeCompare(b.name);
     const sorts: Record<SwitchSort, (a: Item, b: Item) => number> = {
       recent: (a, b) => (recent[b.id] ?? 0) - (recent[a.id] ?? 0) || b.updated.localeCompare(a.updated) || byName(a, b),

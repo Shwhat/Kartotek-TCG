@@ -16,7 +16,25 @@
     "brass-dark": "#7A5E33",
     "ink-soft": "#4A443C",
     "line": "#D9CBB0",
-    "blue-line": "#B9C6CF"
+    "blue-line": "#B9C6CF",
+    "white": "#FFFFFF",
+    "slate": "#2B3442",
+    "slate-ink": "#1D232C",
+    "slate-soft": "#56606D",
+    "slate-edge": "#6B7A8D",
+    "slate-line": "#C9CED6",
+    "mist": "#EEF0F3",
+    "blue": "#1F5FBF",
+    "blue-soft": "#DCE8FB",
+    "night": "#16191E",
+    "night-header": "#101317",
+    "night-panel": "#22272E",
+    "night-line": "#3A424D",
+    "night-edge": "#7C8A9B",
+    "night-text": "#E6EAF0",
+    "night-muted": "#A3AEBB",
+    "sky": "#8AB4F8",
+    "sky-soft": "#2A3F60"
   },
   "themes": {
     "light": {
@@ -43,6 +61,31 @@
       "line": "oak-highlight",
       "header": "ink",
       "soft": "oak"
+    },
+    "plain-light": {
+      "bg": "mist",
+      "panel": "white",
+      "text": "slate-ink",
+      "muted": "slate-soft",
+      "accent": "blue",
+      "accent-text": "white",
+      "focus": "slate-edge",
+      "line": "slate-line",
+      "err": "red",
+      "header": "slate",
+      "soft": "blue-soft"
+    },
+    "plain-dark": {
+      "bg": "night",
+      "panel": "night-panel",
+      "text": "night-text",
+      "muted": "night-muted",
+      "accent": "sky",
+      "accent-text": "night",
+      "focus": "night-edge",
+      "line": "night-line",
+      "header": "night-header",
+      "soft": "sky-soft"
     }
   },
   "fonts": [

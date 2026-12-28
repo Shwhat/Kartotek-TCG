@@ -4,11 +4,13 @@ import { currentOpening, packLabel, useActiveOpening } from "../purchase-state";
 import { goNextPack } from "../live";
 import { choices, Picker } from "./Picker";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
-import { request } from "../api";
+import { APP_VERSION, downloadBlob, request } from "../api";
 import { isApp, native } from "../android/platform";
 import { Icon } from "../icons";
-import { compareArt, grayView, rankPrintings, type Thumb, viewThumb } from "../art-match";
-import { guideBox, guideInVideo, loadRecognizer, readCard } from "../recognize";
+import { clearWinner, compareArt, grayView, likenessOf, type Likeness, looksDifferent, rankPrintings, type Thumb, tiltedCard, viewThumb } from "../art-match";
+import { type Box, guideBox, guideInVideo, loadRecognizer, readCard, type ReadText } from "../recognize";
+import { clearMisses, keepMiss, listMisses, missesFile, type ScanEvidence, type ScanMiss } from "../scan-misses";
+import { drawPart, type Quad, quadOf } from "../straighten";
 import { finishCode, finishFor, hasFinish, matchText, scanCount, type ScanCard, type ScanDestination, type ScanItem, type ScanMatch } from "../scan-state";
 import { newTracker, releaseCard, SwapWatch, track } from "../scan-tracker";
 import { type Store, useApp } from "../store";
@@ -208,7 +210,8 @@ function useCamera(facing: "environment" | "user") {
   return { video, status, note, ready, torch, toggleTorch, focusAt };
 }
 
-type Picker = { name: string; options: ScanCard[] };
+/** doubtful: no picture looks like the card in view, so the name itself may be wrong. */
+type Picker = { name: string; options: ScanCard[]; match: ScanMatch; seen: Seen | null; doubtful?: boolean };
 
 /** A short tone when a card is added. */
 function beep() {
@@ -228,6 +231,35 @@ function beep() {
   } catch {
     // no sound is fine
   }
+}
+
+/** One row for each set and collector number, in the wanted language when the card list has it. */
+export function oneLanguage(options: ScanCard[], language: string): ScanCard[] {
+  const chosen = new Map<string, ScanCard>();
+  for (const card of options) {
+    const key = `${card.set_code}:${card.collector_number}`;
+    const other = chosen.get(key);
+    if (!other || ((other.lang || "en") !== language && (card.lang || "en") === language)) chosen.set(key, card);
+  }
+  return [...chosen.values()];
+}
+
+/** What the camera saw and what was read when a card was accepted. */
+type Seen = { thumb: Thumb | null; still: HTMLCanvasElement | null; tilted: Quad | null; text: ReadText };
+type LastScan = { card: ScanCard; evidence: Omit<ScanEvidence, "picture">; still: HTMLCanvasElement | null; thumb: Thumb | null };
+
+const STILL_ROOM = 0.2;
+/**
+ * One picture of the outline and some room around it, taken from the video once for each read. The card's corners and the
+ * picture for comparing are worked out from it, which is much quicker than from the full video.
+ */
+function lookAt(source: HTMLVideoElement, card: Box): Pick<Seen, "thumb" | "still" | "tilted"> {
+  const still = drawPart(source, quadOf(card), { x: -STILL_ROOM, y: -STILL_ROOM, width: 1 + 2 * STILL_ROOM, height: 1 + 2 * STILL_ROOM }, 1000);
+  const scale = still.width / (card.width * (1 + 2 * STILL_ROOM));
+  const inStill = { x: STILL_ROOM * card.width * scale, y: STILL_ROOM * card.height * scale, width: card.width * scale, height: card.height * scale };
+  const corners = tiltedCard(still, inStill);
+  const tilted = corners && corners.map((point) => ({ x: card.x + (point.x - inStill.x) / scale, y: card.y + (point.y - inStill.y) / scale })) as Quad;
+  return { still, tilted, thumb: viewThumb(still, inStill, corners) };
 }
 
 /** The printings a scan may become under the scanner's set and promo filters, newest first. */
@@ -253,21 +285,26 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
   const [focus, setFocus] = useState<{ x: number; y: number; id: number } | null>(null);
   const tracker = useRef(newTracker());
   // the outline as it was in the last read, for comparing with the pictures of the printings
-  const view = useRef<Thumb | null>(null);
+  const view = useRef<Seen | null>(null);
+  // the card added last with what was seen, for "Wrong card?"
+  const lastScan = useRef<LastScan | null>(null);
+  // the card whose picture last did not look like the card in view
+  const doubted = useRef<string | null>(null);
+  const [fixing, setFixing] = useState<ScanItem | null>(null);
   // reading rests while an accepted card's printing is looked up
   const resolving = useRef(false);
   // when the counted card was last seen being swapped; reads begun before that still show the old card
   const swapped = useRef(0);
-  const live = useRef({ store, listOpen, settingsOpen, picker });
-  live.current = { store, listOpen, settingsOpen, picker };
+  const live = useRef({ store, listOpen, settingsOpen, picker, fixing });
+  live.current = { store, listOpen, settingsOpen, picker, fixing };
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
   const isPaused = useCallback(() => {
-    const { listOpen: list, settingsOpen: settings, picker: choosing, store: current } = live.current;
-    return document.hidden || isDialogOpen() || list || settings || !!choosing || !!current.cardPage || resolving.current;
+    const { listOpen: list, settingsOpen: settings, picker: choosing, fixing: wrong, store: current } = live.current;
+    return document.hidden || isDialogOpen() || list || settings || !!choosing || !!wrong || !!current.cardPage || resolving.current;
   }, []);
 
   // the outline drawn over the preview, kept in step with the preview size
@@ -295,29 +332,61 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
     return () => { active = false; };
   }, []);
 
-  /** Adds a printing to the scanned list with the copy details chosen in the bottom strip and settings. */
-  const accept = useCallback((card: ScanCard) => {
+  /** Adds a printing to the scanned list with the copy details read from the card, or chosen in the strip and settings. */
+  const accept = useCallback((card: ScanCard, match: ScanMatch, seen: Seen | null, likeness: Likeness | null = null, how = "") => {
     const current = live.current.store;
     const { prefs: settings } = current;
-    current.addScanned(card, finishFor(card, settings.scanFoil), 1, { condition: settings.scanCondition, language: settings.scanLanguage, proxy: settings.scanProxy });
+    const foil = finishFor(card, settings.scanFoil || seen?.text.foil === true);
+    current.addScanned(card, foil, 1, { condition: settings.scanCondition, language: match.language ?? settings.scanLanguage, proxy: settings.scanProxy });
+    lastScan.current = {
+      card, still: seen?.still ?? null, thumb: seen?.thumb ?? null,
+      evidence: { lines: seen?.text.lines ?? [], info: seen?.text.info ?? "", by: match.by, score: match.score, likeness, straightened: !!seen?.tilted, foil: seen?.text.foil ?? null },
+    };
+    doubted.current = null;
     if (settings.scanVibrate) navigator.vibrate?.(60);
     if (settings.scanSounds) beep();
     setWarning("");
-    setHint(`Added ${card.name}`);
+    setHint(`Added ${card.name}${foil && !settings.scanFoil ? " (foil)" : ""}${how}`);
   }, []);
 
-  /** A card was read: check it against the set filter, then add it, or ask which printing when more than one fits. */
+  /**
+   * The picture is another card's: the first time the card is read again, and when the same card comes out once more the
+   * person decides. Returns true when the card is to be read again.
+   */
+  const doubt = useCallback((card: ScanCard) => {
+    if (doubted.current === card.oracle_id) return false;
+    doubted.current = card.oracle_id;
+    releaseCard(tracker.current);
+    setHint(`This does not look like ${card.name}. Reading again`);
+    return true;
+  }, []);
+
+  /** A card was read: check it against the set filter and its picture, then add it, or ask which printing when more than one fits. */
   const resolve = useCallback(async (match: ScanMatch) => {
     const card = match.card!;
-    const { scanSets: sets, scanIgnorePromos: ignorePromos, scanQuick: quick, scanLanguage: language } = live.current.store.prefs;
+    const { scanSets: sets, scanIgnorePromos: ignorePromos, scanQuick: quick, scanLanguage } = live.current.store.prefs;
+    const language = match.language ?? scanLanguage;
     const seen = view.current;
+    const thumb = seen?.thumb ?? null;
+    /** Adds the only printing that fits, unless its picture is clearly another card's. */
+    const addChecked = async (only: ScanCard) => {
+      const likeness = await likenessOf(thumb, only);
+      if (!mounted.current) return;
+      if (!looksDifferent(likeness)) {
+        accept(only, match, seen, likeness);
+        return;
+      }
+      if (doubt(only)) return;
+      setHint(`Is this ${only.name}?`);
+      setPicker({ name: only.name, options: [only], match, seen, doubtful: true });
+    };
     if (match.by === "printing" && match.exact !== false) {
       if (sets.length && !sets.includes(card.set_code)) {
         setWarning(`Not in set: ${card.name} (${card.set_code.toUpperCase()})`);
         return;
       }
       if (!sets.length || (card.lang || "en") === language) {
-        accept(card);
+        await addChecked(card);
         return;
       }
     }
@@ -331,28 +400,52 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
     if (match.by === "printing") {
       options = options.filter((option) => option.set_code === card.set_code && (match.exact === false || option.collector_number === card.collector_number));
     }
-    const allowed = allowedPrintings(options, sets, ignorePromos, language);
+    const allowed = oneLanguage(allowedPrintings(options, sets, ignorePromos, language), language);
     if (!allowed.length) {
       const inSet = allowedPrintings(options, sets, ignorePromos);
       setWarning(inSet.length && sets.length ? `No ${language.toUpperCase()} printing in selected set: ${card.name}` : `Not in set: ${card.name}`);
       return;
     }
     if (allowed.length === 1) {
-      accept(allowed[0]!);
+      await addChecked(allowed[0]!);
       return;
     }
     // the likeliest printing goes first: those that fit the text read, then those that look most like the card
     const first = rankPrintings(allowed, match.likely);
     setHint(`Comparing pictures of ${card.name}`);
-    const ranked = rankPrintings(first, match.likely, await compareArt(seen, first));
+    const scores = await compareArt(thumb, first);
+    const ranked = rankPrintings(first, match.likely, scores);
     if (!mounted.current) return;
-    if (quick) {
-      accept(ranked[0]!);
+    const best = scores.get(ranked[0]!.id) ?? null;
+    // no printing of this card looks like the card in view: the name was probably misread
+    const strange = scores.size === ranked.length && [...scores.values()].every(looksDifferent);
+    if (strange && doubt(card)) return;
+    const clear = clearWinner(ranked, scores);
+    if (!strange && (quick || clear)) {
+      accept(ranked[0]!, match, seen, best, clear ? `, ${ranked[0]!.set_code.toUpperCase()} by its picture` : "");
       return;
     }
     setHint(`Choose the printing of ${card.name}`);
-    setPicker({ name: card.name, options: ranked });
-  }, [accept]);
+    setPicker({ name: card.name, options: ranked, match, seen, doubtful: strange });
+  }, [accept, doubt]);
+
+  /** Puts the right card in place of one copy of a wrong scan (or takes that copy out), and keeps what the scanner saw. */
+  const correct = useCallback(async (item: ScanItem, card: ScanCard | null) => {
+    setFixing(null);
+    setWarning("");
+    const { store: current } = live.current;
+    const scan = lastScan.current?.card.id === item.card.id ? lastScan.current : null;
+    current.replaceScanned(item.key, card);
+    setHint(card ? `Changed to ${card.name} (${printingLabel(card)})` : `Removed ${item.card.name}`);
+    if (!scan || card?.id === item.card.id) return;
+    lastScan.current = null;
+    try {
+      const picture = scan.still ? await new Promise<Blob | null>((done) => scan.still!.toBlob(done, "image/jpeg", 0.85)) : null;
+      await keepMiss(current.user.id, { ...scan.evidence, picture }, item.card, card);
+    } catch {
+      // storage can be full or blocked; the correction itself is done
+    }
+  }, []);
 
   const handle = useCallback((match: ScanMatch | null) => {
     const step = track(tracker.current, match, performance.now());
@@ -380,11 +473,11 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
             const card = guideInVideo(element.videoWidth || 1, element.videoHeight || 1, box.clientWidth || 1, box.clientHeight || 1);
             // after a read that finds no card, the next read tries wider areas, then a smaller card in the middle
             const modes = ["card", "wide", "small"] as const;
-            const seen = element.videoWidth ? viewThumb(element, card) : null;
-            const text = await readCard(element, card, modes[tracker.current.mode]);
+            const { still, tilted, thumb } = element.videoWidth ? lookAt(element, card) : { still: null, tilted: null, thumb: null };
+            const text = await readCard(element, card, modes[tracker.current.mode], tilted);
             const match = text && (text.lines.length || text.info.trim()) ? await matchText(text.lines, text.info) : null;
             if (!stopped && started > swapped.current) {
-              if (match?.card) view.current = seen;
+              if (match?.card && text) view.current = { thumb, still, tilted, text };
               handle(match);
             }
           } catch (reason) {
@@ -426,7 +519,8 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || isDialogOpen()) return;
-      if (live.current.picker) setPicker(null);
+      if (live.current.fixing) setFixing(null);
+      else if (live.current.picker) setPicker(null);
       else if (live.current.settingsOpen) setSettingsOpen(false);
       else if (!phone && !live.current.store.contextMenu) onClose();
     };
@@ -487,14 +581,16 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
         ))}
         {prefs.scanProxy && <span className="scanlock proxy">PROXY</span>}
       </div>
-      {picker && <PrintingPicker picker={picker} onPick={(card) => { setPicker(null); accept(card); }} onClose={() => { setPicker(null); setHint("Point the camera at a card and fill the outline"); }} />}
+      {picker && <PrintingPicker picker={picker} onPick={(card) => { setPicker(null); accept(card, picker.match, picker.seen); }} onClose={() => { setPicker(null); setHint("Point the camera at a card and fill the outline"); }} />}
+      {fixing && <WrongCard item={fixing} thumb={lastScan.current?.card.id === fixing.card.id ? lastScan.current.thumb : null} still={lastScan.current?.card.id === fixing.card.id ? lastScan.current.still : null}
+        onPick={(card) => void correct(fixing, card)} onClose={() => setFixing(null)} />}
       {settingsOpen && <ScanSettings onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 
   const strip = (
     <>
-      {last && <LastCard item={last} />}
+      {last && <LastCard item={last} onWrong={() => { setPicker(null); setSettingsOpen(false); setFixing(last); }} />}
       <NextStrip />
     </>
   );
@@ -534,25 +630,109 @@ function PrintingPicker({ picker, onPick, onClose }: { picker: Picker; onPick: (
   const shown = picker.options.filter((card) => !words || `${card.set_name} ${card.set_code}`.toLowerCase().includes(words));
   return (
     <div className="scanpicker" role="dialog" aria-label={`Choose the printing of ${picker.name}`}>
+      {picker.doubtful && <p className="note scandoubt">The card in view does not look like {picker.name}. Choose <b>Skip</b> if it is another card.</p>}
       <div className="scanpickhead">
         <input className="search" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Filter sets" aria-label="Filter sets" />
         <button type="button" className="btn small" onClick={onClose} aria-label="Skip this card">Skip</button>
       </div>
-      <div className="scanpickrow">
-        {shown.map((card) => (
-          <button key={card.id} type="button" className="scanpick" onClick={() => onPick(card)} aria-label={`${card.set_name} ${card.set_code.toUpperCase()} ${card.collector_number}`}>
-            {card.image_url ? <img src={card.image_url} alt="" /> : <span className="scanpickname">{card.name}</span>}
-            <span className="scanpicklabel">{card.set_name} ({card.set_code.toUpperCase()}) #{card.collector_number}</span>
-          </button>
-        ))}
-        {!shown.length && <p className="note">No set matches</p>}
-      </div>
+      <PrintingRow cards={shown} onPick={onPick} empty="No set matches" />
     </div>
   );
 }
 
-/** Scanner settings: how scans are matched, what is added, and what the camera screen shows. */
-function ScanSettings({ onClose }: { onClose: () => void }) {
+function PrintingRow({ cards, onPick, empty, current }: { cards: ScanCard[]; onPick: (card: ScanCard) => void; empty: string; current?: string }) {
+  return (
+    <div className="scanpickrow">
+      {cards.map((card) => (
+        <button key={card.id} type="button" className={card.id === current ? "scanpick on" : "scanpick"} onClick={() => onPick(card)} aria-label={`${card.set_name} ${card.set_code.toUpperCase()} ${card.collector_number}`}>
+          {card.image_url ? <img src={card.image_url} alt="" /> : <span className="scanpickname">{card.name}</span>}
+          <span className="scanpicklabel">{card.id === current ? "Added: " : ""}{card.set_name} ({card.set_code.toUpperCase()}) #{card.collector_number}</span>
+        </button>
+      ))}
+      {!cards.length && <p className="note">{empty}</p>}
+    </div>
+  );
+}
+
+/** Corrects the last scan: another printing of the card, another card by name, or no card at all. */
+function WrongCard({ item, thumb, still, onPick, onClose }: {
+  item: ScanItem; thumb: Thumb | null; still: HTMLCanvasElement | null; onPick: (card: ScanCard | null) => void; onClose: () => void;
+}) {
+  const store = useApp();
+  const [name, setName] = useState(item.card.name);
+  const [cards, setCards] = useState<ScanCard[] | null>(null);
+  const [failed, setFailed] = useState("");
+  const [photo] = useState(() => still?.toDataURL("image/jpeg", 0.7) ?? null);
+  const language = item.language ?? store.prefs.scanLanguage;
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        const same = name.trim() === item.card.name;
+        const card = same ? item.card : name.trim().length >= 2 ? (await matchText([name.trim()], "")).card : null;
+        const all = card ? await request<ScanCard[]>(`/api/cards/${encodeURIComponent(card.id)}/printings`) : [];
+        if (!active) return;
+        setFailed("");
+        const options = oneLanguage(all, language);
+        setCards(options);
+        const scores = await compareArt(thumb, options);
+        if (active && scores.size) setCards(rankPrintings(options, [], scores));
+      } catch (reason) {
+        if (!active) return;
+        setCards([]);
+        setFailed(`Could not load printings: ${message(reason)}`);
+      }
+    }, name === item.card.name ? 0 : 300);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [name, item, thumb, language]);
+  return (
+    <div className="scanpicker" role="dialog" aria-label="Wrong card">
+      <div className="scanpickhead">
+        {photo && <img className="scanphoto" src={photo} alt="The card as the camera saw it" />}
+        <Suggest className="search" mode="name" value={name} onValue={setName} placeholder="Name of the card" aria-label="Name of the card" maxLength={120} />
+        <button type="button" className="btn small" onClick={onClose}>Cancel</button>
+      </div>
+      {cards ? <PrintingRow cards={cards} onPick={onPick} empty={failed || "No card name is close to this"} current={item.card.id} /> : <p className="note scandoubt">Loading printings</p>}
+      <div className="scanpickfoot"><button type="button" className="btn small" onClick={() => onPick(null)}>Remove this scan</button></div>
+    </div>
+  );
+}
+
+/** The wrong scans kept on this device: how many, saving them as one file, and deleting them. */
+function WrongScans() {
+  const store = useApp();
+  const user = store.user.id;
+  const [misses, setMisses] = useState<ScanMiss[]>([]);
+  useEffect(() => { listMisses(user).then(setMisses).catch(() => undefined); }, [user]);
+  const save = async () => {
+    try {
+      downloadBlob(`kartotek-wrong-scans-${new Date().toISOString().slice(0, 10)}.zip`, await missesFile(misses, APP_VERSION));
+    } catch (reason) {
+      store.fail(reason, "Could not save the wrong scans.");
+    }
+  };
+  const remove = async () => {
+    try {
+      await clearMisses(user);
+      setMisses([]);
+    } catch (reason) {
+      store.fail(reason, "Could not delete the wrong scans.");
+    }
+  };
+  return (
+    <>
+      <h4>Wrong scans</h4>
+      <p className="note scanmisses">{misses.length ? `${misses.length} kept on this device, with the camera pictures.` : "None kept. Scans you correct with Wrong card? are kept on this device."}</p>
+      <div className="scanmissrow">
+        <button type="button" className="btn small" disabled={!misses.length} onClick={() => void save()}>Save as file</button>
+        <button type="button" className="btn small" disabled={!misses.length} onClick={() => void remove()}>Delete</button>
+      </div>
+    </>
+  );
+}
+
+/** Scanner settings: how scans are matched, what is added, and what the camera screen shows. In the scanner and in Settings. */
+export function ScanSettingRows() {
   const store = useApp();
   const { prefs } = store;
   const [query, setQuery] = useState("");
@@ -571,40 +751,49 @@ function ScanSettings({ onClose }: { onClose: () => void }) {
     <label className="scancheck"><input type="checkbox" checked={prefs[key]} onChange={(event) => store.setPrefs({ [key]: event.target.checked })} /><span>{label}</span></label>
   );
   return (
+    <>
+      {check("scanQuick", "Quick mode (takes the likeliest printing)")}
+      {check("scanSounds", "Play sounds")}
+      {check("scanVibrate", "Vibrate")}
+      {check("scanProxy", "Mark as proxy")}
+      <label className="scanselect">Camera
+        <Picker label="Camera" value={prefs.scanCamera} onChange={(value) => store.setPrefs({ scanCamera: value === "user" ? "user" : "environment" })}
+          options={choices([["environment", "Back camera"], ["user", "Front camera"]])} />
+      </label>
+      <h4>Filters</h4>
+      <input className="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Set" aria-label="Find a set" />
+      {sets.length > 0 && (
+        <div className="scansetlist">
+          {sets.slice(0, 30).map((set) => (
+            <button key={set.code} type="button" className="pmrow" onClick={() => {
+              if (!prefs.scanSets.includes(set.code)) store.setPrefs({ scanSets: [...prefs.scanSets, set.code] });
+              setQuery("");
+            }}><SetIcon code={set.code} />{set.name} <span className="badge">{set.code.toUpperCase()}</span></button>
+          ))}
+        </div>
+      )}
+      <div className="chips">
+        {prefs.scanSets.map((code) => (
+          <span className="chip" key={code}>{code.toUpperCase()}
+            <button type="button" aria-label={`Remove ${code.toUpperCase()}`} onClick={() => store.setPrefs({ scanSets: prefs.scanSets.filter((item) => item !== code) })}>×</button></span>
+        ))}
+      </div>
+      {check("scanIgnorePromos", "Ignore promos")}
+      {check("scanFoil", "Prefer foil if possible")}
+      <h4>On screen</h4>
+      {check("scanShowTotal", "Display total value")}
+      {check("scanShowOwned", "Display copies in collection")}
+    </>
+  );
+}
+
+function ScanSettings({ onClose }: { onClose: () => void }) {
+  return (
     <div className="scansettings" role="dialog" aria-label="Scanner settings">
       <div className="scanpickhead"><b>Settings</b><button type="button" className="btn small" onClick={onClose}>Done</button></div>
       <div className="scansetbody">
-        {check("scanQuick", "Quick mode (takes the likeliest printing)")}
-        {check("scanSounds", "Play sounds")}
-        {check("scanVibrate", "Vibrate")}
-        {check("scanProxy", "Mark as proxy")}
-        <label className="scanselect">Camera
-          <Picker label="Camera" value={prefs.scanCamera} onChange={(value) => store.setPrefs({ scanCamera: value === "user" ? "user" : "environment" })}
-            options={choices([["environment", "Back camera"], ["user", "Front camera"]])} />
-        </label>
-        <h4>Filters</h4>
-        <input className="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Set" aria-label="Find a set" />
-        {sets.length > 0 && (
-          <div className="scansetlist">
-            {sets.slice(0, 30).map((set) => (
-              <button key={set.code} type="button" className="pmrow" onClick={() => {
-                if (!prefs.scanSets.includes(set.code)) store.setPrefs({ scanSets: [...prefs.scanSets, set.code] });
-                setQuery("");
-              }}><SetIcon code={set.code} />{set.name} <span className="badge">{set.code.toUpperCase()}</span></button>
-            ))}
-          </div>
-        )}
-        <div className="chips">
-          {prefs.scanSets.map((code) => (
-            <span className="chip" key={code}>{code.toUpperCase()}
-              <button type="button" aria-label={`Remove ${code.toUpperCase()}`} onClick={() => store.setPrefs({ scanSets: prefs.scanSets.filter((item) => item !== code) })}>×</button></span>
-          ))}
-        </div>
-        {check("scanIgnorePromos", "Ignore promos")}
-        {check("scanFoil", "Prefer foil if possible")}
-        <h4>On screen</h4>
-        {check("scanShowTotal", "Display total value")}
-        {check("scanShowOwned", "Display copies in collection")}
+        <ScanSettingRows />
+        <WrongScans />
       </div>
     </div>
   );
@@ -659,7 +848,7 @@ async function editItem(store: Store, item: ScanItem) {
   }, "Save");
 }
 
-function LastCard({ item }: { item: ScanItem }) {
+function LastCard({ item, onWrong }: { item: ScanItem; onWrong: () => void }) {
   const store = useApp();
   const [owned, setOwned] = useState<number | null>(null);
   const show = store.prefs.scanShowOwned;
@@ -674,9 +863,10 @@ function LastCard({ item }: { item: ScanItem }) {
       <button type="button" className="scanlastcard" onClick={() => store.setCardPage(item.card.id)} aria-label={`Open ${item.card.name}`}>
         {item.card.image_url ? <img className="thumb-img" src={item.card.image_url} alt="" /> : <span className="thumb-img none">No image</span>}
         <span className="scanlastname"><b>{item.quantity}x {item.card.name}</b><span>{item.card.set_name} {printingLabel(item.card)}
-          {item.foil ? " Foil" : ""}{item.proxy ? " Proxy" : ""}{show && owned !== null ? `, ${owned} in collection` : ""}</span></span>
+          {item.foil ? " Foil" : ""}{item.language && item.language !== "en" ? ` ${item.language.toUpperCase()}` : ""}{item.proxy ? " Proxy" : ""}{show && owned !== null ? `, ${owned} in collection` : ""}</span></span>
       </button>
-      <button type="button" className="btn small scanedit" aria-label={`Edit ${item.card.name}`} onClick={() => void editItem(store, item)}><Icon name="rename" /><span>Edit</span></button>
+      <button type="button" className="btn small scanedit" onClick={onWrong}>Wrong card?</button>
+      <button type="button" className="btn small scanedit" aria-label={`Edit ${item.card.name}`} title="Edit" onClick={() => void editItem(store, item)}><Icon name="rename" /></button>
     </div>
   );
 }

@@ -10,6 +10,7 @@ describe("application addresses", () => {
   it("rejects malformed or unknown paths and ignores item parameters for other views", () => {
     expect(appAddress("/app/cards/card/%XX")).toBeNull();
     expect(appAddress("/app/unknown")).toBeNull();
+    expect(appAddress("/app/settings")).toEqual({ view: "settings", card: null, item: null });
     expect(appAddress("/app/cards", "?item=ignored")).toEqual({ view: "cards", card: null, item: null });
   });
 

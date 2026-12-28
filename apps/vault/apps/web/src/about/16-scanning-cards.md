@@ -13,7 +13,7 @@ The browser asks for camera access the first time. The camera turns off when the
 
 ## Scanning
 
-1. Hold a card inside the outline, flat and in good light, so that it fills most of the outline.
+1. Hold a card inside the outline in good light, so that it fills most of the outline. It may be a little tilted or off center.
 2. The scanner reads the card about twice a second. When it recognizes a card it adds one copy to the top of the scanned list with the finish, condition and language on the strip, plays a short tone and vibrates (when those settings are on), and the message shows **Added** and the card name.
 3. Move to the next card. A card that stays in view is counted once. To count another copy of the same card, lay it over the first, take the card out of view and bring it back, or choose **+1**. The scanner notices the hand that passes in front of the card, so covering a counted card and uncovering it counts it again.
 
@@ -21,17 +21,23 @@ Tapping or clicking the camera picture focuses on that point where the camera al
 
 ## How a card is recognized
 
-Text recognition runs on the device. Camera pictures are never sent to the server; only the text read from them is.
+A card held at an angle or off center is straightened first, when its edges can be seen against the table. Text recognition runs on the device. Camera pictures are never sent to the server; only the text read from them is.
 
 1. The scanner reads the name line at the top of the card and the information line at the bottom left, which on cards printed since 2019 holds the collector number and set code (for example "0164 C" and "TRK EN").
 2. The set code and collector number identify the exact printing when they agree with the name. A set code with letters and digits mixed up ("C1B" for CLB) still counts when the card has a printing with that number in the set it resembles.
 3. Cards from before set codes were printed often have a collector number ("146/249"). It identifies the printing when only one printing of the card has that number; the copyright year decides between equal numbers.
-4. The name is compared with every card name in the card database, allowing for small reading mistakes ("Lightning Bo1t" matches Lightning Bolt). Front face names of double-faced cards and flavor names (such as the Godzilla series titles) match too.
+4. The name is compared with every card name in the card database, allowing for small reading mistakes ("Lightning Bo1t" matches Lightning Bolt). Front face names of double-faced cards and flavor names (such as the Godzilla series titles) match too, and so do names printed in other languages that use the Latin alphabet, when the card database holds those languages.
 5. A card identified by set code and collector number needs one read. A card identified by collector number alone, or without a readable name, needs two that agree.
-6. A card read by name waits up to about a second and a half for its set and number. Then the name alone counts, after at least two reads (three when the name was hard to read).
+6. A card read by name waits about a second and a half for its set and number, or longer on a slow phone, until the scanner has looked for them in every place. Then the name alone counts, after at least two reads (three when the name was hard to read).
 7. When a read finds nothing, or only the name, the next reads look in wider areas around the top and bottom of the outline, then for a smaller card in the middle, so a card held larger, smaller or off center is still found.
 
-When the printing stays uncertain, the scanner compares the card in view with the pictures of its printings (up to 60, for up to 3 seconds). This happens on the device. The pictures come from the server, so without a connection the order stays newest first. Printings with the same art look alike to it.
+When the printing stays uncertain, the scanner compares the card in view with the pictures of its printings (up to 60, for up to 3 seconds). This happens on the device. The pictures come from the server, so without a connection the order stays newest first. Printings with the same art look alike to it. When every printing was compared and one clearly wins, it is added without asking.
+
+A card known by its number is compared with its own picture too. When the artwork is clearly another card's, the message says that it does not look like the card, and the scanner reads again. If the same card comes out once more, you are asked. Without a connection this check is left out.
+
+**Foil**: newer foils print a star between the set code and the language, other cards a dot. A card with a star is added as foil. Older foils have no star, so choose **Foil** on the strip for them.
+
+**Language**: the language read beside the set code, or the language of the name, is used for the copy instead of the one on the strip.
 
 Light text on dark title bars (borderless and showcase frames) is read as well. Foil glare, sleeves with reflections and very small or blurred cards can prevent a match; **Add a card by name** covers those.
 
@@ -40,7 +46,7 @@ Light text on dark title bars (borderless and showcase frames) is read as well. 
 | The card was read by | What happens |
 |---|---|
 | Set code and collector number | That printing is added. With a set filter, a printing from another set is not added: the message shows "Not in set: card name (SET)" in red. If the language differs from the strip, the matching set and collector number in the selected language is used instead |
-| Name only, or name and set | The printings that fit are the card's printings in the filter sets and selected language (all sets and languages without a set filter), without promos when Ignore promos is on. None: a warning is shown. One: it is added. More than one: with **Quick mode** on, the likeliest is added; with Quick mode off, the printing picker opens |
+| Name only, or name and set | The printings that fit are the card's printings in the filter sets and selected language (all sets and languages without a set filter), without promos when Ignore promos is on. None: a warning is shown. One: it is added. More than one: with **Quick mode** on, the likeliest is added; with Quick mode off, the one whose picture clearly wins is added, or else the printing picker opens |
 
 The **printing picker** opens over the lower half of the camera. It shows a **Filter sets** box and a row of card pictures that scrolls sideways, likeliest first (printings that fit the number or year read, then those that look most like the card, then the newest), each with its set name, set code and collector number. Tapping a picture adds that printing. **Skip** closes the picker without adding the card. Scanning pauses while the picker is open.
 
@@ -63,6 +69,8 @@ With **Display total value** on, the value of the scanned list (proxies have non
 ## The strip
 
 Under the camera, the most recently scanned card shows its picture, quantity, name, set name, set code, collector number, Foil and Proxy when they apply, and with **Display copies in collection** on, how many copies of the card your collections already hold. Tapping it opens the card's page; the pencil opens the edit window.
+
+**Wrong card?** corrects the last scan. It shows what the camera saw and the printings of the card, those that look most like it first. Tap the right one, or type another name to find another card. **Remove this scan** takes one copy out of the list.
 
 Below it, the strip sets the next cards:
 
@@ -133,6 +141,7 @@ The settings sheet opens over the camera. **Done** closes it. Settings are saved
 | Prefer foil if possible | On or off | Off |
 | On screen: Display total value | On or off | Off |
 | On screen: Display copies in collection | On or off | Off |
+| Wrong scans | **Save as file**, **Delete** | The last 40 scans corrected with **Wrong card?**, with the camera picture and the text read. They stay on this device until you save or delete them, or sign out of the Android app |
 
 The set filter stays on until it is changed.
 
@@ -141,7 +150,7 @@ The set filter stays on until it is changed.
 - The scanner asks the back camera for 4K video, because the line at the bottom of a card is very small. A camera without it gives its nearest size, and the set and number are then harder to read.
 - The camera needs a secure connection (HTTPS) or a local address such as localhost. Without it, cards can still be added by name.
 - The first scan on a device loads the text recognition files (about 7 MB) from the ManaWorks Vault server; the browser keeps them for later scans. No internet connection is needed.
-- Recognition reads English card text. Cards in other languages are found by their set code and collector number when the information line can be read.
+- Recognition reads the Latin alphabet. Japanese, Chinese, Korean and Russian cards are found by their set code and collector number when the information line can be read.
 - The scanner pauses while a window, the picker, the settings, the card page or the scanned list sheet is open, and while the page is hidden.
 
 ## Messages
@@ -154,6 +163,8 @@ The set filter stays on until it is changed.
 | Reading card name | A card name was read once; hold the card steady for a second read |
 | Reading the set and number of card name | The name is known; the scanner waits a moment for the line at the bottom of the card |
 | Comparing pictures of card name | The card has several printings that fit; their pictures are compared with the card |
+| This does not look like card name. Reading again | The artwork in view is clearly another card's; the card is read once more |
+| Is this card name? | The same card came out again; tap it if it is right, or choose **Skip** |
 | Choose the printing of card name | The printing picker is open; the likeliest printing is first |
 | Added card name | The card was added to the scanned list |
 | Not in set: card name (SET) | The card is from a set outside the set filter; it was not added |

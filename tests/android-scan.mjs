@@ -3,19 +3,26 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {resolve} from 'node:path';
+import {writeFileSync} from 'node:fs';
+import {unzipSync} from 'fflate';
 import {DatabaseSync} from 'node:sqlite';
 import {createWorker, PSM} from 'tesseract.js';
 import {buildApp} from './apps/server/src/app.js';
 
 assert.equal(process.env.NODE_ENV, 'test');
 const id = digit => `${digit}1111111-1111-4111-8111-111111111111`;
-// one name in four printings with different pictures; only the newest prints its set code
+// one name in five printings; only the newest prints its set code, and the last two have the same picture
 const cards = {
   newest:{id:id(1), set:'xyz', number:'187', released:'2022-06-10', art:1, border:'#111', info:['0187/361 R', 'XYZ • EN']},
   numbered:{id:id(2), set:'qrs', number:'146', released:'2009-07-17', art:2, border:'#111', info:['1993-2009 Wizards 146/249']},
   bare:{id:id(3), set:'old', number:'161', released:'1995-04-01', art:3, border:'#f4f4f0', info:[]},
-  other:{id:id(4), set:'abc', number:'12', released:'2015-04-01', art:4, border:'#111', info:['0012/200 R', 'ABC • EN']}
+  other:{id:id(4), set:'abc', number:'12', released:'2015-04-01', art:4, border:'#111', info:[]},
+  reprint:{id:id(6), set:'twn', number:'13', released:'2016-04-01', art:4, border:'#111', info:[]},
+  german:{id:id(7), set:'qrs', number:'146', released:'2009-07-17', art:2, border:'#111', info:['1993-2009 Wizards 146/249'], name:'Hafenlaterne', lang:'de'}
 };
+// what a camera may show besides: a foil held at an angle, and a card with another card's name and number
+const foil = {...cards.newest, info:['0187/361 R', 'XYZ', 'EN'], star:true, turn:7};
+const stranger = {...cards.newest, art:9};
 const db = new DatabaseSync(':memory:');
 const small = new Map();
 const app = await buildApp(db, resolve('apps/web/dist'), undefined, undefined, {
@@ -30,6 +37,7 @@ const insert = db.prepare(`INSERT INTO cards (id, oracle_id, name, type_line, or
 for (const card of Object.values(cards)) {
   insert.run(card.id, 'oracle-1', 'Harbor Lantern', 'Artifact', '', '{2}', 2, '', '', '{}', card.set, `Set ${card.set}`, card.number, 'rare',
     `https://cards.scryfall.io/normal/front/${card.id[0]}/1/${card.id}.jpg?1`, card.released, 'Artist');
+  if (card.lang) db.prepare('UPDATE cards SET lang = ?, printed_name = ? WHERE id = ?').run(card.lang, card.name, card.id);
 }
 insert.run(id(5), 'oracle-2', 'Harvest Lantern', 'Artifact', '', '{2}', 2, '', '', '{}', 'xyz', 'Set xyz', '188', 'rare', null, '2022-06-10', 'Artist');
 
@@ -54,7 +62,8 @@ try {
   await page.exposeFunction('readText', async image => {
     const {data} = await reader.recognize(Buffer.from(image, 'base64'), {}, {blocks:true});
     const lines = data.blocks.flatMap(block => block.paragraphs.flatMap(item => item.lines))
-      .map(line => ({text:line.text.trim(), left:line.bbox.x0, top:line.bbox.y0, right:line.bbox.x1, bottom:line.bbox.y1}));
+      .map(line => ({text:line.text.trim(), left:line.bbox.x0, top:line.bbox.y0, right:line.bbox.x1, bottom:line.bbox.y1,
+        symbols:line.words.flatMap(word => word.symbols).map(({text, bbox}) => ({text, left:bbox.x0, top:bbox.y0, right:bbox.x1, bottom:bbox.y1}))}));
     return {lines, width:0, height:0};
   });
   await page.route('https://localhost/**', route => {
@@ -65,22 +74,40 @@ try {
     window.__manaVaultApp = {
       getSettings:async()=>settings, setSettings:async()=>{}, clearSettings:async()=>{}, setPendingSync:async()=>{},
       appInfo:async()=>({version:'test', android:'15', device:'Test phone'}), addListener:async()=>({remove:async()=>{}}),
-      takeLaunchOffer:async()=>({offer:null}), takeSharedFile:async()=>({file:null}), minimize:async()=>{},
+      takeLaunchOffer:async()=>({offer:null}), takeSharedFile:async()=>({file:null}), minimize:async()=>{}, saveFile:async file=>{ window.saved = file; },
       recognize:({image})=>window.readText(image)
     };
     window.drawCard = (context, card, x, y, width) => {
       const unit = width / 63;
+      context.save();
+      if (card.turn) {
+        context.translate(x + width / 2, y + 44 * unit);
+        context.rotate(card.turn * Math.PI / 180);
+        context.translate(-x - width / 2, -y - 44 * unit);
+      }
       const box = (color, left, top, w, h) => { context.fillStyle = color; context.fillRect(x + left * unit, y + top * unit, w * unit, h * unit); };
       const text = (value, left, base, size, color) => { context.fillStyle = color; context.font = `600 ${size * unit}px sans-serif`; context.fillText(value, x + left * unit, y + base * unit); };
       box(card.border, 0, 0, 63, 88);
       box('#c9c2b0', 3, 3, 57, 76);
       box('#efe9da', 4, 4, 55, 5.5);
-      text('Harbor Lantern', 5, 8.2, 3.6, '#111');
+      text(card.name ?? 'Harbor Lantern', 5, 8.2, 3.6, '#111');
       for (let row = 0; row < 8; row++) for (let column = 0; column < 11; column++) {
         box(`hsl(${(card.art * 97 + row * 23 * card.art + column * 11) % 360} 65% ${30 + ((row * card.art * 13 + column * 7 * card.art) % 45)}%)`, 4 + column * 5, 10.5 + row * 5, 5.1, 5.1);
       }
       box('#f3efe4', 4, 58, 55, 20);
-      card.info.forEach((line, index) => text(line, 4, 82.2 + index * 2.6, 1.7, card.border === '#111' ? '#eee' : '#111'));
+      const print = card.border === '#111' ? '#eee' : '#111';
+      if (card.star) {
+        text(card.info[0], 4, 82.2, 1.7, print);
+        text(card.info[1], 4, 84.8, 1.7, print);
+        text(card.info[2], 10.4, 84.8, 1.7, print);
+        context.beginPath();
+        for (let point = 0; point < 10; point++) {
+          const angle = point * Math.PI / 5 - Math.PI / 2, reach = (point % 2 ? 0.35 : 0.75) * unit;
+          context.lineTo(x + 9 * unit + Math.cos(angle) * reach, y + 84.2 * unit + Math.sin(angle) * reach);
+        }
+        context.fill();
+      } else card.info.forEach((line, index) => text(line, 4, 82.2 + index * 2.6, 1.7, print));
+      context.restore();
     };
     const canvas = document.createElement('canvas');
     canvas.width = 2160;
@@ -113,7 +140,7 @@ try {
   const show = (card, hand) => page.evaluate(([card, hand]) => window.table(card, hand), [card, hand]);
   const list = () => page.evaluate(() => {
     const key = Object.keys(localStorage).find(item => item.startsWith('mana-vault.scan.'));
-    return JSON.parse(localStorage.getItem(key) ?? '[]').map(item => `${item.quantity} ${item.card.set_code}`);
+    return JSON.parse(localStorage.getItem(key) ?? '[]').map(item => `${item.quantity} ${item.card.set_code}${item.foil ? ' foil' : ''}${item.language === 'en' ? '' : ` ${item.language}`}`);
   });
   const until = async (expected, what) => {
     for (let tries = 0; tries < 60; tries++) {
@@ -142,16 +169,68 @@ try {
   await show(cards.numbered);
   await until(['1 qrs', '2 xyz'], 'collector number without a set code');
 
-  await show(null);
-  await page.waitForTimeout(1500);
+  const clear = async () => { await show(null); await page.waitForTimeout(1500); };
+  const evidence = name => process.env.KARTOTEK_EVIDENCE && page.screenshot({path:resolve(process.env.KARTOTEK_EVIDENCE, `android-scan-${name}.png`)});
+  const status = text => page.waitForFunction(text => document.querySelector('.scanstatus')?.textContent.includes(text), text);
+  await clear();
   await show(cards.bare);
+  await until(['1 old', '1 qrs', '2 xyz'], 'the printing whose picture clearly wins, without asking');
+
+  // two printings with the same picture: the person chooses
+  await clear();
+  await show(cards.other);
   await page.locator('.scanpicker').waitFor();
   const labels = await page.locator('.scanpicklabel').allTextContents();
-  assert.equal(labels.length, 4);
-  assert.match(labels[0], /OLD/, `the printing that looks like the card comes first: ${labels}`);
-  if (process.env.KARTOTEK_EVIDENCE) await page.screenshot({path:resolve(process.env.KARTOTEK_EVIDENCE, 'android-scan.png')});
-  await page.locator('.scanpick').first().click();
-  await until(['1 old', '1 qrs', '2 xyz'], 'the picked printing');
+  assert.equal(labels.length, 5, 'one picture for each printing, whatever its languages');
+  assert.deepEqual(labels.slice(0, 2).map(label => /ABC|TWN/.test(label)), [true, true], `the printings that look like the card come first: ${labels}`);
+  await evidence('picker');
+  await page.locator('.scanpick', {hasText:'ABC'}).click();
+  await until(['1 abc', '1 old', '1 qrs', '2 xyz'], 'the picked printing');
+
+  // a foil with the star beside its set code, held at an angle
+  await clear();
+  await show(foil);
+  await until(['1 xyz foil', '1 abc', '1 old', '1 qrs', '2 xyz'], 'a foil held at an angle');
+
+  await clear();
+  await show(cards.german);
+  await until(['1 qrs de', '1 xyz foil', '1 abc', '1 old', '1 qrs', '2 xyz'], 'a name printed in German');
+
+  // the name and number of one card with the picture of another: read again, then asked about, never added by itself
+  await clear();
+  await show(stranger);
+  await status('Reading again');
+  await page.locator('.scandoubt').waitFor();
+  await evidence('doubt');
+  await page.getByRole('button', {name:'Skip this card'}).click();
+  await clear();
+  assert.equal((await list()).length, 6);
+
+  // the last scan was wrong: another printing takes its place, and what the scanner saw is kept
+  await page.getByRole('button', {name:'Wrong card?'}).click();
+  await page.locator('.scanpick.on').waitFor();
+  await page.locator('.scanphoto').waitFor();
+  await evidence('wrong');
+  await page.getByLabel('Name of the card').fill('Harvest Lantern');
+  await page.locator('.scanpick', {hasText:'#188'}).click();
+  await until(['1 xyz de', '1 xyz foil', '1 abc', '1 old', '1 qrs', '2 xyz'], 'the right card');
+  await page.getByRole('button', {name:'Scanner settings'}).click();
+  await page.getByText('1 kept on this device').waitFor();
+  await page.locator('.scanmisses').scrollIntoViewIfNeeded();
+  await evidence('settings');
+  await page.getByRole('button', {name:'Save as file'}).click();
+  await page.waitForFunction(() => window.saved);
+  const {name, data} = await page.evaluate(() => window.saved);
+  assert.match(name, /^kartotek-wrong-scans-.*\.zip$/);
+  const files = unzipSync(Buffer.from(data, 'base64'));
+  assert(files['scan-01.jpg'].length > 10000);
+  const [miss] = JSON.parse(Buffer.from(files['scans.json']).toString()).scans;
+  assert.equal(miss.added.set_code, 'qrs');
+  assert.equal(miss.correct.name, 'Harvest Lantern');
+  assert.match(miss.lines.join(), /Hafenlaterne/);
+  if (process.env.KARTOTEK_EVIDENCE) writeFileSync(resolve(process.env.KARTOTEK_EVIDENCE, 'scan-01.jpg'), files['scan-01.jpg']);
+  await page.getByRole('button', {name:'Delete', exact:true}).click();
+  await page.getByText('None kept').waitFor();
   assert.deepEqual(errors, []);
-  console.log('The Android scanner finds the exact printing by set and number, by number alone and by picture, and counts a second copy');
+  console.log('The Android scanner finds printings by number and picture, reads tilted cards, foils and German names, doubts a wrong picture and corrects a wrong card');
 } finally {await browser.close(); await reader.terminate(); await app.close(); db.close();}

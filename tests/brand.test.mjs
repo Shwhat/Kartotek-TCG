@@ -17,7 +17,7 @@ function luminance(hex) {
   return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
 }
 
-for (const mode of ['light', 'dark']) {
+for (const mode of ['light', 'dark', 'plain-light', 'plain-dark']) {
   test(mode + ' brand foreground and focus contrast', () => {
     function check(a, b, minimum) {
       const [x, y] = [a, b].map(role => luminance(tokens.palette[tokens.themes[mode][role]]));

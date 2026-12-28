@@ -5,6 +5,7 @@ import type { Action } from "../actions";
 import { request } from "../api";
 import { NotesPane } from "../components/NotesPane";
 import { rowMenu } from "../components/ContextMenu";
+import { deckBracket, openBracketDialog } from "../components/DeckBracket";
 import { formatDialog, tagsDialog } from "../components/DeckDialogs";
 import { linkDialog } from "../components/LibraryDialogs";
 import { choosePrinting } from "../components/PrintingDialog";
@@ -27,7 +28,7 @@ import { NoDeck, OwnershipTab, Quantity, SearchOptions, Thumb } from "./Views";
 import { ZONE_BUTTONS } from "../zones";
 import type { CardSearch, FoundCard } from "../card-search";
 import { CardResults, countLine, SortPicker, useViewSearch } from "../components/CardResults";
-import { OptionsButton, Segments } from "../components/Options";
+import { BarOptions, OptionRow, Segments } from "../components/Options";
 import { choices, type Choice, Picker } from "../components/Picker";
 import { filterCount, matchesFilters, useServerMatch } from "../filters";
 import { EntryMenuButton, GroupedList, ListOptionRows, ManaCost } from "../components/GroupedList";
@@ -36,7 +37,7 @@ import { buylistOf, type FinishCode, type PriceFields } from "../types";
 type Hover = { url: string; x: number; y: number } | null;
 type HoverProps = { onHover?: (url: string | null, event?: ReactMouseEvent) => void };
 
-const VIEWS: Array<[DeckViewKind, string]> = [["list", "List"], ["text", "Text"], ["stacks", "Stacks"], ["grid", "Grid"]];
+export const VIEWS: Array<[DeckViewKind, string]> = [["list", "List"], ["text", "Text"], ["stacks", "Stacks"], ["grid", "Grid"]];
 const ZONE_CHOICES: Choice[] = ZONES.map((zone) => ({ value: zone.id, label: zone.label }));
 
 /** The commands for one deck card: right-click on the desktop, a long press on a phone. Also used by the Deck list panel. */
@@ -214,7 +215,6 @@ function PictureMarks({ cards, missing, total }: { cards: DeckCard[]; missing: n
 /**
  * One picture for a printing in the deck, with pips on it: the count, the finish, Missing and the owned marks. In Grid
  * (`lines`) a printing held in more than one finish also gets a line for each finish under it, to pick one.
- * No prices are shown on pictures; the List view has them.
  */
 function Picture({ cards, flag, lines = false }: { cards: DeckCard[]; flag?: string; lines?: boolean }) {
   const store = useApp();
@@ -243,7 +243,9 @@ function Picture({ cards, flag, lines = false }: { cards: DeckCard[]; flag?: str
   return (
     <CardFrame section="deck" above={!lines} className={lines ? "stackcell dstack" : "dstack"} picture={picture} pieces={{
       count: <CountPip count={total} />,
-      finish: cards.map((item) => <FinishBadge key={item.entry_id} finish={item.finish} promoTypes={item.promo_types} />),
+      // Stacks leaves REGULAR out, to keep the strip above each card on one line; so do pictures whose finish lines name it
+      finish: cards.map((item) => (!lines || (split && linesShown) ? <FinishBadge key={item.entry_id} finish={item.finish} promoTypes={item.promo_types} />
+        : <FinishPip key={item.entry_id} finish={item.finish} promoTypes={item.promo_types} />)),
       marks: <PictureMarks cards={cards} missing={missing} total={total} />,
       price: <PricePip price={cardPrice(card, store.prefs.currency)} />,
       lines: split && (
@@ -384,15 +386,15 @@ function DeckOptions({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
   const { deckView: view, deckGroup, deckSort } = store.prefs;
   return (
-    <OptionsButton title="Deck options" count={filterCount(store.filterSets.deck, true)}>
-      <div className="prow"><label>View</label><Segments label="Show cards as" value={view} options={VIEWS} onChange={(deckView) => store.setPrefs({ deckView })} /></div>
+    <BarOptions title="Deck options" count={filterCount(store.filterSets.deck, true)}>
+      <OptionRow label="View"><Segments label="Show cards as" value={view} options={VIEWS} onChange={(deckView) => store.setPrefs({ deckView })} /></OptionRow>
       <ListOptionRows id="deck" group={deckGroup} onGroup={(value: DeckGroup) => store.setPrefs({ deckGroup: value })} sort={deckSort}
         onSort={(value: DeckSort) => store.setPrefs({ deckSort: value })} tags />
       {filterCount(store.filterSets.deck, true) > 0 && (
-        <div className="prow"><label>Filters</label><button type="button" className="btn small" onClick={() => store.clearFilters("deck")}>Clear filters</button></div>
+        <OptionRow label="Filters"><button type="button" className="btn small" onClick={() => store.clearFilters("deck")}>Clear filters</button></OptionRow>
       )}
       <div className="btnrow"><button type="button" className="btn small" onClick={actions["deck.editText"]?.run}>Edit as text...</button></div>
-    </OptionsButton>
+    </BarOptions>
   );
 }
 
@@ -649,6 +651,7 @@ export function DeckView({ actions }: { actions: Record<string, Action> }) {
     ["notes", "Notes"], ["history", "History"]];
   const currency = store.prefs.currency;
   const errors = legality.problems.filter((item) => item.level === "err").length;
+  const bracket = deckBracket(deck);
   const tab = store.deckTab;
   const filtered = tab === "cards" && shown.length < deck.cards.length;
   return (
@@ -683,6 +686,7 @@ export function DeckView({ actions }: { actions: Record<string, Action> }) {
           <button type="button" className={legality.checked ? (errors ? "badge illegal fmt" : "badge own fmt") : "badge fmt"}
             title={legality.checked ? (errors ? `${errors} legality problems` : `Legal in ${formatName(deck.format)}`) : "Casual decks are not checked"}
             onClick={() => formatDialog(store)}>{formatName(deck.format)}</button>{" "}
+          {bracket && <><button type="button" className="badge fmt" title={bracket.title} onClick={() => openBracketDialog(store)}>{bracket.label}</button>{" "}</>}
           {tab === "add" ? countLine(search) : <>{counted} cards{store.deckStats ? `, ${money(store.deckStats.value, currency)}` : ""}
             {store.ownership && store.ownership.needed > 0 ? `, ${store.ownership.owned} owned` : ""}
             {filtered ? `, showing ${shown.reduce((sum, card) => sum + card.quantity, 0)}` : ""}</>}

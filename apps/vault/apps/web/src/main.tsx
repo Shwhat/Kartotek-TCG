@@ -94,6 +94,7 @@ function useKeyboard(store: Store, actions: Record<string, Action>) {
           else if (store.cardPage) store.setCardPage(null);
           else if (store.view === "about") store.closeAbout();
           else if (store.view === "admin") store.closeAdmin();
+          else if (store.view === "settings") store.closeSettings();
           else {
             store.select(null);
             store.setChecked(new Set());
@@ -167,6 +168,7 @@ function useAppFeatures(store: Store, actions: Record<string, Action>) {
         else if (current.cardPage) current.setCardPage(null);
         else if (current.scannerOpen) current.setScannerOpen(false);
         else if (current.view === "about") current.closeAbout();
+        else if (current.view === "settings") current.closeSettings();
         else if (current.view !== "home") current.setView("home");
         else return false;
         return true;

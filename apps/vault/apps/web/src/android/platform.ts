@@ -13,7 +13,9 @@ export type AppSettings = {
   lastOpening?: string;
 };
 
-export type TextLine = { text: string; left: number; top: number; right: number; bottom: number };
+export type TextBox = { text: string; left: number; top: number; right: number; bottom: number };
+/** symbols: the line's characters, when asked for. */
+export type TextLine = TextBox & { symbols?: TextBox[] };
 
 /** The app's own native plugin (apps/android, ManaVaultPlugin.kt). */
 export interface ManaVaultNative {
@@ -23,7 +25,7 @@ export interface ManaVaultNative {
   /** Lets the web view reach this server before it is saved. Rejects plain HTTP outside a home network. */
   allowServer?(options: { server: string }): Promise<void>;
   /** Reads text in a JPEG picture (base64, no prefix) on the phone. Positions are in picture pixels. */
-  recognize(options: { image: string }): Promise<{ lines: TextLine[]; width: number; height: number }>;
+  recognize(options: { image: string; symbols?: boolean }): Promise<{ lines: TextLine[]; width: number; height: number }>;
   /** Turns the background Inbox check on or off. Asks for notification permission when turning it on. */
   setNotifications(options: { enabled: boolean; wifiOnly: boolean }): Promise<{ granted: boolean }>;
   /** The offer a tapped notification opened the app for, once. */

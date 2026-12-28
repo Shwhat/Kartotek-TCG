@@ -1,5 +1,68 @@
 # Release notes
 
+## Plain light and dark themes
+
+- **View** has new plain **Light** and **Dark** themes, in white, gray and blue. **System** follows your device between them.
+- The themes you know are now called **Kartotek Light**, **Kartotek Dark** and **Kartotek System**. Your account keeps the theme it had.
+
+## A shorter View menu
+
+- **Physical Library** and **Play workspace** are gone from the **View** menu. Open them with the **Library** and **Play** tabs.
+- The account menu checks only the workspace in use. The **Forge** workspace no longer stays checked on the other tabs.
+- On slow phones, the card scanner looks longer for the set and number before it asks which printing you have.
+
+## Your settings in one place
+
+- **Settings...** in the account menu opens a page with your own settings: account, appearance, prices, search, collections, decks, scanner, proxies and Library. They apply to your account only.
+- **Change password** and your signed-in phones moved from the account menu to the Account page of Settings.
+- **Administration...** is in its own group of the account menu, shown only to admins, and holds what applies to the whole server.
+- The View menu and the options on each tab still work and change the same settings.
+
+## Card details show on every picture
+
+- Card pictures in Grid and Binder show the details placed in **View**, **Card layout...** on every card, including a single regular copy: 1x, REGULAR and the price. Before, a card like that showed nothing.
+- **Prices on pictures** is now on. Turn it off in the **View** menu, or drag **Price** into **Hidden** in **Card layout...**.
+- Giving **Price** a place in **Card layout...** turns prices on.
+
+## Fewer wrong cards in the scanner
+
+- **Wrong card?** beside the last scan puts the right printing or another card in its place. The scanner keeps what it saw on your device, and **Wrong scans** in the scanner settings saves it as one file you can send.
+- The scanner compares each card with its picture before adding it. When the artwork is clearly another card's, it reads the card again, and then asks.
+- Cards held at an angle or off center are straightened before they are read.
+- When the picture of one printing clearly wins, the scanner adds it without asking.
+- Card names in German, French, Italian, Spanish and Portuguese are found when those languages are in your card database, and the language is filled in. After this update, the next card database update adds the names of cards with two faces.
+- Foils with a star beside the set code are added as foil.
+
+## Magic rules in the Wiki
+
+- Read the complete official Magic rules in the **Wiki** tab, under **Magic rules**: every section, the Glossary and the Credits.
+- **Search notes and rules** finds rules by word or by number, such as `702.19`, beside your notes.
+- Rule numbers in the text are links, and each rule has its own address to bookmark.
+- The rules are downloaded from Wizards of the Coast the first time someone opens the Wiki, and new versions are picked up by themselves. This needs an internet connection on the server.
+
+## Commander brackets
+
+- Commander decks show their bracket, 1 to 5, in the deck's header, the Decks panel, the deck switcher and the Deck list.
+- The bracket is estimated from the cards, by the official rules and Game Changers list of December 14, 2026. Click it to see which cards decide it.
+- Choose the bracket yourself in the same window when the estimate does not fit how the deck plays.
+
+## Options on the bar
+
+- Collection: Group, Sort, the layout, card size, the deck and trade filters and **Select several cards** are on the bar above the cards, one click away.
+- Search, Decks, Library, Trade and the print list in Proxies show their options on the bar too.
+- On a phone, or when the bar is narrow, the options stay behind **Options**.
+
+## Open your copies from OWNED
+
+- Click **OWNED** on a card search result to list those copies in every collection, where you can move, remove, sell, mark for trade or add them to a deck.
+
+## Cards and pictures on one page
+
+- **Setup**, **Card database** and **Pictures** in Administration are now one page, **Cards and pictures**, that shows each thing once.
+- A new server opens this page with a short setup note at the top. **Finish setup** removes it.
+- The MTGJSON updates and the 90-day price history download are on this page too.
+- **Choose folder...** for pictures and backups keeps the path you type while the list of folders is still loading.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.

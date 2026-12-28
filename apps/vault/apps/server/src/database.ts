@@ -516,6 +516,8 @@ function upgradeDeckBuilder(database: DatabaseSync): void {
   );
   if (!deckColumns.has("description")) database.exec("ALTER TABLE decks ADD COLUMN description TEXT NOT NULL DEFAULT ''");
   if (!deckColumns.has("cover_card_id")) database.exec("ALTER TABLE decks ADD COLUMN cover_card_id TEXT");
+  // the Commander bracket chosen for the deck, 1 to 5; without one the deck shows the estimate from its cards
+  if (!deckColumns.has("bracket")) database.exec("ALTER TABLE decks ADD COLUMN bracket INTEGER");
   const cardColumns = new Set(
     (database.prepare("PRAGMA table_info(cards)").all() as Array<{ name: string }>).map((column) => column.name),
   );

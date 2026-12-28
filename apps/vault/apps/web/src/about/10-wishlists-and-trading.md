@@ -44,7 +44,7 @@ Any copy in a collection you own can be marked for trade, except proxies. The nu
 | Mark every copy of the picked rows | **Mark for trade** (For trade button), **For trade** in the picked bar, or the right-click menu |
 | Clear the marks of the picked rows | **Unmark for trade**, or **Not for trade** in the picked bar |
 | Mark some copies of one row | **Copy details...** (E), field For trade |
-| Show only rows with copies for trade | **For trade only** in the collection's Options |
+| Show only rows with copies for trade | **For trade only** in the collection's header |
 
 A row with copies for trade shows a FOR TRADE badge with the number. Lowering a row's count lowers its number for trade with it. When copies move to another collection, copies marked for trade stay behind while there are enough copies left; otherwise the marks move with them. Marks can be undone.
 
@@ -63,7 +63,7 @@ Press **4**, click the **Trade** tab, or tap **Trade** in the phone's bottom bar
 | Cancel, Reopen | Cancels the open trade, or opens a cancelled trade again. For a trade with another account, Cancel declines it for both sides |
 | Delete... | **Delete trade...**: deletes the trade after asking; the cards stay where they are. Only the account that started a trade can delete it |
 | Sort | Each search has its own Sort, with the same choices as card search (see [Card search](/about/card-search)); Best match puts exact names first |
-| Options | The layout and card size of the two searches (the same as card search) |
+| Group, layout, card size, Show every printing | For the two searches, the same as card search. On a phone, or when the bar is narrow, they are behind an **Options** button |
 | Count | The cards in the trade and its status |
 
 ## Building a trade

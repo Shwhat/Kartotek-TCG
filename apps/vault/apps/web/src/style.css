@@ -454,7 +454,14 @@ dialog::backdrop{background:rgba(20,28,40,.35)}
 .colline .cnt{margin-left:0}
 .deckprofile{display:flex;align-items:center;flex-wrap:wrap;gap:3px;white-space:normal}
 .deckcolors{display:inline-flex;align-items:center;gap:2px}
-.decktheme{font-size:10px}
+.decktheme,.deckbracket{font-size:10px}
+.deckbracket{font-weight:600}
+.bracketwin h4{margin:0 0 4px}
+.bracketwin ul{margin:4px 0;padding-left:18px}
+.bracketwin li{margin:3px 0}
+.bracketlist{display:grid;gap:6px;margin:10px 0}
+.bracketlist .check{display:flex;align-items:flex-start;gap:8px}
+.bracketlist .check .note{display:block;margin:0}
 .setpick{margin-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:1px 4px 1px 8px;border-radius:8px;background:var(--accent-soft);color:var(--on-text);font-size:11.5px}
@@ -491,7 +498,7 @@ dialog::backdrop{background:rgba(20,28,40,.35)}
 .copylbl{color:var(--muted)}
 .badge.trade{background:#dff0e0;color:#1e5e2a;font-weight:600;margin-left:4px}
 .badge.wish{background:#f9e0e0;color:#8a2a2a;font-weight:600}
-.badge.own{background:#dff0e0;color:#1e5e2a}
+.badge.own,.tag.badge.own{background:#dff0e0;color:#1e5e2a}
 .colhead .phpos{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .price{min-width:74px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);flex:none;font-size:11.5px}
 .row .badge.foil{margin-left:4px}
@@ -544,7 +551,7 @@ dialog::backdrop{background:rgba(20,28,40,.35)}
 
 
 :root[data-theme=dark] .tag.badge{background:#323a45;color:#b8c1cc}
-:root[data-theme=dark] .badge.trade,:root[data-theme=dark] .badge.own{background:#1f3b26;color:#b8e6c1}
+:root[data-theme=dark] .badge.trade,:root[data-theme=dark] .badge.own,:root[data-theme=dark] .tag.badge.own{background:#1f3b26;color:#b8e6c1}
 :root[data-theme=dark] .badge.wish{background:#4a2626;color:#f3c4c4}
 :root[data-theme=dark] .binder{background:#2d2a22;border-color:#5a4d33}
 :root[data-theme=dark] .emptypocket{background:rgba(0,0,0,.2)}
@@ -765,6 +772,13 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .optcheck{display:flex;align-items:center;gap:8px;margin:8px 0 2px;cursor:pointer}
 .phone .optcheck{min-height:40px}
 .phone .optcheck input{width:20px;height:20px}
+.baropts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
+.baropts.compact{display:contents}
+.baropts.ownrow{order:1;flex:1 1 100%}
+.baropts:not(.compact) .optcheck{gap:5px;margin:0}
+.baropts:not(.compact) .optcheck input{margin:0}
+.baropts:not(.compact) .btnrow{margin:0}
+#pagetabs:has(>.baropts:not(.compact))>.searchbox{flex-basis:160px}
 .addbtn{font-weight:600}
 .colhead{flex-wrap:wrap;row-gap:4px}
 .colhead .phpos{white-space:nowrap}
@@ -1222,6 +1236,8 @@ ul.skipped{max-height:40vh;overflow:auto;margin:6px 0 0;padding-left:18px;font-s
 .admtable.kv th { width: 160px; color: var(--muted); font-weight: 400; }
 .admtable td.sub, .admtable .sub { color: var(--muted); }
 .admtable tr.off td { opacity: .6; }
+.admscroll { overflow-x: auto; }
+.admtable tr.group th { padding-top: 10px; color: var(--muted); font-weight: 600; }
 .admtable tr.warn td { color: var(--warn); }
 .admtable .badge { margin-left: 6px; }
 .admacts { white-space: normal; }
@@ -1690,6 +1706,23 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .deckinfo.inline .prow{grid-template-columns:auto minmax(180px,260px);margin:0}
 .coverimg.small{width:42px;border-radius:3px}
 .wikihead .btnrow{margin-left:auto}
+.rulesbody{flex:1;overflow:auto;min-height:0;padding:4px 6px 24px;user-select:text}
+.rulerow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:0 10px;max-width:860px;padding:5px 6px;border-radius:4px;scroll-margin-top:8px}
+.rulerow.sub{margin-left:24px}
+.rulerow.head{margin-top:14px;font-weight:600;font-size:14.5px}
+.rulerow.plain,.rulerow.term{display:block}
+.rulerow.on{background:var(--accent-soft)}
+.rulerow p{margin:0 0 4px;line-height:1.5}
+.rulerow p:last-child{margin-bottom:0}
+.rulerow .example{color:var(--muted);border-left:3px solid var(--line);padding-left:8px}
+.rulenum{border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.5;cursor:pointer;align-self:start}
+.rulenum:hover{color:var(--accent)}
+.rulerow.term .rulenum{color:var(--text);font-weight:600}
+.rulelink{border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.rulepager{display:flex;justify-content:space-between;gap:10px;max-width:860px;margin:16px 6px 8px}
+.rulesource{max-width:860px;margin:12px 6px 0;font-size:11.5px;color:var(--muted)}
+.phone .rulerow{grid-template-columns:62px minmax(0,1fr)}
+.phone .rulerow.sub{margin-left:8px}
 .phone .notespane .npage{padding:6px 8px 0}
 .phone .ntoolbar{overflow-x:auto;flex-wrap:nowrap}
 .phone .ntool{min-height:34px;padding:3px 10px}
@@ -1730,3 +1763,29 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .library-error{color:var(--danger,#b42318)}
 .phone .physical-library{padding:8px}
 .phone .library-taxonomy-role{margin-left:8px}
+
+/* ---------- Settings ---------- */
+.setpage .prow{grid-template-columns:170px minmax(0,320px);margin:8px 0}
+.setpage .prow .seg{justify-self:start}
+.setpage .psheet{margin-top:18px;border-top:1px solid var(--line2);padding-top:10px}
+.setvisible label{display:inline-flex;align-items:center;gap:8px;margin:3px 0}
+.setvisible details{margin-top:6px}
+.setscan h4{margin:14px 0 6px}
+.setscan .picker,.setscan>.search{max-width:320px}
+.setscan .scancheck{min-height:30px;gap:8px}
+.setscan .scancheck input{width:auto;height:auto;accent-color:auto}
+.setscan .scansetlist{max-width:420px;border-color:var(--line)}
+.setscan .scansetlist .pmrow{color:var(--text)}
+.phone .setpage .prow{grid-template-columns:110px minmax(0,1fr)}
+.phone .setscan .scancheck{min-height:40px}
+.phone #view-settings #pagetabs .phname{display:inline}
+
+.scanpick.on img,.scanpick.on .scanpickname{border:2px solid var(--accent)}
+.scandoubt{margin:0;padding:0 12px 10px;color:#e8ecf2}
+.scanpicker>.scandoubt:first-child{padding-top:12px}
+.scanphoto{flex:none;height:56px;border-radius:4px}
+.scanpickfoot{display:flex;justify-content:flex-end;padding:0 10px 12px}
+.scanmisses{margin:0;color:#c3cbd6}
+.scanmissrow{display:flex;gap:8px}
+.scanpicker .btn,.scansettings .btn{background:#22272e;border-color:#3a424d;color:#e8ecf2}
+.scanpickhead .btn{flex:none}

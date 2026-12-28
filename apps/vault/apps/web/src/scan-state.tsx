@@ -10,7 +10,7 @@ export type ScanCard = {
   id: string; oracle_id: string; name: string; set_code: string; set_name: string; collector_number: string;
   rarity: string; image_url: string | null; finishes: string; released_at: string | null; promo?: number; variation?: number; promo_types?: string; lang?: string; custom?: number | boolean;
 } & Partial<PriceFields>;
-export type ScanMatch = { card: ScanCard | null; score: number; by: "printing" | "name" | null; read: string; exact?: boolean; sure?: boolean; likely?: string[]; printings?: number };
+export type ScanMatch = { card: ScanCard | null; score: number; by: "printing" | "name" | null; read: string; exact?: boolean; sure?: boolean; likely?: string[]; printings?: number; language?: string };
 /** One row of the scanned list: a printing in one finish, condition and language, real or a proxy. */
 export type ScanItem = {
   key: string; card: ScanCard; foil: boolean; quantity: number; at: number; condition?: string; language?: string; proxy?: boolean;
@@ -113,6 +113,16 @@ export function useScanState(deps: ScanDeps) {
     });
   }, []);
 
+  /** Puts another card in place of one copy of a row, or takes that copy out. */
+  const replaceScanned = useCallback((key: string, card: ScanCard | null) => {
+    const item = scanItems.find((row) => row.key === key);
+    if (!item) return;
+    if (item.quantity > 1) updateScanItem(key, { quantity: item.quantity - 1 });
+    else setScanItems((items) => items.filter((row) => row.key !== key));
+    // a printing without the row's finish gets the one it has
+    if (card) addScanned(card, finishFor(card, item.foil), 1, { condition: item.condition, language: item.language, proxy: item.proxy });
+  }, [scanItems, updateScanItem, addScanned]);
+
   const removeScanItem = useCallback((key: string) => setScanItems((items) => items.filter((item) => item.key !== key)), []);
   const clearScanItems = useCallback(() => setScanItems([]), []);
 
@@ -170,7 +180,7 @@ export function useScanState(deps: ScanDeps) {
     }
   }, [live, setCounts, loadDeck, restoreDeck, restoreWishes, pushUndo, flash, fail, refreshAfterChange]);
 
-  return { scanItems, addScanned, updateScanItem, removeScanItem, clearScanItems, addScannedTo };
+  return { scanItems, addScanned, updateScanItem, replaceScanned, removeScanItem, clearScanItems, addScannedTo };
 }
 
 /** Collections and decks the scanned list can go into: the account's own and shared ones. */

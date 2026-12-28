@@ -55,11 +55,11 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Server backup written | Back up now |
 | Name turned on, Name turned off, Name is an admin, Name is no longer an admin, Name signed out everywhere, Password of name reset, Name deleted | The buttons in Administration, Accounts |
 | Device signed out | Remove in Administration, Devices |
-| Setup finished, or Setup skipped. Everything is in Administration. | Finish or Skip for now in Setup |
+| Setup finished | Finish setup in Administration, Cards and pictures |
 | Card database updated with N printings | An update finished |
 | Undone: change, or Redone: change | Undo or Redo |
 | Filters cleared | Clear filters, for the open view |
-| Light theme, Dark theme, or System theme | Changing the theme |
+| The theme's name, such as Light theme or Kartotek Dark theme | Changing the theme |
 | Workspace name, Workspace name saved, Workspace name deleted | Using, saving or deleting a workspace |
 | Card name changed | Copy details |
 | Card name marked for trade, or N entries marked for trade | Mark for trade |
@@ -175,7 +175,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | There are no cards to add | Adding nothing to the print list | |
 | Add cards to the print list first | Export or Add tokens with an empty print list | Add cards |
 | The listed cards make no tokens that are not already listed | Add tokens with nothing new to add | |
-| Pick cards in a collection first (Select several cards in Options, or Ctrl+click) | Selected cards with no rows picked | Pick rows in a collection |
+| Pick cards in a collection first (Select several cards, or Ctrl+click) | Selected cards with no rows picked | Pick rows in a collection |
 | Name has no missing cards, or Name has no cards | From deck... or Missing cards... with nothing to add | |
 | Create a custom set first (Custom sets tab) | Saving a custom card with no custom set | Create a set |
 | Give the card a name, Give the card a type line, Give the back face a name | Saving a custom card without them | Fill them in |
@@ -233,6 +233,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Type a web address, Could not fetch the page. | New page from web address... with an empty address, or the page could not be fetched | Type the address; for pages behind a sign-in, copy and paste instead |
 | Could not export the pages. | The export failed | Try again |
 | No card named name in the card database | Clicking a card link whose card is not in the card database | Change the link to a card name in the database |
+| The rules could not be downloaded / Could not check the rules | The server could not reach Wizards of the Coast, or the rules file could not be read | Check the server's internet connection, then use **Try again** or **Check for new rules** |
 | Someone changed the page meanwhile. Try again. | Rename... while another save changed the page | Rename it again |
 
 ## Problems reported by the server

@@ -45,7 +45,7 @@ describe("scan text helpers", () => {
   });
 
   it("reads collector numbers and set codes from the info line", () => {
-    expect(readInfoLine("0164 C\nTRK • EN Nathaniel Himawan")).toEqual({ numbers: ["164"], sets: ["trk"] });
+    expect(readInfoLine("0164 C\nTRK • EN Nathaniel Himawan")).toEqual({ numbers: ["164"], sets: ["trk"], languages: { trk: "en" } });
     expect(readInfoLine("146/249 C M10 EN")).toMatchObject({ numbers: ["146"], sets: ["m10"] });
   });
 
@@ -121,6 +121,26 @@ describe("matchScan", () => {
     const result = matchScan(db, new NameMatcher(db), [], "0164 C\nTRK EN");
     expect(result).toMatchObject({ by: "printing", sure: false, card: { id: "pc-trk" } });
     expect(result.score).toBeLessThan(0.85);
+  });
+
+  it("matches a name printed in another language and says which", () => {
+    const db = database();
+    const insert = cardInsertStatement(db);
+    insert.run("bolt-de", "o-bolt", "Lightning Bolt", "{R}", 1, "Instant", "", "R", "R", legal, "m10", "M10", "146", "common", null, "2009-07-17", "Artist");
+    db.prepare("UPDATE cards SET lang = 'de', printed_name = 'Blitzschlag der Größe' WHERE id = 'bolt-de'").run();
+    const matcher = new NameMatcher(db);
+    expect(matchScan(db, matcher, ["Blitzschlag der Grosse"], "146/249 C")).toMatchObject({ by: "printing", language: "de", card: { id: "bolt-de" } });
+    expect(matchScan(db, matcher, ["Blitzschlag der Größe"], "")).toMatchObject({ by: "name", language: "de", printings: 3 });
+    // the English name still finds the English printing
+    const english = matchScan(db, matcher, ["Lightning Bolt"], "146/249 M10 EN");
+    expect(english).toMatchObject({ card: { id: "bolt-m10" } });
+    expect(english.language).toBeUndefined();
+  });
+
+  it("takes the language beside the set code, also for a card listed in English only", () => {
+    const db = database();
+    expect(matchScan(db, new NameMatcher(db), [], "0164 C\nTRK • JP Nathaniel")).toMatchObject({ card: { id: "pc-trk" }, language: "ja" });
+    expect(matchScan(db, new NameMatcher(db), ["Plasma Cascade"], "0164 C\nXQZ IT").language).toBeUndefined();
   });
 
   it("matches the front face of a double-faced card", () => {

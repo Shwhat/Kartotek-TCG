@@ -17,7 +17,7 @@ The Android client is under development.
 | **Decks** | Your decks, built with Quick add, text editing, tags, views and format checks, with cards in the commander zone, main deck, sideboard or maybeboard, linked to the collection copies that fill them |
 | **Trade** | Saved trades: what you give and what you get with prices and a balance, completed in one step or sent to another account, wishlist matches and a public trade binder |
 | **Purchases** | Everything bought, sold and traded, with Spent, Received, Value now and Gain or loss over time |
-| **Wiki** | Notes pages in trees: each deck's and collection's notes, such as primers and sideboard guides, and your own pages, with links between pages and to cards |
+| **Wiki** | Notes pages in trees: each deck's and collection's notes, such as primers and sideboard guides, and your own pages, with links between pages and to cards. It also holds the official Magic rules |
 | **Proxies** | A print list of proxies with sheet settings, a page preview and PDF and MakePlayingCards exports, and the card maker for custom cards that join the card database |
 | **Forge** | Projects with printable labels, dividers and card drawers, with 3D files for your slicer and engineering drawings |
 | **Card database** | The local copy of the card catalog, with prices, price history, tags, the full Scryfall records and, optionally, card pictures, that search, imports and decks match against |
@@ -56,7 +56,7 @@ Card search is where cards are found. From a search result a card is added to th
 | [Scanning cards](/about/scanning-cards) | Scanning cards with the camera into a scanned list, and adding them to a collection or deck |
 | [Card database](/about/card-database) | Where card data comes from and how it is updated |
 | [Accounts and access](/about/accounts) | Sign-in, accounts, passwords, sessions and devices |
-| [Administration](/about/administration) | First-run setup, accounts, sign-up and invite codes, card database, pictures, server backups, devices, security, server and activity |
+| [Administration](/about/administration) | First-run setup, accounts, sign-up and invite codes, cards and pictures, server backups, devices, security, server and activity |
 | [Android app](/about/android-app) | Using Kartotek on an Android phone, with and without a connection |
 | [Storage and backups](/about/storage-and-backups) | What is stored, how to back up and restore |
 | [Settings and shortcuts](/about/settings-and-shortcuts) | Preferences, themes, undo and every keyboard shortcut |

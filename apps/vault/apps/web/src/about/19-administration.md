@@ -1,6 +1,6 @@
 # Administration
 
-Administration holds the settings that apply to the whole server: accounts, sign-up, the card database, card pictures, backups, devices, security and the server itself. Only admin accounts can open it.
+Administration holds the settings that apply to the whole server: accounts, sign-up, the card database, card pictures, backups, devices, security and the server itself. Only admin accounts can open it. Your own choices, such as the theme and scanner settings, are in **Settings...** in the account menu; see [Settings and shortcuts](/about/settings-and-shortcuts).
 
 ## Admins
 
@@ -12,15 +12,9 @@ Administration holds the settings that apply to the whole server: accounts, sign
 
 Choose **Administration...** in the account menu (your user name at the right of the title bar). It is listed only for admins. Administration opens in the work area with its pages listed on the left (a list above the page on a narrow screen) and the version at the top. **Close** or Esc goes back to where it was opened from.
 
-## Setup
+## Setting up a new server
 
-Setup opens once, the first time an admin signs in to a new server. It has three steps, each of which can be skipped:
-
-1. **Card database**: **Download the card database now** starts the first update (card data, rulings, Art and Oracle tags and prices, about 400 MB to download).
-2. **Pictures to keep on the server**: tick the picture sizes to download, each with its estimated download size and what is saved now; the free space on the picture drive is shown under the list. **Measure sizes** checks a sample of pictures at Scryfall for a closer estimate.
-3. **Picture folder**: where the pictures are kept. **Choose folder...** opens a folder chooser on the server.
-
-**Finish** saves the choices; **Skip for now** saves nothing but marks Setup as done. Both open the Pictures page. Setup is listed in Administration until it is finished or skipped.
+The first time an admin signs in to a new server, **Cards and pictures** opens with a **Set up this server** note at the top. Download the card database, tick the picture sizes to keep and choose the picture folder, or skip any of them. **Finish setup** removes the note; until then the page opens each time an admin signs in. Everything can be changed later on the same page.
 
 ## Accounts
 
@@ -49,22 +43,19 @@ Who can create an account on the sign-in page:
 
 The first account on a new server can always be created. **New invite code...** makes a code (such as ABCDE-FGHJK), with an optional note of who it is for, and shows it once. The list shows each code, its note, who made it and when, and who used it. **Remove** deletes a code. Codes are not case sensitive.
 
-## Card database
+## Cards and pictures
 
-Shows the number of printings, the last update and its error, skipped cards, the number of Art and Role tags, the printings per language and how many days of price history are saved. **Update now** starts an update.
+Everything the server keeps about cards is on this page: the card database, pictures, card languages and other card data.
 
-- **Update every** sets the hours between automatic updates (0 turns them off). The default is 168 hours (one week).
-- **Card languages**: English and unofficial languages (the default), All languages, or Chosen languages with a checkbox for each, with the number of printings, the download and the database growth shown before **Save languages**. **Pictures of other languages** (off by default) also downloads their pictures. See [Card languages](/about/card-database#card-languages).
-- **Parts** lists each part of the card database with its count and when it was last updated: card printings, sets, set symbols, symbols, rulings, art tags, oracle tags, printing changes, name and keyword lists, the card back and the price history, then the printing changes of the last update and how many removed printings are still held.
+### Card database
 
-- **MTGJSON** lists each MTGJSON part with its count, size on disk, the date it was last updated and the result of its last run (Updated, Kept previous copy, Failed, Skipped, or Not run yet), and how many MTGJSON printings match no card. **Update MTGJSON data now** downloads the weekly parts and today's prices; **Update prices now** downloads today's prices. While one runs the buttons wait and the list refreshes.
-- **90-day price history**: until it is downloaded or skipped, the section shows the download size of MTGJSON's last 90 days of prices, with **Download price history** and **Skip**. Skipping keeps each day's prices from then on. After the choice, **Download it now** is still offered.
+Shows the number of printings, the last update with its printing changes, and any error or skipped cards. **Update now** starts an update; on a new server the button is **Download the card database** (about 400 MB). **Update every** sets the hours between automatic updates (0 turns them off). The default is 168 hours (one week).
 
 See [Card database](/about/card-database) for what an update downloads.
 
-## Pictures
+### Pictures
 
-Card pictures can be kept on the server so they show without the internet. Every picture address in ManaWorks Vault points at the server: it sends the saved picture, or Scryfall's when none is saved.
+Card pictures can be kept on the server so they show without the internet. Every picture address in Kartotek points at the server: it sends the saved picture, or Scryfall's when none is saved.
 
 | Picture size | Used for |
 |---|---|
@@ -77,14 +68,26 @@ Card pictures can be kept on the server so they show without the internet. Every
 
 - Tick a size to download it. Each size shows its estimated download (the number of pictures times the average picture size, "About" until measured) and what is saved now. **Measure sizes** checks 40 sample pictures at Scryfall to measure the average size.
 - Downloads run in the background after each card database update, one size at a time, and fetch only pictures that are new or that Scryfall changed. The status bar shows "Downloading pictures: N of N"; clicking it opens this page.
-- **Pause** and **Resume** stop and continue the downloads.
+- **Pause downloads** and **Resume downloads** stop and continue the downloads.
 - **Minimum free space** (default 10 GB): downloads stop when less space is free on the picture drive, with "Stopped: less than N GB free on the picture drive".
 - Unticking a size that has saved pictures asks "Delete the N pictures already saved?" with **Delete them** and **Keep them**.
-- **Picture folder**: where the pictures are kept. By default it is the pictures folder in the data folder. **Choose folder...** moves them: ManaWorks Vault copies the saved pictures to the new folder, checks them, and then uses the new folder. The old folder is left for you to delete.
+- **Picture folder**: where the pictures are kept. By default it is the pictures folder in the data folder. **Choose folder...** moves them: Kartotek copies the saved pictures to the new folder, checks them, and then uses the new folder. The old folder is left for you to delete.
 - A picture folder that cannot be found (such as a drive that is not plugged in) shows "Picture folder not available". Nothing is deleted or downloaded again; pictures come from Scryfall until the folder is back.
 - When the picture folder is set by MANAVAULT_PICTURES_DIR (as in the Docker install), it shows "Set by MANAVAULT_PICTURES_DIR on the server and cannot be changed here", and the folder is changed in the server's setup instead.
 
 The Android app shows the server's pictures.
+
+### Card languages
+
+Shows how many printings of each language are saved. Choose English and unofficial languages (the default), All languages, or Chosen languages with a checkbox for each. The number of printings, the download and the database growth are shown before **Save languages**. **Pictures of other languages** (off by default) also downloads their pictures. See [Card languages](/about/card-database#card-languages).
+
+### Other card data
+
+One table lists everything else that is saved, with its count and when it was last updated.
+
+- **Scryfall**: sets, set symbols, symbols, rulings, art tags, oracle tags, printing changes, name and keyword lists, the card back and the price history with its number of days. Removed printings that collections or decks still hold are counted under the table.
+- **MTGJSON**: each part also shows its size on disk and the result of its last run (Updated, Kept previous copy, Failed, Skipped, or Not run yet). MTGJSON printings that match no card are counted under the table. **Update MTGJSON data now** downloads the weekly parts and today's prices; **Update prices now** downloads today's prices.
+- **90-day price history**: until it is downloaded or skipped, the page shows the download size of MTGJSON's last 90 days of prices, with **Download price history** and **Skip**. Skipping keeps each day's prices from then on. After the choice, **Download it now** is still offered.
 
 ## Storage and backups
 

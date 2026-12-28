@@ -35,16 +35,29 @@ The left side, from top to bottom:
 
 | Part | Shows |
 |---|---|
-| Search notes | A box that finds pages whose title or text holds every word typed, with the matching text under each result. A title match comes first. Clear the box to see the tree again |
+| Search notes and rules | A box that finds pages whose title or text holds every word typed, with the matching text under each result. A title match comes first. Rules that match are listed under the pages. Clear the box to see the tree again |
 | Pinned | The pages you pinned (shown only when there are some) |
 | Recent | The last 10 pages you opened |
 | Decks | Each deck whose notes have text or child pages, as a branch with its pages |
 | Collections | Each collection whose notes have text or child pages, as a branch with its pages |
 | My pages | Pages not attached to anything, with **New page...**. Only you see them |
+| Magic rules | The official Magic rules; see Magic rules below |
 
 Click a page to open it; the small arrow before a page hides or shows the pages under it. Each section heading hides or shows the section.
 
 **About ManaWorks Vault** is a built-in, read-only guide page at the bottom of My pages when first added. It shows the guide included with the current app version. Drag it or use **Move to...** to put it elsewhere in the tree. It cannot be deleted; move it out before deleting a parent page. A Markdown export includes a link to the guide rather than a copy of its text.
+
+## Magic rules
+
+**Magic rules** in the Wiki holds the official Magic: The Gathering Comprehensive Rules in English: the Introduction, the numbered sections with their chapters, the Glossary and the Credits. They can be read but not changed.
+
+- **Contents:** click a section to show its chapters, and a chapter to read it. **Previous** and **Next** at the bottom of a page go through the rules in order.
+- **Search:** type words to find every rule and Glossary entry that holds all of them, or a rule number such as `702.19` or `509.1a`. Up to 60 results are shown, names and exact numbers first.
+- **Links:** a rule number in the text opens that rule. Click the number in front of a rule to put its address in the browser's address bar, to bookmark it or send it to someone with an account on the server.
+- **New versions:** the server downloads the rules from Wizards of the Coast the first time someone opens the Wiki. After that it looks for a new version when someone opens the Wiki, at most once a day. **Check for new rules** on a rules page looks right away. The date the rules took effect is under the page title.
+- **Connection:** the server needs internet access to download the rules. Without it, the rules already downloaded stay available. The Android app needs a connection to the server to show them.
+
+The rules are not part of the Wiki's exports or account backups.
 
 ## Editing a page
 

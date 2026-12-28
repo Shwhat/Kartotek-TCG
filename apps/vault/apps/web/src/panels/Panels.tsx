@@ -2,6 +2,7 @@
 import { SetIcon } from "../components/CardMarks";
 import { Suggest } from "../components/Suggest";
 import { SymbolText } from "../components/SymbolPicker";
+import { deckBracket } from "../components/DeckBracket";
 import { DeckProfile } from "../components/DeckProfile";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { request } from "../api";
@@ -20,6 +21,29 @@ import { addCardToWishlist, AddButtons } from "../components/AddButtons";
 import { entryKey } from "../library-state";
 import { pickOrOpen } from "../components/PickOpen";
 import { CardSections, usePanelResource } from "../components/CardSections";
+
+/** Which printings card searches show for this account, in the Filters panel and in Settings. */
+export function SearchVisibilityChoices() {
+  const store = useApp();
+  return (
+    <>
+      <div><label><input type="checkbox" checked={store.prefs.searchVisibility.spoilers}
+        onChange={(event) => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, spoilers: event.target.checked } })} /> Show unreleased printings</label></div>
+      {([["magic", "Magic universe"], ["beyond", "Universes Beyond"], ["unclassified", "Unclassified"]] as const).map(([key, label]) => (
+        <div key={key}><label><input type="checkbox" checked={store.prefs.searchVisibility[key]}
+          onChange={(event) => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, [key]: event.target.checked } })} /> {label}</label></div>
+      ))}
+      <details>
+        <summary>Printing languages</summary>
+        {LANGUAGES.map(([code, label]) => (
+          <div key={code}><label><input type="checkbox" checked={store.prefs.searchVisibility.languages.includes(code)}
+            onChange={(event) => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, languages: event.target.checked
+              ? [...store.prefs.searchVisibility.languages, code] : store.prefs.searchVisibility.languages.filter((lang) => lang !== code) } })} /> {label}</label></div>
+        ))}
+      </details>
+    </>
+  );
+}
 
 /** The Filters panel: it filters the open view (card search, the collection, the deck or a search inside it); each keeps its own filters. */
 export function FiltersPanel({ actions }: { actions: Record<string, Action> }) {
@@ -51,20 +75,7 @@ export function FiltersPanel({ actions }: { actions: Record<string, Action> }) {
         <p className="note">Applies to card searches and printing choices, not cards already in your collections or decks.</p>
         <label><input type="checkbox" checked={store.searchVisibilityBypass} onChange={(event) => store.setSearchVisibilityBypass(event.target.checked)} /> Temporarily show all printings</label>
         <p className="note">The temporary bypass lasts until you reload or close the app. Your other choices follow your account.</p>
-        <div><label><input type="checkbox" checked={store.prefs.searchVisibility.spoilers}
-          onChange={(event) => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, spoilers: event.target.checked } })} /> Show unreleased printings</label></div>
-        {([["magic", "Magic universe"], ["beyond", "Universes Beyond"], ["unclassified", "Unclassified"]] as const).map(([key, label]) => (
-          <div key={key}><label><input type="checkbox" checked={store.prefs.searchVisibility[key]}
-            onChange={(event) => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, [key]: event.target.checked } })} /> {label}</label></div>
-        ))}
-        <details>
-          <summary>Printing languages</summary>
-          {LANGUAGES.map(([code, label]) => (
-            <div key={code}><label><input type="checkbox" checked={store.prefs.searchVisibility.languages.includes(code)}
-              onChange={(event) => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, languages: event.target.checked
-                ? [...store.prefs.searchVisibility.languages, code] : store.prefs.searchVisibility.languages.filter((lang) => lang !== code) } })} /> {label}</label></div>
-          ))}
-        </details>
+        <SearchVisibilityChoices />
       </details>
       <div className="pgrp">
         <div className="prow"><label htmlFor="flt-syntax-mode">Syntax source</label>
@@ -215,7 +226,7 @@ export function DecksPanel({ actions }: { actions: Record<string, Action> }) {
   const oneClick = opensOnClick(store);
   const [term, setTerm] = useState("");
   const words = term.trim().toLowerCase();
-  const shown = store.decks.filter((deck) => `${deck.name} ${deck.commander ?? ""} ${(deck.themes ?? []).join(" ")}`.toLowerCase().includes(words));
+  const shown = store.decks.filter((deck) => `${deck.name} ${deck.commander ?? ""} ${(deck.themes ?? []).join(" ")} ${deckBracket(deck)?.label ?? ""}`.toLowerCase().includes(words));
   return (
     <div className="pbody flush">
       <div className="navbar">

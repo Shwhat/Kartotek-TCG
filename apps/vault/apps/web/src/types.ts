@@ -1,4 +1,5 @@
 // ---------- shared data types ----------
+import type { Bracket, BracketEstimate } from "../../server/src/deck-bracket";
 import { specialFoil } from "../../server/src/foil-types";
 export { SPECIAL_FOILS, specialFoil } from "../../server/src/foil-types";
 
@@ -163,6 +164,10 @@ export type Deck = Partial<Sharing> & {
   /** Color identity and possible themes inferred from the deck's cards. */
   color_identity?: string;
   themes?: string[];
+  /** The Commander bracket chosen for the deck, or null to go by the estimate. */
+  bracket?: Bracket | null;
+  /** What the cards say about the bracket; null for formats other than Commander and for an empty deck. */
+  bracket_estimate?: BracketEstimate | null;
   /** The value of the cards in the deck (not the maybeboard), each at its printing's price. */
   value?: { usd: number; eur: number };
   /** The collection that receives copies added straight to this deck, remembered per deck. */
@@ -272,7 +277,7 @@ export type BackupSummary = {
 
 export type User = { id: number; name: string; admin?: boolean; mustChange?: boolean };
 
-export type View = "home" | "cards" | "collection" | "library" | "deck" | "play" | "trade" | "proxies" | "purchases" | "wiki" | "forge" | "about" | "admin";
+export type View = "home" | "cards" | "collection" | "library" | "deck" | "play" | "trade" | "proxies" | "purchases" | "wiki" | "forge" | "about" | "admin" | "settings";
 export type CollectionTab = "cards" | "sealed" | "completion" | "missing" | "stats" | "notes";
 export type DeckTab = "cards" | "add" | "ownership" | "stats" | "playtest" | "notes" | "history";
 export type DeckView = "list" | "text" | "stacks" | "grid";
@@ -299,7 +304,9 @@ export type Ownership = {
 };
 
 /** Narrowing of the collection list: chosen by clicking a tag on a row or a bar in Statistics. */
-export type Facets = { rarity?: string; color?: string; type?: string; set?: string; curve?: string; finish?: string; trade?: boolean; inDeck?: "yes" | "no"; proxy?: boolean };
+export type Facets = { rarity?: string; color?: string; type?: string; set?: string; curve?: string; finish?: string; trade?: boolean; inDeck?: "yes" | "no"; proxy?: boolean; owned?: OwnedOf };
+/** The owned copies of one card: every printing of it, or only one printing. */
+export type OwnedOf = { label: string } & ({ oracleId: string } | { cardId: string });
 export type CollectionSort = "name" | "price-desc" | "price-asc" | "quantity" | "set" | "mana" | "rarity" | "color";
 
 export const CONDITIONS: Array<[Condition, string]> = [

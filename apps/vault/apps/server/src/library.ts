@@ -409,7 +409,7 @@ const isWishlist = (database: DatabaseSync, id: string) => database.prepare("SEL
 
 export function copyDeck(database: DatabaseSync, from: string, ownerId: number, name: string): string {
   const id = randomUUID();
-  database.prepare("INSERT INTO decks (id, name, format, mode, owner_id) SELECT ?, ?, format, 'theme', ? FROM decks WHERE id = ?").run(id, name, ownerId, from);
+  database.prepare("INSERT INTO decks (id, name, format, bracket, mode, owner_id) SELECT ?, ?, format, bracket, 'theme', ? FROM decks WHERE id = ?").run(id, name, ownerId, from);
   database.prepare(
     "INSERT INTO deck_cards (deck_id, oracle_id, printing_id, quantity, zone, finish) SELECT ?, oracle_id, printing_id, quantity, zone, finish FROM deck_cards WHERE deck_id = ?",
   ).run(id, from);

@@ -41,6 +41,8 @@ The Decks panel, deck switcher and Deck list header show color-identity symbols 
 
 Theme labels are suggestions from repeated card text, not definitive archetypes: at least two different cards in the main deck or commander zone must match a mechanic's text signal (for example, Tokens looks for creating tokens). The supported signals are Landfall, Tokens, Food, Amass, Treasure, Clues, Counters, Sacrifice, Graveyard, Lifegain, Mill, Cycling and Proliferate. Sideboard and maybeboard cards do not affect the symbols or themes. The deck search in the panel and switcher can find these labels.
 
+Commander decks also show their bracket there (see Commander bracket).
+
 ### Add precon as deck...
 
 **Add precon as deck...** in the File menu lists every preconstructed deck MTGJSON knows, with a find box. Choosing one makes a new deck named after it, with its commander, main board and side board in the printings and finishes the decklist names. A deck with a commander gets the Commander format; others are Casual. Undo deletes the new deck. The same happens from a precon in a card page's **Found in**.
@@ -138,7 +140,7 @@ With a deck selected last in the Decks panel or the deck switcher, **Add to coll
 
 ### The Add tab
 
-Below Quick add and **Edit as text...**, the Add tab searches the whole card database. Type in the header's **Search cards to add** box; the Filters panel filters the results (Filtering: Deck card search). Results use the card search layout and card size from **Options**.
+Below Quick add and **Edit as text...**, the Add tab searches the whole card database. Type in the header's **Search cards to add** box; the Filters panel filters the results (Filtering: Deck card search). Results use the card search layout and card size chosen in the header.
 
 Each result has **+ Main**, **+ Side**, **+ Maybe** and **+ Commander**. A button with cards of that name already in the zone is highlighted and shows the count. Each opens the printing chooser with the shown printing selected, to pick the printing and finish; a card made in one printing and one finish is added at once. Double-click adds one copy to the target zone; the right-click menu holds Card page, Add to each zone and Add to wishlist. Copies are linked as described above.
 
@@ -156,7 +158,7 @@ Each result has **+ Main**, **+ Side**, **+ Maybe** and **+ Commander**. A butto
 
 ### Edit as text
 
-**Edit as text...** (the Add tab, or Options on the Cards tab) shows the whole deck as text, one line per card such as `1 Sol Ring (C21) 263`, under the headings Commander, Deck, Sideboard and Maybeboard (Main, Mainboard, Side, SB, Maybe and Considering are also understood).
+**Edit as text...** (the Add tab, or the header on the Cards tab) shows the whole deck as text, one line per card such as `1 Sol Ring (C21) 263`, under the headings Commander, Deck, Sideboard and Maybeboard (Main, Mainboard, Side, SB, Maybe and Considering are also understood).
 
 1. Change the text: add lines, change counts, delete lines.
 2. **Check** shows how many cards would be added, changed and removed, and lists the lines that did not match with their line number and the reason.
@@ -180,14 +182,14 @@ Press **3** (or **Deck**) to open it. The header holds:
 | Cards, Add, Ownership, Statistics, Playtest, Notes, History | The tabs. On a phone they scroll sideways |
 | Shared by name, or Shared with names | Shown for shared decks |
 | Filter box | Cards tab: **Filter deck cards** keeps the cards whose name, type or set contains the text. Add tab: **Search cards to add** |
-| Options | Cards tab: view, group, sort and Edit as text, with a count of active filters. Add tab: the search layout and card size |
-| Count | The format badge (green when the deck is legal, red when it is not, grey for Casual; click it to change the format), then cards in the main deck and commander zone, the deck's value and how many cards you own; while filters hide cards, "showing N". On the Add tab, the number of results |
+| View, Group, Sort, Edit as text... | Cards tab, see below. The Add tab has the sort, group, layout and card size of the search instead. On a phone, or when the bar is narrow, they are behind an **Options** button, where an amber number shows how many deck filters are on |
+| Count | The format badge (green when the deck is legal, red when it is not, grey for Casual; click it to change the format), the bracket of a Commander deck (click it to see why or to change it), then cards in the main deck and commander zone, the deck's value and how many cards you own; while filters hide cards, "showing N". On the Add tab, the number of results |
 
 The deck's filter box and the Filters panel (Filtering: Deck) stay when another deck opens.
 
 ### Cards tab
 
-The Cards tab shows only the deck's cards. **Options** holds:
+The Cards tab shows only the deck's cards. The header (or its **Options** button on a phone or a narrow bar) holds:
 
 | Item | Use |
 |---|---|
@@ -196,7 +198,7 @@ The Cards tab shows only the deck's cards. **Options** holds:
 | Sort | Name, Mana Value, Price, Rarity or Color, within each group (kept for your account) |
 | Clear filters | Shown while deck filters are on |
 | Edit as text... | See Edit as text |
-| Done | Closes Options |
+| Done | Closes the list opened by the **Options** button |
 
 The cards are shown under a heading for each zone (Commander, Main deck, Sideboard, Maybeboard) with its count, and inside each zone under a heading for each group with its count. Type groups are, in this order, Planeswalkers, Creatures, Sorceries, Instants, Artifacts, Enchantments, Battles, Lands and Other (the Commander zone comes first); a creature that is also an artifact is a creature. Mana value groups go from 0 to 7+, with lands last. A card with several tags is listed under each tag; cards without one are under No tag.
 
@@ -205,7 +207,7 @@ The cards are shown under a heading for each zone (Commander, Main deck, Sideboa
 | List | A row for each card: picture, name, mana cost, type, printing, a **Not legal** badge, its tags, the collections its copies are in, PROXY, Missing and + Wishlist, the price, the link button, the count controls, the zone list and a remove button |
 | Text | A compact line for each card: count, name, mana cost and price, in columns. Cards that break a rule are red; missing cards have an amber count |
 | Stacks | A column of overlapping card pictures for each group, one picture per printing. Each picture has a pip bar above it (in the strip that stays in view while the pictures overlap) with its total count, finish badges, Missing, Upgrade wanted, Printing removed and the owned marks |
-| Grid | Card pictures in rows, one per printing, with a pip bar under the picture: the count, FOIL or ETCHED, Missing (with the number when only some are missing), Upgrade wanted, Printing removed (a click opens Change printing...) and the owned marks. A printing in the deck in more than one finish gets a line under the picture for each finish with its pip, Missing and count. Pictures show no prices; the List view has them |
+| Grid | Card pictures in rows, one per printing, with a pip bar under the picture: the count, REGULAR, FOIL or ETCHED, the price when Prices on pictures is on, Missing (with the number when only some are missing), Upgrade wanted, Printing removed (a click opens Change printing...) and the owned marks. A printing in the deck in more than one finish gets a line under the picture for each finish with its pip, Missing and count. |
 
 On the desktop, pointing at a card's name in the List or Text view shows a large picture of the card. Click a card to select it; on a phone, tapping opens its card page.
 
@@ -245,6 +247,27 @@ Maybeboard cards are never checked. The card database must hold legality data; i
 ### Who can lead a deck
 
 With MTGJSON data, the commander check uses MTGJSON's list of which formats each card can lead: Commander and other commander formats, Oathbreaker (where the Commander zone also holds the signature spell, an instant or sorcery) and Brawl and Standard Brawl. A card that cannot lead the format gets the warning "name cannot lead a Format deck". A card MTGJSON has no record of is checked by its type line and rules text as before ("name may not be able to be a commander").
+
+## Commander bracket
+
+A Commander deck shows its bracket from the official Commander Brackets (Beta) of December 14, 2026: beside the format in the deck's header, and in the Decks panel, deck switcher and Deck list header. **Est. bracket 3** is an estimate from the cards; **Bracket 3** is one you chose. Click it in the header, or choose **Commander bracket...** in the deck's right-click menu, to see the cards behind the estimate and to choose the bracket yourself. **Use the estimate** goes back to it.
+
+| Bracket | Name | Game Changers | Fast mana Game Changers | Two-card combos, more than one extra turn | Mass land denial |
+|---|---|---|---|---|---|
+| 1 | Exhibition | None | None | No | No |
+| 2 | Battlecruiser | None | None | No | No |
+| 3 | Clash | Up to 3 | None | No | No |
+| 4 | High-Power | Up to 6 | Up to 3 | Yes | No |
+| 5 | Unlimited | Any number | Any number | Yes | Yes |
+
+The estimate is the lowest bracket that allows the cards in the main deck and commander zone. The sideboard and maybeboard do not count.
+
+- It starts at 2. Bracket 1 is for decks built around a theme rather than to win, so choose it yourself.
+- Two or more cards that give an extra turn count as extra turns.
+- Two-card combos and mass land denial are found from lists of well-known cards, so a rare one can be missed.
+- It cannot tell how fast the deck is or how you play it. Choose a higher bracket if the deck plays stronger than its cards suggest.
+
+Choosing a bracket lower than the estimate is possible, for a group that agrees to it. The choice is saved with the deck, goes with a copy you send and into backups, and is listed in the deck's history.
 
 ## Ownership
 

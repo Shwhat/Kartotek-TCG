@@ -12,9 +12,9 @@ For purchase-linked products, **Separate packs...** records packs taken from con
 
 ## Physical Library
 
-The **Library** tab (also **Physical Library** in View) browses inventory rows from every accessible owned-card collection, excluding wishlists and marking proxies. Search by card, rules text, set or recorded location; filter by collection, decimal role or category, color, creature/noncreature, mana value and cards within a color identity. Colorless cards are included in a chosen color identity. The color filter uses card colors; color identity is a separate deck-building filter.
+The **Library** tab browses inventory rows from every accessible owned-card collection, excluding wishlists and marking proxies. Search by card, rules text, set or recorded location; filter by collection, decimal role or category, color, creature/noncreature, mana value and cards within a color identity. Colorless cards are included in a chosen color identity. The color filter uses card colors; color identity is a separate deck-building filter.
 
-**Options** selects the same **Grid**, **Binder** and **List** card designs used elsewhere. Grid uses the shared Small/Medium/Large card sizes; Binder has nine pockets per page; List shows the usual thumbnail, name and mana row. Desktop and phone remember their layouts separately. Card pictures show standard count, finish and price bubbles, with compact collection and filing metadata. Click a picture to open its Card page.
+The buttons at the top select the same **Grid**, **Binder** and **List** card designs used elsewhere. Grid uses the shared Small/Medium/Large card sizes; Binder has nine pockets per page; List shows the usual thumbnail, name and mana row. Desktop and phone remember their layouts separately. Card pictures show standard count, finish and price bubbles, with compact collection and filing metadata. Click a picture to open its Card page.
 
 Roles appear as bubbles. In picture views, **View > Card layout... > Library roles** moves or hides those bubbles; turn **Same layout everywhere** off and select **Library** for a Library-only placement. Moving or hiding the bubbles does not change the roles.
 
@@ -150,7 +150,7 @@ Press **2** (or the **Collection** tab) to open it. The header holds:
 | Wishlist | Shown when the collection is a wishlist |
 | Shared by name, or Shared with names | Shown for shared collections |
 | Filter box | Keeps the rows whose card name, set name, set code or collection name contains the text (Cards tab). The Filters panel also filters the rows (Filtering: Collection) |
-| Options | Sort, layout, card size, deck and trade filters and picking (Cards tab, see below). An amber number shows how many of its filters are on |
+| Group, Sort, layout, card size, deck and trade filters, Select several cards | On the bar itself (Cards tab, see [Options](#options) below). On a phone or when the bar is narrow they are behind an **Options** button, where an amber number shows how many of its filters are on |
 | + Add | Makes the open collection the target collection and goes to the card search, so the cards you add go here (not in All collections) |
 | Count | Cards and unique rows in the collection and its value (wanted value for a wishlist), such as "1,122 cards (314 unique), $390.32". While a filter hides rows, it adds "showing N of M" |
 
@@ -160,11 +160,13 @@ The switcher lists every collection, including those shared with you, with a Wis
 
 ### All collections
 
-**All collections** is always the first entry of the switcher. It lists every row of every collection you own or that is shared with you, each with a badge naming its collection, and its count line adds up every collection. Wishlists are left out unless **Include wishlists** is on in Options (kept for your account). It has the Cards tab only.
+**All collections** is always the first entry of the switcher. It lists every row of every collection you own or that is shared with you, each with a badge naming its collection, and its count line adds up every collection. Wishlists are left out unless **Include wishlists** is on (kept for your account). It has the Cards tab only.
 
 Everything done to a row acts on the row's own collection: counts, Copy details, Remove, Move, marking for trade, and picking several rows across collections (a bulk remove or move is one step for every collection involved, and can be undone).
 
 ### Options
+
+These are on the bar above the cards. On a phone, or when the bar is narrow, the **Options** button opens them.
 
 | Item | Use |
 |---|---|
@@ -176,7 +178,7 @@ Everything done to a row acts on the row's own collection: counts, Copy details,
 | For trade only | Keeps only rows with copies for trade |
 | Include wishlists | All collections only: also lists the rows of wishlists |
 | Select several cards | Turns on checkboxes for picking rows by tap or click |
-| Done | Closes Options |
+| Done | Closes the list opened by the **Options** button |
 
 Above the cards, a tag shows each active filter, with **×** to remove it, and **Clear tags** when there are two or more.
 
@@ -194,12 +196,13 @@ Clicking the set code or rarity on a row keeps only the rows that share it, and 
 | Finish | Finish is Regular, Foil or Etched |
 | For trade | Row has copies for trade |
 | In a deck, Not in a deck | Row's copies fill a deck, or fill none |
+| Owned | Copies are the ones counted by **OWNED** in card search, without proxies or wishlists |
 
-Tags, the filter box and the Filters panel's collection filters stay when you open another collection.
+Tags, the filter box and the Filters panel's collection filters stay when you open another collection. The Owned tag is for All collections and goes away when you open one collection.
 
 ## Card layouts
 
-The Cards tab shows the rows in the current sort and filter in one of three layouts. Each layout is kept for your account, separately for the desktop and the phone. New accounts start with Grid. Change it in **Options**, or with **B**, which switches between Binder and Grid.
+The Cards tab shows the rows in the current sort and filter in one of three layouts. Each layout is kept for your account, separately for the desktop and the phone. New accounts start with Grid. Change it on the bar, or with **B**, which switches between Binder and Grid.
 
 | Layout | Shows |
 |---|---|
@@ -207,7 +210,7 @@ The Cards tab shows the rows in the current sort and filter in one of three layo
 | Binder | Pages of nine printings in three rows, like a binder sheet, as large as the work area allows |
 | List | One row per entry, as described below |
 
-In Grid and Binder each printing has one picture, with a pip bar under it that holds every pip, so nothing covers the card: the count (such as 2x), FOIL or ETCHED (special foils by name, such as SURGE FOIL), the condition and language when not near mint English (such as LP and JA), Proxy, a T badge with the number for trade, **Printing removed** when Scryfall removed the printing (a click opens Change printing...), and the price when Prices on pictures is on. Where each of these sits around the picture is set in **View, Card layout...** (see [Screen layout](/about/screen-layout)). When the printing is held as more than one kind of copy (such as regular and foil), a line for each sits under the picture with its pips (REGULAR, FOIL, ETCHED and the others) and its count. Pictures show no prices; the List layout has them.
+In Grid and Binder each printing has one picture, with a pip bar under it that holds every pip, so nothing covers the card: the count (such as 1x or 2x), REGULAR, FOIL or ETCHED (special foils by name, such as SURGE FOIL), the condition and language when not near mint English (such as LP and JA), Proxy, a T badge with the number for trade, **Printing removed** when Scryfall removed the printing (a click opens Change printing...), and the price when Prices on pictures is on. Where each of these sits around the picture is set in **View, Card layout...** (see [Screen layout](/about/screen-layout)). When the printing is held as more than one kind of copy (such as regular and foil), a line for each sits under the picture with its pips (REGULAR, FOIL, ETCHED and the others) and its count.
 
 Click a picture or line to select it, Ctrl+click or Shift+click to pick several, double-click to open Copy details, and right-click (or long press on a phone) for its menu. Clicking a picture with lines selects the first line; right-clicking it opens the first line's menu. All collections uses the same layout. The List layout keeps one row per entry.
 
