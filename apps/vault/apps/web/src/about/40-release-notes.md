@@ -15,6 +15,13 @@
 - With the switch on you get the Kartotek look, with it off the plain one. Your account keeps the look it had.
 - **Settings**, **Administration** and the guide no longer cut off choices when open panels leave them little room. The list of pages becomes a menu at the top of the page.
 
+## Settings only holds what applies everywhere
+
+- The **Search, collections and decks**, **Scanner**, **Proxies** and **Library** pages are gone from **Settings**. Their choices are on the tabs that use them and in the scanner, and yours are kept.
+- Which printings searches show is in the **Filters** panel, under **Personal search visibility**.
+- **Track actual physical locations** is now **Show where cards are stored**, on the bar of the Library tab.
+- **Library settings** on the Library tab is now **Sharing and filing codes**, and holds only what belongs to a collection.
+
 ## Plain light and dark themes
 
 - **View** has new plain **Light** and **Dark** themes, in white, gray and blue. **System** follows your device between them.

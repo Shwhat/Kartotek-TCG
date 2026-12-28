@@ -22,8 +22,8 @@ import { entryKey } from "../library-state";
 import { pickOrOpen } from "../components/PickOpen";
 import { CardSections, usePanelResource } from "../components/CardSections";
 
-/** Which printings card searches show for this account, in the Filters panel and in Settings. */
-export function SearchVisibilityChoices() {
+/** Which printings card searches show for this account. */
+function SearchVisibilityChoices() {
   const store = useApp();
   return (
     <>

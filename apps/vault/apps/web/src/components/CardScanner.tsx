@@ -731,8 +731,8 @@ function WrongScans() {
   );
 }
 
-/** Scanner settings: how scans are matched, what is added, and what the camera screen shows. In the scanner and in Settings. */
-export function ScanSettingRows() {
+/** Scanner settings: how scans are matched, what is added, and what the camera screen shows. */
+function ScanSettingRows() {
   const store = useApp();
   const { prefs } = store;
   const [query, setQuery] = useState("");
