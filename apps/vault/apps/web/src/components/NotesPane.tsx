@@ -18,6 +18,7 @@ import { choiceDialog, closeDialog, confirmDialog, customDialog, dialog } from "
 import { rowMenu } from "./ContextMenu";
 import { NoteEditor } from "./NoteEditor";
 import { WikiGuide } from "./About";
+import { isRulesPage, RulesFound, RulesPage, RulesTree } from "./RulesPages";
 
 export type NotesScope = { kind: NoteKind; itemId: string; name: string } | null;
 type Status = "saved" | "saving" | "waiting" | "error";
@@ -510,7 +511,7 @@ function Section({ title, children, action }: { title: string; children: ReactNo
   );
 }
 
-function SearchResults({ term, open }: { term: string; open: (id: string) => void }) {
+function SearchResults({ term, open, rules }: { term: string; open: (id: string) => void; rules: boolean }) {
   const [found, setFound] = useState<Found[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -519,9 +520,7 @@ function SearchResults({ term, open }: { term: string; open: (id: string) => voi
     }, 200);
     return () => { live = false; window.clearTimeout(timer); };
   }, [term]);
-  if (!found) return <p className="note pad">Searching</p>;
-  if (!found.length) return <p className="note pad">No pages match</p>;
-  return (
+  const pages = !found ? <p className="note pad">Searching</p> : !found.length ? <p className="note pad">No pages match</p> : (
     <div role="listbox" aria-label="Pages found">
       {found.map((item) => (
         <button key={item.id} type="button" role="option" aria-selected={false} className="trow found" onClick={() => open(item.id)}>
@@ -530,6 +529,7 @@ function SearchResults({ term, open }: { term: string; open: (id: string) => voi
       ))}
     </div>
   );
+  return rules ? <><Section title="Notes found">{pages}</Section><RulesFound term={term} open={open} /></> : pages;
 }
 
 function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | null; open: (id: string) => void }) {
@@ -560,9 +560,9 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
     <nav className="ntree" aria-label={scope ? `${scope.name} notes` : "Wiki pages"}>
       <label className="searchbox">
         <Icon name="find" className="nicon" />
-        <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Search notes" aria-label="Search notes" />
+        <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={scope ? "Search notes" : "Search notes and rules"} aria-label="Search notes" />
       </label>
-      {term.trim() ? <SearchResults term={term.trim()} open={open} /> : scope ? (
+      {term.trim() ? <SearchResults term={term.trim()} open={open} rules={!scope} /> : scope ? (
         <div role="tree" aria-label="Pages">
           {top ? <TreeRows {...common} parentId={null} depth={0} filter={(page) => page.id === top.id || page.kind === scope.kind && page.itemId === scope.itemId} />
             : <p className="note pad">Loading the pages</p>}
@@ -589,6 +589,7 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
             </div>
             {!myTops.length && <p className="note pad">Pages not attached to a deck or collection</p>}
           </Section>
+          <Section title="Magic rules"><RulesTree openId={openId} open={open} /></Section>
         </>
       )}
     </nav>
@@ -820,7 +821,8 @@ export function NotesPane({ scope, view }: { scope: NotesScope; view: string }) 
     return () => { live = false; };
   }, [scope?.kind, scope?.itemId, openId, setOpenId, fail]);
   // a page that was deleted or moved away is closed
-  const known = openId && tree?.pages.some((page) => page.id === openId);
+  const rulesId = !scope && openId && isRulesPage(openId) ? openId : null;
+  const known = rulesId || openId && tree?.pages.some((page) => page.id === openId);
   const selected = tree?.pages.find((page) => page.id === openId);
   useEffect(() => {
     if (tree && openId && !known && !scope) {
@@ -847,7 +849,7 @@ export function NotesPane({ scope, view }: { scope: NotesScope; view: string }) 
       {(!phone || !showTree) && (
         <div className="nmain">
           {phone && <div className="btnrow nphonebar"><button type="button" className="btn small" onClick={() => setShowTree(true)}>Pages</button></div>}
-          {openId && selected?.builtin === "about" ? <GuidePage key={openId} page={selected} open={open} /> : openId ? <PageView key={openId} id={openId} open={open} onGone={() => setOpenId(null)} /> : (
+          {rulesId ? <RulesPage id={rulesId} open={open} /> : openId && selected?.builtin === "about" ? <GuidePage key={openId} page={selected} open={open} /> : openId ? <PageView key={openId} id={openId} open={open} onGone={() => setOpenId(null)} /> : (
             <div className="empty">
               <Icon name="notes" />
               <b>{scope ? "Loading the notes" : "Open a page from the list, or make one"}</b>

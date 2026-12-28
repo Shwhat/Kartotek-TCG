@@ -1690,6 +1690,23 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .deckinfo.inline .prow{grid-template-columns:auto minmax(180px,260px);margin:0}
 .coverimg.small{width:42px;border-radius:3px}
 .wikihead .btnrow{margin-left:auto}
+.rulesbody{flex:1;overflow:auto;min-height:0;padding:4px 6px 24px;user-select:text}
+.rulerow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:0 10px;max-width:860px;padding:5px 6px;border-radius:4px;scroll-margin-top:8px}
+.rulerow.sub{margin-left:24px}
+.rulerow.head{margin-top:14px;font-weight:600;font-size:14.5px}
+.rulerow.plain,.rulerow.term{display:block}
+.rulerow.on{background:var(--accent-soft)}
+.rulerow p{margin:0 0 4px;line-height:1.5}
+.rulerow p:last-child{margin-bottom:0}
+.rulerow .example{color:var(--muted);border-left:3px solid var(--line);padding-left:8px}
+.rulenum{border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.5;cursor:pointer;align-self:start}
+.rulenum:hover{color:var(--accent)}
+.rulerow.term .rulenum{color:var(--text);font-weight:600}
+.rulelink{border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.rulepager{display:flex;justify-content:space-between;gap:10px;max-width:860px;margin:16px 6px 8px}
+.rulesource{max-width:860px;margin:12px 6px 0;font-size:11.5px;color:var(--muted)}
+.phone .rulerow{grid-template-columns:62px minmax(0,1fr)}
+.phone .rulerow.sub{margin-left:8px}
 .phone .notespane .npage{padding:6px 8px 0}
 .phone .ntoolbar{overflow-x:auto;flex-wrap:nowrap}
 .phone .ntool{min-height:34px;padding:3px 10px}

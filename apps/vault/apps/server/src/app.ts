@@ -46,6 +46,7 @@ import { priceSourceOf } from "./mtgjson.js";
 import { registerMtgjsonRoutes, startMtgjsonRunner } from "./mtgjson-routes.js";
 import { NOTES_PUBLIC, type NoteFetcher, registerNoteRoutes } from "./notes.js";
 import { registerNoteWebRoutes } from "./notes-web.js";
+import { registerRulesRoutes } from "./rules.js";
 import { createScryfallSearch, type SearchFetcher } from "./scryfall-search.js";
 import { scryfallDirectives } from "./search-expression.js";
 import { isSearchVisibility, visibilityClauses } from "./search-visibility.js";
@@ -92,7 +93,7 @@ export interface AppOptions {
   setUpdateInterval?: (hours: number) => void;
   /** Turns off the background picture downloads (tests). */
   pictureDownloads?: boolean;
-  /** Fetches web pages and pictures for notes (0.23.0); tests replace it so no site is reached. */
+  /** Fetches web pages and pictures for notes (0.23.0) and the Magic rules; tests replace it so no site is reached. */
   notesFetcher?: NoteFetcher;
   /** Checks once an hour whether today's MTGJSON prices are saved (off in tests). */
   mtgjsonSchedule?: boolean;
@@ -318,6 +319,7 @@ export async function buildApp(
   registerDeckBuilderRoutes(app, database);
   registerNoteRoutes(app, database);
   registerNoteWebRoutes(app, database, options.notesFetcher);
+  registerRulesRoutes(app, database, options.notesFetcher);
   registerTradeRoutes(app, database);
   initializePurchases(database);
   registerPurchaseRoutes(app, database, join(webRoot, "ocr"), options.fetcher as ((url: string, init?: RequestInit) => Promise<Response>) | undefined);

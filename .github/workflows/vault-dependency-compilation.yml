@@ -30,6 +30,7 @@ on:
       - 'tests/card-details.mjs'
       - 'tests/custom-set-import.mjs'
       - 'tests/personal-settings.mjs'
+      - 'tests/wiki-rules.mjs'
       - 'packages/card-providers/**'
       - 'tests/forge-parity.mjs'
       - 'apps/vault/dependencies/**'
@@ -102,7 +103,7 @@ jobs:
         shell: bash
         run: |
           set -eo pipefail
-          node node_modules/vitest/vitest.mjs run apps/server/src/catalog-updater.test.ts apps/server/src/deck-builder.test.ts apps/server/src/import-bulk.test.ts apps/server/src/import-cards.test.ts apps/server/src/library.test.ts apps/server/src/release-090.test.ts apps/server/src/search-visibility.test.ts apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/storage.test.ts apps/server/src/assignments.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/hosted-identity.test.ts apps/server/src/forge.test.ts apps/server/src/forge-assets.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
+          node node_modules/vitest/vitest.mjs run apps/server/src/catalog-updater.test.ts apps/server/src/deck-builder.test.ts apps/server/src/import-bulk.test.ts apps/server/src/import-cards.test.ts apps/server/src/library.test.ts apps/server/src/release-090.test.ts apps/server/src/search-visibility.test.ts apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/storage.test.ts apps/server/src/assignments.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/hosted-identity.test.ts apps/server/src/forge.test.ts apps/server/src/forge-assets.test.ts apps/server/src/rules.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
       - name: Run isolated notes HTML security regression in Chromium
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
@@ -174,7 +175,7 @@ jobs:
           set -euo pipefail
           cp -R apps/vault/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs apps/vault/
+          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs apps/vault/
           cd apps/vault
           node --import tsx catalog-integration.mjs
           node --import tsx hosted-forge.mjs
@@ -194,6 +195,7 @@ jobs:
           node --import tsx card-details.mjs
           node --import tsx custom-set-import.mjs
           node --import tsx personal-settings.mjs
+          node --import tsx wiki-rules.mjs
       - name: Build and verify the Android debug package locally on the runner
         working-directory: ${{ runner.temp }}/kartotek-candidate
         shell: bash
