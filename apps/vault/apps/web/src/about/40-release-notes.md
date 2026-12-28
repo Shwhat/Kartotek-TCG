@@ -7,6 +7,7 @@
 - The starting palette has 12 filament slots. The drawer and its housing start partly transparent in the preview; change that under **Model visibility and opacity**.
 - Projects you already saved keep their designs and colors.
 - Drawers with a strongly softened angled pull export as 3MF again.
+- Dividers with a hexagon, circle, square or diamond pattern export at sizes that failed before. Some sizes, such as 80 x 87 mm with hexagons, used to stop with an error.
 
 ## Plain light and dark themes
 
