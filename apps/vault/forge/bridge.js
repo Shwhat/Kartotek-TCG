@@ -26,13 +26,32 @@ window.addEventListener('message', async function connect(event) {
     e.preventDefault();
     if ($('#dlgform').reportValidity()) $('#dlg').close(button.value);
   });
+  const scrollToPanel = showPanel;
+  showPanel = (name,then) => {
+    if (!document.documentElement.classList.contains('placed')) return scrollToPanel(name,then);
+    port.postMessage({panel:name});
+    if (then) {
+      if ($(PARTS[name]).classList.contains('away')) whenShown = {name,then};
+      else then();
+    }
+  };
+  // The window or list that is open in the editor. Vault shows it over the page.
+  const over = () => {
+    const modal = $('#dlg').open;
+    if (!modal && $('#dropdown').classList.contains('hidden')) return null;
+    const {left,top,width,height} = $(modal ? '#dlg' : '#dropdown').getBoundingClientRect();
+    return {left,top,width,height,modal};
+  };
+  ACTIONS.shortcuts = () => port.postMessage({shortcuts:true});
   // Vault draws the menus and sends back the chosen command.
   let commands = new Set(), published;
   function publish() {
-    const menus = ['file','edit','view','help'].map(id => ({id,items:MENUS[id]().map(item =>
+    const menus = Object.keys(MENUS).map(id => ({id,items:MENUS[id]().map(item =>
       item === '-' ? '-' : {id:item[1],label:item[0],key:item[2] || '',on:!!item[3],disabled:!!item[4]})}));
-    commands = new Set(['undo','redo','workspaceSave','workspaceManage','resetDock',...menus.flatMap(menu => menu.items.map(item => item.id))]);
-    const state = {menus,workspaces:workspaceEntries().map(w => ({name:w.name,on:w.name === PREFS.workspace})),undo:!!undoStack.length,redo:!!redoStack.length};
+    commands = new Set(['undo','redo','showWarnings',...menus.flatMap(menu => menu.items.map(item => item.id))]);
+    const state = {menus,over:over(),undo:!!undoStack.length,redo:!!redoStack.length,
+      warnings:$('#st-warn').textContent.slice(0,200),
+      status:['size','parts','lib','msg'].map(id=>$('#st-'+id).textContent.slice(0,200)).filter(Boolean)};
     const text = JSON.stringify(state);
     if (text === published) return;
     published = text;
@@ -64,6 +83,8 @@ window.addEventListener('message', async function connect(event) {
         return;
       }
       if (!verified) return;
+      if (data.action === 'arrange') { arrange(data.parts); return; }
+      if (data.action === 'closeList') { closeMenus(); return; }
       if (data.action === 'init') {
         const {project,theme} = data;
         const library = project?.library;
@@ -115,16 +136,16 @@ window.addEventListener('message', async function connect(event) {
         timer = setInterval(check,500);
         for (const name of ['input','change','click','keyup','pointerup'])
           document.addEventListener(name,check);
-
+        for (const id of ['#dlg','#dropdown']) {
+          new MutationObserver(publish).observe($(id),{attributes:true,attributeFilter:['open','class']});
+          new ResizeObserver(publish).observe($(id));
+        }
       } else if (data.action === 'command' || data.action === 'projectFile') {
         // Acknowledge first: a command can wait on a confirmation for longer than the request timeout.
         port.postMessage({id:data.id,value:'ok'});
         try {
           if (data.action === 'projectFile') openProjectText(String(data.name),String(data.text));
-          else if (Number.isInteger(data.workspace)) {
-            const choice = workspaceEntries()[data.workspace];
-            if (choice && applyWorkspace(choice.layout)) { PREFS.workspace = choice.name; savePrefs(); flash('Workspace: ' + choice.name); }
-          } else if (commands.has(data.command)) runAction(data.command);
+          else if (commands.has(data.command)) runAction(data.command);
         } catch (e) { console.error(e); flash('Could not complete this command.'); }
         check();
         return;

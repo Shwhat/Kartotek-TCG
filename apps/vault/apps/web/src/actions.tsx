@@ -21,7 +21,7 @@ import { type Prefs, savePrefsNow } from "./prefs";
 import { editTextDialog, formatDialog, tagsDialog } from "./components/DeckDialogs";
 import { entryKey } from "./library-state";
 import { exportDialog, importPages, newPageDialog, newPageFromWeb, openWikiPage, templatesDialog } from "./components/NotesPane";
-import { isOpen, type PanelId, PANELS, PRESET_NAMES, removePanel } from "./dock";
+import { DEFAULT_WORKSPACE, FORGE_PANELS, FORGE_WORKSPACE, isForgeWorkspace, isOpen, type PanelId, PANELS, PRESET_NAMES, removePanel } from "./dock";
 import { type Store, useApp, zoneLabel } from "./store";
 import { capitalize, type CollectionTab, type DeckTab, formatName, type Zone } from "./types";
 
@@ -66,7 +66,27 @@ export const SHORTCUTS: Array<[group: string, key: string, action: string]> = [
   ["Editing", "Ctrl+Z", "undo"],
   ["Editing", "Ctrl+Y", "redo"],
   ["Decks", "Ctrl+O", "openDeck"],
+  ["General", "F1", "shortcuts"],
   ["General", "Esc", "Close the dialog, menu, scanner, About guide or Administration, or clear the selection"],
+  ["Forge, with a project open", "Ctrl+N", "New label"],
+  ["Forge, with a project open", "Ctrl+Shift+N", "New divider"],
+  ["Forge, with a project open", "Ctrl+O", "Open a saved design"],
+  ["Forge, with a project open", "Ctrl+S", "Save the design in the project"],
+  ["Forge, with a project open", "Ctrl+Shift+S", "Save the design under a new name"],
+  ["Forge, with a project open", "Ctrl+E", "Export..."],
+  ["Forge, with a project open", "Ctrl+Shift+E", "Export many..."],
+  ["Forge, with a project open", "Ctrl+L", "Add a text row"],
+  ["Forge, with a project open", "2, 3, B", "2D layout, 3D preview, both views"],
+  ["Forge, with a project open", "F", "Fit the design in the view"],
+  ["Forge, with a project open", "G", "Layout guides on or off"],
+  ["Forge, with a project open", "/", "Search the set list"],
+  ["Forge, with a project open", "Up, Down, Enter", "Move through the set list and use the highlighted set"],
+  ["Forge, with a project open", "Click, drag (2D)", "Pick and move an item; its square handle scales it, its round handle turns it"],
+  ["Forge, with a project open", "Arrows, Shift+arrows (2D)", "Move the picked item by 0.1 mm or 1 mm"],
+  ["Forge, with a project open", "Delete (2D)", "Remove the picked item"],
+  ["Forge, with a project open", "Drag (3D)", "Turn the view"],
+  ["Forge, with a project open", "Right drag, Shift+drag (3D)", "Move the view"],
+  ["Forge, with a project open", "Wheel (3D)", "Zoom"],
 ];
 
 export function useActions(store: Store): Record<string, Action> {
@@ -95,13 +115,15 @@ export function useActions(store: Store): Record<string, Action> {
       store.setPrefs({ zone: zone === "all" ? "main" : zone, deckZoneView: zone });
       store.flash(zone === "all" ? "Showing every zone. New deck cards go to the main deck" : `Showing ${zoneLabel(zone)}. New deck cards go to ${zone === "main" ? "the main deck" : `the ${zone}`}`);
     };
+    const workspace = store.view === "forge" ? prefs.forgeWorkspace : prefs.workspace;
     const panelAction = (panel: PanelId): Action => ({
       label: `${PANELS[panel].title} panel`,
       short: PANELS[panel].title,
       icon: PANELS[panel].icon,
-      on: isOpen(prefs.layout, panel),
+      on: isOpen(store.dockLayout, panel),
+      disabled: FORGE_PANELS.includes(panel) && store.view !== "forge",
       run: () => {
-        if (isOpen(prefs.layout, panel)) store.setLayout(removePanel(prefs.layout, panel));
+        if (isOpen(store.dockLayout, panel)) store.setLayout(removePanel(store.dockLayout, panel));
         else store.showPanel(panel);
       },
     });
@@ -385,6 +407,7 @@ export function useActions(store: Store): Record<string, Action> {
       exportCollection: { label: "Export collection...", short: "Export", icon: "csv", run: () => exportWindow(store, "collection") },
       backup: { label: "Download backup", short: "Backup", icon: "backup", run: () => void store.downloadBackup() },
       restore: { label: "Restore backup...", short: "Restore", icon: "restore", run: () => void store.restoreBackup() },
+      ...(isApp() ? {} : { "forge.new": { label: "New Forge project", short: "Forge project", icon: "binder", run: () => store.openForge({ page: "editor", id: null }) } }),
       newDeck: { label: "New deck...", short: "New deck", icon: "newdeck", run: () => newDeckDialog(store) },
       openDeck: {
         label: "Open deck...", short: "Open deck", icon: "opendeck", key: "Ctrl+O",
@@ -425,9 +448,10 @@ export function useActions(store: Store): Record<string, Action> {
       "panel.card": panelAction("card"),
       "panel.decklist": panelAction("decklist"),
       "panel.review": panelAction("review"),
+      ...(isApp() ? {} : { "panel.sets": panelAction("sets"), "panel.properties": panelAction("properties"), "panel.saved": panelAction("saved") }),
       "workspace.save": {
         label: "Save workspace...", short: "Save workspace", icon: "workspace",
-        run: () => dialog("Save workspace", [["name", "Workspace name", PRESET_NAMES.includes(prefs.workspace) ? "" : prefs.workspace]], (values) => {
+        run: () => dialog("Save workspace", [["name", "Workspace name", PRESET_NAMES.includes(workspace) ? "" : workspace]], (values) => {
           const name = String(values.name);
           if (!name) { store.flash("Enter a workspace name", "err"); return false; }
           if (PRESET_NAMES.includes(name)) { store.flash(`${name} is a built-in workspace. Choose another name.`, "err"); return false; }
@@ -440,10 +464,10 @@ export function useActions(store: Store): Record<string, Action> {
       },
       "workspace.reset": {
         label: "Reset panels", short: "Reset panels", icon: "panels",
-        run: () => store.applyWorkspace(PRESET_NAMES.includes(prefs.workspace) ? prefs.workspace : "Deck building"),
+        run: () => store.applyWorkspace(PRESET_NAMES.includes(workspace) ? workspace : store.view === "forge" ? FORGE_WORKSPACE : DEFAULT_WORKSPACE),
       },
       shortcuts: {
-        label: "Keyboard shortcuts", short: "Shortcuts", icon: "keyboard",
+        label: "Keyboard shortcuts", short: "Shortcuts", icon: "keyboard", key: "F1",
         run: () => customDialog("Keyboard shortcuts", () => <ShortcutList actions={actions} />, 460),
       },
       about: { label: `About ${APP_NAME}`, short: "About", icon: "info", run: () => store.openAbout() },
@@ -544,10 +568,12 @@ function ShortcutList({ actions }: { actions: Record<string, Action> }) {
 
 function WorkspaceList() {
   const store = useApp();
-  const names = Object.keys(store.prefs.workspaces);
+  // the Android app has no Forge
+  const usable = (name: string) => !isApp() || !isForgeWorkspace(name, store.prefs.workspaces);
+  const names = Object.keys(store.prefs.workspaces).filter(usable);
   return (
     <div>
-      {PRESET_NAMES.map((name) => (
+      {PRESET_NAMES.filter(usable).map((name) => (
         <div className="wsrow" key={name}><span>{name} <span className="badge">Built in</span></span>
           <button type="button" className="btn small" onClick={() => store.applyWorkspace(name)}>Use</button></div>
       ))}

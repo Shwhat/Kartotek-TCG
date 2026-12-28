@@ -40,7 +40,7 @@ Example with the Standard profile on a 2 mm base: the symbol and the text each r
 
 Every built-in profile gives the symbol and the text the same depth. **Same depth for symbol and text** (on by default) keeps them equal; turn it off to give each its own values.
 
-Choosing a profile also sets the base thickness of a label; a divider keeps its thickness. Changing any depth value or the base selects the matching profile, or Custom. **Save** in the Depth group keeps the base, all depth values and the Same depth setting under a name in the project. Edit, Manage presets lists saved sizes, depth profiles and color sets, and deletes them after asking.
+Choosing a profile also sets the base thickness of a label; a divider keeps its thickness. Changing any depth value or the base selects the matching profile, or Custom. **Save** in the Depth group keeps the base, all depth values and the Same depth setting under a name in the project. Options, Manage presets lists saved sizes, depth profiles and color sets, and deletes them after asking.
 
 ## How the parts are built
 

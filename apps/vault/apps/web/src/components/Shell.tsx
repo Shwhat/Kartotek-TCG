@@ -25,6 +25,7 @@ import { PhysicalLibraryView } from "../views/PhysicalLibraryView";
 import { Dock } from "./Dock";
 import { type Bar, ModeTabs, TitleBar, UndoButtons, useVaultBar } from "./MenuBar";
 import { StatusBar } from "./StatusBar";
+import type { ForgeBar } from "../views/forge-menus";
 import { SyncChip } from "../android/AppScreens";
 import { isApp } from "../android/platform";
 import { GuideSearch } from "./GuideSearch";
@@ -46,8 +47,11 @@ function CenterView({ actions, onFilters }: { actions: Record<string, Action>; o
   return <CardsView actions={actions} onFilters={onFilters} />;
 }
 
-export function DesktopShell({ actions }: { actions: Record<string, Action> }) {
-  const bar = useVaultBar(actions);
+/** What the shells need to show Forge: a place for its page, and what the open project puts in the bars. */
+export type ForgeShown = { slot: (element: HTMLElement | null) => void; bar: ForgeBar | null } | null;
+
+export function DesktopShell({ actions, forge }: { actions: Record<string, Action>; forge: ForgeShown }) {
+  const bar = useVaultBar(actions, forge ? forge.bar?.docname ?? "" : undefined);
   const renderPanel = (panel: PanelId): ReactNode => {
     switch (panel) {
       case "filters": return <FiltersPanel actions={actions} />;
@@ -56,6 +60,10 @@ export function DesktopShell({ actions }: { actions: Record<string, Action> }) {
       case "card": return <CardPanel actions={actions} />;
       case "decklist": return <DeckListPanel actions={actions} />;
       case "review": return <ReviewPanel />;
+      // the editor shows its panel over this space
+      case "sets": case "properties": case "saved": return forge?.bar?.docname
+        ? <div className="forgehole" data-forge={panel} />
+        : <p className="note forgenote">Open a Forge project to use this panel.</p>;
     }
   };
   return (
@@ -63,9 +71,9 @@ export function DesktopShell({ actions }: { actions: Record<string, Action> }) {
       <TitleBar bar={bar} />
       <ModeTabs actions={actions} />
       <Dock renderPanel={renderPanel}>
-        <CenterView actions={actions} />
+        {forge ? <div className="forgeslot" ref={forge.slot} /> : <CenterView actions={actions} />}
       </Dock>
-      <StatusBar actions={actions} />
+      <StatusBar actions={actions} forge={forge?.bar} />
       <ContextMenuHost />
     </div>
   );
@@ -87,15 +95,15 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-/** The phone menu: the File, Edit, View and Help menus as sections opened one at a time, then the account. */
+/** The phone menu: the File, View and Help menus as sections opened one at a time, then the account. */
 export function PhoneMenu({ bar, close }: { bar: Bar; close: () => void }) {
   const store = useApp();
   const { all, account } = bar;
-  const usable = (id: string) => !DESKTOP_ONLY.test(id) && all[id] && !all[id]!.disabled;
+  const usable = (id: string) => !DESKTOP_ONLY.test(id) && all[id];
   const row = (id: string) => {
     const action = all[id]!;
     return (
-      <button key={id} type="button" data-action={id} className={action.on ? "pmrow on" : "pmrow"} onClick={() => { close(); action.run(); }}>
+      <button key={id} type="button" data-action={id} className={action.on ? "pmrow on" : "pmrow"} disabled={action.disabled} onClick={() => { close(); action.run(); }}>
         <Icon name={action.icon} /><span>{action.label}</span>
       </button>
     );
@@ -142,9 +150,9 @@ export function PhoneTabs({ current, onOpen, scanning, onScan }: {
   );
 }
 
-export function PhoneShell({ actions }: { actions: Record<string, Action> }) {
+export function PhoneShell({ actions, forge }: { actions: Record<string, Action>; forge: ForgeShown }) {
   const store = useApp();
-  const bar = useVaultBar(actions);
+  const bar = useVaultBar(actions, forge ? forge.bar?.docname ?? "" : undefined);
   const [sheet, setSheet] = useState<"filters" | "menu" | null>(null);
   const lastKey = useRef<string | null>(null);
 
@@ -167,7 +175,7 @@ export function PhoneShell({ actions }: { actions: Record<string, Action> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.view]);
 
-  const title = store.cardPage ? "Card" : store.scannerOpen ? "Scan" : store.view === "deck" && store.deck ? store.deck.name : APP_NAME;
+  const title = store.cardPage ? "Card" : store.scannerOpen ? "Scan" : store.view === "deck" && store.deck ? store.deck.name : forge?.bar?.project || APP_NAME;
   return (
     <div id="app" className="phone">
       <div id="pbar">
@@ -185,6 +193,7 @@ export function PhoneShell({ actions }: { actions: Record<string, Action> }) {
       <div id="pmain" className={store.scannerOpen && !store.cardPage ? "scanning" : undefined}>
         {store.scannerOpen && !store.cardPage
           ? <CardScanner phone onClose={() => store.setScannerOpen(false)} />
+          : forge ? <div className="forgeslot" ref={forge.slot} />
           : <CenterView actions={actions} onFilters={() => setSheet("filters")} />}
       </div>
       {store.flashMsg && <div className={store.flashMsg.kind === "err" ? "ptoast err" : "ptoast"} role="status" key={store.flashMsg.id}>{store.flashMsg.text}</div>}

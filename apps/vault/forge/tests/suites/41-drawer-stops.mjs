@@ -16,7 +16,7 @@ export const tests = {
     await t.act('undo');
     t.eq(await t.eval(() => L.drawers.stopHoleDiameter),4);
     await t.act('redo');
-    await t.menu('file','saveProject');
+    await t.menu('export', 'saveProject');
     await t.page.selectOption('#dlg [name=location]','project'); await t.confirm();
     await t.page.waitForFunction(()=>SAVED.labels.some(item=>item.label.kind==='project'));
     await t.eval(()=>{
@@ -492,7 +492,7 @@ export const tests = {
     }
     await t.act('undo');t.eq(await t.eval(()=>L.drawers.stopPegFlange),true);
     await t.act('redo');t.eq(await t.eval(()=>L.drawers.stopPegFlange),false);
-    await t.menu('file','saveProject');
+    await t.menu('export', 'saveProject');
     await t.page.selectOption('#dlg [name=location]','project');await t.confirm();
     await t.page.waitForFunction(()=>SAVED.labels.some(item=>item.label.kind==='project'));
     await t.eval(()=>{const saved=SAVED.labels.find(item=>item.label.kind==='project');openProject(saved.label,saved.id);});
@@ -510,7 +510,7 @@ export const tests = {
     await t.prop('drawers.stopEnabled',false);
     await t.prop('drawers.stopEnabled',true);
     await t.act('undo');t.eq(await t.eval(()=>L.drawers.stopEnabled),false);await t.act('redo');
-    await t.menu('file','saveProject');
+    await t.menu('export', 'saveProject');
     await t.page.selectOption('#dlg [name=location]','project');await t.confirm();
     await t.page.waitForFunction(()=>SAVED.labels.some(item=>item.label.kind==='project'));
     await t.eval(()=>{const saved=SAVED.labels.find(item=>item.label.kind==='project');openProject(saved.label,saved.id);});

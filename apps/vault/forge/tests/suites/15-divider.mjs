@@ -19,7 +19,7 @@ export const tests = {
   },
   'New divider keeps the set and matches the example divider': async t => {
     await t.open(); await t.pickSet('NEO');
-    await t.menu('file', 'newDivider'); await t.built();
+    await t.menu('new', 'newDivider'); await t.built();
     t.eq(await t.eval(() => [L.kind, L.set.code, L.size.w, L.size.h, L.size.t, L.div.shape, L.arr.id, L.depth.id, L.div.back.mode, resolveLines(L)]), ['divider', 'NEO', 71.92, 72, 2.16, 'catalog', 'divband', 'inlay', 'flush', ['Kamigawa: Neon Dynasty']]);
     const b = await t.eval(() => gBounds(MODEL.outline));
     t.eq([b.w, b.h], [71.92, 72], 'outline');

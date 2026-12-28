@@ -175,7 +175,7 @@ export const tests = {
     await t.page.click('[data-drawing-page-button="1"]');
     t.eq(await t.eval(() => [drawingPages[0].width, drawingPages[0].height]), [279.4, 431.8]);
     t.eq(await t.eval(() => PROJECT.drawings.page), 1, "selected page before save");
-    await t.menu("file", "saveProject");
+    await t.menu("export", "saveProject");
     await t.page.selectOption("#dlg [name=location]", "project");
     await t.confirm();
     await t.page.waitForFunction(() => SAVED.labels.some((item) => item.label.kind === "project" && item.label.drawings?.paper === "tabloid"));

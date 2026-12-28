@@ -2,7 +2,7 @@
 
 ## Warnings on the label
 
-Warnings appear in amber boxes at the top of the Properties panel, and their number in the status line. The label is still built and can be exported.
+Warnings appear in amber boxes at the top of the Properties panel, and their number in the status bar. The label is still built and can be exported.
 
 | Message | Cause | What to do |
 |---|---|---|
@@ -53,7 +53,7 @@ Assembly > Drawer stops even when an attempted enable is refused.
 | Question | Asked when |
 |---|---|
 | This label has changes that are not saved. Continue without saving? | Starting a new label, opening another one or opening a demo with unsaved changes |
-| Reset this label to the default size, arrangement, depth and text? The chosen set stays. | Edit, Reset label to defaults (the arrangement is the default layout) |
+| Reset this label to the default size, arrangement, depth and text? The chosen set stays. | Options, Reset label to defaults (the arrangement is the default layout) |
 | Delete the saved label "name"? This cannot be undone. | Deleting a saved label |
 | Replace the saved layout "name"? / Replace the saved preset "name"? | Saving under a name that exists |
 | Delete the saved layout "name"? / Delete the saved preset "name"? | Deleting a saved layout or preset |

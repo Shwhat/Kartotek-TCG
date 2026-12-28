@@ -91,7 +91,7 @@ export const tests = {
     await loadSavedFront(t, 'framed');await t.prop('drawers.housingWall',2.4);
     t.eq(await t.eval(()=>L.drawers.housingWall),4.6,'frame and gap require material within half the wall');
     await t.prop('drawers.housingWall',.4);t.eq(await t.eval(()=>L.drawers.housingWall),4.6);
-    await t.menu('file','saveProject');await t.page.selectOption('#dlg [name=location]','project');await t.confirm();
+    await t.menu('export', 'saveProject');await t.page.selectOption('#dlg [name=location]','project');await t.confirm();
     await t.page.waitForFunction(()=>SAVED.labels.some(item=>item.label.kind==='project'));
     await t.eval(()=>{const item=SAVED.labels.find(item=>item.label.kind==='project');openProject(item.label,item.id);});await t.built();
     t.eq(await t.eval(()=>L.drawers.housingWall),4.6);
@@ -303,11 +303,11 @@ export const tests = {
   'settings exports include complete project designs': async t => {
     await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     t.eq(await t.page.locator('#props [data-act="exportSettings"], #props [data-act="exportAllSettings"]').count(),0);
-    const current=await t.download(()=>t.menu('file','exportSettings'));
+    const current=await t.download(()=>t.menu('export', 'exportSettings'));
     const data=JSON.parse(current.bytes);
     t.eq([data.kind,data.document.kind,data.projectDependencies.label.kind,data.projectDependencies.divider.kind],['drawers','drawers','label','divider']);
     t.ok(data.filaments.length>0,'filament settings are included');
-    const all=await t.download(()=>t.menu('file','exportAllSettings'));
+    const all=await t.download(()=>t.menu('export', 'exportAllSettings'));
     t.eq([...readZip(all.bytes).keys()],['Forge-label-settings.json','Forge-divider-settings.json','Forge-drawers-settings.json']);
   },
   'drawer updates preserve the 3D camera': async t => {

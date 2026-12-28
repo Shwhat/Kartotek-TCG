@@ -234,7 +234,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 ### Interface
 
-- Desktop layout with a title bar holding the File, Edit, View and Help menus, mode tabs (Home, Search, Collection, Decks, Trade, Proxies) that switch the program, dockable panels, workspaces and a status bar. Commands for one collection, deck, card or trade are where it is shown (right-click menus, headers, Options).
+- Desktop layout with a title bar holding the File, View and Help menus, the same on every tab, mode tabs (Home, Search, Collection, Decks, Trade, Proxies) that switch the program, dockable panels, workspaces and a status bar. Commands for one collection, deck, card or trade are where it is shown (right-click menus, headers, Options).
 - Right-click menus on cards, rows, collections and decks; a long press opens them on a phone.
 - Card page with art, rules text, power and toughness, every version with market prices, rulings, and where you own the card.
 - Desktop Card panel with expandable versions, rulings, format legality, store prices, price history, products containing the card, printed text and leadership, plus printing, ownership and actions. Browsing a version does not change the selected card; failed detail requests can be retried.
@@ -332,7 +332,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Parts can be hidden in the views one by one.
 - Light and dark theme with individually configurable preview background colors.
 - A hierarchical component settings tree, a shared visibility section, visibly read-only driven values and hover hints for numeric limits.
-- Panels can be moved to the left, right or bottom dock or floated, by dragging or from a menu, and share a dock as tabs. Named workspaces save panel arrangements and the selected view.
+- Sets, Properties and Saved labels are ordinary Kartotek panels: dock, stack, tab or float them together with the others, in an arrangement kept for the Forge tab. Workspaces can hold it.
 
 ### Forge: Export
 
@@ -353,7 +353,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 ### Forge: Saving
 
-- Projects saved under each account, with their designs, presets, panel sizes and workspaces.
+- Projects saved under each account, with their designs and presets.
 - Labels, Dividers and Drawers in the Properties tree retain separate designs and undo histories. Saving the project stores all three together; individual designs can be saved inside it.
 - New project creates all three designs with coordinated holder and divider defaults. Named project profiles are kept in the project, and current settings can be exported individually or together.
 - An open project stays open while you use other tabs, and leaving it with unsaved edits asks first. Label saves keep failed and newer edits unsaved; rejected project imports preserve the current project.

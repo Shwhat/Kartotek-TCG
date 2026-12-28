@@ -1,19 +1,47 @@
 import { StorageTools } from "./StorageTools";
-import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Cursor, DesignDocument, DesignPage, DesignSummary } from "../../../../../../packages/shared-contracts/src/index";
-import type { Action } from "../actions";
-import { APP_NAME } from "../brand.js";
 import { choiceDialog, confirmDialog } from "../components/Dialog";
-import { ModeTabs, TitleBar, UndoButtons } from "../components/MenuBar";
-import { PhoneMenu, PhoneTabs, Sheet } from "../components/Shell";
-import { StatusBar } from "../components/StatusBar";
-import { Icon } from "../icons";
 import { RESET_TAB } from "../kept";
 import { usePhone } from "../narrow";
 import { FORGE_PROJECTS, type ForgeAddress, forgePath } from "../navigation";
 import { useApp } from "../store";
-import { forgeBar } from "./forge-bar";
-import { type Editor, type EditorInterface, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
+import { type ForgeBar, ForgeMenus } from "./forge-menus";
+import { uncovered } from "./uncovered";
+import { type Editor, type EditorBox as Box, type EditorInterface, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
+
+/** Where the editor frame is, what of it shows, and where the editor puts its parts in it. */
+type Frame = { box: Box | null; shown?: Box[]; parts?: Record<string, Box> };
+const HOLES = "[data-forge]";
+const rectOf = (element: Element): Box => {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { left, top, width, height };
+};
+
+function within(box: Box, bounds: Box): Box {
+  const left = Math.max(box.left, bounds.left), top = Math.max(box.top, bounds.top);
+  return { left, top, width: Math.min(box.left + box.width, bounds.left + bounds.width) - left, height: Math.min(box.top + box.height, bounds.top + bounds.height) - top };
+}
+
+/** The frame covers the page and shows only the work area and the panels, without what lies over them. */
+function dockedFrame(space: HTMLElement): Frame {
+  const windows = [...document.querySelectorAll(".dfloat")];
+  // the handles that resize panels stay in reach where they cross the editor
+  const handles = [...document.querySelectorAll("#main .dedge")].map(rectOf);
+  for (const handle of document.querySelectorAll(".dfloat .drs")) handles.push(within(rectOf(handle), rectOf(handle.closest(".dfloat")!)));
+  const parts: Record<string, Box> = {};
+  const shown: Box[] = [];
+  for (const element of [space, ...document.querySelectorAll<HTMLElement>(HOLES)]) {
+    const box = rectOf(element);
+    parts[element.dataset.forge ?? "work"] = box;
+    const own = windows.indexOf(element.closest(".dfloat")!);
+    shown.push(...uncovered(box, [...handles, ...windows.slice(own + 1).map(rectOf)]));
+  }
+  return { box: null, parts, shown };
+}
+
+const clip = (boxes: Box[]) => `path("${boxes.map(box => `M${box.left} ${box.top}h${box.width}v${box.height}h${-box.width}z`).join("") || "M0 0"}")`;
 
 const NEW_PROJECT: ForgeAddress = { page: "editor", id: null };
 const theme = () => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -22,11 +50,13 @@ const theme = () => document.documentElement.dataset.theme === "dark" ? "dark" :
  * The Forge tab: the projects list and the label, divider and drawer designer. It stays mounted while another tab is
  * shown, so an open project keeps its edits, its undo history and its view.
  */
-export default function ForgeWorkspace({ shown, actions, leave }: {
-  shown: boolean;
-  actions: Record<string, Action>;
+export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
+  /** Where the page shell shows this tab; null while another tab is shown. */
+  slot: HTMLElement | null;
   /** Set while this is mounted: asks about unsaved edits, closes the project, then runs the next step. */
   leave: RefObject<((next: () => void) => void) | null>;
+  publish: (bar: ForgeBar | null) => void;
+  shortcuts: () => void;
 }) {
   const store = useApp();
   const { forgeTarget, recordForge } = store;
@@ -34,8 +64,6 @@ export default function ForgeWorkspace({ shown, actions, leave }: {
   const [route, setRoute] = useState<ForgeAddress>(forgeTarget);
   const address = useRef<ForgeAddress>(route);
   const [handled, setHandled] = useState<ForgeAddress>(forgeTarget);
-  const phone = usePhone();
-  const [menu, setMenu] = useState(false);
   const [editorMenus, setEditorMenus] = useState<EditorInterface | null>(null);
   const symbolInput = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -51,6 +79,7 @@ export default function ForgeWorkspace({ shown, actions, leave }: {
   const currentName = useRef(name);
   const originalName = useRef(name);
   const [uploads,setUploads] = useState<Library["uploads"]>([]);
+  const phone = usePhone();
   const session = useRef<{transport:typeof fetch;host:HostedHost; signal:AbortSignal} | null>(null);
   const access = useRef<AbortController | null>(null);
   currentName.current = name;
@@ -112,8 +141,8 @@ export default function ForgeWorkspace({ shown, actions, leave }: {
     });
     recordForge(address.current);
   }
-  const live = useRef({ open, closeThen });
-  live.current = { open, closeThen };
+  const live = useRef({ open, closeThen, run, shortcuts, showPanel: store.showPanel });
+  live.current = { open, closeThen, run, shortcuts, showPanel: store.showPanel };
 
   useEffect(() => {
     recordForge(address.current);
@@ -138,18 +167,7 @@ export default function ForgeWorkspace({ shown, actions, leave }: {
     },
   });
 
-  async function setTheme(next: typeof store.prefs.theme) {
-    const active = session.current;
-    if (!active) return;
-    try {
-      await active.host.getPreferences(active.signal);
-      if (!active.signal.aborted) store.setPrefs({theme:next});
-    } catch (reason) {
-      if (!active.signal.aborted && !accessLost(reason)) setError("Reconnect to change the theme.");
-    }
-  }
-
-  function run(command: string | number) {
+  function run(command: string) {
     editor.current?.command(command).catch(() => setError("The editor did not respond. Save the project, then reopen it."));
   }
 
@@ -307,6 +325,8 @@ export default function ForgeWorkspace({ shown, actions, leave }: {
           host, library, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id,
           navigate: () => undefined, onSave: saved,
           onInterface: state => { if (!signal.aborted) setEditorMenus(state); },
+          onPanel: panel => live.current.showPanel(panel),
+          onShortcuts: () => live.current.shortcuts(),
         });
         if (signal.aborted) return handle.dispose();
         editor.current = handle;
@@ -338,33 +358,59 @@ export default function ForgeWorkspace({ shown, actions, leave }: {
     } finally { setBusy(false); }
   }
 
-  const bar = forgeBar(actions, editorMenus, {
-    open: target => void open(target), setTheme: next => void setTheme(next),
-    save: !list && ready && !busy && name.trim() ? () => void save() : null, openFile, run,
-  }, list ? "" : `Project: ${name}`);
-  const message = store.flashMsg?.text ?? (ready || error ? status : "Opening Forge…");
+  const docname = list ? "" : `Project: ${name}`;
+  const project = list ? "" : name;
+  useEffect(() => {
+    publish({ docname, project, status: editorMenus?.status ?? [], warnings: editorMenus?.warnings ?? "", undo: !!editorMenus?.undo, redo: !!editorMenus?.redo, run: command => live.current.run(command) });
+  }, [publish, docname, project, editorMenus]);
+  useEffect(() => () => publish(null), [publish]);
 
-  return (
-    <div id={shown ? "app" : undefined} className={shown ? phone ? "phone" : undefined : "forgeaway"} inert={!shown}>
-      {!shown ? null : phone ? <div id="pbar">
-        <img className="brand" src="/icon.svg" alt="" />
-        <span className="ptitle">{list ? APP_NAME : name}</span>
-        {!list && <UndoButtons bar={bar} phone />}
-        <button type="button" className={menu ? "pbtn on" : "pbtn"} aria-label="Menu" onClick={() => setMenu(!menu)}><Icon name="menu" /></button>
-      </div> : <div>
-        <TitleBar bar={bar} />
-        <ModeTabs actions={actions} />
-      </div>}
-      <main className="view" id="view-forge">
-        {shown && <nav id="pagetabs" aria-label="Forge">
+  // The editor sits over the spaces this page leaves for its work area and panels instead of inside them: moving a
+  // frame in the page reloads it. On a phone it keeps its own column of panels, inside the work area.
+  const [space, setSpace] = useState<HTMLElement | null>(null);
+  const [frame, setFrame] = useState<Frame>({ box: null });
+  const dock = !!space && !phone;
+  const { dockLayout: layout } = store;
+  useLayoutEffect(() => {
+    if (!space) return;
+    const measure = () => {
+      // on another tab the parts stay as they were, ready for the way back
+      if (!space.isConnected) return;
+      const next = dock ? dockedFrame(space) : { box: rectOf(space) };
+      setFrame(old => JSON.stringify(old) === JSON.stringify(next) ? old : next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const element of [space, document.body, ...document.querySelectorAll(HOLES)]) observer.observe(element);
+    return () => observer.disconnect();
+    // a panel that moves without changing size is only seen through the layout
+  }, [space, dock, layout, docname]);
+  const { parts, shown } = frame;
+  useEffect(() => { if (ready) editor.current?.arrange(parts ?? null); }, [ready, parts]);
+  const over = editorMenus?.over;
+  const listOpen = !!over && !over.modal;
+  useEffect(() => {
+    if (!listOpen) return;
+    const close = () => editor.current?.closeList();
+    document.addEventListener("pointerdown", close, true);
+    return () => document.removeEventListener("pointerdown", close, true);
+  }, [listOpen]);
+
+  return <>
+    {space && ready && shown && over?.modal && <div className="forgeveil" />}
+    {!list && <div ref={root} className={space && ready ? "forgeframe" : "forgeframe away"}
+      style={{ ...(frame.box ?? { inset: 0 }), clipPath: shown && clip(over ? [...shown, over] : shown) }} inert={!space} />}
+    {slot && createPortal(<main className="view" id="view-forge">
+        <nav id="pagetabs" aria-label="Forge">
           <span className="phname">{list ? "Forge projects" : "Forge"}</span>
           {list && <a className="btn primary" {...link(NEW_PROJECT)}>New project</a>}
           {!list && <input className="search" disabled={!ready || busy} aria-label="Project name" value={name} maxLength={160} onChange={event => setName(event.target.value)} />}
           {!list && <button className="btn primary" disabled={busy || !ready || !name.trim()} onClick={() => void save()}>Save</button>}
           {!list && <button className="btn" disabled={busy} onClick={() => void open(FORGE_PROJECTS)}>Projects</button>}
+          {!list && <ForgeMenus editor={editorMenus} disabled={!ready || busy} run={run} openFile={openFile} />}
           {!list && ready && handled === forgeTarget && editor.current && <StorageTools editor={editor.current} disabled={busy}/>}
-          <span className={store.flashMsg?.kind === "err" ? "phpos err" : "phpos"} role="status">{message}</span>
-        </nav>}
+          <span className="phpos" role="status">{ready || error ? status : "Opening Forge…"}</span>
+        </nav>
         {error && <div className="ctxbar" role="alert">{error} {!ready && <button className="btn small" onClick={() => retry(value => value + 1)}>Retry</button>}</div>}
         {list ? <div className="list homewrap">
           <section className="homesec">
@@ -393,12 +439,7 @@ export default function ForgeWorkspace({ shown, actions, leave }: {
                 onChange={event=>{const file=event.target.files?.[0]; event.target.value=""; if(file) void updateSymbol(file);}} />
             </div>
           </section>}
-        </div> : <div ref={root} className="forgeframe" />}
-      </main>
-      {shown && !phone && list && <StatusBar actions={actions} />}
-      {shown && phone && <PhoneTabs current={null} onOpen={view => { setMenu(false); store.pressTab(view); }}
-        onScan={() => { setMenu(false); store.setView("home"); store.setScannerOpen(true); }} />}
-      {shown && phone && menu && <Sheet title="Menu" onClose={() => setMenu(false)}><PhoneMenu bar={bar} close={() => setMenu(false)} /></Sheet>}
-    </div>
-  );
+        </div> : <div ref={setSpace} className="forgework" />}
+      </main>, slot)}
+  </>;
 }

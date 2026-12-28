@@ -42,7 +42,7 @@ try {
   };
   // The Vault menu bar, drawn by the host page, carries the editor's commands.
   const open = async menu => {
-    await page.locator('#titlebar .mbtn').getByText(menu,{exact:true}).click();
+    await page.locator('#titlebar').getByText(menu,{exact:true}).click();
     await page.locator('#dropdown').waitFor();
   };
   const row = label => page.locator('#dropdown .dd').filter({has:page.getByText(label,{exact:true})});
@@ -52,6 +52,29 @@ try {
     const mark = (await row(label).locator('.ck').innerText()).trim();
     await page.keyboard.press('Escape');
     return mark !== '';
+  };
+  // The project's own commands are lists on the Forge row.
+  const list = async name => {
+    await page.locator('.forgemenus').getByRole('button',{name,exact:true}).click();
+    await page.locator('#dropdown').waitFor();
+  };
+  const choose = async (name,label) => { await list(name); await row(label).click(); await page.locator('#dropdown').waitFor({state:'detached'}); };
+  const chosen = async (name,label) => {
+    await list(name);
+    const mark = (await row(label).locator('.ck').innerText()).trim();
+    await page.keyboard.press('Escape');
+    return mark !== '';
+  };
+  // Every title bar menu with the state of each command.
+  const menus = async () => {
+    const found = {};
+    for (const menu of ['File','View','Help']) {
+      await open(menu);
+      found[menu] = await page.locator('#dropdown .dd').evaluateAll(rows=>rows.map(el=>el.dataset.action));
+      await page.keyboard.press('Escape');
+      await page.locator('#dropdown').waitFor({state:'detached'});
+    }
+    return found;
   };
   const requests = method => page.waitForResponse(r => r.request().method() === method && new URL(r.url()).pathname.startsWith('/api/v1/designs'));
   await page.goto('/app/home');
@@ -64,8 +87,15 @@ try {
     await host.locator('dialog#dlg[open]').getByRole('button',{name:label,exact:true}).click();
     await host.locator('dialog#dlg[open]').waitFor({state:'detached'});
   };
+  // Switching tabs keeps the same bars on the page, so nothing flashes, and the menus stay the same.
+  const everywhere = await menus();
+  assert.deepEqual(await page.locator('#titlebar #menubar > *').allInnerTexts(),['File','View','Help']);
+  await page.evaluate(()=>{ window.bars = ['#titlebar','#modetabs','#main','#status'].map(id=>document.querySelector(id)); });
+  const sameBars = () => page.evaluate(()=>window.bars.every(bar=>bar.isConnected));
   await button('Forge').click();
   await empty.waitFor();
+  assert.equal(await sameBars(),true);
+  assert.deepEqual(await menus(),everywhere);
   await page.waitForURL('**/app/forge/projects');
   await page.goBack();
   await page.locator('#view-home').waitFor();
@@ -94,36 +124,91 @@ try {
   const frame = editor.contentFrame();
   await frame.locator('html[data-theme=dark]').waitFor();
   assert.equal(await frame.locator('#menubar').isVisible(),false);
-  assert.deepEqual(await page.locator('#titlebar #menubar > *').allInnerTexts(),['File','Edit','View','Help']);
+  assert.deepEqual(await menus(),everywhere);
   assert.equal(await checked('View','Dark theme'),true);
-  assert.equal(await checked('View','3D preview'),true);
-  await pick('View','2D layout');
+  assert.equal(await chosen('View','3D preview'),true);
+  await choose('View','2D layout');
   await frame.locator('[data-view="2d"].on').waitFor();
-  assert.equal(await checked('View','2D layout'),true);
-  assert.equal(await checked('View','3D preview'),false);
-  await pick('View','3D preview');
-  const saved = frame.locator('#labelspanel');
+  assert.equal(await chosen('View','2D layout'),true);
+  assert.equal(await chosen('View','3D preview'),false);
+  await choose('View','3D preview');
+  // The editor's panels are Vault panels: they open from the View menu, and drag, dock and float with the others.
+  const [sets,properties,saved] = ['#setspanel','#props','#labelspanel'].map(id=>frame.locator(id));
+  const user = 'sample_owner';
+  const panel = label => page.locator('.dtabs .tab').filter({hasText:label});
+  const drag = async (from,x,y) => {
+    const box = await from.boundingBox();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await page.mouse.down();
+    await page.mouse.move(x,y,{steps:6});
+    await page.mouse.up();
+  };
   await pick('View','Saved labels panel');
   await saved.waitFor({state:'hidden'});
   await pick('View','Saved labels panel');
   await saved.waitFor();
-  await page.locator('#acct').click();
-  await row('Focused workspace').click();
-  await saved.waitFor({state:'hidden'});
-  await page.locator('#acct').click();
-  assert.notEqual((await row('Focused workspace').locator('.ck').innerText()).trim(),'');
-  await row('Design workspace').click();
-  await saved.waitFor();
-  // Dialogs confirm inside the sandboxed frame, by button and by Enter.
-  await page.locator('#acct').click();
-  await row('Save workspace...').click();
-  await frame.locator('#f_name').fill('Sample layout');
-  await frame.locator('#dlgbtns .primary').click();
-  await page.locator('#acct').click();
-  await row('Sample layout workspace').waitFor();
+  const work = await page.locator('.forgework').boundingBox();
+  await drag(panel('Properties'),work.x+40,work.y+60);
+  const float = page.locator('.dfloat');
+  await float.waitFor();
+  const at = await float.boundingBox();
+  await drag(panel('Sets'),at.x+at.width/2,at.y+at.height-12);
+  await drag(panel('Saved labels'),at.x+at.width-12,at.y+at.height/4);
+  assert.deepEqual(await float.locator('.dcol').evaluateAll(columns=>columns.map(column=>[...column.querySelectorAll('.dtabs')].map(tabs=>tabs.innerText.replace(/[^a-z ]/gi,'').trim()))),
+    [['Properties','Sets'],['Saved labels']]);
+  await pick('View','Card panel');
+  const card = page.locator('#dock-right');
+  await card.waitFor();
+  // each panel shows in its place in the window and can be used there
+  for (const [part,id] of [[sets,'sets'],[properties,'properties'],[saved,'saved']]) {
+    const hole = page.locator(`[data-forge=${id}]`);
+    const [want,got] = [await hole.boundingBox(),await part.boundingBox()];
+    for (const side of ['x','y','width','height']) assert.ok(Math.abs(want[side]-got[side])<1,`${id} ${side}`);
+  }
+  await frame.locator('#setsearch').fill('zzz');
+  await frame.locator('#setsearch').fill('');
+  await drag(float.locator('.dgrip'),work.x+work.width/2,work.y+work.height-60);
+  await properties.getByText('Expand all',{exact:true}).click();
+  // a window opened in the editor shows whole, over a dimmed page
+  await choose('Options','Manage presets...');
+  await frame.locator('#dlg[open]').waitFor();
+  await page.locator('.forgeveil').waitFor();
+  const dialogBox = await frame.locator('#dlg').boundingBox();
+  assert.equal(await page.evaluate(({x,y,width,height})=>[[x+2,y+2],[x+width-2,y+height-2]].every(([left,top])=>document.elementFromPoint(left,top)?.matches('.forgeframe *')),dialogBox),true);
+  await frame.locator('#dlg').press('Escape');
+  await page.locator('.forgeveil').waitFor({state:'detached'});
+  // a list of the editor closes with a click anywhere on the page
+  await frame.locator('#work').click({button:'right',position:{x:30,y:30}});
+  await frame.locator('#dropdown').waitFor();
+  await panel('Card').click();
+  await frame.locator('#dropdown').waitFor({state:'hidden'});
+  // the / key opens the closed Sets panel and goes to its search
+  await pick('View','Sets panel');
+  await sets.waitFor({state:'hidden'});
+  await frame.locator('#work').click({position:{x:30,y:30}});
+  await page.keyboard.press('/');
+  await sets.waitFor();
+  await page.waitForFunction(()=>document.activeElement?.tagName === 'IFRAME');
+  await frame.locator('#setsearch:focus').waitFor();
+  await pick(user,'Save workspace...');
+  await page.locator('dialog[open]').getByLabel('Workspace name').fill('Sample layout');
+  await answer(page,'Save');
+  await pick(user,'Forge workspace');
+  await float.waitFor({state:'detached'});
+  await pick(user,'Sample layout workspace');
+  await float.waitFor();
+  assert.equal(await checked(user,'Sample layout workspace'),true);
+  // the other tabs keep their own panels, and cannot use these
+  await tab('Search').click();
+  await float.waitFor({state:'detached'});
+  await open('View');
+  assert.equal(await row('Sets panel').getAttribute('aria-disabled'),'true');
   await page.keyboard.press('Escape');
-  await open('File');
-  await row('Save project file...').click();
+  // the editor stays arranged meanwhile, so coming back shows it at once
+  assert.equal(await properties.evaluate(el=>el.classList.contains('away')),false);
+  await pick(user,'Forge workspace');
+  await sets.waitFor();
+  await choose('Export','Save project file...');
   await frame.locator('#f_name').fill('Sample file');
   const downloading = page.waitForEvent('download');
   await frame.locator('#f_name').press('Enter');
@@ -131,9 +216,9 @@ try {
   assert.equal(download.suggestedFilename(),'Sample file.toplabel.json');
   const projectFile = await download.path();
   const choosing = page.waitForEvent('filechooser');
-  await pick('File','Open project or settings file...');
+  await choose('Open','Project or settings file...');
   await (await choosing).setFiles({name:'sample.json',mimeType:'application/json',buffer:readFileSync(projectFile)});
-  await frame.getByText('Opened project sample.json').waitFor();
+  await page.locator('#status').getByText('Opened project sample.json').waitFor();
   const undo = page.locator('#titlebar button[aria-label^="Undo"]');
   const set = frame.locator('tr[data-set=demo]');
   await set.click();
@@ -160,13 +245,14 @@ try {
   await undo.click();
   await frame.locator('input[placeholder="Demo Set"]:not([value="Demo label"])').waitFor();
   assert.notEqual(await label.inputValue(),'Demo label');
-  await pick('Edit','Redo');
+  await page.locator('#titlebar button[aria-label^="Redo"]').click();
   await inner.waitForFunction(() => document.querySelector('input[placeholder="Demo Set"]')?.value === 'Demo label');
   // Another tab leaves the unsaved project open behind it, without a question.
   await inner.evaluate(()=>{ window.sameEditor = true; });
   await tab('Home').click();
   await page.locator('#view-home').waitFor();
   assert.equal(await page.locator('#pagetabs').count(),1);
+  assert.equal(await editor.isVisible(),false);
   await open('Help');
   await row('About Kartotek TCG').click();
   await page.locator('#view-about').waitFor();
@@ -203,6 +289,13 @@ try {
   const route = '/app/forge/design/'+doc.id;
   const api = '/api/v1/designs/'+doc.id;
   await page.waitForURL('**'+route);
+  assert.equal(await sameBars(),true);
+  // A narrow window changes to the phone layout and back without reloading the open project.
+  await page.setViewportSize({width:600,height:900});
+  await page.locator('#pbar').waitFor();
+  await page.setViewportSize({width:1440,height:960});
+  await page.locator('#titlebar').waitFor();
+  assert.equal(await inner.evaluate(()=>window.sameEditor),true);
   await capture('forge-desktop');
   await name.fill('Divider revision');
   const saving = requests('PATCH');
@@ -219,7 +312,7 @@ try {
   // Discarding returns to the last saved version, and a new project starts clean.
   await label.fill('Thrown away');
   await label.press('Tab');
-  await pick('File','New project');
+  await pick('File','New Forge project');
   await answer(page,'Discard changes');
   await page.waitForURL('**/app/forge/new');
   await page.waitForFunction(() => document.querySelector('[aria-label="Project name"]')?.value === 'New project');
@@ -261,7 +354,9 @@ try {
   await mobile.locator('.pmenu').getByRole('button',{name:'Light theme',exact:true}).click();
   await mobile.locator('html[data-theme=light]').waitFor();
   await mobile.locator('.pmenu').waitFor({state:'detached'});
-  const preview = await mobile.frameLocator('iframe[title="Forge project editor"]').locator('#work').boundingBox();
+  const small = mobile.frameLocator('iframe[title="Forge project editor"]');
+  const preview = await small.locator('#work').boundingBox();
+  for (const id of ['#setspanel','#props','#labelspanel']) await small.locator(id).waitFor();
   assert.ok(preview && preview.width > 250 && preview.height > 140, JSON.stringify(preview));
   await mobile.getByRole('button',{name:'Save',exact:true}).click();
   await mobile.getByText('Saved at',{exact:false}).waitFor();

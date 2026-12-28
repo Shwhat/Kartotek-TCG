@@ -2,7 +2,7 @@
 import { type CardLayoutPrefs, defaultCardLayout, readCardLayout } from "./card-layout";
 import { request, APP_VERSION } from "./api";
 import { isApp } from "./android/platform";
-import { DEFAULT_WORKSPACE, isOpen, openPanel, PRESETS, type Layout, type Workspace, validLayout } from "./dock";
+import { DEFAULT_WORKSPACE, FORGE_WORKSPACE, isOpen, openPanel, PRESETS, type Layout, readLayout, type Workspace } from "./dock";
 import { DEFAULT_SHEET, PRINT_SORTS, type PrintSort, readSheet, type SheetSettings } from "./proxy-print";
 import { type ListGroup, type ListScope, readGroup, readSort } from "./list-groups";
 import { type CollectionLayout, type CollectionSort, type Currency, type DeckGroup, type DeckSort, type DeckView, type GridSize, SEARCH_SORTS, type SearchSort, type SortScope, type SwitchSort, type Zone } from "./types";
@@ -26,6 +26,9 @@ export type Prefs = {
   deckZoneView: Zone | "all";
   layout: Layout;
   workspace: string;
+  /** Forge has its own panel arrangement and workspace, so its panels do not crowd the other tabs. */
+  forgeLayout: Layout;
+  forgeWorkspace: string;
   workspaces: Record<string, Workspace>;
   lastDeckId: string | null;
   /** The collection that Add to collection puts cards into, when a collection was selected last. */
@@ -114,7 +117,7 @@ export function defaultPrefs(): Prefs {
   return {
     libraryTracking: false, libraryLayout: "grid", libraryLayoutPhone: "grid", librarySize: "m",
     theme: "light", mainPriceSource: "tcgplayer", showBuylist: false, foil: false, zone: "main", deckZoneView: "all", layout: preset.layout,
-    workspace: DEFAULT_WORKSPACE, workspaces: {}, lastDeckId: null, targetCollection: null, addTo: "collection", openCollection: null,
+    workspace: DEFAULT_WORKSPACE, forgeLayout: PRESETS[FORGE_WORKSPACE]!().layout, forgeWorkspace: FORGE_WORKSPACE, workspaces: {}, lastDeckId: null, targetCollection: null, addTo: "collection", openCollection: null,
     currency: "usd", collectionSort: "name", collectionLayout: "grid", collectionLayoutPhone: "grid", gridSize: "m",
     searchLayout: "grid", searchLayoutPhone: "grid", searchSize: "m", allWishlists: false, tradeAllCards: false, searchAllPrintings: false,
     searchVisibility: defaultSearchVisibility(),
@@ -132,6 +135,7 @@ export function mergePrefs(saved: unknown): Prefs {
   const base = defaultPrefs();
   if (!saved || typeof saved !== "object") return base;
   const value = saved as Partial<Prefs>;
+  const layout = readLayout(value.layout);
   return {
     libraryTracking: value.libraryTracking === true,
     libraryLayout: layoutOf(value.libraryLayout, "grid"),
@@ -144,12 +148,17 @@ export function mergePrefs(saved: unknown): Prefs {
     zone: value.zone === "sideboard" || value.zone === "commander" || value.zone === "maybeboard" ? value.zone : "main",
     deckZoneView: (["all", "main", "sideboard", "commander", "maybeboard"] as const).find((item) => item === value.deckZoneView) ?? "all",
     // a layout saved before versions were recorded gets the Collections panel; updates leave closed panels closed
-    layout: validLayout(value.layout)
-      ? (typeof value.appVersion === "string" || isOpen(value.layout, "collections") ? value.layout : openPanel(value.layout, "collections"))
+    layout: layout
+      ? (typeof value.appVersion === "string" || isOpen(layout, "collections") ? layout : openPanel(layout, "collections"))
       : base.layout,
+    forgeLayout: readLayout(value.forgeLayout) ?? base.forgeLayout,
+    forgeWorkspace: typeof value.forgeWorkspace === "string" ? value.forgeWorkspace : base.forgeWorkspace,
     workspace: typeof value.workspace === "string" ? value.workspace : base.workspace,
     workspaces: value.workspaces && typeof value.workspaces === "object"
-      ? Object.fromEntries(Object.entries(value.workspaces).filter(([, item]) => item && validLayout(item.layout)))
+      ? Object.fromEntries(Object.entries(value.workspaces).flatMap(([name, item]) => {
+        const read = readLayout(item?.layout);
+        return read ? [[name, { ...item, layout: read }]] : [];
+      }))
       : {},
     lastDeckId: typeof value.lastDeckId === "string" ? value.lastDeckId : null,
     targetCollection: typeof value.targetCollection === "string" ? value.targetCollection : null,

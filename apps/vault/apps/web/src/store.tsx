@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { asUndo, csvCell, downloadBlob, fetchFile, downloadText, pickFile, request, slugify } from "./api";
 import { confirmDialog, dialog } from "./components/Dialog";
-import { activatePanel, clone, type Layout, openPanel, type PanelId, PRESETS, type Workspace } from "./dock";
+import { activatePanel, clone, type Layout, openPanel, type PanelId, PRESETS, storedLayout, type Workspace } from "./dock";
 import { type Counts, entryKey, useLibraryState, type WishChange } from "./library-state";
 import { useScanState } from "./scan-state";
 import { askWishlists, type WishAsk } from "./components/WishlistAsk";
@@ -200,9 +200,12 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     return () => { stopped = true; polling.stop(); };
   }, [user.admin, user.mustChange, adoptPictureProgress]);
 
-  const setLayout = useCallback((layout: Layout) => setPrefs({ layout }), [setPrefs]);
-  const showPanel = useCallback((panel: PanelId) => setPrefs((current) => ({ layout: openPanel(current.layout, panel) })), [setPrefs]);
-  const focusPanel = useCallback((panel: PanelId) => setPrefs((current) => ({ layout: activatePanel(current.layout, panel) })), [setPrefs]);
+  // Forge arranges its panels apart from the other tabs
+  const layoutKey = view === "forge" ? "forgeLayout" : "layout";
+  const dockLayout = prefs[layoutKey];
+  const setLayout = useCallback((next: Layout) => setPrefs({ [layoutKey]: storedLayout(next) }), [setPrefs, layoutKey]);
+  const showPanel = useCallback((panel: PanelId) => setPrefs((current) => ({ [layoutKey]: storedLayout(openPanel(current[layoutKey], panel)) })), [setPrefs, layoutKey]);
+  const focusPanel = useCallback((panel: PanelId) => setPrefs((current) => ({ [layoutKey]: storedLayout(activatePanel(current[layoutKey], panel)) })), [setPrefs, layoutKey]);
 
   const flash = useCallback((text: string, kind: "ok" | "err" = "ok") => {
     window.clearTimeout(flashTimer.current);
@@ -1283,14 +1286,14 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   const applyWorkspace = useCallback((name: string) => {
     const workspace: Workspace | undefined = PRESETS[name]?.() ?? prefs.workspaces[name];
     if (!workspace) return;
-    setPrefs({ layout: clone(workspace.layout), workspace: name });
+    setPrefs(workspace.view === "forge" ? { forgeLayout: clone(workspace.layout), forgeWorkspace: name } : { layout: clone(workspace.layout), workspace: name });
     setView(workspace.view);
     flash(`${name} workspace`);
   }, [prefs.workspaces, setPrefs, setView, flash]);
 
   const saveWorkspace = useCallback((name: string) => {
     const workspaceView = view === "about" ? lastView : view;
-    setPrefs((current) => ({ workspaces: { ...current.workspaces, [name]: { layout: clone(current.layout), view: workspaceView } }, workspace: name }));
+    setPrefs((current) => ({ workspaces: { ...current.workspaces, [name]: { layout: clone(workspaceView === "forge" ? current.forgeLayout : current.layout), view: workspaceView } }, ...(workspaceView === "forge" ? { forgeWorkspace: name } : { workspace: name }) }));
     flash(`Workspace ${name} saved`);
   }, [view, lastView, setPrefs, flash]);
 
@@ -1456,7 +1459,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   }, [selection, cards, collection, deck, cardDetail]);
 
   return {
-    user, prefs, setPrefs, adoptPrefs, searchVisibilityBypass, setSearchVisibilityBypass, setLayout, showPanel, focusPanel,
+    user, prefs, setPrefs, adoptPrefs, searchVisibilityBypass, setSearchVisibilityBypass, dockLayout, setLayout, showPanel, focusPanel,
     view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, serverName, pictureProgress, adoptPictureProgress,
     filters, setFilters, filtersActive, cards, loading, searchError, searchInput, search,
     ownedHooks, filterSets, filterScope, scopeFilters, setScopeFilters, clearFilters, tradeSide, setTradeSide,

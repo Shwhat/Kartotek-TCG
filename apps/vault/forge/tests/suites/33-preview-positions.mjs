@@ -232,7 +232,7 @@ export const tests = {
     await position(t, "cardLift", 80);
     const after = await t.download(() => t.eval(() => exportDrawers("stl", "drawer-1")));
     t.ok(before.bytes.equals(after.bytes), "STL export is unchanged by preview positions");
-    await t.menu("file", "saveProject");
+    await t.menu("export", "saveProject");
     await t.page.selectOption("#dlg [name=location]", "project");
     await t.confirm();
     await t.page.waitForFunction(() => SAVED.labels.some((item) => item.label.kind === "project"));

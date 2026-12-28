@@ -200,7 +200,7 @@ fs.writeFileSync(path.join(tmp, 'check-curves.py'), curveCheck);
 export const tests = {
   'Bambu 3MF: parts on their filament slots, closed meshes, placed on the bed': async t => {
     await t.open(); await t.pickSet('TLA');
-    await t.menu('file', 'exportDlg'); await t.page.selectOption('#dlg select[name=fmt]','bambu');
+    await t.menu('export', 'exportDlg'); await t.page.selectOption('#dlg select[name=fmt]','bambu');
     const d = await t.download(() => t.page.click('#dlgbtns .primary'));
     t.eq(d.name, 'TLA - Avatar - The Last Airbender.3mf'.replace(' - The', ': The').replace(':', ''), 'file name');
     const r = inspect(t, d);
@@ -234,7 +234,7 @@ export const tests = {
     await t.open();
     for (const kind of ['label', 'drawer']) {
       if (kind === 'drawer') await t.act('newDrawers');
-      await t.menu('file', 'exportDlg');
+      await t.menu('export', 'exportDlg');
       const text = await t.page.locator('#dlg').innerText();
       t.ok(text.includes('With Bambu 3MF colors enabled, the project includes PLA filament types.'), kind + ' warns about PLA metadata');
       t.ok(text.includes('split assemblies or move raised parts onto the bed'), kind + ' warns about changed placement');
@@ -245,7 +245,7 @@ export const tests = {
   'drawer STL formats show their mesh limitation before export': async t => {
     await t.open(); await t.act('newDrawers');
     await t.eval(() => { PREFS.exportFmt = 'stl'; });
-    await t.menu('file', 'exportDlg');
+    await t.menu('export', 'exportDlg');
     const warning = t.page.locator('#drawer-stl-warning');
     t.ok(await warning.isVisible(), 'warning is visible for a remembered STL choice');
     for (const [fmt, visible] of [['3mfasm', false], ['stl', true], ['stlcolors', true], ['obj', false]]) {
@@ -635,7 +635,7 @@ export const tests = {
   'STL combined and STL per color': async t => {
     await t.open(); await t.pickSet('FDN'); await t.page.selectOption('#rows .lrow2:nth-child(3) [data-if="slot"]', '3'); await t.built();
     const tris = await t.eval(() => MESHES.reduce((s, m) => s + m.idx.length / 3, 0));
-    await t.menu('file', 'exportDlg'); await t.page.selectOption('#dlg select[name=fmt]','stl');
+    await t.menu('export', 'exportDlg'); await t.page.selectOption('#dlg select[name=fmt]','stl');
     const d = await t.download(() => t.page.click('#dlgbtns .primary'));
     t.eq(inspect(t, d), { tris, size_ok: true });
     const z = await t.download(() => t.eval(() => exportLabel('stlcolors')));

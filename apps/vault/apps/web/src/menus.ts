@@ -1,18 +1,18 @@
 // ---------- menus as data: the menu bar, the mode tabs and the account menu; every item is an action name ----------
-/** A menu of the menu bar. "-" is a separator. "workspaces" stands for the list of workspaces. */
+/** A menu of the menu bar. The menus are the same on every tab; a command that cannot be used right now is greyed out. "-" is a separator. "workspaces" stands for the list of workspaces. */
 export type Menu = { id: string; name: string; items: string[] };
 
 export const MENUS: Menu[] = [
   {
     id: "file", name: "File", items: [
-      "collection.new", "newDeck", "-", "precon.deck", "precon.collection", "-", "io.import", "io.export", "purchases.export", "-", "purchases.new", "purchases.sale", "purchases.barcode", "boosters.open", "-", "wiki.new", "wiki.web", "wiki.import", "wiki.export", "wiki.templates", "-", "scan", "-", "backup", "restore", "-", "updateCatalog", "-", "signout",
+      "collection.new", "newDeck", "forge.new", "-", "precon.deck", "precon.collection", "-", "io.import", "io.export", "purchases.export", "-", "purchases.new", "purchases.sale", "purchases.barcode", "boosters.open", "-", "wiki.new", "wiki.web", "wiki.import", "wiki.export", "wiki.templates", "-", "scan", "-", "backup", "restore", "-", "updateCatalog", "-", "signout",
     ],
   },
-  { id: "edit", name: "Edit", items: ["undo", "redo", "-", "find", "pickAll", "clearFilters"] },
   {
     id: "view", name: "View", items: [
       "view.purchases", "view.wiki", "view.forge", "-", "theme.light", "theme.dark", "theme.system", "-", "prices.pictures", "prices.source", "prices.buylist", "cardLayout", "-",
       "view.library", "view.play", "panel.filters", "panel.collections", "panel.decks", "panel.card", "panel.decklist", "panel.review",
+      "panel.sets", "panel.properties", "panel.saved",
     ],
   },
   { id: "help", name: "Help", items: ["shortcuts", "about"] },

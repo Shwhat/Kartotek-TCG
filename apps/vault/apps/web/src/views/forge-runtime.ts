@@ -1,16 +1,27 @@
+import type { ForgePanelId } from "../dock";
+export type EditorBox = {left:number;top:number;width:number;height:number};
 import type { StorageSnapshot, AssetMetadata, DesignDocument, ForgeHost, LeaveDecision, MountContext, Theme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
 
 export type EditorMenuItem = "-" | {id:string;label:string;key:string;on:boolean;disabled:boolean};
 export type EditorInterface = {
   menus:{id:string;items:EditorMenuItem[]}[];
-  workspaces:{name:string;on:boolean}[];
+  /** The window or list that is open in the editor. */
+  over:(EditorBox & {modal:boolean}) | null;
   undo:boolean; redo:boolean;
+  /** What the status bar says about the open design. */
+  status:string[];
+  /** How many warnings the design has, in words; empty without any. */
+  warnings:string;
 };
 export type LeaveChoice = "save" | "discard" | "cancel";
 export type Editor = Omit<WorkspaceHandle, "canLeave"> & {
   /** Asks only when there is something to lose. `renamed` counts a changed project name as an edit. */
   canLeave(ask: () => Promise<LeaveChoice>, renamed: boolean, name: string): Promise<LeaveDecision>;
-  command(command:string|number):Promise<void>;
+  command(command:string):Promise<void>;
+  /** Places the work area and panels in the frame. Null lets the editor stack them itself. */
+  arrange(parts:Record<string,EditorBox>|null):void;
+  /** Closes the list that is open in the editor. */
+  closeList():void;
   openProjectFile(name:string,text:string):Promise<void>; save(name?: string): Promise<DesignDocument>; isDirty(): boolean;
   appendStorageText(kind:"label"|"divider",text:string):Promise<void>;
   exportStorage(format:"3mf"|"stl"):Promise<{blob:Blob;metadata:{designRevision:string;parts:string[];byteLength:number;sha256:string}}>;
@@ -56,6 +67,9 @@ export interface ForgeRuntime {
     theme: Theme;
     onSave(doc: DesignDocument): void;
     onInterface(state: EditorInterface): void;
+    onShortcuts(): void;
+    /** The editor wants one of its panels shown. */
+    onPanel(panel: ForgePanelId): void;
   }): Promise<Editor>;
 }
 

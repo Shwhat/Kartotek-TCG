@@ -6,14 +6,6 @@
 }
 :root[data-theme=dark] { --field:#1d2228; }
 
-/* Panel tabs */
-.dtabs { flex-wrap:wrap; min-height:0; overflow:hidden; }
-.dtab { flex:1 0 auto; justify-content:center; gap:5px; padding:5px 8px; font-weight:400; font-size:inherit; white-space:nowrap; cursor:grab; border-right:1px solid var(--line); border-bottom:2px solid transparent; }
-.dtab:last-child { border-right:0; }
-.dtab:hover { background:var(--hover); color:var(--text); }
-.dtab.active { font-weight:600; border-bottom-color:var(--accent); }
-:root[data-theme=dark] .nicon { filter:invert(.88) hue-rotate(180deg) brightness(1.05); }
-
 /* Lists: one hover and one selection color */
 .stab tr.srow:hover, .ltab tr.lrow:hover, .designlist .drow:hover, .bxlist label:hover, .wmcard:hover,
 :root[data-theme=dark] :is(.stab tr.srow,.ltab tr.lrow,.designlist .drow,.bxlist label,.wmcard):hover { background:var(--hover); }
@@ -34,3 +26,6 @@
 /* Drop-down lists */
 .dd:hover, .dd:hover .k { color:var(--accent-text); }
 #dropdown .ddhead { padding-left:26px; }
+
+/* Vault's status bar shows these texts */
+#status { display:none; }
