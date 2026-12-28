@@ -1,6 +1,6 @@
 // ---------- text recognition: reads the name line and the info line from the card in the camera guide ----------
 import { isApp, native, type TextLine } from "./android/platform";
-import { foilMark, type Glyph } from "./foil-mark";
+import { foilMark, type Glyph, hasMarkPlace } from "./foil-mark";
 import { drawPart, partWidth, type Quad, quadOf } from "./straighten";
 type OcrWorker = Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>>;
 
@@ -141,17 +141,25 @@ export async function stopRecognizer() {
 
 const linesOf = (text: string) => text.split(/\r?\n/).map((line) => line.trim().replace(/\s+/g, " ")).filter((line) => line.length >= 3);
 
-/** The gray levels of a canvas, for measuring the foil star. */
-function grayCanvas(canvas: HTMLCanvasElement) {
-  const data = canvas.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height).data;
-  return { width: canvas.width, height: canvas.height, data: Uint8Array.from({ length: canvas.width * canvas.height }, (_, index) => Math.round(0.299 * data[index * 4]! + 0.587 * data[index * 4 + 1]! + 0.114 * data[index * 4 + 2]!)) };
+/** The gray levels of one strip of a canvas, from top to bottom. */
+function grayStrip(canvas: HTMLCanvasElement, top: number, height: number) {
+  const data = canvas.getContext("2d", { willReadFrequently: true })!.getImageData(0, top, canvas.width, height).data;
+  const gray = new Uint8Array(canvas.width * height);
+  for (let index = 0, from = 0; index < gray.length; index++, from += 4) gray[index] = Math.round(0.299 * data[from]! + 0.587 * data[from + 1]! + 0.114 * data[from + 2]!);
+  return { width: canvas.width, height, data: gray };
 }
 
-/** The foil mark in any of the lines read from a canvas. */
+/** The foil mark in any of the lines read from a canvas. Only lines with a set code and a language are looked at. */
 function foilIn(lines: Glyph[][], canvas: HTMLCanvasElement): boolean | undefined {
-  if (!lines.some((line) => line.length > 4)) return undefined;
-  const gray = grayCanvas(canvas);
-  return lines.map((line) => foilMark(line, gray)).find((found) => found !== undefined);
+  for (const line of lines) {
+    if (line.length <= 4 || !hasMarkPlace(line)) continue;
+    const high = Math.min(...line.map((glyph) => glyph.top)), low = Math.max(...line.map((glyph) => glyph.bottom));
+    const top = Math.max(0, Math.floor(high - (low - high) / 2)), bottom = Math.min(canvas.height, Math.ceil(low + (low - high) / 2));
+    if (bottom <= top) continue;
+    const found = foilMark(line.map((glyph) => ({ ...glyph, top: glyph.top - top, bottom: glyph.bottom - top })), grayStrip(canvas, top, bottom - top));
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }
 
 /**
@@ -187,47 +195,53 @@ export async function readCard(source: HTMLVideoElement, card: Box, mode: ReadMo
   return { lines: linesOf(name).slice(0, 8), info: info.slice(0, 300), ...(foil === undefined ? {} : { foil }) };
 }
 
-/** Part of the card as a JPEG for the phone's text recognition, no wider than a limit; small parts can be enlarged. */
-function picture(source: HTMLVideoElement, quad: Quad, part: Box, limit: number, enlarge = 1) {
-  const canvas = drawPart(source, quad, part, Math.min(limit, partWidth(quad, part) * enlarge));
-  return { part, canvas, image: canvas.toDataURL("image/jpeg", 0.9).replace(/^data:[^,]*,/, "") };
-}
+// the space between the two parts of the picture, so that their lines are not read as one
+const GAP = 32;
 
 /**
- * The Android app: a picture of the card and a margin around it goes to the phone's text recognition for the name, and a
- * close-up of the bottom edge, as sharp as the camera gives it, for the small info line. Each line read is sorted into
- * the name line or the info line by where it sits on the card.
+ * The Android app: the top of the card, for the name, and a close-up of its bottom edge, as sharp as the camera gives it,
+ * for the small info line, go to the phone's text recognition as one picture. The rules text and the artwork between them
+ * are left out, because every line and every pixel takes the phone time. Each line read is sorted into the name line or
+ * the info line by where it sits on the card.
  */
 export async function readOnPhone(source: HTMLVideoElement, card: Box, mode: ReadMode = "card", tilted: Quad | null = null): Promise<ReadText | null> {
   const target = mode === "card" && tilted ? tilted : quadOf(mode === "small"
     ? { x: card.x + (card.width * (1 - SMALL_CARD)) / 2, y: card.y + (card.height * (1 - SMALL_CARD)) / 2, width: card.width * SMALL_CARD, height: card.height * SMALL_CARD }
     : card);
-  // a smaller card is looked for in the whole outline and the margin around it
-  const margin = mode === "card" ? 0.08 : mode === "wide" ? 0.2 : (1.4 / SMALL_CARD - 1) / 2;
-  const slack = mode === "card" ? 0.03 : 0.12;
-  const whole = picture(source, target, { x: -margin, y: -margin, width: 1 + 2 * margin, height: 1 + 2 * margin }, 1280);
-  const close = picture(source, target, { x: -0.06, y: 0.84 - slack, width: 0.82, height: 0.2 + 2 * slack }, 1400, 2);
-  const read = async ({ part, canvas, image }: typeof whole, symbols = false) => {
-    const { lines } = await native().recognize({ image, ...(symbols ? { symbols } : {}) });
-    return lines.map((line: TextLine) => ({
-      text: line.text, symbols: line.symbols ?? [],
-      x: part.x + (line.left / canvas.width) * part.width,
-      y: part.y + ((line.top + line.bottom) / 2 / canvas.height) * part.height,
-    }));
-  };
-  const [all, bottom] = await Promise.all([read(whole), read(close, true)]);
-  const text = sortLines(all, mode);
-  const foil = foilIn(bottom.map((line) => line.symbols), close.canvas);
-  // the close-up is the better read; the whole picture stands in when nothing was found in it
-  const info = sortLines(bottom, mode).info;
-  return { ...text, ...(/\d/.test(info) ? { info } : {}), ...(foil === undefined ? {} : { foil }) };
+  // these reach a little past the places where sortLines looks for lines
+  const near = mode === "card";
+  const namePart = near ? { x: -0.08, y: -0.08, width: 1.16, height: 0.35 } : { x: -0.2, y: -0.22, width: 1.4, height: 0.54 };
+  const infoPart = near ? { x: -0.06, y: 0.81, width: 0.82, height: 0.26 } : { x: -0.06, y: 0.72, width: 0.82, height: 0.44 };
+  const name = drawPart(source, target, namePart, Math.min(near ? 900 : 1100, partWidth(target, namePart)));
+  // enlarged when the camera gives less than this, which is about what its sharpest video shows of a card
+  const info = drawPart(source, target, infoPart, Math.min(1100, partWidth(target, infoPart) * 2));
+  const both = document.createElement("canvas");
+  both.width = Math.max(name.width, info.width);
+  both.height = name.height + GAP + info.height;
+  const context = both.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.fillStyle = "#808080";
+  context.fillRect(0, 0, both.width, both.height);
+  context.drawImage(name, 0, 0);
+  const infoTop = name.height + GAP;
+  context.drawImage(info, 0, infoTop);
+  const { lines } = await native().recognize({ image: both.toDataURL("image/jpeg", 0.9).replace(/^data:[^,]*,/, ""), symbols: true });
+  const placed = lines.map((line: TextLine) => {
+    const middle = (line.top + line.bottom) / 2;
+    const low = middle > name.height + GAP / 2;
+    const [part, canvas, top] = low ? [infoPart, info, infoTop] : [namePart, name, 0];
+    return { text: line.text, low, symbols: line.symbols ?? [], x: part.x + (line.left / canvas.width) * part.width, y: part.y + ((middle - top) / canvas.height) * part.height };
+  });
+  const foil = foilIn(placed.filter((line) => line.low).map((line) => line.symbols), both);
+  return { ...sortLines(placed, mode), ...(foil === undefined ? {} : { foil }) };
 }
 
 /** Sorts lines (positions as fractions of the card) into the name line near the top and the info line at the bottom left. */
 export function sortLines(lines: Array<{ text: string; x: number; y: number }>, mode: ReadMode = "card"): ReadText {
   const slack = mode === "card" ? 0 : 0.12;
   const ordered = [...lines].sort((a, b) => a.y - b.y);
-  const name = ordered.filter((line) => line.y > -0.06 - slack && line.y < 0.16 + slack && line.x < 0.8).map((line) => line.text.trim().replace(/\s+/g, " "));
+  // the name of a card held a little low is still above the artwork's middle, where there is no other text
+  const name = ordered.filter((line) => line.y > -0.06 - slack && line.y < (mode === "card" ? 0.22 : 0.28) && line.x < 0.8).map((line) => line.text.trim().replace(/\s+/g, " "));
   const info = ordered.filter((line) => line.y > 0.84 - Math.max(0.03, slack) && line.y < 1.04 + Math.max(0.03, slack) && line.x < 0.65).map((line) => line.text).join("\n");
   return { lines: name.filter((line) => line.length >= 3).slice(0, 8), info: info.slice(0, 300) };
 }
