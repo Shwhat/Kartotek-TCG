@@ -1,5 +1,10 @@
 # Release notes
 
+## Simpler theme choices
+
+- **View** and **Settings**, **Appearance** now have one choice of **Light**, **Dark** or **System**, and a **Kartotek colors** switch that works with each of them.
+- With the switch on you get the Kartotek look, with it off the plain one. Your account keeps the look it had.
+
 ## Plain light and dark themes
 
 - **View** has new plain **Light** and **Dark** themes, in white, gray and blue. **System** follows your device between them.

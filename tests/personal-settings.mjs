@@ -63,6 +63,10 @@ try {
   await pick('Theme', 'Dark');
   await until(() => page.evaluate(() => document.documentElement.dataset.theme === 'dark'), 'the theme changes at once');
   await capture(page, 'settings-appearance-dark');
+  const style = () => page.evaluate(() => document.documentElement.dataset.style ?? 'kartotek');
+  assert.equal(await style(), 'kartotek');
+  await view.getByLabel('Kartotek colors').uncheck();
+  await until(async () => await style() === 'plain', 'the colors change at once');
   await pick('Theme', 'Light');
   await view.getByLabel('Prices on pictures').check();
   await go('Prices');

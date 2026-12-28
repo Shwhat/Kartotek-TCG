@@ -59,7 +59,8 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Card database updated with N printings | An update finished |
 | Undone: change, or Redone: change | Undo or Redo |
 | Filters cleared | Clear filters, for the open view |
-| The theme's name, such as Light theme or Kartotek Dark theme | Changing the theme |
+| Light theme, Dark theme, or System theme | Changing the theme |
+| Kartotek colors on, or Kartotek colors off | Kartotek colors in the View menu or Settings |
 | Workspace name, Workspace name saved, Workspace name deleted | Using, saving or deleting a workspace |
 | Card name changed | Copy details |
 | Card name marked for trade, or N entries marked for trade | Mark for trade |
