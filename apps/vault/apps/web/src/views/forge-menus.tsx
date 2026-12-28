@@ -13,19 +13,15 @@ export type ForgeBar = {
   warnings: string;
   undo: boolean;
   redo: boolean;
-  run: (command: string | number) => void;
+  run: (command: string) => void;
 };
 
-const PANEL_COMMAND = /^(panel\.|workspace\.(save|reset)$)/;
-
-/** The Vault commands as they act in Forge: Undo and Redo belong to the open project, and the Vault panels are away. */
-export function forgeActions(actions: Record<string, Action>, bar: ForgeBar | null): Record<string, Action> {
-  const own: Record<string, Action> = {
+/** The Vault commands as they act in Forge: Undo and Redo belong to the open project. */
+export function forgeActions(bar: ForgeBar | null): Record<string, Action> {
+  return {
     undo: { label: "Undo", icon: "undo", key: "Ctrl+Z", disabled: !bar?.undo, run: () => bar?.run("undo") },
     redo: { label: "Redo", icon: "redo", key: "Ctrl+Y", disabled: !bar?.redo, run: () => bar?.run("redo") },
   };
-  for (const [id, action] of Object.entries(actions)) if (PANEL_COMMAND.test(id)) own[id] = { ...action, disabled: true };
-  return own;
 }
 
 const NAMES = [["new", "New"], ["open", "Open"], ["export", "Export"], ["view", "View"], ["options", "Options"]] as const;
@@ -34,7 +30,7 @@ const NAMES = [["new", "New"], ["open", "Open"], ["export", "Export"], ["view", 
 export function ForgeMenus({ editor, disabled, run, openFile }: {
   editor: EditorInterface | null;
   disabled: boolean;
-  run: (command: string | number) => void;
+  run: (command: string) => void;
   openFile: () => void;
 }) {
   const [open, setOpen] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -45,16 +41,6 @@ export function ForgeMenus({ editor, disabled, run, openFile }: {
     actions[item.id] = { label: item.label, icon: "", key: item.key, on: item.on, disabled: item.disabled, run: item.id === "openProjectFile" ? openFile : () => run(item.id) };
     return item.id;
   });
-  if (open?.id === "view" && editor) {
-    items.push("-", ...editor.workspaces.map((workspace, index) => {
-      actions[`ws:${index}`] = { label: `${workspace.name} workspace`, icon: "", on: workspace.on, run: () => run(index) };
-      return `ws:${index}`;
-    }), "-");
-    for (const [id, label] of [["workspaceSave", "Save workspace..."], ["workspaceManage", "Manage workspaces..."], ["resetDock", "Reset panels"]] as const) {
-      actions[id] = { label, icon: "", run: () => run(id) };
-      items.push(id);
-    }
-  }
   return (
     <span className="forgemenus" role="group" aria-label="Forge commands">
       {NAMES.map(([id, name]) => (

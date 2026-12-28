@@ -22,7 +22,7 @@ async function loadSaved() {
   if(!SAVED_READ_ERRORS.has('labels.json')) SAVED.labels = Array.isArray(labels) ? labels : [];
   if(!SAVED_READ_ERRORS.has('arrangements.json')) SAVED.arrangements = Array.isArray(arrangements) ? arrangements : [];
   if(!SAVED_READ_ERRORS.has('presets.json')) SAVED.presets = Object.assign({ sizes: [], depths: [], palettes: [], dividers: [], shortNames: {} }, presets || {});
-  if (prefs && typeof prefs === 'object') PREFS = Object.assign(clone(PREFS_DEFAULT), prefs, { panels: Object.assign({}, PREFS_DEFAULT.panels, prefs.panels), dock: Object.assign({}, PREFS_DEFAULT.dock, prefs.dock), dockTab: Object.assign({}, PREFS_DEFAULT.dockTab, prefs.dockTab), sizes: Object.assign({}, PREFS_DEFAULT.sizes, prefs.sizes), floats: prefs.floats && typeof prefs.floats === 'object' ? prefs.floats : {}, workspaces: Array.isArray(prefs.workspaces) ? prefs.workspaces : [] });
+  if (prefs && typeof prefs === 'object') PREFS = Object.assign(clone(PREFS_DEFAULT), prefs);
   for (const [key, value] of Object.entries(PREFS.partOpacity || {})) {
     if (Number.isFinite(value) && value >= 0 && value <= 1) LAYER_OPACITY.set(key, value);
   }

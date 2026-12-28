@@ -1,7 +1,7 @@
 // ---------- docking: panels in left, right and bottom areas, tabbed groups, splitters and floating windows ----------
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import {
-  type AreaId, clone, type DropTarget, type Group, type Layout, movePanel, type PanelId, PANELS, removePanel,
+  allGroups, type AreaId, clone, type Column, dockFloating, type DropTarget, type Group, type Layout, movePanel, type PanelId, PANELS, removePanel,
 } from "../dock";
 import { Icon } from "../icons";
 import { useApp } from "../store";
@@ -24,18 +24,15 @@ function startPointerDrag(event: ReactPointerEvent, onMove: (dx: number, dy: num
   window.addEventListener("pointerup", up);
 }
 
-/** `bare` shows the work area without the panels. */
-export function Dock({ renderPanel, bare = false, children }: { renderPanel: (panel: PanelId) => ReactNode; bare?: boolean; children: ReactNode }) {
+export function Dock({ renderPanel, children }: { renderPanel: (panel: PanelId) => ReactNode; children: ReactNode }) {
   const store = useApp();
-  const layout = store.prefs.layout;
+  const layout = store.dockLayout;
   const setLayout = store.setLayout;
   const main = useRef<HTMLDivElement>(null);
   const [hint, setHint] = useState<Hint>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number; title: string } | null>(null);
   // the floating window being moved lets the pointer see what is under it
   const [moving, setMoving] = useState<string | null>(null);
-
-  const markCustom = (next: Layout) => setLayout(next);
 
   function targetAt(x: number, y: number, dragging: PanelId): { target: DropTarget; hint: Hint } | null {
     const box = main.current?.getBoundingClientRect();
@@ -45,13 +42,13 @@ export function Dock({ renderPanel, bare = false, children }: { renderPanel: (pa
     if (x > box.right - edge) return { target: { kind: "area", area: "right" }, hint: { left: box.right - 280, top: box.top, width: 280, height: box.height } };
     if (y > box.bottom - edge) return { target: { kind: "area", area: "bottom" }, hint: { left: box.left, top: box.bottom - 170, width: box.width, height: 170 } };
     const element = document.elementFromPoint(x, y);
-    const groupElement = element?.closest<HTMLElement>("[data-dgroup]");
+    // the grip of a floating window stands for the first panel in it
+    const groupElement = element?.closest<HTMLElement>("[data-dgroup]") ?? element?.closest(".dfloat")?.querySelector<HTMLElement>("[data-dgroup]");
     if (groupElement) {
       const groupId = groupElement.dataset.dgroup ?? "";
       const r = groupElement.getBoundingClientRect();
-      const floating = !!groupElement.closest(".dfloat");
       const whole = { left: r.left, top: r.top, width: r.width, height: r.height };
-      if (element?.closest(".dtabs") || floating) return { target: { kind: "tab", groupId }, hint: whole };
+      if (element?.closest(".dtabs, .dgrip")) return { target: { kind: "tab", groupId }, hint: whole };
       const fx = (x - r.left) / r.width;
       const fy = (y - r.top) / r.height;
       if (fx < 0.22) return { target: { kind: "column", groupId, side: "before" }, hint: { ...whole, width: r.width / 2 } };
@@ -84,13 +81,11 @@ export function Dock({ renderPanel, bare = false, children }: { renderPanel: (pa
       setHint(null);
       if (!dragging) {
         const next = clone(layout);
-        for (const item of [...(["left", "right", "bottom"] as AreaId[]).flatMap((id) => next[id].columns.flatMap((c) => c.groups)), ...next.floating.map((f) => f.group)]) {
-          if (item.id === group.id) item.active = panel;
-        }
+        for (const item of allGroups(next)) if (item.id === group.id) item.active = panel;
         setLayout(next);
         return;
       }
-      if (found) markCustom(movePanel(layout, panel, found.target));
+      if (found) setLayout(movePanel(layout, panel, found.target));
     });
   }
 
@@ -127,18 +122,23 @@ export function Dock({ renderPanel, bare = false, children }: { renderPanel: (pa
     });
   }
 
-  function weightResize(event: ReactPointerEvent, id: AreaId, columnIndex: number, groupIndex: number | null) {
+  /** Resizes neighbors in an area or in a floating window, given by its id. */
+  function weightResize(event: ReactPointerEvent, id: string, columnIndex: number, groupIndex: number | null) {
     const container = (event.currentTarget as HTMLElement).parentElement;
     if (!container) return;
     const horizontal = groupIndex === null;
     const total = horizontal ? container.clientWidth : container.clientHeight;
     const base = clone(layout);
+    const itemsOf = (source: Layout) => {
+      const columns = (source.floating.find((item) => item.id === id) ?? source[id as AreaId])?.columns ?? [];
+      return groupIndex === null ? columns : columns[columnIndex]?.groups ?? [];
+    };
     const index = groupIndex === null ? columnIndex : groupIndex;
-    const baseItems = groupIndex === null ? base[id].columns : base[id].columns[columnIndex]?.groups ?? [];
+    const baseItems = itemsOf(base);
     const startWeight = baseItems[index]?.weight ?? 1;
     startPointerDrag(event, (dx, dy) => {
       const next = clone(base);
-      const items = groupIndex === null ? next[id].columns : next[id].columns[columnIndex]?.groups ?? [];
+      const items = itemsOf(next);
       const a = items[index];
       const b = items[index + 1];
       if (!a || !b) return;
@@ -152,23 +152,27 @@ export function Dock({ renderPanel, bare = false, children }: { renderPanel: (pa
     });
   }
 
+  function renderColumns(columns: Column[], id: string) {
+    return columns.map((column, columnIndex) => (
+      <FragmentWithSplit key={column.id} show={columnIndex > 0} split={<div className="dsplit v" onPointerDown={(event) => weightResize(event, id, columnIndex - 1, null)} />}>
+        <div className="dcol" style={{ flex: `${column.weight} 1 0` }}>
+          {column.groups.map((group, groupIndex) => (
+            <FragmentWithSplit key={group.id} show={groupIndex > 0} split={<div className="dsplit h" onPointerDown={(event) => weightResize(event, id, columnIndex, groupIndex - 1)} />}>
+              {renderGroup(group, { flex: `${group.weight} 1 0` })}
+            </FragmentWithSplit>
+          ))}
+        </div>
+      </FragmentWithSplit>
+    ));
+  }
+
   function renderArea(id: AreaId) {
     const area = layout[id];
-    if (bare || !area.columns.length) return null;
+    if (!area.columns.length) return null;
     const style = id === "bottom" ? { height: area.size } : { width: area.size };
     return (
       <div className="dock" id={`dock-${id}`} style={style}>
-        {area.columns.map((column, columnIndex) => (
-          <FragmentWithSplit key={column.id} show={columnIndex > 0} split={<div className="dsplit v" onPointerDown={(event) => weightResize(event, id, columnIndex - 1, null)} />}>
-            <div className="dcol" style={{ flex: `${column.weight} 1 0` }}>
-              {column.groups.map((group, groupIndex) => (
-                <FragmentWithSplit key={group.id} show={groupIndex > 0} split={<div className="dsplit h" onPointerDown={(event) => weightResize(event, id, columnIndex, groupIndex - 1)} />}>
-                  {renderGroup(group, { flex: `${group.weight} 1 0` })}
-                </FragmentWithSplit>
-              ))}
-            </div>
-          </FragmentWithSplit>
-        ))}
+        {renderColumns(area.columns, id)}
         <div className="dedge" onPointerDown={(event) => areaResize(event, id)} />
       </div>
     );
@@ -176,21 +180,22 @@ export function Dock({ renderPanel, bare = false, children }: { renderPanel: (pa
 
   /**
    * Dragging a floating window by its grip moves it. Over another panel, a window edge or a docked area it shows where
-   * the window will land, and letting go docks all its panels there (joined as tabs, split beside, or docked at the
-   * edge). In open space its edges snap to the edges of other floating windows.
+   * the window will land, and letting go docks it there (joined as tabs, split beside, or docked at the edge). In open
+   * space its edges snap to the edges of other floating windows.
    */
   function floatMove(event: ReactPointerEvent, floatId: string, mode: string) {
     if ((event.target as HTMLElement).closest(".tab") && mode === "move") return;
     const base = layout.floating.find((item) => item.id === floatId);
     if (!base) return;
     let found: ReturnType<typeof targetAt> = null;
+    const active = base.columns[0]!.groups[0]!.active;
     if (mode === "move") setMoving(floatId);
     startPointerDrag(event, (dx, dy, e) => {
       const next = clone(layout);
       const item = next.floating.find((f) => f.id === floatId);
       if (!item) return;
       if (mode === "move") {
-        found = targetAt(e.clientX, e.clientY, base.group.active);
+        found = targetAt(e.clientX, e.clientY, active);
         if (found?.target.kind === "float") found = null;
         setHint(found?.hint ?? null);
         let x = Math.max(0, Math.min(window.innerWidth - 80, base.x + dx));
@@ -208,7 +213,7 @@ export function Dock({ renderPanel, bare = false, children }: { renderPanel: (pa
     }, () => {
       setMoving(null);
       setHint(null);
-      if (mode === "move" && found) markCustom(dockGroup(layout, base.group.panels, base.group.active, found.target));
+      if (mode === "move" && found) setLayout(dockFloating(layout, floatId, active, found.target));
     });
   }
 
@@ -221,10 +226,10 @@ export function Dock({ renderPanel, bare = false, children }: { renderPanel: (pa
       </div>
       {renderArea("right")}
       <div id="dockfloat">
-        {!bare && layout.floating.map((item) => (
+        {layout.floating.map((item) => (
           <div className={moving === item.id ? "dfloat moving" : "dfloat"} key={item.id} style={{ left: item.x, top: item.y, width: item.w, height: item.h }}>
             <div className="dgrip" onPointerDown={(event) => floatMove(event, item.id, "move")} title="Drag to move" />
-            {renderGroup(item.group)}
+            <div className="dfcols">{renderColumns(item.columns, item.id)}</div>
             {["n", "s", "e", "w", "ne", "nw", "se", "sw"].map((mode) => (
               <div key={mode} className={`drs ${mode}`} onPointerDown={(event) => floatMove(event, item.id, mode)} />
             ))}
@@ -261,20 +266,4 @@ export function snapEdges(others: Array<{ x: number; y: number; w: number; h: nu
     }
   }
   return [bestX ?? x, bestY ?? y];
-}
-
-/** Docks every panel of a group at a drop target: the first goes to the target, the rest join it as tabs. */
-export function dockGroup(layout: Layout, panels: PanelId[], active: PanelId, target: DropTarget): Layout {
-  const [first, ...rest] = panels;
-  if (!first) return layout;
-  let next = movePanel(layout, first, target);
-  const home = () => [...(["left", "right", "bottom"] as AreaId[]).flatMap((id) => next[id].columns.flatMap((c) => c.groups)), ...next.floating.map((f) => f.group)]
-    .find((item) => item.panels.includes(first));
-  for (const panel of rest) {
-    const group = home();
-    if (group) next = movePanel(next, panel, { kind: "tab", groupId: group.id });
-  }
-  const group = home();
-  if (group && group.panels.includes(active)) group.active = active;
-  return next;
 }

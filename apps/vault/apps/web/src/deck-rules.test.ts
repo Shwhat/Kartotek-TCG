@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkDeck, deckText, mainType, manaBalance, parseQuickAdd, sections, shuffle } from "./deck-rules";
-import { snapEdges, dockGroup } from "./components/Dock";
-import { PRESETS } from "./dock";
+import { snapEdges } from "./components/Dock";
+import { allGroups, dockFloating, movePanel, openPanel, PRESETS, readLayout, removePanel, storedLayout } from "./dock";
 import type { DeckCard } from "./types";
 
 let id = 0;
@@ -110,14 +110,48 @@ describe("docking", () => {
     expect(snapEdges([other], 450, 150, 200, 200)).toEqual([450, 150]);
   });
 
+  const floated = () => movePanel(PRESETS.Search!().layout, "decks", { kind: "float", x: 10, y: 10 });
+
   it("docks every panel of a floating window together", () => {
-    const layout = PRESETS.Search!().layout;
-    layout.floating.push({ id: "f", x: 10, y: 10, w: 300, h: 300, group: { id: "g", panels: ["decks", "review"], active: "review", weight: 1 } });
+    const start = floated();
+    const layout = movePanel(start, "review", { kind: "tab", groupId: start.floating[0]!.columns[0]!.groups[0]!.id });
     const target = layout.right.columns[0]!.groups[0]!;
-    const next = dockGroup(layout, ["decks", "review"], "review", { kind: "tab", groupId: target.id });
+    const next = dockFloating(layout, layout.floating[0]!.id, "review", { kind: "tab", groupId: target.id });
     expect(next.floating).toHaveLength(0);
     const group = next.right.columns[0]!.groups[0]!;
     expect(group.panels).toEqual(["card", "decks", "review"]);
     expect(group.active).toBe("review");
+  });
+
+  it("docks panels beside and under a panel in a floating window", () => {
+    const start = floated();
+    const id = start.floating[0]!.columns[0]!.groups[0]!.id;
+    const under = movePanel(start, "card", { kind: "split", groupId: id, side: "after" });
+    const beside = movePanel(under, "filters", { kind: "column", groupId: id, side: "before" });
+    const window = beside.floating[0]!;
+    expect(window.columns.map((column) => column.groups.map((group) => group.panels))).toEqual([[["filters"]], [["decks"], ["card"]]]);
+    expect(window.w).toBeGreaterThanOrEqual(480);
+    // the whole window keeps its arrangement when it is docked
+    const docked = dockFloating(beside, window.id, "decks", { kind: "area", area: "right" });
+    expect(docked.right.columns.at(-1)!.groups.map((group) => group.panels)).toEqual([["decks"], ["card"]]);
+    // closing the panels one by one leaves no empty window
+    expect(["filters", "decks", "card"].reduce((layout, panel) => removePanel(layout, panel as "card"), beside).floating).toEqual([]);
+  });
+
+  it("reads layouts saved before a window could hold more than one group, and keeps them readable for older apps", () => {
+    const now = floated();
+    const old = { ...now, floating: now.floating.map(({ columns, ...window }) => ({ ...window, group: columns[0]!.groups[0] })) };
+    const read = readLayout(JSON.parse(JSON.stringify(old)))!;
+    expect(allGroups(read).map((group) => group.panels)).toEqual(allGroups(now).map((group) => group.panels));
+    expect(storedLayout(read).floating[0]!.group).toEqual(old.floating[0]!.group);
+    expect(readLayout({ ...old, floating: [{ id: "x" }] })).toBeNull();
+    expect(readLayout({ ...now, left: now.right })).toBeNull();
+  });
+
+  it("opens the Forge panels where they belong", () => {
+    const empty = ["sets", "properties", "saved"].reduce((layout, panel) => removePanel(layout, panel as "sets"), PRESETS.Forge!().layout);
+    expect(openPanel(empty, "sets").left.columns).toHaveLength(1);
+    expect(openPanel(empty, "properties").right.columns).toHaveLength(1);
+    expect(openPanel(empty, "saved").bottom.columns).toHaveLength(1);
   });
 });

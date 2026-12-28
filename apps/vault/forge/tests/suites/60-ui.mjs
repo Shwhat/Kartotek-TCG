@@ -26,50 +26,20 @@ export const tests = {
     await t.page.uncheck('#parttoggles input[data-layer="text"]');
     t.eq(await t.eval(() => [V3.group.children.length, MESHES.length]), [2, 3]);
   },
-  'panels hide, show and resize': async t => {
-    await t.open();
-    await t.menu('view', 'panelLeft');
-    t.ok(await t.eval(() => $('#dock-left').classList.contains('hidden')), 'hidden');
-    await t.act('togglePanels');
-    t.ok(await t.eval(() => !$('#dock-left').classList.contains('hidden') && !$('#dock-right').classList.contains('hidden')), 'all shown');
-    const box = await t.page.locator('#dock-right .dedge').boundingBox();
-    await t.page.mouse.move(box.x + 3, box.y + 200); await t.page.mouse.down(); await t.page.mouse.move(box.x - 77, box.y + 200, { steps: 4 }); await t.page.mouse.up();
-    t.near(await t.eval(() => PREFS.sizes.right), 410, 3, 'wider');
-  },
-  'floating panels and named workspaces survive reload without replacing designs': async t => {
+  'the work area and panels go where they are placed, and the rest is hidden': async t => {
     await t.open(); await t.prop('size.w', 88);
-    await t.page.click('[data-design-kind="divider"] > summary'); await t.built();
-    await t.page.click('#dock-right [data-pmove="right"]'); await t.page.click('#dropdown [data-dockto="float"]');
-    const win = t.page.locator('[data-float="right"]');
-    t.ok(await win.isVisible(), 'properties floats');
-    const handle = await win.locator('.float-resize').boundingBox();
-    await t.page.mouse.move(handle.x + 8, handle.y + 8); await t.page.mouse.down(); await t.page.mouse.move(handle.x + 68, handle.y + 48); await t.page.mouse.up();
-    t.near(await t.eval(() => PREFS.floats.right.w), 390, 2, 'floating width');
-    await t.act('workspaceSave');
-    await t.page.fill('#f_name', 'My layout'); await t.confirm();
-    await t.page.click('[data-design-kind="label"] > summary'); await t.built();
-    await t.page.click('[data-float="right"] [data-pmove="right"]'); await t.page.click('#dropdown [data-dockto="right"]');
-    await t.eval(() => applyWorkspace(workspaceEntries()[3].layout)); await t.built();
-    t.eq(await t.eval(() => [PROJECT.active, PREFS.dock.right, Math.round(PREFS.floats.right.w), PROJECT.tabs.label.doc.size.w]), ['divider', 'float', 390, 88]);
-    await t.page.waitForTimeout(2200); await t.page.reload(); await t.page.waitForFunction(() => window.TL_READY === true); await t.built();
-    t.eq(await t.eval(() => [PROJECT.active, PREFS.dock.right, Math.round(PREFS.floats.right.w), PROJECT.tabs.label.doc.size.w]), ['divider', 'float', 390, 88]);
-    t.ok(await win.isVisible(), 'floating panel restored');
-    await t.act('workspaceManage'); await t.page.selectOption('#f_name', 'My layout'); await t.page.click('#delete-workspace');
-    t.eq(await t.eval(() => PREFS.workspaces.length), 0, 'saved workspace deleted');
-    await t.key('Escape');
-    await t.act('workspaceManage'); await t.page.selectOption('#f_name', 'Focused'); await t.confirm();
-    t.eq(await t.eval(() => [PREFS.panels.left, PREFS.panels.right, PREFS.panels.bottom, PROJECT.tabs.label.doc.size.w]), [false, true, false, 88]);
-  },
-  'dragging a panel to the work area floats it and dragging it back docks it': async t => {
-    await t.open();
-    const tab = await t.page.locator('#dock-left [data-ptab="left"]').boundingBox(), center = await t.page.locator('#work').boundingBox();
-    await t.page.mouse.move(tab.x + 10, tab.y + 8); await t.page.mouse.down();
-    await t.page.mouse.move(center.x + center.width / 2, center.y + center.height / 2, { steps: 8 }); await t.page.mouse.up();
-    t.eq(await t.eval(() => PREFS.dock.left), 'float');
-    const floating = await t.page.locator('[data-float="left"] [data-ptab="left"]').boundingBox(), dock = await t.page.locator('#dock-right').boundingBox();
-    await t.page.mouse.move(floating.x + 10, floating.y + 8); await t.page.mouse.down();
-    await t.page.mouse.move(dock.x + dock.width / 2, dock.y + dock.height / 2, { steps: 8 }); await t.page.mouse.up();
-    t.eq(await t.eval(() => [PREFS.dock.left, $('#setspanel').parentElement.id]), ['right', 'dock-right']);
+    const box = q => t.eval(q => { const r = $(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }, q);
+    const before = await box('#center');
+    await t.eval(() => arrange({ work: { left: 300, top: 40, width: 500, height: 400 }, sets: { left: 0, top: 40, width: 280, height: 300 }, properties: { left: 400, top: 100, width: 300, height: 200 } }));
+    t.eq([await box('#center'), await box('#setspanel'), await box('#props')], [[300, 40, 500, 400], [0, 40, 280, 300], [400, 100, 300, 200]]);
+    t.ok(await t.page.isHidden('#labelspanel'), 'a closed panel is hidden');
+    t.ok(await t.eval(() => $('#props').contains(document.elementFromPoint(550, 200))), 'the later panel is in front');
+    t.eq(await t.eval(() => getComputedStyle(document.body).backgroundColor), 'rgba(0, 0, 0, 0)', 'the page shows between them');
+    await t.page.waitForFunction(() => $('#view3d canvas').clientWidth === $('#view3d').clientWidth);
+    await t.eval(() => arrange(null));
+    t.eq(await box('#center'), before, 'back in the page');
+    t.ok(await t.page.isVisible('#labelspanel'), 'every panel is back');
+    t.eq(await t.eval(() => L.size.w), 88);
   },
   'arrow keys step millimetres by 0.1': async t => {
     await t.open(); await t.pickSet('NEO');

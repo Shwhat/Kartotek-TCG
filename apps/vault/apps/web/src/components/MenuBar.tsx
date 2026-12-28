@@ -3,7 +3,8 @@ import { APP_NAME } from "../brand.js";
 import { useEffect, useState } from "react";
 import type { Action } from "../actions";
 import { ACCOUNT_MENU, type Menu, MENUS, MODE_TABS } from "../menus";
-import { PRESET_NAMES } from "../dock";
+import { isForgeWorkspace, PRESET_NAMES } from "../dock";
+import { isApp } from "../android/platform";
 import { useApp } from "../store";
 import { Icon } from "../icons";
 import { GuideSearch } from "./GuideSearch";
@@ -51,9 +52,11 @@ export function DropDown({ open, actions, onClose }: { open: NonNullable<Open>; 
 /** The workspaces as menu commands (ws:name), checked when in use; "workspaces" in a menu stands for all of them. */
 export function useWorkspaceActions(actions: Record<string, Action>) {
   const store = useApp();
-  const names = [...PRESET_NAMES, ...Object.keys(store.prefs.workspaces)];
+  const { workspaces, workspace, forgeWorkspace } = store.prefs;
+  const forge = (name: string) => isForgeWorkspace(name, workspaces);
+  const names = [...PRESET_NAMES, ...Object.keys(workspaces)].filter((name) => !isApp() || !forge(name));
   const extra: Record<string, Action> = {};
-  for (const name of names) extra[`ws:${name}`] = { label: `${name} workspace`, icon: "panels", on: store.prefs.workspace === name, run: () => store.applyWorkspace(name) };
+  for (const name of names) extra[`ws:${name}`] = { label: `${name} workspace`, icon: "panels", on: (forge(name) ? forgeWorkspace : workspace) === name, run: () => store.applyWorkspace(name) };
   const expand = (items: string[]) => items.flatMap((item) => (item === "workspaces" ? names.map((name) => `ws:${name}`) : [item]));
   return { all: { ...actions, ...extra }, expand };
 }

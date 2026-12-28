@@ -1,6 +1,6 @@
 # Release notes
 
-## The same menus on every tab
+## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.
 - The **Edit** menu is gone. Undo and Redo are the arrows in the title bar, Find card is the Search tab or the / key, Select all is in the collection and **Clear filters** is in the Filters panel.
@@ -8,6 +8,9 @@
 - Start a Forge project from any tab with **File**, **New Forge project**.
 - Switching to Forge no longer makes the whole screen flash.
 - **Keyboard shortcuts** (F1) lists the Forge shortcuts too.
+- The **Sets**, **Properties** and **Saved labels** panels of Forge are now ordinary panels. Open them from **View** in the title bar, and move, stack, tab, float and resize them like the others.
+- Panels can be docked to floating windows on every tab: drop one on a window's tabs or grip strip, or at an edge of a panel in it.
+- The Forge tab keeps its own panel arrangement, with a built-in **Forge** workspace in the account menu. Panel layouts saved inside a Forge project are no longer used, so save them again with **Save workspace**.
 
 ## Release notes for every update
 

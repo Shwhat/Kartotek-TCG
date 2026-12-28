@@ -136,7 +136,8 @@ export function createHostedHost(transport: typeof fetch = fetch): c.ForgeHost {
 export type EditorMenuItem = '-' | {id:string;label:string;key:string;on:boolean;disabled:boolean};
 export type EditorInterface = {
   menus:{id:string;items:EditorMenuItem[]}[];
-  workspaces:{name:string;on:boolean}[];
+  /** The window or list that is open in the editor. */
+  over:(Box & {modal:boolean}) | null;
   undo:boolean; redo:boolean;
   status:string[]; warnings:string;
 };
@@ -153,17 +154,21 @@ function parseInterface(value:any):EditorInterface {
   return {
     menus:list(value.menus).map(menu=>({id:text(menu.id),items:list(menu.items).map(item=>item==='-'?'-':
       {id:text(item.id),label:text(item.label),key:text(item.key),on:item.on===true,disabled:item.disabled===true})})),
-    workspaces:list(value.workspaces).map(w=>({name:text(w.name),on:w.on===true})),
+    over:value.over ? {left:Number(value.over.left),top:Number(value.over.top),width:Number(value.over.width),height:Number(value.over.height),modal:value.over.modal===true} : null,
     undo:value.undo===true, redo:value.redo===true,
     status:list(value.status).map(text), warnings:text(value.warnings)
   };
 }
+
+const PANELS = ['sets','properties','saved'] as const;
+type Box = {left:number;top:number;width:number;height:number};
 
 type EditorContext = c.MountContext & {
   /** Vault draws the menus from this. */
   onInterface?:(state:EditorInterface)=>void;
   /** Vault has one list of shortcuts, opened here when F1 is pressed in the editor. */
   onShortcuts?:()=>void;
+  onPanel?:(panel:typeof PANELS[number])=>void;
   designId?:string|null; name?:string; theme?:c.Theme;
   onSave?:(doc:c.DesignDocument)=>void;
   editorHTML?:string;
@@ -180,7 +185,7 @@ export async function mountForge(ctx:EditorContext) {
   const frame = document.createElement('iframe');
   frame.title = 'Forge project editor';
   frame.sandbox.add('allow-scripts','allow-downloads','allow-modals');
-  frame.style.cssText = 'display:block;border:0;width:100%;height:100%;min-height:320px';
+  frame.style.cssText = 'display:block;border:0;width:100%;height:100%';
   const {port1:port,port2} = new MessageChannel();
   let serial = 0, dirty = false, baseline = '', changes = 0;
   const pending = new Map<number,(value?:unknown)=>void>();
@@ -234,6 +239,10 @@ export async function mountForge(ctx:EditorContext) {
       try { ctx.onInterface?.(parseInterface(data.interface)); } catch { /* Keep the last valid menus. */ }
     }
     else if (data.shortcuts) ctx.onShortcuts?.();
+    else if (data.panel) {
+      const panel = PANELS.find(name=>name===data.panel);
+      if (panel) ctx.onPanel?.(panel);
+    }
     else if (data.changed) { dirty = true; changes++; }
     else pending.get(data.id)?.(data.value);
   };
@@ -287,10 +296,10 @@ export async function mountForge(ctx:EditorContext) {
     }
     return {
       save, dispose, isDirty:()=>dirty,
-      /** Runs a published menu command, or switches to a workspace by its position. */
-      async command(command:string|number) {
+      /** Runs a published menu command. */
+      async command(command:string) {
         frame.focus();
-        await ask('command',typeof command==='number'?{workspace:command}:{command});
+        await ask('command',{command});
       },
       async openProjectFile(name:string,text:string) {
         frame.focus();
@@ -336,6 +345,10 @@ export async function mountForge(ctx:EditorContext) {
           throw new c.ContractError('REVISION_CONFLICT');
         return {metadata,blob:result.blob,parts:result.parts};
       },
+      /** Places the work area and panels in the frame. Null lets the editor stack them itself. */
+      arrange(parts:Record<string,Box>|null) { if (!signal.aborted) port.postMessage({action:'arrange',parts}); },
+      /** Closes the list that is open in the editor, after a click on the page around it. */
+      closeList() { if (!signal.aborted) port.postMessage({action:'closeList'}); },
       setTheme(theme:c.Theme) { if (!signal.aborted) void ask('theme',{theme}).catch(()=>{dirty=true;}); },
       /** The page asks the question, so it looks like the rest of the app. A changed project name counts as an edit. */
       async canLeave(choose:()=>Promise<Exclude<c.LeaveDecision,'clean'>>,renamed=false,name?:string):Promise<c.LeaveDecision> {

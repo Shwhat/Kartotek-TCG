@@ -171,20 +171,4 @@ print(json.dumps([[len(p.findall('model_instance')) for p in r.iter('plate')],[o
     t.eq(await t.eval(() => [PREFS.batchMode, PREFS.batchFmt]), ['files', 'stl'], 'remembered');
     t.eq(await t.eval(() => L.set.code), 'NEO', 'the open label is unchanged');
   },
-  'panels move to other docks, share a dock as tabs, and go back': async t => {
-    await t.open();
-    await t.page.click('#dock-bottom [data-pmove="bottom"]'); await t.page.click('#dropdown [data-dockto="right"]');
-    t.eq(await t.eval(() => [$('#labelspanel').parentElement.id, $$('#dock-right .dtab').map(x => x.textContent.replace(/\W+$/, '')), $('#dock-bottom').classList.contains('hidden')]), ['dock-right', ['Properties', 'Saved labels'], true]);
-    t.ok(await t.page.isVisible('#labelspanel') && await t.page.isHidden('#props'), 'the moved panel is in front');
-    await t.page.click('#dock-right [data-ptab="right"]', { position: { x: 8, y: 8 } }); t.ok(await t.page.isVisible('#props'), 'tab switch');
-    // drag the Sets tab onto the right dock
-    const a = await t.page.locator('#dock-left [data-ptab="left"]').boundingBox(), b = await t.page.locator('#dock-right').boundingBox();
-    await t.page.mouse.move(a.x + 10, a.y + 8); await t.page.mouse.down(); await t.page.mouse.move(a.x + 60, a.y + 60, { steps: 4 });
-    await t.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await t.page.mouse.up();
-    t.eq(await t.eval(() => [PREFS.dock.left, $('#dock-left').classList.contains('hidden')]), ['right', true], 'dragged');
-    await t.page.waitForTimeout(500); await t.open();
-    t.eq(await t.eval(() => $$('#dock-right .dtab').length), 3, 'remembered');
-    await t.act('resetDock');
-    t.eq(await t.eval(() => [$('#setspanel').parentElement.id, $('#props').parentElement.id, $('#labelspanel').parentElement.id]), ['dock-left', 'dock-right', 'dock-bottom']);
-  },
 };

@@ -113,7 +113,7 @@ button:focus-visible,[role=button]:focus-visible,a:focus-visible{outline:2px sol
 .dedge:hover{background:var(--accent);opacity:.5}
 #dockfloat{position:fixed;left:0;top:0;width:0;height:0;z-index:40}
 .dfloat{position:fixed;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.28);border-radius:5px;display:flex;flex-direction:column;min-width:180px;min-height:120px}
-.dfloat>.dgroup{flex:1}
+.dfcols{flex:1;display:flex;min-height:0}
 .dgrip{flex:none;height:12px;cursor:move;touch-action:none;background:repeating-linear-gradient(90deg,transparent 0 3px,var(--line2) 3px 4px) center/calc(100% - 16px) 6px no-repeat;border-radius:5px 5px 0 0}
 .drs{position:absolute;z-index:5;touch-action:none}
 .drs.n{left:6px;right:6px;top:-3px;height:6px;cursor:ns-resize}.drs.s{left:6px;right:6px;bottom:-3px;height:6px;cursor:ns-resize}
@@ -639,8 +639,13 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 #view-forge .wsrow a{color:var(--accent);font-weight:600}
 .forgeslot,.forgework{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
 .forgemenus{display:flex;flex-wrap:wrap;gap:6px}
-/* under the drop-down lists, floating panels and windows */
-.forgeframe{position:fixed;z-index:4}
+/* The editor covers the page and is cut to the places where its work area and panels show. It is above the floating
+   panels, which can hold its panels too, and under the drop-down lists and windows. */
+.forgeframe{position:fixed;z-index:41}
+.dragging .forgeframe{pointer-events:none}
+/* dims the page around a window that is open in the editor */
+.forgeveil{position:fixed;z-index:41;inset:0;background:rgba(20,28,40,.35)}
+.forgehole{flex:1;min-width:0;min-height:0}
 .forgeframe.away{visibility:hidden;z-index:-1}
 /* an open project behind another tab keeps its size, so the editor does not have to draw again */
 /* card page */

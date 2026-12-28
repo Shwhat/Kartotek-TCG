@@ -4,10 +4,44 @@ import { createPortal } from "react-dom";
 import type { Cursor, DesignDocument, DesignPage, DesignSummary } from "../../../../../../packages/shared-contracts/src/index";
 import { choiceDialog, confirmDialog } from "../components/Dialog";
 import { RESET_TAB } from "../kept";
+import { usePhone } from "../narrow";
 import { FORGE_PROJECTS, type ForgeAddress, forgePath } from "../navigation";
 import { useApp } from "../store";
 import { type ForgeBar, ForgeMenus } from "./forge-menus";
-import { type Editor, type EditorInterface, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
+import { uncovered } from "./uncovered";
+import { type Editor, type EditorBox as Box, type EditorInterface, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
+
+/** Where the editor frame is, what of it shows, and where the editor puts its parts in it. */
+type Frame = { box: Box | null; shown?: Box[]; parts?: Record<string, Box> };
+const HOLES = "[data-forge]";
+const rectOf = (element: Element): Box => {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { left, top, width, height };
+};
+
+function within(box: Box, bounds: Box): Box {
+  const left = Math.max(box.left, bounds.left), top = Math.max(box.top, bounds.top);
+  return { left, top, width: Math.min(box.left + box.width, bounds.left + bounds.width) - left, height: Math.min(box.top + box.height, bounds.top + bounds.height) - top };
+}
+
+/** The frame covers the page and shows only the work area and the panels, without what lies over them. */
+function dockedFrame(space: HTMLElement): Frame {
+  const windows = [...document.querySelectorAll(".dfloat")];
+  // the handles that resize panels stay in reach where they cross the editor
+  const handles = [...document.querySelectorAll("#main .dedge")].map(rectOf);
+  for (const handle of document.querySelectorAll(".dfloat .drs")) handles.push(within(rectOf(handle), rectOf(handle.closest(".dfloat")!)));
+  const parts: Record<string, Box> = {};
+  const shown: Box[] = [];
+  for (const element of [space, ...document.querySelectorAll<HTMLElement>(HOLES)]) {
+    const box = rectOf(element);
+    parts[element.dataset.forge ?? "work"] = box;
+    const own = windows.indexOf(element.closest(".dfloat")!);
+    shown.push(...uncovered(box, [...handles, ...windows.slice(own + 1).map(rectOf)]));
+  }
+  return { box: null, parts, shown };
+}
+
+const clip = (boxes: Box[]) => `path("${boxes.map(box => `M${box.left} ${box.top}h${box.width}v${box.height}h${-box.width}z`).join("") || "M0 0"}")`;
 
 const NEW_PROJECT: ForgeAddress = { page: "editor", id: null };
 const theme = () => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -45,6 +79,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   const currentName = useRef(name);
   const originalName = useRef(name);
   const [uploads,setUploads] = useState<Library["uploads"]>([]);
+  const phone = usePhone();
   const session = useRef<{transport:typeof fetch;host:HostedHost; signal:AbortSignal} | null>(null);
   const access = useRef<AbortController | null>(null);
   currentName.current = name;
@@ -106,8 +141,8 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     });
     recordForge(address.current);
   }
-  const live = useRef({ open, closeThen, run, shortcuts });
-  live.current = { open, closeThen, run, shortcuts };
+  const live = useRef({ open, closeThen, run, shortcuts, showPanel: store.showPanel });
+  live.current = { open, closeThen, run, shortcuts, showPanel: store.showPanel };
 
   useEffect(() => {
     recordForge(address.current);
@@ -132,7 +167,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     },
   });
 
-  function run(command: string | number) {
+  function run(command: string) {
     editor.current?.command(command).catch(() => setError("The editor did not respond. Save the project, then reopen it."));
   }
 
@@ -290,6 +325,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
           host, library, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id,
           navigate: () => undefined, onSave: saved,
           onInterface: state => { if (!signal.aborted) setEditorMenus(state); },
+          onPanel: panel => live.current.showPanel(panel),
           onShortcuts: () => live.current.shortcuts(),
         });
         if (signal.aborted) return handle.dispose();
@@ -329,24 +365,41 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   }, [publish, docname, project, editorMenus]);
   useEffect(() => () => publish(null), [publish]);
 
-  // The editor sits over the space this page leaves for it instead of inside it: moving a frame in the page reloads it.
+  // The editor sits over the spaces this page leaves for its work area and panels instead of inside them: moving a
+  // frame in the page reloads it. On a phone it keeps its own column of panels, inside the work area.
   const [space, setSpace] = useState<HTMLElement | null>(null);
-  const [box, setBox] = useState({ left: 0, top: 0, width: 0, height: 0 });
+  const [frame, setFrame] = useState<Frame>({ box: null });
+  const dock = !!space && !phone;
+  const { dockLayout: layout } = store;
   useLayoutEffect(() => {
     if (!space) return;
     const measure = () => {
-      const { left, top, width, height } = space.getBoundingClientRect();
-      setBox(old => old.left === left && old.top === top && old.width === width && old.height === height ? old : { left, top, width, height });
+      // on another tab the parts stay as they were, ready for the way back
+      if (!space.isConnected) return;
+      const next = dock ? dockedFrame(space) : { box: rectOf(space) };
+      setFrame(old => JSON.stringify(old) === JSON.stringify(next) ? old : next);
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(space);
-    observer.observe(document.body);
+    for (const element of [space, document.body, ...document.querySelectorAll(HOLES)]) observer.observe(element);
     return () => observer.disconnect();
-  }, [space]);
+    // a panel that moves without changing size is only seen through the layout
+  }, [space, dock, layout, docname]);
+  const { parts, shown } = frame;
+  useEffect(() => { if (ready) editor.current?.arrange(parts ?? null); }, [ready, parts]);
+  const over = editorMenus?.over;
+  const listOpen = !!over && !over.modal;
+  useEffect(() => {
+    if (!listOpen) return;
+    const close = () => editor.current?.closeList();
+    document.addEventListener("pointerdown", close, true);
+    return () => document.removeEventListener("pointerdown", close, true);
+  }, [listOpen]);
 
   return <>
-    {!list && <div ref={root} className={space && ready ? "forgeframe" : "forgeframe away"} style={box} inert={!space} />}
+    {space && ready && shown && over?.modal && <div className="forgeveil" />}
+    {!list && <div ref={root} className={space && ready ? "forgeframe" : "forgeframe away"}
+      style={{ ...(frame.box ?? { inset: 0 }), clipPath: shown && clip(over ? [...shown, over] : shown) }} inert={!space} />}
     {slot && createPortal(<main className="view" id="view-forge">
         <nav id="pagetabs" aria-label="Forge">
           <span className="phname">{list ? "Forge projects" : "Forge"}</span>

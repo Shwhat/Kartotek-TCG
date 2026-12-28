@@ -1,6 +1,6 @@
 # Forge screen
 
-An open Forge project has the Sets panel on the left, the work area in the middle with the Saved labels panel under it, the Properties panel on the right and the status bar at the bottom. Panels can be moved or floated.
+An open Forge project has the Sets panel on the left, the work area in the middle with the Saved labels panel under it, the Properties panel on the right and the status bar at the bottom. The panels are ordinary Kartotek panels, so they move, dock and float like all the others.
 
 ## Forge commands
 
@@ -11,7 +11,7 @@ The row at the top of the Forge tab holds the project name, **Save**, **Projects
 | New | Label, Divider, Drawer system |
 | Open | Saved design, Project or settings file |
 | Export | Export, Export many, Save project file, Export current settings, Export all settings |
-| View | 2D layout, 3D preview, Both views, Fit to view, Front of the divider (2D), Back of the divider (2D), Layout guides, Preview background colors, Show sets, Show lands and watermarks, each panel, the workspaces of the project, Save workspace, Manage workspaces, Reset panels |
+| View | 2D layout, 3D preview, Both views, Fit to view, Front of the divider (2D), Back of the divider (2D), Layout guides, Preview background colors, Show sets, Show lands and watermarks |
 | Options | Save design, Save design as, Rename label, Delete saved label, Manage presets, Save project profile, Manage project profiles, Reset label to defaults, Reset project to defaults, Open demo labels, Fonts and notices |
 
 A check mark shows what is on. File, View and Help in the title bar are the same as on every other tab, and Undo and Redo are the arrows beside them.
@@ -41,19 +41,11 @@ Lists the designs saved in this project with their set, size, layout and when th
 
 ## Panels
 
-The three panels (Sets, Properties, Saved labels) sit in three docks: left, right and bottom, or float over the work area. Each panel has a tab with its name.
+**View** in the title bar opens and closes Sets, Properties and Saved labels, and every other Kartotek panel can be opened beside them. They are moved, stacked, floated and resized as described in [Moving and arranging panels](/about/screen-layout). The three Forge panels are only available on the Forge tab, and are gray in the menu elsewhere.
 
-| Action | Does |
-|---|---|
-| Drag a panel's tab to another dock or the work area | Moves it to the dock or floats it; the dock under the pointer is highlighted |
-| Drag a floating panel's tab | Moves it or docks it over a dock |
-| Drag a floating panel's lower-right corner | Resizes the floating panel |
-| The arrows button on a tab | Menu: Move to the left, right or bottom, Float panel, or Hide this panel |
-| The x button on a tab | Hides the panel; View shows it again |
-| Click a tab | Shows that panel when a dock holds more than one; they share the dock as tabs |
-| Drag the inner edge of a dock | Resizes it |
-| View, then a panel's name | Hides or shows the panel |
-| View, Reset panels | Restores the selected built-in panel layout, or Design when using a saved workspace |
+The Forge tab keeps its own panel arrangement, apart from the other tabs. It is saved for your account and is the same for every project. Asking for something in a closed panel, such as **Show sets** or the warnings in the status bar, opens that panel.
+
+On a phone, the panels are stacked under the work area.
 
 ## Preview positions
 
@@ -92,11 +84,9 @@ Color changes the setting behind the part, so it shows in Properties, the previe
 
 A change to the project label or divider made from the assembly is recorded in that design's own undo history.
 
-Where each panel is, which tab is in front, sizes and visibility are saved with the project.
-
 ## Workspaces
 
-**View** in the Forge row lists Design, Focused, Library and saved workspaces for quick switching. **Manage workspaces** can use or delete saved workspaces; built-in names are reserved. **Save workspace** stores the current panel arrangement, sizes, visibility, active design tab and 2D/3D view under a name. A workspace changes how the screen looks, not the designs. Workspaces are saved with the project.
+Forge arrangements are workspaces like the others, in the account menu. The built-in **Forge** workspace has Sets on the left, Properties on the right and Saved labels at the bottom. **Save workspace** on the Forge tab keeps the current arrangement under a name, and choosing it later opens the Forge tab with it. **Reset panels** goes back to the built-in one. See [Workspaces](/about/screen-layout).
 
 ## Status bar
 

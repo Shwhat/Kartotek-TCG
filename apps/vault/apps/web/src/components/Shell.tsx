@@ -60,13 +60,17 @@ export function DesktopShell({ actions, forge }: { actions: Record<string, Actio
       case "card": return <CardPanel actions={actions} />;
       case "decklist": return <DeckListPanel actions={actions} />;
       case "review": return <ReviewPanel />;
+      // the editor shows its panel over this space
+      case "sets": case "properties": case "saved": return forge?.bar?.docname
+        ? <div className="forgehole" data-forge={panel} />
+        : <p className="note forgenote">Open a Forge project to use this panel.</p>;
     }
   };
   return (
     <div id="app">
       <TitleBar bar={bar} />
       <ModeTabs actions={actions} />
-      <Dock renderPanel={renderPanel} bare={!!forge}>
+      <Dock renderPanel={renderPanel}>
         {forge ? <div className="forgeslot" ref={forge.slot} /> : <CenterView actions={actions} />}
       </Dock>
       <StatusBar actions={actions} forge={forge?.bar} />

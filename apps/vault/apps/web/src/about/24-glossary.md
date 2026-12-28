@@ -122,7 +122,7 @@
 | Mana value | The total mana in a card's cost, used by the mv filter |
 | Color identity | Every color in a card's cost and rules text, used by the id filter |
 | Selected card | The row last clicked or moved to with Up and Down; its details show in the Card panel |
-| Panel | A dockable window beside the work area: Filters, Collections, Decks, Card, Deck list or Import review |
+| Panel | A dockable window beside the work area: Filters, Collections, Decks, Card, Deck list or Import review, and on the Forge tab Sets, Properties or Saved labels |
 | Workspace | A saved arrangement of panels and a view |
 | Menu bar | The File, View and Help menus in the title bar |
 | Mode tabs | Home, Search, Collection, Decks, Trade and Proxies under the title bar; each switches the program to that part |

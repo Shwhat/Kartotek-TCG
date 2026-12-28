@@ -6,7 +6,7 @@ Choose a set and Forge builds the label: a flat base with the set symbol and the
 
 ## Projects
 
-The Forge tab first shows your projects. A project holds label designs, divider designs and one drawer system, together with its saved designs, presets and workspaces. Projects belong to your account and are kept on the server with the rest of your data.
+The Forge tab first shows your projects. A project holds label designs, divider designs and one drawer system, together with its saved designs and presets. Projects belong to your account and are kept on the server with the rest of your data.
 
 | To | Do this |
 |---|---|

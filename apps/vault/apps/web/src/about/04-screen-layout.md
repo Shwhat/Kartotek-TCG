@@ -142,6 +142,7 @@ On a phone and in the Android app, the card page shows the card's full image and
 | Card | The selected card: image, name (with FOIL, ETCHED or Upgrade wanted for the selected copy or deck card), type, add buttons, mana cost, mana value, power and toughness, rules text, printing, prices, ownership and wishlist copies. Expand **Format legality**, **Rulings**, **Versions**, **Store prices**, **Price history**, **Found in**, or **Printed text and leadership** for the same data and actions as the phone card page. Network data loads when opened and offers retry on errors. Missing legality data is reported as unavailable. Selecting a version browses it in the panel without changing the selected collection or deck card; **Back to selected card** returns. Phones use the card page instead. |
 | Deck list | The open deck in compact form by zone, with FOIL, ETCHED, Upgrade wanted and Missing marks, plus and minus buttons, the deck card menu on right-click, and the All, Commander, Main, Sideboard and Maybe buttons: each shows only that zone and is where Add puts cards (All shows every zone and adds to Main) |
 | Import review | The rows skipped by the latest import or import preview, with row number, card name and reason, and **Clear** |
+| Sets, Properties, Saved labels | The panels of the open Forge project, on the Forge tab only. See [Forge screen](/about/forge-screen) |
 
 ### Moving and arranging panels
 
@@ -152,8 +153,9 @@ Panels sit in three dock areas (left, right and bottom) or float above the work 
 - Drag it to the left or right edge of a panel to place it in a new column beside it.
 - Drag it to the left, right or bottom edge of the window to dock it there.
 - Drop it on the work area to make it a floating window. Move a floating window by its grip strip and resize it from any edge or corner.
+- A floating window takes panels in the same ways: drop one on its tabs or its grip strip to join it as a tab, at the top or bottom of a panel in it to stack it, or at the left or right edge of a panel in it to place it beside. The window grows when it needs the room.
 - A blue rectangle shows where the panel will land.
-- Dragging a floating window by its grip works the same way: over another panel or floating window, at a panel's edge or at a window edge, the blue rectangle shows where it will land, and letting go docks all of its panels there (as tabs, split beside the panel, or in the dock area). In open space the window just moves, and its edges snap to the edges of other floating windows that are within a few pixels.
+- Dragging a floating window by its grip works the same way: over another panel or floating window, at a panel's edge or at a window edge, the blue rectangle shows where it will land, and letting go docks all of its panels there (as tabs, split beside the panel, or in the dock area). A window with stacked panels keeps its arrangement when it is docked at a side. In open space the window just moves, and its edges snap to the edges of other floating windows that are within a few pixels.
 - When a panel's tabs do not fit its width, they wrap onto more rows.
 - Drag the line between panels to resize them, and the inner edge of a dock area to change its width or height.
 - The **x** on a tab closes the panel. The Panels list on the View tab opens and closes panels.
@@ -162,15 +164,16 @@ Panels sit in three dock areas (left, right and bottom) or float above the work 
 
 Workspaces are in the account menu (your name at the top right).
 
-A workspace is a saved panel layout and view. Three are built in:
+A workspace is a saved panel layout and view. Four are built in:
 
 | Workspace | Layout |
 |---|---|
 | Search | Filters above Collections on the left, Card on the right, card search view |
 | Collection | Collections on the left, Card on the right, Import review at the bottom, collection view |
 | Deck building (the default) | Filters and Decks above Collections on the left, Deck list above Card on the right, card search view |
+| Forge | Sets on the left, Properties on the right, Saved labels at the bottom, Forge view |
 
-**Save workspace...** saves the current layout under a name (saving with an existing name replaces it). **Manage workspaces...** lists all workspaces with **Use** and, for saved ones, **Delete**. **Reset panels** returns to the current built-in workspace, or Deck building. Built-in names cannot be used for saved workspaces.
+**Save workspace...** saves the current layout under a name (saving with an existing name replaces it). **Manage workspaces...** lists all workspaces with **Use** and, for saved ones, **Delete**. **Reset panels** returns to the current built-in workspace, or Deck building. The Forge tab keeps its own arrangement and workspace, so changing its panels leaves the other tabs as they are, and there **Reset panels** returns to Forge. Built-in names cannot be used for saved workspaces.
 
 ## Status bar
 

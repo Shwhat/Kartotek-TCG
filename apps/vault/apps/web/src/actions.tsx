@@ -21,7 +21,7 @@ import { type Prefs, savePrefsNow } from "./prefs";
 import { editTextDialog, formatDialog, tagsDialog } from "./components/DeckDialogs";
 import { entryKey } from "./library-state";
 import { exportDialog, importPages, newPageDialog, newPageFromWeb, openWikiPage, templatesDialog } from "./components/NotesPane";
-import { isOpen, type PanelId, PANELS, PRESET_NAMES, removePanel } from "./dock";
+import { DEFAULT_WORKSPACE, FORGE_PANELS, FORGE_WORKSPACE, isForgeWorkspace, isOpen, type PanelId, PANELS, PRESET_NAMES, removePanel } from "./dock";
 import { type Store, useApp, zoneLabel } from "./store";
 import { capitalize, type CollectionTab, type DeckTab, formatName, type Zone } from "./types";
 
@@ -115,13 +115,15 @@ export function useActions(store: Store): Record<string, Action> {
       store.setPrefs({ zone: zone === "all" ? "main" : zone, deckZoneView: zone });
       store.flash(zone === "all" ? "Showing every zone. New deck cards go to the main deck" : `Showing ${zoneLabel(zone)}. New deck cards go to ${zone === "main" ? "the main deck" : `the ${zone}`}`);
     };
+    const workspace = store.view === "forge" ? prefs.forgeWorkspace : prefs.workspace;
     const panelAction = (panel: PanelId): Action => ({
       label: `${PANELS[panel].title} panel`,
       short: PANELS[panel].title,
       icon: PANELS[panel].icon,
-      on: isOpen(prefs.layout, panel),
+      on: isOpen(store.dockLayout, panel),
+      disabled: FORGE_PANELS.includes(panel) && store.view !== "forge",
       run: () => {
-        if (isOpen(prefs.layout, panel)) store.setLayout(removePanel(prefs.layout, panel));
+        if (isOpen(store.dockLayout, panel)) store.setLayout(removePanel(store.dockLayout, panel));
         else store.showPanel(panel);
       },
     });
@@ -446,9 +448,10 @@ export function useActions(store: Store): Record<string, Action> {
       "panel.card": panelAction("card"),
       "panel.decklist": panelAction("decklist"),
       "panel.review": panelAction("review"),
+      ...(isApp() ? {} : { "panel.sets": panelAction("sets"), "panel.properties": panelAction("properties"), "panel.saved": panelAction("saved") }),
       "workspace.save": {
         label: "Save workspace...", short: "Save workspace", icon: "workspace",
-        run: () => dialog("Save workspace", [["name", "Workspace name", PRESET_NAMES.includes(prefs.workspace) ? "" : prefs.workspace]], (values) => {
+        run: () => dialog("Save workspace", [["name", "Workspace name", PRESET_NAMES.includes(workspace) ? "" : workspace]], (values) => {
           const name = String(values.name);
           if (!name) { store.flash("Enter a workspace name", "err"); return false; }
           if (PRESET_NAMES.includes(name)) { store.flash(`${name} is a built-in workspace. Choose another name.`, "err"); return false; }
@@ -461,7 +464,7 @@ export function useActions(store: Store): Record<string, Action> {
       },
       "workspace.reset": {
         label: "Reset panels", short: "Reset panels", icon: "panels",
-        run: () => store.applyWorkspace(PRESET_NAMES.includes(prefs.workspace) ? prefs.workspace : "Deck building"),
+        run: () => store.applyWorkspace(PRESET_NAMES.includes(workspace) ? workspace : store.view === "forge" ? FORGE_WORKSPACE : DEFAULT_WORKSPACE),
       },
       shortcuts: {
         label: "Keyboard shortcuts", short: "Shortcuts", icon: "keyboard", key: "F1",
@@ -565,10 +568,12 @@ function ShortcutList({ actions }: { actions: Record<string, Action> }) {
 
 function WorkspaceList() {
   const store = useApp();
-  const names = Object.keys(store.prefs.workspaces);
+  // the Android app has no Forge
+  const usable = (name: string) => !isApp() || !isForgeWorkspace(name, store.prefs.workspaces);
+  const names = Object.keys(store.prefs.workspaces).filter(usable);
   return (
     <div>
-      {PRESET_NAMES.map((name) => (
+      {PRESET_NAMES.filter(usable).map((name) => (
         <div className="wsrow" key={name}><span>{name} <span className="badge">Built in</span></span>
           <button type="button" className="btn small" onClick={() => store.applyWorkspace(name)}>Use</button></div>
       ))}

@@ -21,12 +21,12 @@ export const tests = {
     await t.page.waitForFunction(() => SAVED.labels.length === 1);
     t.eq(await t.eval(async () => (await host.read('labels.json')).map(x => x.name)), ['Neon 70'], 'saved');
   },
-  'the open label, preferences and panels come back after a reload': async t => {
+  'the open label and preferences come back after a reload': async t => {
     await t.open(); await t.pickSet('LTR'); await t.prop('size.h', 90);
-    await t.act('toggleGuides'); await t.act('view2d'); await t.act('panelBottom');
+    await t.act('toggleGuides'); await t.act('view2d');
     await t.page.waitForTimeout(2200);
     await t.open();
-    t.eq(await t.eval(() => [L.set.code, L.size.h, PREFS.guides, PREFS.view, $('#dock-bottom').classList.contains('hidden'), dirty]), ['LTR', 90, false, '2d', true, true]);
+    t.eq(await t.eval(() => [L.set.code, L.size.h, PREFS.guides, PREFS.view, dirty]), ['LTR', 90, false, '2d', true]);
   },
   'saved arrangements include text settings, and one can be the default': async t => {
     await t.open(); await t.pickSet('SOS');

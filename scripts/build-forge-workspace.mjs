@@ -67,12 +67,12 @@ const html = read('build/toplabel.html').replace(ownVersion,`const APP_VERSION =
 assert.ok(html.includes('Synthetic fixture'), 'Only assemble from the neutral verification build');
 const narrowLayout = `
   @media (max-width:900px) {
-    #main {flex-direction:column; overflow-y:auto; overflow-x:hidden}
-    #dockmid {order:-2;flex:none;height:max(470px,75vh)}
-    #dock-right {order:-1}
-    #dock-left,#dock-right {width:100%!important;height:65vh;flex:none}
-    #dock-bottom {height:105px!important}
-    .dedge {display:none}
+    :root:not(.placed) #main {flex-direction:column; overflow-y:auto; overflow-x:hidden}
+    :root:not(.placed) #dockmid {order:-2;flex:none;height:max(470px,75vh)}
+    :root:not(.placed) #props {order:-1}
+    :root:not(.placed) :is(#setspanel,#props) {width:100%;height:65vh;border:0}
+    :root:not(.placed) #labelspanel {height:130px}
+    :root:not(.placed) .panel::before {content:attr(data-title);display:block;padding:6px 10px;font-weight:600;border-bottom:1px solid var(--line)}
     #workhead {flex-wrap:wrap;gap:4px}
     #workviews {overflow:auto;max-width:100%}
     dialog {max-width:95vw}

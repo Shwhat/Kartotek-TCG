@@ -121,7 +121,7 @@ function App({ user, prefs }: { user: User; prefs: Prefs }) {
   const actions = useMemo((): Record<string, Action> => ({
     ...own,
     ...(signout ? { signout: { ...signout, run: () => { if (leaveForge.current) leaveForge.current(signout.run); else signout.run(); } } } : {}),
-    ...(inForge ? forgeActions(own, forgeBar) : {}),
+    ...(inForge ? forgeActions(forgeBar) : {}),
   }), [own, signout, inForge, forgeBar]);
   const forge = inForge ? { slot: setForgeSlot, bar: forgeBar } : null;
   // the Android app always uses the phone layout
