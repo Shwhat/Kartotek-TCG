@@ -45,7 +45,7 @@ The first account on a new server can always be created. **New invite code...** 
 
 ## Cards and pictures
 
-Everything the server keeps about cards is on this page: what is downloading, the card database, pictures, card languages and other card data.
+Everything the server keeps about cards is on this page: what is downloading, the card database, the Magic rules, pictures, card languages and other card data.
 
 ### Downloads and updates
 
@@ -61,6 +61,10 @@ Shows what the server is doing now, what is waiting, and how far along it is. An
 Shows the number of printings, the last update with its printing changes, and any error or skipped cards. **Update now** starts an update; on a new server the button is **Download the card database** (about 400 MB). **Update every** sets the hours between automatic updates (0 turns them off). The default is 168 hours (one week).
 
 See [Card database](/about/card-database) for what an update downloads.
+
+### Magic rules
+
+Shows the date the rules in the Wiki took effect, with a link to the original file, and when the server last looked for new ones. **Check for new rules** looks right away; when the server has no rules yet, the button is **Download the rules**. The server also looks by itself when someone opens the Wiki or this page, at most once a day. See [Magic rules](/about/notes-and-the-wiki#magic-rules).
 
 ### Pictures
 
