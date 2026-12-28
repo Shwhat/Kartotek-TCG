@@ -1,5 +1,9 @@
 # Release notes
 
+## Magic rules no longer reload over and over
+
+- The **Wiki** and **Administration**, **Cards and pictures** kept asking the server for the Magic rules while they were open, which could slow Kartotek down. They now ask once.
+
 ## Update the Magic rules from Administration
 
 - **Administration**, **Cards and pictures** has a new **Magic rules** section. It shows the date the rules took effect and when Kartotek last looked for new ones.
