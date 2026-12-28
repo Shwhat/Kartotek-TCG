@@ -260,6 +260,8 @@ export type CatalogStatus = {
     scheduled: boolean;
     intervalHours: number | null;
     isUpdating: boolean;
+    /** The update was asked for and waits for another one to finish. */
+    waiting?: boolean;
     lastAttemptAt: string | null;
     lastImportedCount: number | null;
     lastError: string | null;

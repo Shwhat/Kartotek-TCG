@@ -44,6 +44,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Backup downloaded | Download backup |
 | Backup restored | Restore backup |
 | Card database update started | Update card database |
+| The card database update starts when the running update ends, or This update starts when the running update ends | Starting an update while another one runs |
 | Settings saved, Server name saved, Backup folder saved, Picture sizes saved | Saving a setting in Administration |
 | Sign-up is open, Sign-up is invite codes, or Sign-up is closed | Changing Sign-up in Administration |
 | Card database updates every N hours, or Scheduled updates turned off | Changing Update every in Administration |
@@ -201,7 +202,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 
 | Message | Cause | What to do |
 |---|---|---|
-| An MTGJSON update is already running | Update MTGJSON data now, Update prices now or Download price history while another runs | Wait for it to finish |
+| That update is already running or waiting | Update MTGJSON data now, Update prices now or Download price history, when the same update was asked for before | Wait for it to finish |
 | The decklist could not be downloaded | Add precon as deck..., Add precon to collection... or Found in without a connection to MTGJSON | Try again when the server can reach MTGJSON |
 | That precon is not in the deck list | The precon was removed from MTGJSON's deck list | Choose another |
 | No product has that barcode. Its code is kept in the note. | Scan barcode... with a code MTGJSON does not list | Fill in the line by hand |

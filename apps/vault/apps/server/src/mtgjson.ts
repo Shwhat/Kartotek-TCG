@@ -4,7 +4,7 @@
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, rename, rm, stat } from "node:fs/promises";
 import { dirname } from "node:path";
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip, gzipSync, gunzipSync } from "node:zlib";
 import type { DatabaseSync } from "node:sqlite";
@@ -12,6 +12,7 @@ import { chain } from "stream-chain";
 import { parser } from "stream-json";
 import pick from "stream-json/filters/pick.js";
 import streamObject from "stream-json/streamers/stream-object.js";
+import { report, reporter } from "./background.js";
 import { productNameOf } from "./receipts.js";
 import { importSealedData, initializeSealed, productOfSealed } from "./sealed.js";
 
@@ -170,13 +171,23 @@ export function initializeMtgjson(database: DatabaseSync): void {
 // ---------- downloads and streaming ----------
 
 /** Downloads a file (gzip as sent) to a path. Returns the bytes downloaded. */
-export async function downloadFile(url: string, path: string, fetcher: Fetcher): Promise<number> {
+export async function downloadFile(url: string, path: string, fetcher: Fetcher, what = "MTGJSON data"): Promise<number> {
   const response = await fetcher(url, { headers: { "User-Agent": userAgent } });
   if (!response.ok || !response.body) throw new Error(`MTGJSON request failed: ${response.status} ${response.statusText}`);
   await mkdir(dirname(path), { recursive: true });
   const partial = `${path}.download`;
   try {
-    await pipeline(Readable.fromWeb(response.body as unknown as import("node:stream/web").ReadableStream), createWriteStream(partial));
+    const total = Number(response.headers?.get("content-length")) || null;
+    let done = 0;
+    const tell = reporter();
+    const progress = new Transform({
+      transform(chunk: Buffer, _encoding, callback) {
+        done += chunk.length;
+        tell(`Downloading ${what}`, done, total);
+        callback(null, chunk);
+      },
+    });
+    await pipeline(Readable.fromWeb(response.body as unknown as import("node:stream/web").ReadableStream), progress, createWriteStream(partial));
     await rename(partial, path);
   } catch (error) {
     await rm(partial, { force: true });
@@ -197,12 +208,17 @@ export async function downloadSize(url: string, fetcher: Fetcher): Promise<numbe
 }
 
 /** Reads each entry of a file's top-level "data" object, one at a time, so very large files never sit in memory whole. */
-export async function* dataEntries(path: string): AsyncGenerator<{ key: string; value: unknown }> {
+export async function* dataEntries(path: string, step = "Saving MTGJSON data"): AsyncGenerator<{ key: string; value: unknown }> {
   const gz = path.endsWith(".gz");
-  const parts: unknown[] = [createReadStream(path)];
+  const file = createReadStream(path);
+  const { size } = await stat(path);
+  const parts: unknown[] = [file];
   if (gz) parts.push(createGunzip());
   parts.push(parser(), pick({ filter: "data" }), streamObject());
-  for await (const item of chain(parts as never[])) yield item as { key: string; value: unknown };
+  for await (const item of chain(parts as never[])) {
+    report(step, file.bytesRead, size);
+    yield item as { key: string; value: unknown };
+  }
 }
 
 // ---------- parts status ----------
@@ -287,7 +303,7 @@ export async function importAllPrintings(database: DatabaseSync, path: string): 
   // saved a few sets at a time, so the rest of the program can keep saving changes while the file is read
   database.exec("BEGIN");
   try {
-    for await (const { key, value } of dataEntries(path)) {
+    for await (const { key, value } of dataEntries(path, "Saving card data")) {
       const set = (value ?? {}) as Rec;
       const setCode = String(set.code ?? key).toLowerCase();
       clearIds.run(setCode);
@@ -427,7 +443,7 @@ export async function importPrices(database: DatabaseSync, path: string): Promis
   let batch = 0;
   database.exec("BEGIN");
   try {
-    for await (const { key, value } of dataEntries(path)) {
+    for await (const { key, value } of dataEntries(path, "Saving prices")) {
       const cardId = cardOf.get(key)?.card_id as string | null | undefined;
       if (!cardId) continue;
       const formats = (value ?? {}) as Record<string, Rec>;
@@ -505,7 +521,7 @@ export async function importSkus(database: DatabaseSync, path: string): Promise<
   database.exec("BEGIN");
   try {
     database.exec("DELETE FROM mtgjson_skus");
-    for await (const { key, value } of dataEntries(path)) {
+    for await (const { key, value } of dataEntries(path, "Saving TCGplayer SKUs")) {
       const cardId = cardOf.get(key)?.card_id as string | null | undefined;
       if (!cardId || !Array.isArray(value)) continue;
       for (const sku of value as Rec[]) {
@@ -563,9 +579,9 @@ async function runPart(database: DatabaseSync, part: string, work: () => Promise
   }
 }
 
-async function withDownload<T>(url: string, path: string, fetcher: Fetcher, read: (path: string, bytes: number) => Promise<T>): Promise<T> {
+async function withDownload<T>(what: string, url: string, path: string, fetcher: Fetcher, read: (path: string, bytes: number) => Promise<T>): Promise<T> {
   try {
-    const bytes = await downloadFile(url, path, fetcher);
+    const bytes = await downloadFile(url, path, fetcher, what);
     return await read(path, bytes);
   } finally {
     await rm(path, { force: true });
@@ -577,30 +593,31 @@ export async function importMtgjsonWeekly(database: DatabaseSync, { fetcher = fe
   initializeMtgjson(database);
   if (!force && !due(database, "Card data", WEEKLY_DAYS)) return;
   // the 0.20.0 sealed products and decklists (SetList and DeckList)
+  report("Updating sealed products and decklists");
   await importSealedData(database, fetcher);
   const sealed = Number(database.prepare("SELECT COUNT(*) AS n FROM sealed_products").get()?.n ?? 0);
   const decks = Number(database.prepare("SELECT COUNT(*) AS n FROM sealed_decks").get()?.n ?? 0);
   if (sealed) savePart(database, "Sealed products", "Updated", sealed, null);
   if (decks) savePart(database, "Decklists", "Updated", decks, null);
-  await runPart(database, "Card data", () => withDownload(ALL_PRINTINGS_URL, `${folder}/AllPrintings.json.gz`, fetcher, async (path, bytes) => {
+  await runPart(database, "Card data", () => withDownload("MTGJSON card data", ALL_PRINTINGS_URL, `${folder}/AllPrintings.json.gz`, fetcher, async (path, bytes) => {
     const result = await importAllPrintings(database, path);
     if (result.sealed) savePart(database, "Sealed products", "Updated", Number(database.prepare("SELECT COUNT(*) AS n FROM sealed_products").get()?.n ?? 0), null);
     return { count: result.printings, bytes };
   }));
-  await runPart(database, "TCGplayer SKUs", () => withDownload(SKUS_URL, `${folder}/TcgplayerSkus.json.gz`, fetcher, async (path, bytes) => ({ count: await importSkus(database, path), bytes })));
+  await runPart(database, "TCGplayer SKUs", () => withDownload("TCGplayer SKUs", SKUS_URL, `${folder}/TcgplayerSkus.json.gz`, fetcher, async (path, bytes) => ({ count: await importSkus(database, path), bytes })));
   await runPart(database, "Catalogs", async () => ({ count: await importCatalogs(database, fetcher) }));
 }
 
 /** Today's prices from every store (AllPricesToday). */
 export async function importPricesToday(database: DatabaseSync, { fetcher = fetch, folder }: MtgjsonOptions): Promise<boolean> {
   initializeMtgjson(database);
-  return runPart(database, "Prices today", () => withDownload(PRICES_TODAY_URL, `${folder}/AllPricesToday.json.gz`, fetcher, async (path, bytes) => ({ count: (await importPrices(database, path)).cards, bytes })));
+  return runPart(database, "Prices today", () => withDownload("today's prices", PRICES_TODAY_URL, `${folder}/AllPricesToday.json.gz`, fetcher, async (path, bytes) => ({ count: (await importPrices(database, path)).cards, bytes })));
 }
 
 /** The 90 days of price history from every store (AllPrices). Downloaded only when an administrator asks for it. */
 export async function importPriceHistory(database: DatabaseSync, { fetcher = fetch, folder }: MtgjsonOptions): Promise<boolean> {
   initializeMtgjson(database);
-  return runPart(database, "Price history", () => withDownload(ALL_PRICES_URL, `${folder}/AllPrices.json.gz`, fetcher, async (path, bytes) => {
+  return runPart(database, "Price history", () => withDownload("the price history", ALL_PRICES_URL, `${folder}/AllPrices.json.gz`, fetcher, async (path, bytes) => {
     await importPrices(database, path);
     database.prepare("INSERT OR REPLACE INTO mtgjson_meta (key, value) VALUES ('history_choice', '\"downloaded\"')").run();
     return { count: Number(database.prepare("SELECT COUNT(*) AS n FROM store_price_history").get()?.n ?? 0), bytes };

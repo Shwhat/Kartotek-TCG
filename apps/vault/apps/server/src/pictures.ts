@@ -4,6 +4,7 @@ import { cp, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { BackgroundWork } from "./background.js";
 import { driveSpace, isAdmin, logActivity } from "./admin.js";
 import { PICTURE_SIZES, type PictureSize, type Settings } from "./settings.js";
 
@@ -14,6 +15,11 @@ const MARKER = ".mana-vault-pictures";
 const BATCH = 6;
 /** Downloaded pictures are recorded together, this many at a time. */
 const SAVE_EVERY = 60;
+/** Requests for cards and their pictures: downloads give way to them. */
+const BROWSING = /^\/(?:pictures\/|api\/(?:cards|collections|decks|library|physical-library)(?:[/?]|$))/;
+const BROWSING_QUIET = 3000;
+/** Downloads go on at least this often, so constant use only slows them down. */
+const BROWSING_LIMIT = 10_000;
 
 export type PictureStatus = {
   running: boolean;
@@ -24,6 +30,8 @@ export type PictureStatus = {
   failed: number;
   downloadedBytes: number;
   stoppedForSpace: boolean;
+  /** Why no picture is being downloaded right now: a card data or price update runs, or someone is browsing cards. */
+  waitingFor: "update" | "browsing" | null;
   lastError: string | null;
 };
 
@@ -56,7 +64,7 @@ let readLocal: (url: string) => Buffer | null = () => null;
 export const localPicture = (url: string) => readLocal(url);
 
 export function registerPictureRoutes(app: FastifyInstance, options: {
-  database: DatabaseSync; settings: Settings; databasePath: string; fetcher?: unknown; downloads: boolean;
+  database: DatabaseSync; settings: Settings; databasePath: string; fetcher?: unknown; downloads: boolean; work: BackgroundWork;
 }): PictureController {
   const { database, settings } = options;
   const fetcher = (options.fetcher ?? fetch) as Fetch;
@@ -124,7 +132,7 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
   app.get<{ Params: { "*": string } }>("/pictures/*", servePicture);
 
   // ---------- background downloads ----------
-  const status: PictureStatus = { running: false, paused: false, size: null, done: 0, total: 0, failed: 0, downloadedBytes: 0, stoppedForSpace: false, lastError: null };
+  const status: PictureStatus = { running: false, paused: settings.get().picturesPaused, size: null, done: 0, total: 0, failed: 0, downloadedBytes: 0, stoppedForSpace: false, waitingFor: null, lastError: null };
   let wanted = false;
   let stopped = false;
 
@@ -159,6 +167,24 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
     }
   };
 
+  let browsedAt = 0;
+  app.addHook("onRequest", async (request) => {
+    if (BROWSING.test(request.url)) browsedAt = Date.now();
+  });
+
+  const wants = (size: PictureSize) => !stopped && !status.paused && settings.get().pictureSizes.includes(size);
+  /** Holds the next pictures back while an update runs, and for a while when someone is browsing. */
+  const giveWay = async (size: PictureSize) => {
+    const since = Date.now();
+    while (wants(size)) {
+      if (options.work.busy()) status.waitingFor = "update";
+      else if (Date.now() - browsedAt < BROWSING_QUIET && Date.now() - since < BROWSING_LIMIT) status.waitingFor = "browsing";
+      else break;
+      await new Promise((done) => setTimeout(done, 250).unref());
+    }
+    status.waitingFor = null;
+  };
+
   const enoughSpace = () => {
     const space = driveSpace(folder());
     return !space || space.free > settings.get().minFreeGb * 1024 ** 3;
@@ -191,7 +217,7 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
       // pictures of other languages only when "Pictures of other languages" is on (Administration, Card database)
       const cards = database.prepare(`SELECT image_url, back_image_url FROM cards WHERE custom = 0 AND image_url IS NOT NULL${settings.get().languagePictures ? "" : " AND lang = 'en'"}`).all();
       for (const size of sizes) {
-        if (stopped || status.paused || !settings.get().pictureSizes.includes(size)) break;
+        if (!wants(size)) break;
         const known = new Map(database.prepare("SELECT path, stamp FROM pictures WHERE path LIKE ?").all(`${size}/%`).map((row) => [String(row.path), String(row.stamp)]));
         for (const [path, { stamp }] of unsaved) known.set(path, stamp);
         const jobs: Array<{ url: string; path: string; stamp: string }> = [];
@@ -211,7 +237,8 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
         status.total = jobs.length;
         status.failed = 0;
         for (let index = 0; index < jobs.length; index += BATCH) {
-          if (stopped || status.paused || !settings.get().pictureSizes.includes(size)) break;
+          await giveWay(size);
+          if (!wants(size)) break;
           if (index % (BATCH * 20) === 0 && !enoughSpace()) {
             status.stoppedForSpace = true;
             status.lastError = `Stopped: less than ${settings.get().minFreeGb} GB free on the picture drive`;
@@ -271,17 +298,20 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
 
   app.get("/api/admin/pictures", async (request, reply) => (admin(request, reply) ? summary() : reply));
 
-  // only the progress, which every open page of an admin asks for: the full summary counts the whole card database
-  app.get("/api/admin/pictures/status", async (request, reply) => (admin(request, reply) ? { status: { ...status } } : reply));
+  // what runs, what waits and how far it is, which every open page of an admin asks for: the full summary counts the whole card database
+  app.get("/api/admin/downloads", async (request, reply) => (admin(request, reply)
+    ? { ...options.work.state(), pictures: settings.get().pictureSizes.length ? { ...status } : null } : reply));
 
   app.post("/api/admin/pictures/pause", async (request, reply) => {
     if (!admin(request, reply)) return reply;
+    settings.set({ picturesPaused: true });
     status.paused = true;
     return summary();
   });
 
   app.post("/api/admin/pictures/resume", async (request, reply) => {
     if (!admin(request, reply)) return reply;
+    settings.set({ picturesPaused: false });
     status.paused = false;
     queue();
     return summary();
@@ -360,7 +390,7 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
       } catch (error) {
         job.error = error instanceof Error ? error.message : String(error);
       } finally {
-        status.paused = false;
+        status.paused = settings.get().picturesPaused;
         queue();
       }
     })();

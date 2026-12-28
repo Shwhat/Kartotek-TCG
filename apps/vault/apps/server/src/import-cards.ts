@@ -7,6 +7,7 @@ import { createGunzip } from "node:zlib";
 import { pipeline } from "node:stream/promises";
 import { PassThrough, Readable, Transform } from "node:stream";
 import { DatabaseSync } from "node:sqlite";
+import { report, reporter } from "./background.js";
 import { initializeDatabase } from "./database.js";
 import { saveSets } from "./sets.js";
 import { importBulkFile, OFFICIAL_LANGUAGES } from "./import-bulk.js";
@@ -33,12 +34,14 @@ interface ImportCardOptions {
   /** Which bulk file to download: a Scryfall bulk type, or a test on the type and name (default: default_cards). */
   bulk?: string | ((entry: Record<string, unknown>) => boolean);
   fetcher?: typeof fetch;
+  /** What is downloaded, for the progress shown in Administration. */
+  what?: string;
   onDownloadProgress?: (downloadedBytes: number, totalBytes: number | null) => void;
 }
 
 export async function downloadBulkData(
   dataPath: string,
-  { fetcher = fetch, onDownloadProgress, bulk = "default_cards" }: ImportCardOptions = {},
+  { fetcher = fetch, onDownloadProgress, bulk = "default_cards", what = "card data" }: ImportCardOptions = {},
 ): Promise<BulkDownloadResult> {
   const downloadPath = `${dataPath}.download`;
   try {
@@ -71,10 +74,12 @@ export async function downloadBulkData(
     await mkdir(dirname(dataPath), { recursive: true });
     let downloadedBytes = 0;
     const totalBytes = parseContentLength(response.headers.get("content-length"));
+    const tell = reporter();
     const progress = new Transform({
       transform(chunk: Buffer, _encoding, callback) {
         downloadedBytes += chunk.length;
         onDownloadProgress?.(downloadedBytes, totalBytes);
+        tell(`Downloading ${what}`, downloadedBytes, totalBytes);
         callback(null, chunk);
       },
     });
@@ -106,6 +111,7 @@ export async function importCardCatalog(
         console.log(`Imported ${count.toLocaleString()} card printings...`);
       }
     });
+    report("Updating the set list");
     // The set list (names and printed sizes for set completion) is small; a failure keeps the previous list.
     try {
       const response = await (options.fetcher ?? fetch)(setsUrl, { headers: { "User-Agent": userAgent } });
@@ -115,6 +121,7 @@ export async function importCardCatalog(
     } catch (error) {
       console.warn(`Could not update the set list: ${error instanceof Error ? error.message : String(error)}`);
     }
+    report("Updating rulings");
     // rulings for the card page; a failure keeps the previous rulings
     try {
       const saved = await importRulings(database, options.fetcher ?? fetch);
@@ -246,7 +253,7 @@ export async function importCatalogExtras(database: DatabaseSync, dataPath: stri
   const extraPath = `${dataPath}.extra`;
   if (keepLanguage.any) {
     try {
-      await downloadBulkData(extraPath, { ...options, bulk: "all_cards" });
+      await downloadBulkData(extraPath, { ...options, bulk: "all_cards", what: "other languages" });
       const kept = await importBulkFile(extraPath, database, undefined, { keep: keepLanguage.keep, metadata: false });
       console.log(`Saved ${kept.toLocaleString()} printings in other languages`);
     } catch (error) {
@@ -264,7 +271,8 @@ export async function importCatalogExtras(database: DatabaseSync, dataPath: stri
   for (const kind of ["art", "oracle"] as const) {
     const path = `${dataPath}.${kind}-tags`;
     try {
-      await downloadBulkData(path, { ...options, bulk: tagBulk(kind) });
+      await downloadBulkData(path, { ...options, bulk: tagBulk(kind), what: `${kind} tags` });
+      report(`Saving ${kind} tags`);
       const saved = await importTagFile(database, path, kind);
       console.log(`Saved ${saved.toLocaleString()} ${kind} tags`);
     } catch (error) {
@@ -274,6 +282,7 @@ export async function importCatalogExtras(database: DatabaseSync, dataPath: stri
     }
   }
   try {
+    report("Saving the price history");
     const saved = snapshotPrices(database);
     console.log(`Saved ${saved.toLocaleString()} changed prices to the price history`);
   } catch (error) {

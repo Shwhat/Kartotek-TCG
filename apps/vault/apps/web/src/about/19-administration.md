@@ -45,7 +45,16 @@ The first account on a new server can always be created. **New invite code...** 
 
 ## Cards and pictures
 
-Everything the server keeps about cards is on this page: the card database, pictures, card languages and other card data.
+Everything the server keeps about cards is on this page: what is downloading, the card database, pictures, card languages and other card data.
+
+### Downloads and updates
+
+Shows what the server is doing now, what is waiting, and how far along it is. An update the server began on its own says **Started by itself**.
+
+- Card data and price updates run one at a time, in the order they were asked for.
+- Pictures wait while an update runs, then go on from where they were. They also slow down while someone is browsing cards.
+- Today's prices update by themselves once a day, after the first card database update.
+- The status bar shows the running download on every tab; clicking it opens this page.
 
 ### Card database
 
@@ -68,7 +77,7 @@ Card pictures can be kept on the server so they show without the internet. Every
 
 - Tick a size to download it. Each size shows its estimated download (the number of pictures times the average picture size, "About" until measured) and what is saved now. **Measure sizes** checks 40 sample pictures at Scryfall to measure the average size.
 - Downloads run in the background after each card database update, one size at a time, and fetch only pictures that are new or that Scryfall changed. The status bar shows "Downloading pictures: N of N"; clicking it opens this page.
-- **Pause downloads** and **Resume downloads** stop and continue the downloads.
+- **Pause downloads** and **Resume downloads** stop and continue the downloads. A pause stays on when the server restarts.
 - **Minimum free space** (default 10 GB): downloads stop when less space is free on the picture drive, with "Stopped: less than N GB free on the picture drive".
 - Unticking a size that has saved pictures asks "Delete the N pictures already saved?" with **Delete them** and **Keep them**.
 - **Picture folder**: where the pictures are kept. By default it is the pictures folder in the data folder. **Choose folder...** moves them: Kartotek copies the saved pictures to the new folder, checks them, and then uses the new folder. The old folder is left for you to delete.

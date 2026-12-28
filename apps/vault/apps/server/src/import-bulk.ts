@@ -1,4 +1,5 @@
-import { createReadStream } from "node:fs";
+import { createReadStream, statSync } from "node:fs";
+import { report } from "./background.js";
 import { createInterface } from "node:readline";
 import { chain } from "stream-chain";
 import { parser } from "stream-json";
@@ -106,9 +107,13 @@ export async function importBulkFile(
 
   database.exec("BEGIN");
   try {
-    if (await isJsonArray(dataPath)) {
-      const source = chain([createReadStream(dataPath), parser(), streamArray()]);
+    const isArray = await isJsonArray(dataPath);
+    const file = createReadStream(dataPath);
+    const { size } = statSync(dataPath);
+    if (isArray) {
+      const source = chain([file, parser(), streamArray()]);
       for await (const item of source) {
+        report("Saving card data", file.bytesRead, size);
         if (typeof item !== "object" || item === null || !("value" in item)) {
           skip(null);
           continue;
@@ -116,10 +121,11 @@ export async function importBulkFile(
         tryImport(item.value);
       }
     } else {
-      const lines = createInterface({ input: createReadStream(dataPath), crlfDelay: Infinity });
+      const lines = createInterface({ input: file, crlfDelay: Infinity });
       let lineNumber = 0;
       for await (const line of lines) {
         lineNumber += 1;
+        report("Saving card data", file.bytesRead, size);
         const content = lineNumber === 1 ? line.replace(/^\uFEFF/, "").trim() : line.trim();
         if (!content) continue;
         let value: unknown;

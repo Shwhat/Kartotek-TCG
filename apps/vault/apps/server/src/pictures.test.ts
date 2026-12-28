@@ -33,7 +33,7 @@ async function downloading() {
   }
   const signup = await app.inject({ method: "POST", url: "/api/signup", headers: { "x-mana-vault": "1" }, payload: { name: "ann", password: "correct horse" } });
   const cookie = String(signup.headers["set-cookie"]).split(";")[0]!;
-  const status = async () => (await app.inject({ method: "GET", url: "/api/admin/pictures/status", headers: { cookie } })).json().status;
+  const status = async () => (await app.inject({ method: "GET", url: "/api/admin/downloads", headers: { cookie } })).json().pictures;
   const records = () => Number(database.prepare("SELECT COUNT(*) AS n FROM pictures").get()?.n);
   app.serverSettings.set({ pictureSizes: ["small"] });
   const start = () => app.pictures.queue();
@@ -70,5 +70,5 @@ it("records what was downloaded when the server stops", async () => {
 
 it("shows the progress to admins only", async () => {
   const { app } = await downloading();
-  expect((await app.inject({ method: "GET", url: "/api/admin/pictures/status" })).statusCode).toBe(401);
+  expect((await app.inject({ method: "GET", url: "/api/admin/downloads" })).statusCode).toBe(401);
 });

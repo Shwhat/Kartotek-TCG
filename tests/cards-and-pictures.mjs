@@ -1,6 +1,7 @@
 // Administration's Cards and pictures page: first-run setup, and every card database and picture action in one place.
 // Run from a disposable Vault workspace with NODE_ENV=test, after the web build.
 import { buildApp } from './apps/server/src/app.js';
+import { BackgroundWork, report } from './apps/server/src/background.js';
 import { cardInsertStatement } from './apps/server/src/database.js';
 import { chromium } from 'playwright';
 import { DatabaseSync } from 'node:sqlite';
@@ -13,8 +14,9 @@ const folder = await mkdtemp(join(tmpdir(), 'kartotek-cards-'));
 const kept = join(folder, 'kept');
 await mkdir(kept);
 const db = new DatabaseSync(join(folder, 'vault.sqlite'));
+const work = new BackgroundWork();
 const app = await buildApp(db, resolve('apps/web/dist'), undefined, undefined, {
-  passwordIterations: 1000, allowUnprotectedBootstrap: true, signup: true, pictureDownloads: false, mtgjsonSchedule: false,
+  passwordIterations: 1000, allowUnprotectedBootstrap: true, signup: true, pictureDownloads: false, mtgjsonSchedule: false, work,
   databasePath: join(folder, 'vault.sqlite') });
 const baseURL = await app.listen({ host: '127.0.0.1', port: 0 });
 const browser = await chromium.launch();
@@ -120,6 +122,31 @@ try {
   for (const once of ['Last update', 'Art tags', 'Oracle tags', 'Picture folder', 'free on the picture drive', 'Estimated download']) {
     assert.equal(text.split(once).length - 1, 1, `${once} is shown once`);
   }
+  // what runs, what waits, and how far it is
+  await view.getByText('Nothing is downloading or updating.').waitFor();
+  let finish;
+  void work.add('cards', 'Card database', () => { report('Downloading card data', 125_829_120, 419_430_400); return new Promise((done) => { finish = done; }); });
+  void work.add('prices', "Today's prices", () => new Promise((done) => { finish = done; }), true);
+  await view.getByText('Downloading card data, 120 MB of 400 MB').waitFor();
+  const rows = async () => (await view.locator('table.downloads tbody tr').allInnerTexts()).map((row) => row.replace(/\s+/g, ' ').trim());
+  assert.deepEqual(await rows(), ['Running Card database Downloading card data, 120 MB of 400 MB', "Waiting Today's prices Started by itself Starts after the updates above"]);
+  await page.locator('#st-downloads').getByText('Card database: Downloading card data, 120 MB of 400 MB (1 waiting)').waitFor();
+  await page.route('**/api/admin/downloads', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ json: { ...await response.json(), pictures: { running: true, paused: false, size: 'art_crop', done: 101_301, total: 121_585, failed: 3, waitingFor: 'update', stoppedForSpace: false, lastError: null } } });
+  });
+  await view.getByText('101,301 of 121,585, 3 failed').waitFor();
+  assert.match((await rows())[2], /^Waiting Art crop pictures .*Continues when the updates end$/);
+  await view.getByText('Downloads and updates', { exact: true }).scrollIntoViewIfNeeded();
+  await capture('downloads');
+  finish();
+  await view.locator('table.downloads').getByText('Running').waitFor();
+  await until(async () => (await rows())[0].startsWith("Running Today's prices Started by itself"), 'the waiting update runs next');
+  finish();
+  await until(async () => (await rows())[0].startsWith('Running Art crop pictures'), 'the pictures go on');
+  await page.unroute('**/api/admin/downloads');
+  await view.getByText('Nothing is downloading or updating.').waitFor();
+
   await page.setViewportSize({ width: 1400, height: 2150 });
   await capture('cards-and-pictures');
 

@@ -11,6 +11,7 @@ import { useProxyState } from "./proxy-state";
 import { isApp } from "./android/platform";
 import { applyTheme, type Prefs, samePrefs, savePrefs } from "./prefs";
 import { startPolling } from "./polling";
+import type { Downloads } from "./downloads";
 import { forcePasswordChange } from "./views/AdminView";
 import {
   type BackupSummary, type Candidate, type Card, type CardDetail, type CatalogStatus, type Collection, type CollectionEntry, type CollectionTab,
@@ -168,11 +169,9 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
 
   // ---------- server: its name, first-run setup and picture downloads ----------
   const [serverName, setServerName] = useState("");
-  const [pictureProgress, setPictureProgress] = useState<{ done: number; total: number; paused: boolean } | null>(null);
-  const adoptPictureProgress = useCallback((status: { running: boolean; paused: boolean; done: number; total: number }) => {
-    const next = status.running || (status.paused && status.total > status.done) ? { done: status.done, total: status.total, paused: status.paused } : null;
-    setPictureProgress((current) => samePrefs(current, next) ? current : next);
-  }, []);
+  const [downloads, setDownloads] = useState<Downloads | null>(null);
+  const downloadsPoll = useRef<(() => void) | null>(null);
+  const refreshDownloads = useCallback(() => downloadsPoll.current?.(), []);
   useEffect(() => {
     void request<{ serverName?: string }>("/api/config").then((config) => setServerName(config.serverName ?? "")).catch(() => undefined);
   }, []);
@@ -193,15 +192,14 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     }).catch(() => undefined);
     let stopped = false;
     const poll = () => {
-      if (adminPage.current === "cards") return Promise.resolve();
-      return request<{ status: { running: boolean; paused: boolean; done: number; total: number } }>("/api/admin/pictures/status").then((summary) => {
-        if (stopped) return;
-        adoptPictureProgress(summary.status);
-      }).catch((reason) => console.error("Could not refresh picture progress", reason));
+      return request<Downloads>("/api/admin/downloads").then((next) => {
+        if (!stopped) setDownloads((current) => samePrefs(current, next) ? current : next);
+      }).catch((reason) => console.error("Could not refresh the downloads", reason));
     };
-    const polling = startPolling(poll, 15000);
-    return () => { stopped = true; polling.stop(); };
-  }, [user.admin, user.mustChange, adoptPictureProgress]);
+    const polling = startPolling(poll, () => adminPage.current === "cards" ? 2000 : 15000);
+    downloadsPoll.current = polling.refresh;
+    return () => { stopped = true; polling.stop(); downloadsPoll.current = null; };
+  }, [user.admin, user.mustChange]);
 
   // Forge arranges its panels apart from the other tabs
   const layoutKey = view === "forge" ? "forgeLayout" : "layout";
@@ -644,14 +642,15 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       const result = await request<{ update: CatalogStatus["update"] }>("/api/catalog/update", { method: "POST", body: "{}" });
       previousUpdate.current = result.update;
       setCatalog((current) => (current ? { ...current, update: result.update } : current));
-      flash("Card database update started");
+      flash(result.update.waiting ? "The card database update starts when the running update ends" : "Card database update started");
+      refreshDownloads();
       catalogPoll.current?.();
     } catch (reason) {
       fail(reason, "Could not start the card database update.");
     } finally {
       setCatalogRequestPending(false);
     }
-  }, [flash, fail]);
+  }, [flash, fail, refreshDownloads]);
 
   // ---------- undo and redo ----------
   const pushUndo = useCallback((entry: UndoEntry) => {
@@ -1489,7 +1488,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
 
   return {
     user, prefs, setPrefs, adoptPrefs, searchVisibilityBypass, setSearchVisibilityBypass, dockLayout, setLayout, showPanel, focusPanel,
-    view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, settingsTab, setSettingsTab, openSettings, closeSettings: closeAdmin, serverName, pictureProgress, adoptPictureProgress,
+    view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, settingsTab, setSettingsTab, openSettings, closeSettings: closeAdmin, serverName, downloads, refreshDownloads,
     filters, setFilters, filtersActive, cards, loading, searchError, searchInput, search,
     ownedHooks, filterSets, filterScope, scopeFilters, setScopeFilters, clearFilters, tradeSide, setTradeSide,
     collection, visibleCollection, collectionFilter, setCollectionFilter, reloadCollection, facets, setFacet, binderPage, setBinderPage,
