@@ -40,6 +40,21 @@ function subscribe(listener: () => void) {
 }
 const useRules = () => useSyncExternalStore(subscribe, () => shown);
 
+/** Looks for new rules right away and says what came of it, for the button on a rules page and in Administration. */
+function useCheck(): [boolean, () => void] {
+  const { flash } = useApp();
+  const [checking, setChecking] = useState(false);
+  const check = async () => {
+    setChecking(true);
+    const before = contents?.source;
+    await load(true);
+    setChecking(false);
+    if (problem || contents?.error) flash(`Could not check the rules: ${problem ?? contents?.error}`, "err");
+    else flash(contents?.source === before ? "These are the current rules" : `${before ? "Updated to" : "Downloaded"} the rules of ${contents?.effective}`);
+  };
+  return [checking, () => void check()];
+}
+
 // ---------- page addresses: "rules:702", "rules:702.19b", "rules:glossary:Trample" ----------
 
 export const isRulesPage = (id: string) => id.startsWith("rules:");
@@ -79,6 +94,31 @@ function Missing({ rules, problem: failed }: { rules: Contents | null; problem: 
   if (!rules) return <p className="note pad">Loading the rules</p>;
   if (rules.checking) return <p className="note pad" role="status">Downloading the rules from Wizards of the Coast</p>;
   return <Problem text={`The rules could not be downloaded${rules.error ? `: ${rules.error}` : ""}`} />;
+}
+
+// ---------- the rules on Administration's Cards and pictures page ----------
+
+/** Which rules the server holds and when it last looked for new ones, with a button that looks right away. */
+export function RulesStatus() {
+  const { contents: rules, problem: failed } = useRules();
+  const [checking, check] = useCheck();
+  const busy = checking || !!rules?.checking;
+  const error = failed ?? rules?.error;
+  return (
+    <>
+      {!rules ? !failed && <p className="note">Loading</p> : (
+        <table className="admtable kv"><tbody>
+          <tr><th>In effect since</th><td>{rules.effective || (rules.ready ? "No date in the file" : busy ? "Downloading now" : "Not downloaded yet")}{rules.source && <> (<a href={rules.source} target="_blank" rel="noreferrer">original file</a>)</>}</td></tr>
+          <tr><th>Last checked</th><td>{rules.checkedAt ? new Date(rules.checkedAt).toLocaleString() : "Never"}</td></tr>
+        </tbody></table>
+      )}
+      {error && <p className="note err" role="status">{rules?.ready ? "Could not check the rules" : "The rules could not be downloaded"}: {error}</p>}
+      <div className="btnrow">
+        <button type="button" className="btn" disabled={busy || !rules && !failed} onClick={check}>{busy ? "Checking" : rules && !rules.ready ? "Download the rules" : "Check for new rules"}</button>
+      </div>
+      <p className="note">The official rules shown in the Wiki. Kartotek looks for a new version when someone opens the Wiki or this page, at most once a day.</p>
+    </>
+  );
 }
 
 // ---------- the contents in the tree ----------
@@ -153,12 +193,11 @@ export function RulesFound({ term, open }: { term: string; open: (id: string) =>
 // ---------- the open page ----------
 
 export function RulesPage({ id, open }: { id: string; open: (id: string) => void }) {
-  const store = useApp();
   const { contents: rules, problem: failed } = useRules();
   const { page: pageId, target } = placeOf(id);
   const [page, setPage] = useState<Page | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
-  const [checking, setChecking] = useState(false);
+  const [checking, check] = useCheck();
   const body = useRef<HTMLDivElement>(null);
   const ready = !!rules?.ready;
   const source = rules?.source;
@@ -187,19 +226,11 @@ export function RulesPage({ id, open }: { id: string; open: (id: string) => void
   const order = [{ id: "introduction", title: "Introduction" }, ...all.map((chapter) => ({ id: chapter.number, title: `${chapter.number}. ${chapter.title}` })), { id: "glossary", title: "Glossary" }, { id: "credits", title: "Credits" }];
   const at = order.findIndex((item) => item.id === pageId);
   const previous = order[at - 1], next = order[at + 1];
-  const check = async () => {
-    setChecking(true);
-    const before = rules.source;
-    await load(true);
-    setChecking(false);
-    if (problem || contents?.error) store.flash(`Could not check the rules: ${problem ?? contents?.error}`, "err");
-    else store.flash(contents?.source === before ? "These are the current rules" : `Updated to the rules of ${contents?.effective}`);
-  };
   return (
     <div className="npage rulespage">
       <div className="nhead">
         <h2 className="ntitle">{loaded.title}</h2>
-        <button type="button" className="btn small" disabled={checking} onClick={() => void check()}>{checking ? "Checking" : "Check for new rules"}</button>
+        <button type="button" className="btn small" disabled={checking} onClick={check}>{checking ? "Checking" : "Check for new rules"}</button>
       </div>
       <div className="nsub">{loaded.section ? `${loaded.section}, in Magic rules` : "Magic rules"}{rules.effective && `, effective ${rules.effective}`}</div>
       <div className="rulesbody" ref={body}>

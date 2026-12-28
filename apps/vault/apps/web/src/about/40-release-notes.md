@@ -11,7 +11,6 @@
 
 - The app downloads the Magic rules when you open it, so you can read and search them in the **Wiki** without a connection. You do not have to open the Wiki first.
 - New rules replace them by themselves. Update your server too: the app gets the rules from it.
-- An open Wiki no longer asks the server for the list of rules again and again, in the app and in the browser.
 
 ## Commander brackets in the Wiki
 
@@ -19,6 +18,11 @@
 - **How brackets work** in a deck's bracket window opens it.
 - Decks now show just **Bracket 4** instead of "Est. bracket 4". Click it to see whether it comes from the cards or was chosen.
 - **Deck settings...** in a deck's right-click menu replaces **Deck format...**. It sets the format and the bracket. The bracket is also at the top of a deck's Notes tab.
+
+## Update the Magic rules from Administration
+
+- **Administration**, **Cards and pictures** has a new **Magic rules** section. It shows the date the rules took effect and when Kartotek last looked for new ones.
+- **Check for new rules** there looks right away, like the button on a rules page in the Wiki.
 
 ## New starting settings in Forge
 
