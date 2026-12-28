@@ -19,6 +19,7 @@ on:
       - 'tests/branding-integration.mjs'
       - 'scripts/android-debug.sh'
       - 'scripts/app-version.py'
+      - 'scripts/release-notes.py'
       - 'docs/android-build.md'
       - 'docs/LICENSES.md'
       - 'tests/test_android_debug_artifact.py'
@@ -47,6 +48,7 @@ jobs:
         run: |
           version="$(python3 scripts/app-version.py)"
           echo "KARTOTEK_VERSION=$version" >> "$GITHUB_ENV"
+          python3 scripts/release-notes.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

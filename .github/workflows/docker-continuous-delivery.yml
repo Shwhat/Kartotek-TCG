@@ -46,6 +46,7 @@ jobs:
         run: |
           version="$(python3 scripts/app-version.py)"
           echo "KARTOTEK_VERSION=$version" >> "$GITHUB_ENV"
+          python3 scripts/release-notes.py
           docker build --build-arg KARTOTEK_DISTRIBUTION=1 --build-arg KARTOTEK_VERSION="$version" --platform "linux/$ARCH" \
             --label "org.opencontainers.image.version=$version" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
