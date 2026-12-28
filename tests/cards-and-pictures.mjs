@@ -64,7 +64,11 @@ try {
   assert.equal(await view.getByText('Known after the card download').count(), 6);
   await capture('setup');
 
-  // the picture folder moves during setup
+  // the picture folder moves during setup, also when the path is typed before the first folder list arrives
+  await page.route('**/api/admin/folders?*', async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  }, { times: 1 });
   await button('Choose folder...').click();
   await page.getByLabel('Folder', { exact: true }).fill(kept);
   await page.getByLabel('Folder', { exact: true }).press('Enter');

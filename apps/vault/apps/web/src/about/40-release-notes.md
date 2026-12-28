@@ -61,6 +61,7 @@
 - **Setup**, **Card database** and **Pictures** in Administration are now one page, **Cards and pictures**, that shows each thing once.
 - A new server opens this page with a short setup note at the top. **Finish setup** removes it.
 - The MTGJSON updates and the 90-day price history download are on this page too.
+- **Choose folder...** for pictures and backups keeps the path you type while the list of folders is still loading.
 
 ## The same menus and panels on every tab
 

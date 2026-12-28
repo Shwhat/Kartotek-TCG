@@ -1,5 +1,5 @@
 // ---------- Administration: accounts, sign-up, cards and pictures (with first-run setup), storage, devices, security, server, activity ----------
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { request } from "../api";
 import { choiceDialog, closeDialog, confirmDialog, customDialog, dialog } from "../components/Dialog";
 import { Picker } from "../components/Picker";
@@ -81,17 +81,26 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function chooseServerFolder(title: string, start: string, onChoose: (path: string) => void) {
   function Browser({ close }: { close: () => void }) {
     const [state, setState] = useState<{ path: string; parent: string | null; folders: string[]; space: Space } | null>(null);
+    const [path, setPath] = useState(start);
     const [error, setError] = useState("");
-    const open = useCallback((path: string) => {
-      request<{ path: string; parent: string | null; folders: string[]; space: Space }>(`/api/admin/folders?path=${encodeURIComponent(path)}`)
-        .then((value) => { setState(value); setError(""); })
-        .catch((reason) => setError(reason instanceof Error ? reason.message : "That folder cannot be opened."));
+    // counts what the person did, so a slow answer never replaces a newer path
+    const latest = useRef(0);
+    const open = useCallback((wanted: string) => {
+      const turn = ++latest.current;
+      request<{ path: string; parent: string | null; folders: string[]; space: Space }>(`/api/admin/folders?path=${encodeURIComponent(wanted)}`)
+        .then((value) => {
+          if (turn !== latest.current) return;
+          setState(value);
+          setPath(value.path);
+          setError("");
+        })
+        .catch((reason) => { if (turn === latest.current) setError(reason instanceof Error ? reason.message : "That folder cannot be opened."); });
     }, []);
     useEffect(() => open(start), [open]);
     return (
       <div className="folderpick">
         <div className="prow"><label htmlFor="fp-path">Folder</label>
-          <input id="fp-path" value={state?.path ?? start} onChange={(event) => setState((current) => (current ? { ...current, path: event.target.value } : current))}
+          <input id="fp-path" value={path} onChange={(event) => { latest.current++; setPath(event.target.value); }}
             onKeyDown={(event) => { if (event.key === "Enter") open((event.target as HTMLInputElement).value); }} /></div>
         {error && <p className="note err">{error}</p>}
         <div className="folderlist" role="listbox" aria-label="Folders">
@@ -103,7 +112,7 @@ export function chooseServerFolder(title: string, start: string, onChoose: (path
         </div>
         {state?.space && <p className="note">{bytes(state.space.free)} free of {bytes(state.space.total)} on this drive</p>}
         <div className="choicerow">
-          <button type="button" className="btn primary" disabled={!state} onClick={() => { close(); onChoose(state!.path); }}>Use this folder</button>
+          <button type="button" className="btn primary" disabled={!path.trim()} onClick={() => { close(); onChoose(path); }}>Use this folder</button>
         </div>
       </div>
     );
