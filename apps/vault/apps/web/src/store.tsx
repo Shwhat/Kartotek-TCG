@@ -188,12 +188,12 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
           if (current !== "admin" && current !== "settings" && current !== "about") setAdminReturn(current);
           return "admin";
         });
-        setAdminTab("setup");
+        setAdminTab("cards");
       }
     }).catch(() => undefined);
     let stopped = false;
     const poll = () => {
-      if (adminPage.current === "pictures") return Promise.resolve();
+      if (adminPage.current === "cards") return Promise.resolve();
       return request<{ status: { running: boolean; paused: boolean; done: number; total: number } }>("/api/admin/pictures").then((summary) => {
         if (stopped) return;
         adoptPictureProgress(summary.status);
@@ -627,7 +627,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
         console.error("Could not refresh card database status", reason);
       }
     };
-    const polling = startPolling(refresh, () => adminPage.current === "catalog" || adminPage.current === "setup" ? Math.min(delay, 4000) : delay);
+    const polling = startPolling(refresh, () => adminPage.current === "cards" ? Math.min(delay, 4000) : delay);
     catalogPoll.current = polling.refresh;
     return () => {
       active = false;

@@ -34,6 +34,7 @@ on:
       - 'tests/custom-set-import.mjs'
       - 'tests/personal-settings.mjs'
       - 'tests/wiki-rules.mjs'
+      - 'tests/cards-and-pictures.mjs'
       - 'packages/card-providers/**'
       - 'tests/forge-parity.mjs'
       - 'apps/vault/dependencies/**'
@@ -178,7 +179,7 @@ jobs:
           set -euo pipefail
           cp -R apps/vault/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs tests/deck-bracket.mjs tests/collection-bar.mjs tests/owned-copies.mjs apps/vault/
+          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs tests/deck-bracket.mjs tests/collection-bar.mjs tests/owned-copies.mjs tests/cards-and-pictures.mjs apps/vault/
           cd apps/vault
           node --import tsx catalog-integration.mjs
           node --import tsx hosted-forge.mjs
@@ -202,6 +203,7 @@ jobs:
           node --import tsx custom-set-import.mjs
           node --import tsx personal-settings.mjs
           node --import tsx wiki-rules.mjs
+          node --import tsx cards-and-pictures.mjs
       - name: Build and verify the Android debug package locally on the runner
         working-directory: ${{ runner.temp }}/kartotek-candidate
         shell: bash

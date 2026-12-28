@@ -56,6 +56,12 @@
 
 - Click **OWNED** on a card search result to list those copies in every collection, where you can move, remove, sell, mark for trade or add them to a deck.
 
+## Cards and pictures on one page
+
+- **Setup**, **Card database** and **Pictures** in Administration are now one page, **Cards and pictures**, that shows each thing once.
+- A new server opens this page with a short setup note at the top. **Finish setup** removes it.
+- The MTGJSON updates and the 90-day price history download are on this page too.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.

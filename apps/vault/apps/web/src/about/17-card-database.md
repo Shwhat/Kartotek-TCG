@@ -43,7 +43,7 @@ When one of these parts fails to download, what was stored before is kept and th
 
 ## Card languages
 
-**Card languages** in Administration, Card database chooses which printed languages the card database keeps besides English:
+**Card languages** in Administration, Cards and pictures chooses which printed languages the card database keeps besides English:
 
 | Choice | Keeps |
 |---|---|
@@ -53,7 +53,7 @@ When one of these parts fails to download, what was stored before is kept and th
 
 - Before the choice is saved, it shows about how many printings are kept besides English, the download (Scryfall's All Cards file, downloaded with each update while any language other than English is kept) and about how much the database grows.
 - The next card database update adds the printings of the languages chosen. Taking a language out removes its printings at the next update, except printings that copies, deck cards, trade lines or print lists use, which stay.
-- **Pictures of other languages** (off by default) also downloads the pictures of those printings in the picture sizes chosen in Administration, Pictures; the estimate shows the space first. When it is off, their pictures load from Scryfall through the server.
+- **Pictures of other languages** (off by default) also downloads the pictures of those printings in the picture sizes chosen on the same page; the estimate shows the space first. When it is off, their pictures load from Scryfall through the server.
 - Card search keeps English first: a search that shows one result per card picks the English printing, and `lang:` (such as `lang:ja`) finds other languages. The printing chooser lists every language of a card with a language pip, such as JA.
 - A copy's Language (in Copy details) is the language of the card you hold. **Change printing...** offers the printings in other languages; copies stay as they are until changed.
 - The scanner reads English text only.
@@ -73,7 +73,7 @@ The message at the end of the update and the status bar give "N printings merged
 
 - **Update card database** (File menu, for admins) starts an update. The button is unavailable while an update runs, and for accounts that are not admins.
 - The status bar shows "Updating card database" during the update. When it ends, a message gives the number of printings imported, or the reason it failed.
-- An admin sets the hours between automatic updates in Administration, Card database (168 hours by default). Pointing at the card database item in the status bar shows the schedule.
+- An admin sets the hours between automatic updates in Administration, Cards and pictures (168 hours by default). Pointing at the card database item in the status bar shows the schedule.
 - An update never changes your collection or decks.
 - After an update the server downloads any new or changed card pictures in the sizes chosen in Administration.
 - A card whose record from Scryfall fails a check is skipped, and the rest of the update goes on. The status bar then shows "N skipped"; click it to see the names (up to 50). The next update tries them again.

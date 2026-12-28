@@ -185,7 +185,7 @@ A workspace is a saved panel layout and view. Four are built in:
 | Card database | Number of printings and the date of the last update; pointing at it shows the automatic update schedule |
 | Updating card database | Shown in amber while an update runs |
 | Last update failed | Shown in red after a failed update; click it to read the reason |
-| Downloading pictures: N of N | Shown to admins while card pictures download to the server, or "Picture downloads paused"; click it to open Pictures in Administration |
+| Downloading pictures: N of N | Shown to admins while card pictures download to the server, or "Picture downloads paused"; click it to open Cards and pictures in Administration |
 | OPENING | Shown while a purchase opening is active, with its name; click it to open its purchase entry (see [Purchases](/about/purchases)) |
 | ADDING TO | Where Enter, a double-click and the add button put cards: the target collection, the opening's name while an opening is active, or DECK name when a deck was selected last. With a deck open, click to switch between the deck and the target collection; without one, click to cycle the target collection |
 | FOIL | Click to switch Add as foil on or off (highlighted when on) |

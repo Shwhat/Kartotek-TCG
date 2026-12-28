@@ -10,11 +10,11 @@ This page covers the first visit, loading the card database and adding the first
 
 ## First run
 
-The first account created on a new server is its admin. Signing in to it opens **Setup** in Administration: download the card database, choose the picture sizes to keep on the server (each with its estimated download size) and the picture folder. Every step can be skipped with **Skip for now** and changed later in Administration (see [Administration](/about/administration)).
+The first account created on a new server is its admin. Signing in to it opens **Cards and pictures** in Administration: download the card database, choose the picture sizes to keep on the server (each with its estimated download size) and the picture folder. Each can be skipped and changed later on the same page; **Finish setup** ends the setup (see [Administration](/about/administration)).
 
 ## Load the card database
 
-A new server starts with an empty card database. Search, imports and decks all need it. The admin loads it in Setup, or:
+A new server starts with an empty card database. Search, imports and decks all need it. The admin loads it in Administration, Cards and pictures, or:
 
 1. Open the **File** menu (admins only).
 2. Choose **Update card database**. The status bar shows "Updating card database" while it runs. The first update downloads the full catalog and can take several minutes.

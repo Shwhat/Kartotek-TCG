@@ -56,7 +56,7 @@ Card search is where cards are found. From a search result a card is added to th
 | [Scanning cards](/about/scanning-cards) | Scanning cards with the camera into a scanned list, and adding them to a collection or deck |
 | [Card database](/about/card-database) | Where card data comes from and how it is updated |
 | [Accounts and access](/about/accounts) | Sign-in, accounts, passwords, sessions and devices |
-| [Administration](/about/administration) | First-run setup, accounts, sign-up and invite codes, card database, pictures, server backups, devices, security, server and activity |
+| [Administration](/about/administration) | First-run setup, accounts, sign-up and invite codes, cards and pictures, server backups, devices, security, server and activity |
 | [Android app](/about/android-app) | Using Kartotek on an Android phone, with and without a connection |
 | [Storage and backups](/about/storage-and-backups) | What is stored, how to back up and restore |
 | [Settings and shortcuts](/about/settings-and-shortcuts) | Preferences, themes, undo and every keyboard shortcut |

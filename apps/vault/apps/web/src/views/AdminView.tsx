@@ -1,4 +1,4 @@
-// ---------- Administration: first-run setup, accounts, sign-up, card database, pictures, storage, devices, security, server, activity ----------
+// ---------- Administration: accounts, sign-up, cards and pictures (with first-run setup), storage, devices, security, server, activity ----------
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { request } from "../api";
 import { choiceDialog, closeDialog, confirmDialog, customDialog, dialog } from "../components/Dialog";
@@ -39,7 +39,7 @@ type Account = {
 };
 
 const TABS = [
-  ["setup", "Setup"], ["accounts", "Accounts"], ["signup", "Sign-up"], ["catalog", "Card database"], ["pictures", "Pictures"],
+  ["accounts", "Accounts"], ["signup", "Sign-up"], ["cards", "Cards and pictures"],
   ["storage", "Storage and backups"], ["devices", "Devices"], ["security", "Security"], ["server", "Server"], ["activity", "Activity"],
 ] as const;
 export type AdminTab = (typeof TABS)[number][0];
@@ -134,7 +134,6 @@ export function AdminView() {
       store.fail(reason, "Could not save the settings.");
     }
   }, [load, store]);
-  const tabs = TABS.filter(([id]) => id !== "setup" || (overview && !overview.settings.setupDone) || tab === "setup");
   return (
     <div className="view aboutview" id="view-admin">
       <div id="pagetabs">
@@ -145,19 +144,17 @@ export function AdminView() {
       <div className="aboutwrap">
         <div className="about">
           <nav className="abtoc" aria-label="Administration pages">
-            {tabs.map(([id, label]) => (
+            {TABS.map(([id, label]) => (
               <a key={id} href={`#${id}`} className={id === tab ? "on" : ""} onClick={(event) => { event.preventDefault(); store.setAdminTab(id); }}>{label}</a>
             ))}
           </nav>
           <Picker className="abselect" label="Administration page" value={tab} onChange={(value) => store.setAdminTab(value as AdminTab)}
-            options={tabs.map(([id, label]) => ({ value: id, label }))} />
+            options={TABS.map(([id, label]) => ({ value: id, label }))} />
           <article className="abpage admpage">
             {error && <p className="note err">{error}</p>}
-            {overview && tab === "setup" && <SetupTab overview={overview} save={save} reload={load} />}
             {overview && tab === "accounts" && <AccountsTab />}
             {overview && tab === "signup" && <SignupTab overview={overview} save={save} />}
-            {overview && tab === "catalog" && <CatalogTab overview={overview} save={save} />}
-            {overview && tab === "pictures" && <PicturesTab overview={overview} save={save} reload={load} />}
+            {overview && tab === "cards" && <CardsTab overview={overview} save={save} reload={load} />}
             {overview && tab === "storage" && <StorageTab overview={overview} save={save} reload={load} />}
             {overview && tab === "devices" && <DevicesTab />}
             {overview && tab === "security" && <SecurityTab overview={overview} save={save} />}
@@ -182,7 +179,7 @@ function SizeChecks({ summary, chosen, onChange }: { summary: PictureSummary; ch
   const total = chosen.reduce((sum, size) => sum + estimate(summary, size).bytes, 0);
   return (
     <>
-      <table className="admtable">
+      <div className="admscroll"><table className="admtable">
         <thead><tr><th /><th>Picture size</th><th>Used for</th><th>Estimated download</th><th>Saved now</th></tr></thead>
         <tbody>
           {SIZES.map((size) => {
@@ -193,14 +190,14 @@ function SizeChecks({ summary, chosen, onChange }: { summary: PictureSummary; ch
                   onChange={(event) => onChange(event.target.checked ? [...chosen, size] : chosen.filter((item) => item !== size))} /></td>
                 <td>{SIZE_NAMES[size][0]}</td>
                 <td className="sub">{SIZE_NAMES[size][1]}</td>
-                <td>{guess.measured ? "" : "About "}{bytes(guess.bytes)}</td>
+                <td>{!summary.printings ? <span className="sub">Known after the card download</span> : <>{guess.measured ? "" : "About "}{bytes(guess.bytes)}</>}</td>
                 <td className="sub">{summary.sizes[size]?.files ? `${summary.sizes[size].files.toLocaleString()} pictures, ${bytes(summary.sizes[size].bytes)}` : "None"}</td>
               </tr>
             );
           })}
         </tbody>
-      </table>
-      <p className="note">Selected: about {bytes(total)} for {summary.printings.toLocaleString()} pictures per size.
+      </table></div>
+      <p className="note">{summary.printings ? `Selected: about ${bytes(total)} for ${summary.printings.toLocaleString()} pictures per size.` : ""}
         {summary.drive ? ` ${bytes(summary.drive.free)} free on the picture drive.` : ""}</p>
     </>
   );
@@ -217,52 +214,6 @@ function FolderRow({ summary, onChoose }: { summary: PictureSummary; onChoose: (
           <button type="button" className="btn" onClick={() => chooseServerFolder("Picture folder", summary.folder, onChoose)}>Choose folder...</button>
         </div>
       )}
-    </>
-  );
-}
-
-function SetupTab({ overview, save, reload }: TabProps) {
-  const store = useApp();
-  const [catalog, loadCatalog] = useCatalog();
-  const [sizes, setSizes] = useState<Size[]>(overview.settings.pictureSizes);
-  const [folder, setFolder] = useState(overview.settings.picturesDir);
-  const summary = overview.pictures;
-  const measure = async () => {
-    try {
-      await request("/api/admin/pictures/estimate", { method: "POST" });
-      await reload?.();
-      store.flash("Picture sizes measured");
-    } catch (reason) {
-      store.fail(reason, "Could not measure the pictures.");
-    }
-  };
-  const finish = async (skip: boolean) => {
-    await save(skip ? { setupDone: true } : { setupDone: true, pictureSizes: sizes, ...(overview.locks.picturesDir || folder === overview.settings.picturesDir ? {} : { picturesDir: folder }) },
-      skip ? "Setup skipped. Everything is in Administration." : "Setup finished");
-    store.setAdminTab("pictures");
-  };
-  return (
-    <>
-      <h1>Setup</h1>
-      <p>These choices apply to the whole server. Every step can be skipped and changed later in Administration.</p>
-      <Section title="1. Card database">
-        <p>Card data, rulings, Art and Oracle tags and prices, about 400 MB to download.</p>
-        <p className="note">{catalog ? `${catalog.printingCount.toLocaleString()} printings, updated ${when(catalog.updatedAt)}${catalog.update.isUpdating ? ". Updating now." : ""}` : "Loading"}</p>
-        <button type="button" className="btn" disabled={catalog?.update.isUpdating}
-          onClick={() => void request("/api/catalog/update", { method: "POST" }).then(() => { store.flash("Card database update started"); loadCatalog(); }).catch((reason) => store.fail(reason, "Could not start the update."))}>
-          Download the card database now</button>
-      </Section>
-      <Section title="2. Pictures to keep on the server">
-        <SizeChecks summary={summary} chosen={sizes} onChange={setSizes} />
-        <button type="button" className="btn small" onClick={() => void measure()}>Measure sizes</button>
-      </Section>
-      <Section title="3. Picture folder">
-        <FolderRow summary={{ ...summary, folder: folder || summary.defaultFolder }} onChoose={setFolder} />
-      </Section>
-      <div className="btnrow">
-        <button type="button" className="btn primary" onClick={() => void finish(false)}>Finish</button>
-        <button type="button" className="btn" onClick={() => void finish(true)}>Skip for now</button>
-      </div>
     </>
   );
 }
@@ -403,58 +354,67 @@ type LanguageMode = "default" | "all" | "chosen";
 type Estimate = { printings: number; growthBytes: number; downloadBytes: number | null; picturesBytes: number };
 type Part = { part: string; count: number; at: string | null };
 
-/** The parts of the card database with their counts and when each was last updated. */
-function DatabaseParts() {
-  const [parts, setParts] = useState<{ parts: Part[]; lastMigrations: { merged: number; removed: number }; removedHeld: number } | null>(null);
-  useEffect(() => { void request<typeof parts>("/api/admin/card-database").then(setParts).catch(() => setParts(null)); }, []);
-  if (!parts) return null;
-  return (
-    <Section title="Parts">
-      <table className="admtable"><thead><tr><th>Part</th><th>Count</th><th>Updated</th></tr></thead><tbody>
-        {parts.parts.map((part) => <tr key={part.part}><td>{part.part}</td><td>{part.count.toLocaleString()}</td><td>{when(part.at)}</td></tr>)}
-      </tbody></table>
-      <p className="note">Last update: {parts.lastMigrations.merged} printings merged, {parts.lastMigrations.removed} removed. {parts.removedHeld ? `${parts.removedHeld} removed ${parts.removedHeld === 1 ? "printing is" : "printings are"} still held in collections or decks.` : ""}</p>
-    </Section>
-  );
-}
-
 type MtgjsonStatus = { parts: Array<Part & { bytes: number | null; result: string }>; unmatched: number; history: "downloaded" | "skipped" | "ask"; running: string | null };
 
 /**
- * MTGJSON (0.21.0): each part with its count, size on disk, date and the result of its last run; Update MTGJSON data now
- * and Update prices now; and the one-time question about the 90-day price history, with its download size.
+ * Everything else the card database holds, from Scryfall and MTGJSON in one table: each part with its count and date,
+ * and for MTGJSON its size on disk and the result of its last run. Below it, the MTGJSON updates and the one-time
+ * question about the 90-day price history.
  */
-function MtgjsonParts() {
+function OtherCardData({ catalog }: { catalog: CatalogStatus | null }) {
   const store = useApp();
+  const [saved, setSaved] = useState<{ parts: Part[]; removedHeld: number } | null>(null);
   const [status, setStatus] = useState<MtgjsonStatus | null>(null);
   const [size, setSize] = useState<number | null | undefined>(undefined);
+  const updatedAt = catalog?.updatedAt ?? null;
+  const updating = !!catalog?.update.isUpdating;
+  useEffect(() => { void request<typeof saved>("/api/admin/card-database").then(setSaved).catch(() => setSaved(null)); }, [updatedAt, updating]);
   const load = useCallback(() => request<MtgjsonStatus>("/api/admin/mtgjson").then(setStatus).catch((reason) => console.error("Could not refresh MTGJSON status", reason)), []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load, updatedAt, updating]);
   // while an update runs, the parts are read again every few seconds
   usePolling(load, 4000, !!status?.running, false);
   useEffect(() => {
     if (status?.history !== "ask" || size !== undefined) return;
     void request<{ bytes: number | null }>("/api/admin/mtgjson/history-size").then((value) => setSize(value.bytes)).catch(() => setSize(null));
   }, [status?.history, size]);
-  if (!status) return null;
+  if (!saved && !status) return null;
   const run = (what: "data" | "prices" | "history") => void request("/api/admin/mtgjson/update", { method: "POST", body: JSON.stringify({ what }) })
-    .then(() => { store.flash(what === "history" ? "Downloading the 90-day price history" : what === "prices" ? "Updating today's prices" : "Updating the MTGJSON data"); load(); })
+    .then(() => { store.flash(what === "history" ? "Downloading the 90-day price history" : what === "prices" ? "Updating today's prices" : "Updating the MTGJSON data"); void load(); })
     .catch((reason: unknown) => store.fail(reason, "Could not start the update."));
   return (
-    <Section title="MTGJSON">
-      <table className="admtable"><thead><tr><th>Part</th><th>Count</th><th>Size</th><th>Updated</th><th>Last run</th></tr></thead><tbody>
-        {status.parts.map((part) => (
-          <tr key={part.part}><td>{part.part}</td><td>{part.count.toLocaleString()}</td><td>{part.bytes === null ? "" : bytes(part.bytes)}</td><td>{when(part.at)}</td>
-            <td className={part.result === "Failed" ? "err" : part.result === "Kept previous copy" ? "warn" : ""}>{part.result || "Not run yet"}</td></tr>
-        ))}
-      </tbody></table>
-      {status.unmatched > 0 && <p className="note">{status.unmatched.toLocaleString()} MTGJSON printings match no card in the database. Their records are kept.</p>}
-      <div className="btnrow">
-        <button type="button" className="btn small" disabled={!!status.running} onClick={() => run("data")}>Update MTGJSON data now</button>
-        <button type="button" className="btn small" disabled={!!status.running} onClick={() => run("prices")}>Update prices now</button>
-        {status.running && <span className="sub" role="status">Running: {status.running === "data" ? "MTGJSON data" : status.running === "prices" ? "today's prices" : "price history"}</span>}
-      </div>
-      {status.history === "ask" && (
+    <Section title="Other card data">
+      <div className="admscroll"><table className="admtable">
+        <thead><tr><th>Part</th><th>Count</th><th>Size</th><th>Updated</th><th>Last run</th></tr></thead>
+        {saved && (
+          <tbody>
+            <tr className="group"><th colSpan={5} scope="rowgroup">Scryfall</th></tr>
+            {saved.parts.filter((part) => part.part !== "Card printings").map((part) => (
+              <tr key={part.part}><td>{part.part}</td>
+                <td>{part.count.toLocaleString()}{part.part === "Price history" && catalog?.priceHistoryDays ? ` (${catalog.priceHistoryDays} ${catalog.priceHistoryDays === 1 ? "day" : "days"})` : ""}</td>
+                <td /><td>{part.at && part.at === updatedAt ? <span className="sub">With the card database</span> : when(part.at)}</td><td /></tr>
+            ))}
+          </tbody>
+        )}
+        {status && (
+          <tbody>
+            <tr className="group"><th colSpan={5} scope="rowgroup">MTGJSON</th></tr>
+            {status.parts.map((part) => (
+              <tr key={part.part}><td>{part.part}</td><td>{part.count.toLocaleString()}</td><td>{part.bytes === null ? "" : bytes(part.bytes)}</td><td>{when(part.at)}</td>
+                <td className={part.result === "Failed" ? "err" : part.result === "Kept previous copy" ? "warn" : ""}>{part.result || "Not run yet"}</td></tr>
+            ))}
+          </tbody>
+        )}
+      </table></div>
+      {!!saved?.removedHeld && <p className="note">{saved.removedHeld} removed {saved.removedHeld === 1 ? "printing is" : "printings are"} still held in collections or decks.</p>}
+      {status && status.unmatched > 0 && <p className="note">{status.unmatched.toLocaleString()} MTGJSON printings match no card in the database. Their records are kept.</p>}
+      {status && (
+        <div className="btnrow">
+          <button type="button" className="btn small" disabled={!!status.running} onClick={() => run("data")}>Update MTGJSON data now</button>
+          <button type="button" className="btn small" disabled={!!status.running} onClick={() => run("prices")}>Update prices now</button>
+          {status.running && <span className="sub" role="status">Running: {status.running === "data" ? "MTGJSON data" : status.running === "prices" ? "today's prices" : "price history"}</span>}
+        </div>
+      )}
+      {status?.history === "ask" && (
         <div className="admbox">
           <p><b>90-day price history.</b> Every store's prices for the last 90 days, so the price charts start with history. The download is {size ? bytes(size) : size === null ? "of unknown size" : "being measured"}.</p>
           <div className="btnrow">
@@ -464,13 +424,13 @@ function MtgjsonParts() {
           <p className="note">Skipping keeps each day's prices from now on.</p>
         </div>
       )}
-      {status.history !== "ask" && <p className="note">90-day price history: {status.history === "downloaded" ? "downloaded" : "skipped"}. <button type="button" className="lnk" disabled={!!status.running} onClick={() => run("history")}>Download it now</button></p>}
+      {status && status.history !== "ask" && <p className="note">90-day price history: {status.history === "downloaded" ? "downloaded" : "skipped"}. <button type="button" className="lnk" disabled={!!status.running} onClick={() => run("history")}>Download it now</button></p>}
     </Section>
   );
 }
 
 /** Card languages: English and unofficial languages, all languages, or chosen ones, with the size shown before saving. */
-function CardLanguages({ overview, save }: TabProps) {
+function CardLanguages({ overview, save, catalog }: TabProps & { catalog: CatalogStatus | null }) {
   const settings = overview.settings;
   const startMode: LanguageMode = !settings.cardLanguages.length ? (settings.extraLanguages ? "default" : "chosen")
     : settings.cardLanguages.length === OFFICIAL_LANGUAGES.length && settings.extraLanguages ? "all" : "chosen";
@@ -493,6 +453,7 @@ function CardLanguages({ overview, save }: TabProps) {
   const locked = overview.locks.extraLanguages ?? overview.locks.cardLanguages;
   return (
     <Section title="Card languages">
+      {!!catalog?.languages?.length && <p className="note">Printings saved now: {catalog.languages.map((item) => `${LANGUAGE_NAMES[item.lang] ?? item.lang} ${item.count.toLocaleString()}`).join(", ")}</p>}
       <div className="radios" role="radiogroup" aria-label="Card languages">
         <label className="check"><input type="radio" name="langmode" checked={mode === "default"} disabled={!!locked} onChange={() => setMode("default")} /> English and unofficial languages</label>
         <label className="check"><input type="radio" name="langmode" checked={mode === "all"} disabled={!!locked} onChange={() => setMode("all")} /> All languages</label>
@@ -538,40 +499,49 @@ function NumberSetting({ id, label, value, locked, min, max, unit, onSave }: { i
   );
 }
 
-function CatalogTab({ overview, save }: TabProps) {
+/** Everything about card data and pictures on one page. On a new server it opens by itself, with the setup note on top. */
+function CardsTab({ overview, save, reload }: TabProps) {
   const store = useApp();
   const [catalog, load] = useCatalog();
+  const update = () => void request("/api/catalog/update", { method: "POST" })
+    .then(() => { store.flash("Card database update started"); load(); })
+    .catch((reason) => store.fail(reason, "Could not start the update."));
+  const changes = catalog?.migrations;
   return (
     <>
-      <h1>Card database</h1>
-      {!catalog ? <p className="note">Loading</p> : (
-        <table className="admtable kv"><tbody>
-          <tr><th>Printings</th><td>{catalog.printingCount.toLocaleString()}</td></tr>
-          <tr><th>Last update</th><td>{when(catalog.updatedAt)}{catalog.update.isUpdating ? ", updating now" : ""}</td></tr>
-          {catalog.update.lastError && <tr><th>Last error</th><td className="err">{catalog.update.lastError}</td></tr>}
-          <tr><th>Skipped cards</th><td>{catalog.skipped?.count ? `${catalog.skipped.count}: ${catalog.skipped.names.join(", ")}` : "None"}</td></tr>
-          <tr><th>Art tags</th><td>{(catalog.tags?.art ?? 0).toLocaleString()}</td></tr>
-          <tr><th>Role tags</th><td>{(catalog.tags?.oracle ?? 0).toLocaleString()}</td></tr>
-          <tr><th>Languages</th><td>{(catalog.languages ?? []).map((item) => `${LANGUAGE_NAMES[item.lang] ?? item.lang} ${item.count.toLocaleString()}`).join(", ")}</td></tr>
-          <tr><th>Price history</th><td>{catalog.priceHistoryDays ?? 0} days saved</td></tr>
-        </tbody></table>
+      <h1>Cards and pictures</h1>
+      {!overview.settings.setupDone && (
+        <div className="admbox" role="region" aria-label="Set up this server">
+          <p><b>Set up this server.</b> Download the card database, tick the picture sizes to keep, and choose the picture folder. You can skip any of these and change them here later.</p>
+          <div className="btnrow"><button type="button" className="btn primary" onClick={() => void save({ setupDone: true }, "Setup finished")}>Finish setup</button></div>
+        </div>
       )}
-      <div className="btnrow">
-        <button type="button" className="btn primary" disabled={catalog?.update.isUpdating}
-          onClick={() => void request("/api/catalog/update", { method: "POST" }).then(() => { store.flash("Card database update started"); load(); }).catch((reason) => store.fail(reason, "Could not start the update."))}>Update now</button>
-      </div>
-      <Section title="Schedule">
+      <Section title="Card database">
+        {!catalog ? <p className="note">Loading</p> : (
+          <table className="admtable kv"><tbody>
+            <tr><th>Printings</th><td>{catalog.printingCount.toLocaleString()}</td></tr>
+            <tr><th>Last update</th><td>{when(catalog.updatedAt)}{changes && (changes.merged || changes.removed) ? `, ${changes.merged} printings merged, ${changes.removed} removed` : ""}{catalog.update.isUpdating ? ". Updating now" : ""}</td></tr>
+            {catalog.update.lastError && <tr><th>Last error</th><td className="err">{catalog.update.lastError}</td></tr>}
+            {!!catalog.skipped?.count && <tr><th>Skipped cards</th><td>{catalog.skipped.count}: {catalog.skipped.names.join(", ")}</td></tr>}
+          </tbody></table>
+        )}
+        {catalog && !catalog.updatedAt && <p className="note">Card data, rulings, tags and prices, about 400 MB to download.</p>}
+        <div className="btnrow">
+          <button type="button" className="btn primary" disabled={catalog?.update.isUpdating} onClick={update}>{catalog && !catalog.updatedAt ? "Download the card database" : "Update now"}</button>
+        </div>
         <NumberSetting id="adm-interval" label="Update every" value={overview.settings.updateIntervalHours} locked={overview.locks.updateIntervalHours} min={0} max={8760} unit="hours (0 is off)"
           onSave={(updateIntervalHours) => void save({ updateIntervalHours }, updateIntervalHours ? `Card database updates every ${updateIntervalHours} hours` : "Scheduled updates turned off")} />
         <Locked by={overview.locks.updateIntervalHours} />
       </Section>
-      <CardLanguages overview={overview} save={save} />
-      <DatabaseParts />
+      <Pictures overview={overview} save={save} reload={reload} empty={!catalog?.printingCount} />
+      <CardLanguages overview={overview} save={save} catalog={catalog} />
+      <OtherCardData catalog={catalog} />
     </>
   );
 }
 
-function PicturesTab({ overview, save, reload }: TabProps) {
+/** The picture sizes kept on the server, their downloads and their folder. */
+function Pictures({ overview, save, reload, empty }: TabProps & { empty: boolean }) {
   const store = useApp();
   const { adoptPictureProgress } = store;
   const [summary, setSummary] = useState(overview.pictures);
@@ -600,27 +570,22 @@ function PicturesTab({ overview, save, reload }: TabProps) {
   };
   const status = summary.status;
   return (
-    <>
-      <h1>Pictures</h1>
+    <Section title="Pictures">
       <SizeChecks summary={summary} chosen={overview.settings.pictureSizes} onChange={(sizes) => void changeSizes(sizes)} />
-      <div className="btnrow"><button type="button" className="btn small" onClick={() => void call("/api/admin/pictures/estimate", "POST", "Picture sizes measured")}>Measure sizes</button></div>
-      <Section title="Downloads">
-        <p role="status">{status.running ? `Downloading ${status.size ? SIZE_NAMES[status.size][0].toLowerCase() : ""} pictures: ${status.done.toLocaleString()} of ${status.total.toLocaleString()}${status.failed ? `, ${status.failed} failed` : ""}`
-          : status.paused ? "Paused" : overview.settings.pictureSizes.length ? "Up to date" : "No picture sizes chosen"}</p>
-        {status.lastError && <p className="note err">{status.lastError}</p>}
-        <div className="btnrow">
-          {status.paused
-            ? <button type="button" className="btn" onClick={() => void call("/api/admin/pictures/resume", "POST", "Picture downloads resumed")}>Resume</button>
-            : <button type="button" className="btn" onClick={() => void call("/api/admin/pictures/pause", "POST", "Picture downloads paused")}>Pause</button>}
-        </div>
-        <NumberSetting id="adm-minfree" label="Minimum free space" value={overview.settings.minFreeGb} min={1} max={10000} unit="GB"
-          onSave={(minFreeGb) => void save({ minFreeGb }, `Downloads stop below ${minFreeGb} GB free`)} />
-      </Section>
-      <Section title="Picture folder">
-        <FolderRow summary={summary} onChoose={(path) => void call("/api/admin/pictures/move", "POST", "Moving pictures. The old folder is left for you to delete.", { path })} />
-        {summary.moving && <p className="note">{summary.moving.error ? `Move failed: ${summary.moving.error}` : summary.moving.copied ? `Pictures now in ${summary.moving.to}. The old folder can be deleted.` : `Copying pictures to ${summary.moving.to}`}</p>}
-      </Section>
-    </>
+      <p role="status">{status.running ? `Downloading ${status.size ? SIZE_NAMES[status.size][0].toLowerCase() : ""} pictures: ${status.done.toLocaleString()} of ${status.total.toLocaleString()}${status.failed ? `, ${status.failed} failed` : ""}`
+        : status.paused ? "Downloads paused" : !overview.settings.pictureSizes.length ? "No picture sizes chosen" : empty ? "Pictures download after the card database" : "Pictures are up to date"}</p>
+      {status.lastError && <p className="note err">{status.lastError}</p>}
+      <div className="btnrow">
+        {status.paused
+          ? <button type="button" className="btn" onClick={() => void call("/api/admin/pictures/resume", "POST", "Picture downloads resumed")}>Resume downloads</button>
+          : <button type="button" className="btn" onClick={() => void call("/api/admin/pictures/pause", "POST", "Picture downloads paused")}>Pause downloads</button>}
+        <button type="button" className="btn" onClick={() => void call("/api/admin/pictures/estimate", "POST", "Picture sizes measured")}>Measure sizes</button>
+      </div>
+      <NumberSetting id="adm-minfree" label="Minimum free space" value={overview.settings.minFreeGb} min={1} max={10000} unit="GB"
+        onSave={(minFreeGb) => void save({ minFreeGb }, `Downloads stop below ${minFreeGb} GB free`)} />
+      <FolderRow summary={summary} onChoose={(path) => void call("/api/admin/pictures/move", "POST", "Moving pictures. The old folder is left for you to delete.", { path })} />
+      {summary.moving && <p className="note">{summary.moving.error ? `Move failed: ${summary.moving.error}` : summary.moving.copied ? "Pictures moved. The old folder can be deleted." : `Copying pictures to ${summary.moving.to}`}</p>}
+    </Section>
   );
 }
 
