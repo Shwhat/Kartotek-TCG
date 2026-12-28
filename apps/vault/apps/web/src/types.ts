@@ -272,7 +272,7 @@ export type BackupSummary = {
 
 export type User = { id: number; name: string; admin?: boolean; mustChange?: boolean };
 
-export type View = "home" | "cards" | "collection" | "library" | "deck" | "play" | "trade" | "proxies" | "purchases" | "wiki" | "forge" | "about" | "admin";
+export type View = "home" | "cards" | "collection" | "library" | "deck" | "play" | "trade" | "proxies" | "purchases" | "wiki" | "forge" | "about" | "admin" | "settings";
 export type CollectionTab = "cards" | "sealed" | "completion" | "missing" | "stats" | "notes";
 export type DeckTab = "cards" | "add" | "ownership" | "stats" | "playtest" | "notes" | "history";
 export type DeckView = "list" | "text" | "stacks" | "grid";

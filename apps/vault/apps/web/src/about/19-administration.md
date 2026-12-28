@@ -1,6 +1,6 @@
 # Administration
 
-Administration holds the settings that apply to the whole server: accounts, sign-up, the card database, card pictures, backups, devices, security and the server itself. Only admin accounts can open it.
+Administration holds the settings that apply to the whole server: accounts, sign-up, the card database, card pictures, backups, devices, security and the server itself. Only admin accounts can open it. Your own choices, such as the theme and scanner settings, are in **Settings...** in the account menu; see [Settings and shortcuts](/about/settings-and-shortcuts).
 
 ## Admins
 

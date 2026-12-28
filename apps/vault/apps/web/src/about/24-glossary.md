@@ -37,7 +37,7 @@
 | Rarity colors | Drawing an SVG set symbol in the colors of the card's rarity |
 | Suggestions | Names, types, keywords or artists offered under a text field while typing |
 | Card list | The smaller copy of the card database that the Android app keeps on the phone for offline search and scanning |
-| Device | A phone signed in with the Android app, listed in Devices... |
+| Device | A phone signed in with the Android app, listed in Settings |
 | Offline | The state of the Android app when the server cannot be reached; it works from its copy of the library |
 | Sync | Sending changes made on a phone to the server, then updating the phone's copy |
 | Waiting change | A change made on a phone and not yet sent to the server |

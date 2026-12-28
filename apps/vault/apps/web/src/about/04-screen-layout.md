@@ -8,7 +8,7 @@ From top to bottom: the title bar with the menus, the mode tabs, the main area (
 
 ## Title bar and menus
 
-The title bar shows the program name, the server name when one is set in Administration, the **File**, **View** and **Help** menus, the name of the open deck (or of the open project in Forge), and the account menu on the right (your user name). An amber count beside your user name shows offers waiting in your Inbox. The account menu holds **Inbox...** (with the number waiting), **Change password...**, **Devices...**, **Administration...** (admins only, see [Administration](/about/administration)), every workspace (such as Deck building workspace, checked when in use), **Save workspace...**, **Manage workspaces...**, **Reset panels** and **Sign out**.
+The title bar shows the program name, the server name when one is set in Administration, the **File**, **View** and **Help** menus, the name of the open deck (or of the open project in Forge), and the account menu on the right (your user name). An amber count beside your user name shows offers waiting in your Inbox. The account menu holds **Inbox...** (with the number waiting), **Settings...**, **Administration...** (admins only, see [Administration](/about/administration)), every workspace (such as Deck building workspace, checked when in use), **Save workspace...**, **Manage workspaces...**, **Reset panels** and **Sign out**.
 
 Click a menu to open it. While a menu is open, pointing at another menu opens that one. Each command shows its shortcut on the right, and a check mark shows a choice that is on. Esc or a click elsewhere closes the menu. The menus are the same on every tab. A command that cannot be used right now is grayed out.
 
@@ -72,7 +72,7 @@ Commands for one collection, deck, card or trade are where that thing is shown: 
 | Export missing deck cards (text) (Missing text) | Export missing on the Ownership tab |
 | Open deck... | Ctrl+O, the deck switcher |
 | Add to deck, Add to wishlist, Add as proxy | The Add buttons on search results and the Card panel, D, W |
-| Inbox..., Change password..., Devices..., Administration... (Inbox, Password, Devices, Administration) | The account menu |
+| Inbox..., Settings..., Administration... (Inbox, Settings, Administration) | The account menu |
 
 ## Right-click menus
 
@@ -200,7 +200,7 @@ Below 900 pixels wide, and always in the Android app, the title bar, menus, mode
 - The current view, filling the screen. Phones open on Home. The card search adds a **Filters** button under the search box.
 - A bottom tab bar: **Home**, **Search**, **Collection**, **Decks**, **Play**, **Trade**, **Proxies** and **Scan**. Search is card search. Decks shows the open deck, with the deck switcher at the top. Play opens the [solo game](/about/play). Scan opens the camera scanner in place of the view (see [Scanning cards](/about/scanning-cards)). Purchases and Wiki open from their buttons on Home and from the View section of the Menu.
 - Tapping a card opens its card page (except while picking rows).
-- **Menu** opens a sheet with one section per menu (File, View, Help). Tapping a section opens it. The last section, **Account**, is open and holds Inbox, Change password, Devices and Sign out; the Android app adds Sync now, Notifications and Check for updates. Commands that cannot be used right now are grayed out.
+- **Menu** opens a sheet with one section per menu (File, View, Help). Tapping a section opens it. The last section, **Account**, is open and holds Inbox, Settings, Administration (admins only) and Sign out; the Android app adds Sync now, Notifications and Check for updates. Commands that cannot be used right now are grayed out.
 - Sheets that slide up from the bottom: **Filters**, **Menu** and the scanned list in the scanner. Close a sheet with **Close**, by tapping outside it, or with Esc.
 - In a collection, **Select several cards** in **Options** turns on checkboxes; tap rows to pick them and use the bar above the list to move them, add them to a deck or remove them.
 - Messages appear as a short banner above the tab bar.

@@ -1,5 +1,12 @@
 # Release notes
 
+## Your settings in one place
+
+- **Settings...** in the account menu opens a page with your own settings: account, appearance, prices, search, collections, decks, scanner, proxies and Library. They apply to your account only.
+- **Change password** and your signed-in phones moved from the account menu to the Account page of Settings.
+- **Administration...** is in its own group of the account menu, shown only to admins, and holds what applies to the whole server.
+- The View menu and the Options in each tab still work and change the same settings.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.

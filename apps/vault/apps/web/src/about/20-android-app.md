@@ -17,14 +17,14 @@ Use an https address when your server has one. A server on your home network can
 The phone signs in once. The server gives it its own device sign-in, which the phone keeps in encrypted app storage; the password is not stored. The device sign-in has no expiry. It ends when:
 
 - you choose **Sign out** on the phone (Menu, Account),
-- you remove the phone in **Devices...**,
+- you remove the phone in **Settings...**,
 - you change your password on another device (every phone except the one making the change is signed out).
 
 A phone that is signed out shows the first-run screen again.
 
 ### Devices
 
-**Devices...** (Menu, Account on the phone, or the account menu on the desktop) lists every phone signed in to your account, with the time it last reached the server. **This phone** marks the phone you are using. **Remove** signs that phone out at its next connection; removing this phone signs it out at once.
+**Your phones** in **Settings...** (Menu, Account on the phone, or the account menu on the desktop) lists every phone signed in to your account, with the time it last reached the server. **This phone** marks the phone you are using. **Remove** signs that phone out at its next connection; removing this phone signs it out at once.
 
 ## Using the app
 
@@ -116,7 +116,7 @@ The scanner works as described in [Scanning cards](/about/scanning-cards), with 
 
 ## Notifications
 
-**Notifications...** (Menu, Account) has two settings, kept on the phone:
+**Notifications...** (Menu, Account, also in **Settings...**) has two settings, kept on the phone:
 
 | Setting | Default | Meaning |
 |---|---|---|

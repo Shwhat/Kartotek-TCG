@@ -1,5 +1,21 @@
 # Settings and shortcuts
 
+## The Settings page
+
+**Settings...** in the account menu (your user name at the top right, or Menu on the phone) holds your own settings. They apply to your account only. Settings for the whole server are in [Administration](/about/administration), which only admins see.
+
+| Page | What is on it |
+|---|---|
+| Account | Change password, your signed-in phones, and notifications in the Android app |
+| Appearance | Theme, prices on pictures, card layout |
+| Prices | Main price source, buylist prices in lists |
+| Search, collections and decks | Grouping, sorting, layout and card size, every printing, and which printings searches show |
+| Scanner | Every scanner setting, and the condition and language of new scans |
+| Proxies | The print list's order and layout, and the sheet settings |
+| Library | Tracking physical locations, and the layout of Library cards |
+
+The View menu and the Options in each tab change the same settings, so use whichever is closer. Changes are saved at once. **Close** or Esc goes back to where you were.
+
 ## Preferences
 
 Preferences are saved for your account on the server and follow you to every browser and device. Theme, card layout, list groupings, sorts, Show every printing, scanner settings, the proxy sheet and saved workspaces also change at once on the other pages and devices open for your account; where each device is working (the open collection or deck and where new cards go) stays its own until it is reloaded. The scanned list is kept on each device (see [Scanning cards](/about/scanning-cards)).

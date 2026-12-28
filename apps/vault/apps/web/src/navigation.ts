@@ -1,6 +1,6 @@
 import type { View } from "./types";
 
-const views = new Set<View>(["home", "cards", "collection", "library", "deck", "play", "trade", "proxies", "purchases", "wiki", "admin"]);
+const views = new Set<View>(["home", "cards", "collection", "library", "deck", "play", "trade", "proxies", "purchases", "wiki", "admin", "settings"]);
 export type ItemView = "collection" | "deck" | "trade" | "purchases" | "wiki";
 const itemViews = new Set<View>(["collection", "deck", "trade", "purchases", "wiki"]);
 export const isItemView = (view: View): view is ItemView => itemViews.has(view);
