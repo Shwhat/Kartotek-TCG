@@ -49,7 +49,7 @@ Preferences are saved for your account on the server and follow you to every bro
 | Deck view | List, Text, Stacks, Grid | List | The deck's Cards tab |
 | Deck groups | Type, Mana value, Color, Rarity, Tag, None | Type | Group on the deck's Cards tab |
 | Deck sort | Name, Mana value, Price | Name | Sort on the deck's Cards tab |
-| Prices on pictures | On, Off | Off | View menu |
+| Prices on pictures | On, Off | On | View menu |
 | Print list sort | Order added, Name, Set, Mana value, Rarity, Color, Price, Count | Order added | Sort on the Print tab |
 | Print list layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Options on the Print tab |
 | Printing chooser layout and card size | Grid, List, Binder; Small, Medium, Large | Grid, Medium | Options in the printing chooser |

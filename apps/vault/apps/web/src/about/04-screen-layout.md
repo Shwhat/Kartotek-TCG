@@ -244,13 +244,13 @@ The things that can be placed:
 
 | Item | Holds |
 |---|---|
-| Count and Owned | The number of copies (such as 2x) or, in card search, OWNED with every copy you own (the tooltip splits it by finish) |
+| Count and Owned | The number of copies (such as 1x or 2x) or, in card search, OWNED with every copy you own (the tooltip splits it by finish) |
 | Printings | N printings in card search |
-| Finish and copy details | FOIL, ETCHED and special foils, condition, language, Proxy and the number for trade |
+| Finish and copy details | REGULAR, FOIL, ETCHED and special foils, condition, language, Proxy and the number for trade |
 | Status marks | Missing, Upgrade wanted, Owned and Other version owned, In deck, Printing removed, Custom |
 | Finish lines | The lines under a picture that stands for more than one kind of copy (such as REGULAR 1 and FOIL 1), one per kind, to pick one. With Finish lines hidden, clicking such a picture asks which kind of copy, listing each with its finish and count |
 | Library roles | Role bubbles on Physical Library pictures; move or hide them without changing classifications |
-| Price | The price, when Prices on pictures is on |
-| Buttons | The add buttons (+ name, + Wishlist) or the print list count and Remove |
+| Price | The price, for a card with a known price. With Prices on pictures off it is in Hidden; giving it a place turns prices on |
+| Buttons | The add buttons (+ name, + Wishlist) or the print list count and Remove. Pictures in Collections and Decks have no buttons; right-click a card for its commands |
 
 Drag an item to a place, or click an item and then a place; dropping it on another item puts it before that one. **Same layout everywhere** (on by default) uses one layout for every section; turned off, a section choice (Card search, Collections, Library, Decks, Trade, Proxies) sets each on its own, starting from the current layout. **Reset to default** puts the pips in one row under the picture with the price at its right, finish lines and Library roles on the second line, and buttons at the bottom. Older layouts gain newly introduced bubbles on the second line while preserving existing placements; the new Library section inherits Collections. The layout is kept per account and used on every device.

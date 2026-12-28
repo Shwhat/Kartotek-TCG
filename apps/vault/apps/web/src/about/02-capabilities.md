@@ -39,7 +39,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Keep any number of collections per account, each with a name and description. Every account starts with a Main collection.
 - Add any printing as a regular, foil or etched copy with Enter, a double-click or one add button that names where the card goes (+ name) and opens the printing chooser with the shown printing selected; a card with one printing skips the printing chooser: with one finish it is added at once, with more only the finish is asked.
 - See where cards go: an Adding here mark in the Collections and Decks panels, and ADDING TO in the status bar, which switches between the open deck and the target collection. Cycle the collections with C.
-- See one picture per printing in Grid and Binder, with a pip bar under the picture for the count, FOIL or ETCHED, condition, language, Proxy and the number for trade, so the pips never cover the card. A printing held as more than one kind of copy gets a line under the picture for each, with its pips and count. Card pictures show no prices; the List layout has them.
+- See one picture per printing in Grid and Binder, with a pip bar under the picture for the count, finish, condition, language, Proxy, the number for trade and the price, so the pips never cover the card. A printing held as more than one kind of copy gets a line under the picture for each, with its pips and count.
 - Change the printing or finish of all or some copies (such as one of two copies to the foil version), keeping their count, condition, language, trade marks and details, and choose whether the decks they fill change too or keep their version.
 - Right-click or long press a collection (panel or switcher) to open, rename, change settings, send, export, delete or leave it.
 - Record each copy's finish (regular, foil or etched), condition (Mint to Damaged) and language with Copy details.
@@ -249,7 +249,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - A pip bar under every card picture (above each picture in deck Stacks) holds all the pips, so nothing covers the card.
 - Card layout (View menu): drag the count, printings, finish, status marks, price and buttons to the corners of the picture, the row under it (left or right), a second line or the bottom, or hide them; one layout for every section or one per section (Card search, Collections, Decks, Trade, Proxies).
 - Live updates: changes made in the app, on another device or by someone sharing a collection or deck show on open pages within a second or two, without reloading.
-- Prices on pictures (View menu): a price pip on every card picture, off by default.
+- Prices on pictures (View menu): a price pip on every card picture, on by default.
 
 ### Android app
 

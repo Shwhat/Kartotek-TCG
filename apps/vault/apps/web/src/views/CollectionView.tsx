@@ -284,8 +284,7 @@ function CopyPips({ entry, regular = false }: { entry: CollectionEntry; regular?
 
 /**
  * One picture for a printing, with pips on it for the count, finish and other copy details. When the printing is held
- * as more than one kind of copy, a line for each sits under it to pick one. No prices are shown on pictures; the List
- * layout has them. Clicking the picture selects the first copy. Used by the binder and the grid.
+ * as more than one kind of copy, a line for each sits under it to pick one. Clicking the picture selects the first copy. Used by the binder and the grid.
  */
 function Stack({ entries }: { entries: CollectionEntry[] }) {
   const store = useApp();
@@ -311,7 +310,11 @@ function Stack({ entries }: { entries: CollectionEntry[] }) {
   return (
     <CardFrame section="collection" className={active ? "stackcell active" : "stackcell"} picture={picture} pieces={{
       count: <CountPip count={count} />,
-      finish: split ? entries.map((entry) => <FinishBadge key={entryKey(entry)} finish={entry.foil} promoTypes={entry.promo_types} />) : <CopyPips entry={first} />,
+      // the finish lines already name REGULAR; without them the pips do
+      finish: split
+        ? entries.map((entry) => (linesShown ? <FinishBadge key={entryKey(entry)} finish={entry.foil} promoTypes={entry.promo_types} />
+          : <FinishPip key={entryKey(entry)} finish={entry.foil} promoTypes={entry.promo_types} />))
+        : <CopyPips entry={first} regular />,
       marks: first.removed ? <RemovedPip onChange={() => changeEntryPrinting(store, first)} /> : null,
       price: <PricePip price={copyPrice(first, store.prefs.currency)} />,
       lines: split && (

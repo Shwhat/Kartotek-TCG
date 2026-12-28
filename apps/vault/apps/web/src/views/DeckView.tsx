@@ -214,7 +214,6 @@ function PictureMarks({ cards, missing, total }: { cards: DeckCard[]; missing: n
 /**
  * One picture for a printing in the deck, with pips on it: the count, the finish, Missing and the owned marks. In Grid
  * (`lines`) a printing held in more than one finish also gets a line for each finish under it, to pick one.
- * No prices are shown on pictures; the List view has them.
  */
 function Picture({ cards, flag, lines = false }: { cards: DeckCard[]; flag?: string; lines?: boolean }) {
   const store = useApp();
@@ -243,7 +242,9 @@ function Picture({ cards, flag, lines = false }: { cards: DeckCard[]; flag?: str
   return (
     <CardFrame section="deck" above={!lines} className={lines ? "stackcell dstack" : "dstack"} picture={picture} pieces={{
       count: <CountPip count={total} />,
-      finish: cards.map((item) => <FinishBadge key={item.entry_id} finish={item.finish} promoTypes={item.promo_types} />),
+      // Stacks leaves REGULAR out, to keep the strip above each card on one line; so do pictures whose finish lines name it
+      finish: cards.map((item) => (!lines || (split && linesShown) ? <FinishBadge key={item.entry_id} finish={item.finish} promoTypes={item.promo_types} />
+        : <FinishPip key={item.entry_id} finish={item.finish} promoTypes={item.promo_types} />)),
       marks: <PictureMarks cards={cards} missing={missing} total={total} />,
       price: <PricePip price={cardPrice(card, store.prefs.currency)} />,
       lines: split && (

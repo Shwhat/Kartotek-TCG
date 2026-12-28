@@ -192,7 +192,7 @@ export function removeCard(store: Store, name: string, quantity: number, apply: 
 
 /** The count in a picture's pip bar, when more than one copy is shown. Used by every picture view. */
 export function CountPip({ count }: { count: number }) {
-  return count > 1 ? <span className="badge pipcount" title={`${count} copies`}>{count}x</span> : null;
+  return count > 0 ? <span className="badge pipcount" title={count === 1 ? "1 copy" : `${count} copies`}>{count}x</span> : null;
 }
 
 /**
