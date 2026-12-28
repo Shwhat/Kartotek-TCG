@@ -123,13 +123,13 @@ try {
   await link('New project').click();
   await name.fill('Sample divider');
   await editor.waitFor();
-  await pick('View','Kartotek Dark');
+  await pick('View','Dark');
   await page.locator('html[data-theme=dark]').waitFor();
   const frame = editor.contentFrame();
   await frame.locator('html[data-theme=dark]').waitFor();
   assert.equal(await frame.locator('#menubar').isVisible(),false);
   assert.deepEqual(await menus(),everywhere);
-  assert.equal(await checked('View','Kartotek Dark'),true);
+  assert.equal(await checked('View','Dark'),true);
   assert.equal(await chosen('View','3D preview'),true);
   await choose('View','2D layout');
   await frame.locator('[data-view="2d"].on').waitFor();
@@ -359,7 +359,7 @@ try {
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
   await mobile.getByRole('button',{name:'Menu',exact:true}).click();
   await mobile.locator('.pmenu summary').getByText('View',{exact:true}).click();
-  await mobile.locator('.pmenu').getByRole('button',{name:'Kartotek Light',exact:true}).click();
+  await mobile.locator('.pmenu').getByRole('button',{name:'Light',exact:true}).click();
   await mobile.locator('html[data-theme=light]').waitFor();
   await mobile.locator('.pmenu').waitFor({state:'detached'});
   const small = mobile.frameLocator('iframe[title="Forge project editor"]');

@@ -22,7 +22,8 @@ Preferences are saved for your account on the server and follow you to every bro
 
 | Setting | Choices | Default | Where to change it |
 |---|---|---|---|
-| Theme | Light, Dark, System, Kartotek Light, Kartotek Dark, Kartotek System. The two System choices follow your device between light and dark. | Kartotek Light | View menu, phone Menu |
+| Theme | Light, Dark, System. System follows your device between light and dark. | Light | View menu, phone Menu, Settings, Appearance |
+| Kartotek colors | On: brown and brass. Off: white, gray and blue. Works with every theme. | On | View menu, phone Menu, Settings, Appearance |
 | Track actual physical locations | On, Off | Off | Library settings; turning off retains allocations |
 | Decimal taxonomy order and codes | Category/role display order and independently editable filing codes | Initial 50-node taxonomy | Library settings, Taxonomy collection; changes are saved per collection |
 | Library sharing | On, Off | Off | Library settings; only the collection owner can change sharing |

@@ -18,7 +18,7 @@ import { addDeckToCollectionDialog } from "./components/ItemMenus";
 import { preconCollectionDialog, preconDeckDialog } from "./components/Precons";
 import { barcodeDialog, virtualPacksDialog } from "./components/PurchaseDialogs";
 import { refreshCardSearches } from "./card-search";
-import { type Prefs, savePrefsNow, type Theme } from "./prefs";
+import { type Prefs, savePrefsNow, type ThemeMode, themeOf, themeParts } from "./prefs";
 import { editTextDialog, formatDialog, tagsDialog } from "./components/DeckDialogs";
 import { entryKey } from "./library-state";
 import { exportDialog, importPages, newPageDialog, newPageFromWeb, openWikiPage, templatesDialog } from "./components/NotesPane";
@@ -141,9 +141,10 @@ export function useActions(store: Store): Record<string, Action> {
         else store.showPanel(panel);
       },
     });
-    const theme = (value: Theme, label: string, icon: string): Action => ({
-      label, icon, on: prefs.theme === value,
-      run: () => { store.setPrefs({ theme: value }); store.flash(`${label} theme`); },
+    const { mode, kartotek } = themeParts(prefs.theme);
+    const theme = (value: ThemeMode, label: string, icon: string): Action => ({
+      label, icon, on: mode === value,
+      run: () => { store.setPrefs({ theme: themeOf(value, kartotek) }); store.flash(`${label} theme`); },
     });
     const allTrade = markable.length > 0 && markable.every((item) => item.trade >= item.quantity && !item.proxy);
     const deckCard = store.view === "deck" && store.selection?.view === "deck" ? deck?.cards.find((card) => String(card.entry_id) === store.selection?.key) ?? null : null;
@@ -446,12 +447,13 @@ export function useActions(store: Store): Record<string, Action> {
         label: store.redoStack.length ? `Redo ${store.redoStack[store.redoStack.length - 1]!.label}` : "Redo", short: "Redo", icon: "redo", key: "Ctrl+Y",
         disabled: !store.redoStack.length, run: () => void store.redo(),
       },
-      "theme.light": theme("plain-light", "Light", "sun"),
-      "theme.dark": theme("plain-dark", "Dark", "theme"),
-      "theme.system": theme("plain-system", "System", "system"),
-      "theme.kartotekLight": theme("light", "Kartotek Light", "sun"),
-      "theme.kartotekDark": theme("dark", "Kartotek Dark", "theme"),
-      "theme.kartotekSystem": theme("system", "Kartotek System", "system"),
+      "theme.light": theme("light", "Light", "sun"),
+      "theme.dark": theme("dark", "Dark", "theme"),
+      "theme.system": theme("system", "System", "system"),
+      "theme.kartotek": {
+        label: "Kartotek colors", icon: "collection", on: kartotek,
+        run: () => { store.setPrefs({ theme: themeOf(mode, !kartotek) }); store.flash(kartotek ? "Kartotek colors off" : "Kartotek colors on"); },
+      },
       "panel.filters": panelAction("filters"),
       "panel.collections": panelAction("collections"),
       "panel.decks": panelAction("decks"),

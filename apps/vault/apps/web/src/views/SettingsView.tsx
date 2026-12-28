@@ -7,7 +7,6 @@ import { ScanSettingRows } from "../components/CardScanner";
 import { ListOptionRows } from "../components/GroupedList";
 import { LayoutRows, Segments } from "../components/Options";
 import { choices, Picker } from "../components/Picker";
-import { MENUS } from "../menus";
 import { SearchVisibilityChoices } from "../panels/Panels";
 import type { Prefs } from "../prefs";
 import { PRINT_SORTS, type PrintSort } from "../proxy-print";
@@ -94,8 +93,8 @@ function AccountTab({ actions }: { actions: Actions }) {
   );
 }
 
-// the themes come from the View menu, so both always offer the same ones
-const THEMES = MENUS.flatMap((menu) => menu.items).filter((id) => id.startsWith("theme."));
+// the same actions as the View menu, so both always say the same
+const THEMES = ["theme.light", "theme.dark", "theme.system"];
 
 function AppearanceTab({ actions }: { actions: Actions }) {
   const store = useApp();
@@ -105,6 +104,7 @@ function AppearanceTab({ actions }: { actions: Actions }) {
         <div className="prow"><label htmlFor="set-theme">Theme</label>
           <Picker id="set-theme" label="Theme" value={THEMES.find((id) => actions[id]?.on) ?? ""} onChange={(id) => actions[id]?.run()}
             options={choices(THEMES.map((id): [string, string] => [id, actions[id]?.label ?? id]))} /></div>
+        <Check label="Kartotek colors" checked={!!actions["theme.kartotek"]?.on} onChange={() => actions["theme.kartotek"]?.run()} />
       </Section>
       <Section title="Card pictures">
         <Check label="Prices on pictures" checked={store.prefs.pricesOnPictures} onChange={(pricesOnPictures) => store.setPrefs({ pricesOnPictures })} />

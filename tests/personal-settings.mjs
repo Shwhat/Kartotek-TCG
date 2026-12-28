@@ -63,6 +63,10 @@ try {
   await pick('Theme', 'Dark');
   await until(() => page.evaluate(() => document.documentElement.dataset.theme === 'dark'), 'the theme changes at once');
   await capture(page, 'settings-appearance-dark');
+  const style = () => page.evaluate(() => document.documentElement.dataset.style ?? 'kartotek');
+  assert.equal(await style(), 'kartotek');
+  await view.getByLabel('Kartotek colors').uncheck();
+  await until(async () => await style() === 'plain', 'the colors change at once');
   await pick('Theme', 'Light');
   await view.getByLabel('Prices on pictures').check();
   await go('Prices');
@@ -78,6 +82,26 @@ try {
   await capture(page, 'settings-proxies');
   await go('Library');
   await view.getByLabel('Track actual physical locations').check();
+  // beside docked panels in a narrow window, every choice stays readable and inside the page
+  const toc = view.getByRole('navigation');
+  for (const width of [1400, 1100, 960]) {
+    await page.setViewportSize({ width, height: 900 });
+    await until(async () => await toc.isVisible() === (width === 1400), 'the list of pages makes room');
+    for (const name of ['Account', 'Appearance', 'Prices', 'Search, collections and decks', 'Scanner', 'Proxies']) {
+      if (width === 1400) await go(name);
+      else await pick('Settings page', name);
+      await view.getByRole('heading', { name, exact: true, level: 1 }).waitFor();
+      const cut = () => view.locator('.setpage').evaluate((box) => {
+        const edge = box.getBoundingClientRect().right;
+        return [...box.querySelectorAll('.prow .btn, .prow .picker, .prow input, .prow .seg')].filter((item) => item.getBoundingClientRect().right > edge
+          || [...item.querySelectorAll('.pkval')].some((part) => part.scrollWidth > part.clientWidth + 1)).map((item) => item.textContent || item.id);
+      });
+      assert.deepEqual(await cut(), [], `${name} at ${width}`);
+      if (width !== 1400 && name === 'Appearance') await capture(page, `settings-narrow-${width}`);
+    }
+  }
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await toc.waitFor();
   const kept = (value) => value.pricesOnPictures && value.mainPriceSource === 'cardkingdom' && value.searchAllPrintings && value.scanVibrate === false && value.proxySheet?.paper === 'a4' && value.libraryTracking && value.theme === 'plain-light';
   await until(async () => kept(await prefs(admin)), 'the choices are saved');
 

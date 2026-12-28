@@ -9,6 +9,12 @@
 - Drawers with a strongly softened angled pull export as 3MF again.
 - Dividers with a hexagon, circle, square or diamond pattern export at sizes that failed before. Some sizes, such as 80 x 87 mm with hexagons, used to stop with an error.
 
+## Simpler theme choices
+
+- **View** and **Settings**, **Appearance** now have one choice of **Light**, **Dark** or **System**, and a **Kartotek colors** switch that works with each of them.
+- With the switch on you get the Kartotek look, with it off the plain one. Your account keeps the look it had.
+- **Settings**, **Administration** and the guide no longer cut off choices when open panels leave them little room. The list of pages becomes a menu at the top of the page.
+
 ## Plain light and dark themes
 
 - **View** has new plain **Light** and **Dark** themes, in white, gray and blue. **System** follows your device between them.
