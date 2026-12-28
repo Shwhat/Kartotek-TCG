@@ -233,6 +233,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Type a web address, Could not fetch the page. | New page from web address... with an empty address, or the page could not be fetched | Type the address; for pages behind a sign-in, copy and paste instead |
 | Could not export the pages. | The export failed | Try again |
 | No card named name in the card database | Clicking a card link whose card is not in the card database | Change the link to a card name in the database |
+| The rules could not be downloaded / Could not check the rules | The server could not reach Wizards of the Coast, or the rules file could not be read | Check the server's internet connection, then use **Try again** or **Check for new rules** |
 | Someone changed the page meanwhile. Try again. | Rename... while another save changed the page | Rename it again |
 
 ## Problems reported by the server

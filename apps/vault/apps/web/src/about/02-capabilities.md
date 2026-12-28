@@ -140,6 +140,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Notes on every deck and collection (the Notes tab; a deck's top page is its description), and pages not attached to anything, in trees of child pages.
 - A rich text editor with a toolbar and typed shortcuts: headings, bold, italic, strikethrough, code, lists, checklists, quotes, code blocks, dividers, tables, web links, page links (`[[`), card links with the card's picture, and pictures that are pasted, dropped or chosen. Pages save themselves and are stored as markdown.
 - The Wiki tab: search across every page, Pinned, Recent, and the Decks, Collections and My pages sections, with drag and drop to reorder pages and move them between decks, collections and My pages.
+- The official Magic rules in the Wiki, with search by word or rule number, links between rules, the Glossary, and new versions picked up by themselves.
 - Built-in templates (Deck primer, Combo, Sideboard guide, Collection plan) and your own, from Save as template....
 - History of each page with Restore, and a choice of which text to keep when two people save the same page.
 - Notes follow sharing; My pages stay private.

@@ -17,7 +17,7 @@ The Android client is under development.
 | **Decks** | Your decks, built with Quick add, text editing, tags, views and format checks, with cards in the commander zone, main deck, sideboard or maybeboard, linked to the collection copies that fill them |
 | **Trade** | Saved trades: what you give and what you get with prices and a balance, completed in one step or sent to another account, wishlist matches and a public trade binder |
 | **Purchases** | Everything bought, sold and traded, with Spent, Received, Value now and Gain or loss over time |
-| **Wiki** | Notes pages in trees: each deck's and collection's notes, such as primers and sideboard guides, and your own pages, with links between pages and to cards |
+| **Wiki** | Notes pages in trees: each deck's and collection's notes, such as primers and sideboard guides, and your own pages, with links between pages and to cards. It also holds the official Magic rules |
 | **Proxies** | A print list of proxies with sheet settings, a page preview and PDF and MakePlayingCards exports, and the card maker for custom cards that join the card database |
 | **Forge** | Projects with printable labels, dividers and card drawers, with 3D files for your slicer and engineering drawings |
 | **Card database** | The local copy of the card catalog, with prices, price history, tags, the full Scryfall records and, optionally, card pictures, that search, imports and decks match against |

@@ -1,5 +1,12 @@
 # Release notes
 
+## Magic rules in the Wiki
+
+- Read the complete official Magic rules in the **Wiki** tab, under **Magic rules**: every section, the Glossary and the Credits.
+- **Search notes and rules** finds rules by word or by number, such as `702.19`, beside your notes.
+- Rule numbers in the text are links, and each rule has its own address to bookmark.
+- The rules are downloaded from Wizards of the Coast the first time someone opens the Wiki, and new versions are picked up by themselves. This needs an internet connection on the server.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.
