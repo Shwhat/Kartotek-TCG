@@ -202,9 +202,13 @@ try {
   await pick(user,'Sample layout workspace');
   await float.waitFor();
   assert.equal(await checked(user,'Sample layout workspace'),true);
+  assert.equal(await checked(user,'Deck building workspace'),false);
   // the other tabs keep their own panels, and cannot use these
   await tab('Search').click();
   await float.waitFor({state:'detached'});
+  // only the workspace in use is checked: the Forge one on the Forge tab, the other tabs' own elsewhere
+  assert.equal(await checked(user,'Sample layout workspace'),false);
+  assert.equal(await checked(user,'Deck building workspace'),true);
   await open('View');
   assert.equal(await row('Sets panel').getAttribute('aria-disabled'),'true');
   await page.keyboard.press('Escape');

@@ -3,6 +3,8 @@
 ## A shorter View menu
 
 - **Physical Library** and **Play workspace** are gone from the **View** menu. Open them with the **Library** and **Play** tabs.
+- The account menu checks only the workspace in use. The **Forge** workspace no longer stays checked on the other tabs.
+- On slow phones, the card scanner looks longer for the set and number before it asks which printing you have.
 
 ## The same menus and panels on every tab
 
