@@ -3,6 +3,7 @@
 import { buildApp } from './apps/server/src/app.js';
 import { BackgroundWork, report } from './apps/server/src/background.js';
 import { cardInsertStatement } from './apps/server/src/database.js';
+import { sampleRules } from './apps/server/src/rules-sample.js';
 import { chromium } from 'playwright';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -15,8 +16,14 @@ const kept = join(folder, 'kept');
 await mkdir(kept);
 const db = new DatabaseSync(join(folder, 'vault.sqlite'));
 const work = new BackgroundWork();
+// a stand-in for Wizards' site, with a made-up rulebook; no edition is out at first
+let edition = null;
+const notesFetcher = async (url) => {
+  if (!edition) throw new Error('The site was not found');
+  return { url, type: '', bytes: Buffer.from(url.endsWith('/rules') ? `<a href="https://media.wizards.com/2030/downloads/MagicCompRules ${edition[0]}.txt">TXT</a>` : sampleRules(edition[1])) };
+};
 const app = await buildApp(db, resolve('apps/web/dist'), undefined, undefined, {
-  passwordIterations: 1000, allowUnprotectedBootstrap: true, signup: true, pictureDownloads: false, mtgjsonSchedule: false, work,
+  passwordIterations: 1000, allowUnprotectedBootstrap: true, signup: true, pictureDownloads: false, mtgjsonSchedule: false, work, notesFetcher,
   databasePath: join(folder, 'vault.sqlite') });
 const baseURL = await app.listen({ host: '127.0.0.1', port: 0 });
 const browser = await chromium.launch();
@@ -117,6 +124,27 @@ try {
   await button('Skip').click();
   await button('Download it now').waitFor();
 
+  // the Magic rules: a failed download, the first one, no news, and a new edition
+  const rules = view.locator('.admsec').filter({ has: page.getByRole('heading', { name: 'Magic rules', exact: true }) });
+  await rules.getByText('The rules could not be downloaded: The site was not found').waitFor();
+  await rules.getByText('Not downloaded yet').waitFor();
+  edition = ['20300102', 'January 2, 2030'];
+  await rules.getByRole('button', { name: 'Download the rules' }).click();
+  await rules.getByText('January 2, 2030').waitFor();
+  await rules.getByRole('button', { name: 'Check for new rules' }).click();
+  await page.getByText('These are the current rules').first().waitFor();
+  edition = ['20300303', 'March 3, 2030'];
+  await rules.getByRole('button', { name: 'Check for new rules' }).click();
+  await rules.getByText('March 3, 2030').waitFor();
+  await page.getByText('Updated to the rules of March 3, 2030').first().waitFor();
+  edition = null;
+  await rules.getByRole('button', { name: 'Check for new rules' }).click();
+  await rules.getByText('Could not check the rules: The site was not found').waitFor();
+  await rules.getByText('March 3, 2030').waitFor();
+  edition = ['20300303', 'March 3, 2030'];
+  await rules.getByRole('button', { name: 'Check for new rules' }).click();
+  await rules.getByText('Could not check the rules').waitFor({ state: 'detached' });
+
   // each piece of information is shown once
   const text = await view.locator('.admpage').innerText();
   for (const once of ['Last update', 'Art tags', 'Oracle tags', 'Picture folder', 'free on the picture drive', 'Estimated download']) {
@@ -155,6 +183,8 @@ try {
   await view.getByRole('button', { name: /^Administration page:/ }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page fits a phone');
   await capture('phone');
+  await rules.scrollIntoViewIfNeeded();
+  await capture('phone-rules');
   assert.deepEqual(failures, []);
   console.log('Cards and pictures: pass');
 } finally {

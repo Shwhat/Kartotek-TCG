@@ -5,6 +5,7 @@ import { bytes } from "../bytes";
 import { type PictureStatus, picturesLeft, updateProgress } from "../downloads";
 import { choiceDialog, closeDialog, confirmDialog, customDialog, dialog } from "../components/Dialog";
 import { Picker } from "../components/Picker";
+import { RulesStatus } from "../components/RulesPages";
 import { useApp } from "../store";
 import { usePolling } from "../polling";
 import type { CatalogStatus } from "../types";
@@ -537,6 +538,7 @@ function CardsTab({ overview, save, reload }: TabProps) {
           onSave={(updateIntervalHours) => void save({ updateIntervalHours }, updateIntervalHours ? `Card database updates every ${updateIntervalHours} hours` : "Scheduled updates turned off")} />
         <Locked by={overview.locks.updateIntervalHours} />
       </Section>
+      <Section title="Magic rules"><RulesStatus /></Section>
       <Pictures overview={overview} save={save} reload={reload} empty={!catalog?.printingCount} />
       <CardLanguages overview={overview} save={save} catalog={catalog} />
       <OtherCardData catalog={catalog} />

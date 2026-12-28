@@ -1,5 +1,10 @@
 # Release notes
 
+## Update the Magic rules from Administration
+
+- **Administration**, **Cards and pictures** has a new **Magic rules** section. It shows the date the rules took effect and when Kartotek last looked for new ones.
+- **Check for new rules** there looks right away, like the button on a rules page in the Wiki.
+
 ## New starting settings in Forge
 
 - New Forge projects start with a ready toploader set: one stackable drawer module, a 76 x 100 mm label for its holder and an 80 x 87 mm divider. The module has 10 divider slots, 8 mm magnets, drawer stops, screw joints, dowels and an angled pull.
