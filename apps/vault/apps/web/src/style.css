@@ -1767,9 +1767,6 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 /* ---------- Settings ---------- */
 .setpage .prow{grid-template-columns:170px minmax(0,320px);margin:8px 0}
 .setpage .prow .seg{justify-self:start}
-.setpage .psheet{margin-top:18px;border-top:1px solid var(--line2);padding-top:10px}
-.setvisible label{display:inline-flex;align-items:center;gap:8px;margin:3px 0}
-.setvisible details{margin-top:6px}
 .setscan h4{margin:14px 0 6px}
 .setscan .picker,.setscan>.search{max-width:320px}
 .setscan .scancheck{min-height:30px;gap:8px}

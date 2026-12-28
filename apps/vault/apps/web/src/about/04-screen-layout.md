@@ -36,7 +36,7 @@ Deck updates in progress continue to refresh the selected deck when switching vi
 | Home | The Home view (Home) | |
 | Search | Card search (Card search) | 1 |
 | Collection | The open collection (Collection view) | 2 |
-| Library | Physical Library catalog and Library settings; see [Collections](/about/collections) | |
+| Library | Physical Library catalog, and sharing and filing codes; see [Collections](/about/collections) | |
 | Decks | The open deck (Deck view) | 3 |
 | Play | Try out a saved deck alone; see [Play](/about/play) | |
 | Trade | Trades (Trade view), with a count when trades wait for your answer | 4 |

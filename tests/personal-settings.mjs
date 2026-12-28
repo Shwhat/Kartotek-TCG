@@ -54,6 +54,7 @@ try {
   assert.equal(new URL(page.url()).pathname, '/app/settings');
   await capture(page, 'settings-account');
 
+  const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
   const go = (name) => view.getByRole('navigation').getByText(name, { exact: true }).click();
   const pick = async (label, choice) => {
     await view.getByRole('button', { name: new RegExp(`^${label}:`) }).click();
@@ -67,21 +68,26 @@ try {
   await view.getByLabel('Prices on pictures').check();
   await go('Prices');
   await pick('Main price source', 'Card Kingdom');
-  await go('Search, collections and decks');
-  await view.getByLabel('Show every printing').check();
-  await capture(page, 'settings-lists');
   await go('Scanner');
   await view.getByLabel('Vibrate').uncheck();
   await capture(page, 'settings-scanner');
-  await go('Proxies');
-  await pick('Paper', 'A4 (210 x 297 mm)');
-  await capture(page, 'settings-proxies');
-  await go('Library');
-  await view.getByLabel('Track actual physical locations').check();
+  // what only one tab uses is in that tab
+  assert.deepEqual(await view.getByRole('navigation').locator('a').allTextContents(), ['Account', 'Appearance', 'Prices', 'Scanner']);
+  await tab('Search');
+  await page.getByLabel('Show every printing').check();
+  await tab('Proxies');
+  await page.getByRole('button', { name: /^Paper:/ }).click();
+  await page.getByRole('option', { name: 'A4 (210 x 297 mm)', exact: true }).click();
+  await tab('Library');
+  await page.getByLabel('Show where cards are stored').check();
+  await capture(page, 'library-bar');
   const kept = (value) => value.pricesOnPictures && value.mainPriceSource === 'cardkingdom' && value.searchAllPrintings && value.scanVibrate === false && value.proxySheet?.paper === 'a4' && value.libraryTracking && value.theme === 'plain-light';
   await until(async () => kept(await prefs(admin)), 'the choices are saved');
 
   // the View menu changes the same setting
+  await tab('Collection');
+  await page.locator('#acct').click();
+  await inMenu(page, 'settings').click();
   await go('Appearance');
   await page.locator('[data-menu=View]').click();
   await inMenu(page, 'prices.pictures').click();
@@ -92,6 +98,14 @@ try {
   await view.waitFor();
   await page.keyboard.press('Escape');
   await view.waitFor({ state: 'detached' });
+
+  // the Library tab keeps only what belongs to a collection
+  await tab('Library');
+  await page.getByRole('button', { name: 'Sharing and filing codes' }).click();
+  const codes = page.getByRole('region', { name: 'Sharing and filing codes' });
+  await codes.getByLabel("Share this collection's roles").waitFor();
+  assert.equal(await codes.getByRole('checkbox').count(), 1);
+  await capture(page, 'library-sharing-codes');
 
   // the other account keeps its own settings and is not offered Administration
   const other = await prefs(member);
@@ -108,11 +122,10 @@ try {
   await inMenu(member.page, 'settings').click();
   await member.page.locator('#view-settings').getByRole('button', { name: 'Change password...' }).waitFor();
   await capture(member.page, 'settings-phone');
-  for (const name of ['Appearance', 'Prices', 'Search, collections and decks', 'Scanner', 'Proxies', 'Library']) {
+  for (const name of ['Appearance', 'Prices', 'Scanner']) {
     await member.page.getByRole('button', { name: /^Settings page:/ }).click();
     await member.page.getByRole('option', { name, exact: true }).click();
     assert.ok(await member.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} fits a phone`);
-    if (name === 'Search, collections and decks') await capture(member.page, 'settings-phone-lists');
   }
   assert.deepEqual(failures, []);
   console.log('Personal settings: pass');

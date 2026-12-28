@@ -9,12 +9,9 @@
 | Account | Change password, your signed-in phones, and notifications in the Android app |
 | Appearance | Theme, prices on pictures, card layout |
 | Prices | Main price source, buylist prices in lists |
-| Search, collections and decks | Grouping, sorting, layout and card size, every printing, and which printings searches show |
 | Scanner | Every scanner setting, and the condition and language of new scans |
-| Proxies | The print list's order and layout, and the sheet settings |
-| Library | Tracking physical locations, and the layout of Library cards |
 
-The View menu and the options on each tab change the same settings, so use whichever is closer. Changes are saved at once. **Close** or Esc goes back to where you were.
+The View menu changes the same theme, price and card layout settings. What only one tab uses, such as sorting, layout and card size, is on that tab. Changes are saved at once. **Close** or Esc goes back to where you were.
 
 ## Preferences
 
@@ -23,9 +20,9 @@ Preferences are saved for your account on the server and follow you to every bro
 | Setting | Choices | Default | Where to change it |
 |---|---|---|---|
 | Theme | Light, Dark, System, Kartotek Light, Kartotek Dark, Kartotek System. The two System choices follow your device between light and dark. | Kartotek Light | View menu, phone Menu |
-| Track actual physical locations | On, Off | Off | Library settings; turning off retains allocations |
-| Decimal taxonomy order and codes | Category/role display order and independently editable filing codes | Initial 50-node taxonomy | Library settings, Taxonomy collection; changes are saved per collection |
-| Library sharing | On, Off | Off | Library settings; only the collection owner can change sharing |
+| Show where cards are stored | On, Off | Off | The bar on the Library tab. Turning it off keeps the saved places |
+| Decimal taxonomy order and codes | Category/role display order and independently editable filing codes | Initial 50-node taxonomy | Sharing and filing codes on the Library tab; saved per collection |
+| Library sharing | On, Off | Off | Sharing and filing codes on the Library tab; only the collection owner can change sharing |
 | Main price source | TCGplayer, Card Kingdom, CardSphere, Scryfall | TCGplayer | Main price source... in the View menu (short name Price source) |
 | Buylist prices in lists | On, Off | Off | View menu (short name Buylist) |
 | Add as foil (the finish the printing chooser starts on) | On, Off | Off | FOIL in the status bar, F |
