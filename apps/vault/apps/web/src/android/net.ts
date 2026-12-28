@@ -1,9 +1,8 @@
 // ---------- network calls from the Android app: server address, device token and time limits ----------
+import { OfflineError, SignedOutError } from "./errors";
 import { apiUrl, appSettings } from "./platform";
 
-export class SignedOutError extends Error {}
-/** The server could not be reached (no connection, server down, or no answer in time). */
-export class OfflineError extends Error {}
+export { OfflineError, SignedOutError };
 
 const SIGNED_OUT = "mana-vault-signed-out";
 

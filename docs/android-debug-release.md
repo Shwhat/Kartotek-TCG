@@ -2,13 +2,12 @@ Android test build of Kartotek TCG, for Android 8.0 or newer.
 
 ## What's new since the last debug build
 
-- **A faster card scanner.** Cards are recognized much sooner than in debug-0.65.7.
-- **Magic rules without a connection.** The app downloads the rules when you open it, so you can read and search them in the **Wiki** anywhere.
-- **A Wiki page for every format**, with deck size, starting life, legal cards and what is special about it.
-- **Commander brackets** are explained in the Wiki, and you can choose a deck's bracket in **Deck settings...**.
-- The Wiki no longer asks the server for the Magic rules over and over.
+- **Cards load faster.** The app no longer stops for several seconds after opening while it saves a new card list.
+- **Long collections open much faster** in the **List** layout.
+- **Card pictures load several at a time** from a server on your home network.
+- Collections, decks and search results arrive compressed, which helps on a slow connection.
 
-Update your server first: the app needs the matching server version for the new features.
+Update your server first: the compressed answers come from it.
 
 ## Install
 
@@ -20,5 +19,5 @@ Update your server first: the app needs the matching server version for the new 
 ## Limitations
 
 - This is a debug-signed development build, not a stable release.
-- The faster scanner has not been confirmed on a physical phone. The camera now runs at a smaller size than in debug-0.65.7, so watch whether small set codes and numbers are still read well.
+- The faster loading was measured in a desktop browser set up like the app, not on a physical phone.
 - Passwords sent to a plain HTTP server are not encrypted. Use it only on a network you trust.

@@ -35,6 +35,7 @@ import { registerAppUpdateRoutes } from "./app-updates.js";
 import { access, createCollection, forgetItem, itemSharing, registerLibraryRoutes } from "./library.js";
 import { registerPhysicalLibraryRoutes } from "./physical-library.js";
 import { isAdmin, logActivity, registerAdminRoutes, startBackupSchedule, useInvite } from "./admin.js";
+import { registerCompression } from "./compression.js";
 import { type Locks, type ServerSettings, Settings } from "./settings.js";
 import { BackgroundWork } from "./background.js";
 import { type PictureController, registerPictureRoutes } from "./pictures.js";
@@ -337,6 +338,8 @@ export async function buildApp(
   const work = options.work ?? new BackgroundWork();
   const pictures = registerPictureRoutes(app, { work, database, settings, databasePath, fetcher: options.fetcher, downloads: options.pictureDownloads ?? true });
   app.decorate("pictures", pictures);
+  // after the pictures, which rewrite addresses in the text of an answer
+  registerCompression(app);
   const applySettings = () => {
     addressLimiter.max = settings.get().attemptLimit;
     options.setUpdateInterval?.(settings.get().updateIntervalHours);

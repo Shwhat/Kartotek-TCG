@@ -2,7 +2,7 @@
 import { keepLocalFile } from "../note-files";
 import { newUuid } from "../uuid";
 import type { NotesTree, PageDetail, PageMeta } from "../notes-state";
-import { catalog } from "./catalog";
+import { cardNamed } from "./catalog-client";
 import { idbGet, idbSet } from "./idb";
 
 type Local = { response: unknown; label: string; url?: string };
@@ -185,12 +185,9 @@ export async function answerNotes(path: string, query: URLSearchParams): Promise
     return found;
   }
   if (path === "/api/notes/card") {
-    const name = (query.get("name") ?? "").trim().toLowerCase();
-    const cards = (await catalog())?.cards ?? [];
-    const card = cards.filter((item) => item.name.toLowerCase() === name || item.name.toLowerCase().startsWith(`${name} // `))
-      .sort((a, b) => (b.released_at ?? "").localeCompare(a.released_at ?? ""))[0];
+    const card = await cardNamed(query.get("name") ?? "");
     if (!card) throw new Error(`No card named ${query.get("name") ?? ""} in the card database`);
-    return { id: card.id, name: card.name, image_url: card.image_url };
+    return card;
   }
   return undefined;
 }

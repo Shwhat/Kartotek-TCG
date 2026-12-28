@@ -1,11 +1,12 @@
 // ---------- the compact card catalog kept on the phone: offline search, card lookup and scan matching ----------
+// It holds every printing, so reading it takes seconds on a phone. The app reaches it through catalog-client.ts, which runs it in a worker.
 import { buildNameIndex, matchCardText, normalize, type NameIndex, type TextMatch } from "../../../server/src/scan-core";
 import { isSearchVisibility, visiblePrinting, type SearchVisibility } from "../../../server/src/search-visibility";
 import type { Card, Currency, SearchSort } from "../types";
 import { plainWords, sortFound } from "../search-sort";
 import { compileQuery, type QueryCard } from "../query-match";
 import { idbGet, idbSet } from "./idb";
-import { appFetch, OfflineError } from "./net";
+import { OfflineError } from "./errors";
 
 export type CompactCard = Card & {
   oracle_id: string; color_identity: string; finishes: string; flavor_name: string | null; printed_name?: string | null; promo: number; variation: number; released_at: string | null;
@@ -32,29 +33,27 @@ function expand(stored: Stored): Loaded {
 /** The catalog on the phone, read into memory once. Null until the first download. */
 export function catalog(): Promise<Loaded | null> {
   if (loaded) return Promise.resolve(loaded);
-  loading ??= idbGet<Stored>("meta", "catalog").then((stored) => {
-    loaded = stored ? expand(stored) : null;
-    loading = null;
-    return loaded;
+  const reading = loading ??= idbGet<Stored>("meta", "catalog").then((stored) => {
+    const next = stored ? expand(stored) : null;
+    // a newer catalog may have been stored while this one was read
+    if (loading === reading) {
+      loaded = next;
+      loading = null;
+    }
+    return next;
   });
-  return loading;
+  return reading;
 }
 
-export async function catalogVersion(): Promise<string | null> {
-  return (await idbGet<string>("meta", "catalogVersion")) ?? null;
-}
+const read = <T>(body: ArrayBuffer) => JSON.parse(new TextDecoder().decode(body)) as T;
 
-/** Downloads the catalog when the server has a newer one. Returns true when it changed. */
-export async function refreshCatalog(): Promise<boolean> {
-  const version = await catalogVersion();
-  const response = await appFetch("/api/catalog/compact", { headers: version ? { "if-none-match": `"${version}"` } : {} }, 180_000);
-  if (response.status === 304) return false;
-  if (!response.ok) throw new Error(`The card list could not be downloaded (${response.status}).`);
-  const stored = (await response.json()) as Stored;
+/** Keeps a downloaded catalog. It is read into memory when something needs it: online, the server answers searches. */
+export async function storeCatalog(body: ArrayBuffer): Promise<void> {
+  const stored = read<Stored>(body);
   await idbSet("meta", "catalog", stored);
   await idbSet("meta", "catalogVersion", stored.version);
-  loaded = expand(stored);
-  return true;
+  loaded = null;
+  loading = null;
 }
 
 async function needCatalog(): Promise<Loaded> {
@@ -63,17 +62,12 @@ async function needCatalog(): Promise<Loaded> {
   return current;
 }
 
-/** Downloads every ruling when the server has newer ones. Returns true when they changed. */
-export async function refreshRulings(): Promise<boolean> {
-  const version = (await idbGet<string>("meta", "rulingsVersion")) ?? null;
-  const response = await appFetch("/api/rulings/compact", { headers: version ? { "if-none-match": `"${version}"` } : {} }, 180_000);
-  if (response.status === 304) return false;
-  if (!response.ok) throw new Error(`The rulings could not be downloaded (${response.status}).`);
-  const stored = (await response.json()) as { version: string; rulings: Record<string, Array<[string, string]>> };
+/** Keeps downloaded rulings. */
+export async function storeRulings(body: ArrayBuffer): Promise<void> {
+  const stored = read<{ version: string; rulings: Record<string, Array<[string, string]>> }>(body);
   await idbSet("meta", "rulings", stored.rulings);
   await idbSet("meta", "rulingsVersion", stored.version);
-  rulings = stored.rulings;
-  return true;
+  rulings = null;
 }
 
 let rulings: Record<string, Array<[string, string]>> | null = null;
@@ -86,6 +80,14 @@ export async function rulingsOf(id: string): Promise<Array<{ date: string; text:
 
 export async function compactCard(id: string): Promise<CompactCard | null> {
   return (await catalog())?.byId.get(id) ?? null;
+}
+
+/** The newest printing of a card by its name, or by the name of its front. */
+export async function cardNamed(text: string): Promise<{ id: string; name: string; image_url: string | null } | null> {
+  const name = text.trim().toLowerCase();
+  const card = ((await catalog())?.cards ?? []).filter((item) => item.name.toLowerCase() === name || item.name.toLowerCase().startsWith(`${name} // `))
+    .sort((a, b) => (b.released_at ?? "").localeCompare(a.released_at ?? ""))[0];
+  return card ? { id: card.id, name: card.name, image_url: card.image_url } : null;
 }
 
 const newest = (a: CompactCard, b: CompactCard) =>

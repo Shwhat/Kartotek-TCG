@@ -1,5 +1,12 @@
 # Release notes
 
+## Faster cards in the Android app
+
+- The app no longer stops for several seconds after you open it on a day with new card data or prices, or after a fresh install. The card list for use without a connection now downloads and saves in the background.
+- Collections in the **List** layout open much faster on a phone. The first cards show at once and the rest appear as you scroll.
+- Card pictures from a server on your home network load several at a time.
+- Collections, decks and search results are sent compressed, so they arrive sooner on a slow connection. This helps the website too. Update your server to get it.
+
 ## A faster scanner, Wiki formats and deck brackets
 
 ### A faster card scanner

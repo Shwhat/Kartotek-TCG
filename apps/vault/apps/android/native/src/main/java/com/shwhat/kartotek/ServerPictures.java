@@ -20,12 +20,20 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.regex.Pattern;
 
 /**
  * Pictures from a plain HTTP server on a home network. The web view never loads an image from an http:// IP address into
  * its https://localhost page, whatever its mixed content setting, so the page asks for /_server/... on its own address
  * (see serverFile in platform.ts) and the app reads the picture here.
+ *
+ * The web view asks on a few threads of its own, which other requests need too. So a card picture is answered at once
+ * with a stream, and is downloaded on this class's threads, several at a time over connections that stay open.
  */
 final class ServerPictures {
     static final String PREFIX = "/_server";
@@ -33,6 +41,7 @@ final class ServerPictures {
     private static final Pattern ALLOWED = Pattern.compile("/(pictures|api/custom|api/set-symbols|api/art|api/notes/files)/[A-Za-z0-9_/.-]+");
     private static final String SCRYFALL = "cards.scryfall.io";
     private static final int TIMEOUT_MS = 15_000;
+    private static final int DOWNLOADS = 8;
     private static final int MAX_BYTES = 20 * 1024 * 1024;
     private static final long MAX_KEPT_BYTES = 200L * 1024 * 1024;
     private static final Map<String, String> HEADERS = Map.of(
@@ -41,9 +50,16 @@ final class ServerPictures {
         "Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox");
 
     private final File folder;
+    private final ExecutorService downloads = Executors.newFixedThreadPool(DOWNLOADS, task -> {
+        Thread thread = new Thread(task, "picture-download");
+        thread.setDaemon(true);
+        return thread;
+    });
     private volatile String server = "";
 
     ServerPictures(Context context) {
+        // read once, when the first connection is kept; Android keeps 5 for each server by default
+        if (System.getProperty("http.maxConnections") == null) System.setProperty("http.maxConnections", String.valueOf(DOWNLOADS));
         folder = new File(context.getCacheDir(), "pictures");
         new Thread(this::trim, "picture-trim").start();
     }
@@ -66,35 +82,94 @@ final class ServerPictures {
         // a card picture's address changes with the picture, so a kept copy stays right
         File kept = path.startsWith("/pictures/") ? new File(folder, name(address)) : null;
         try {
-            if (kept != null && kept.isFile()) {
-                return picture(path.endsWith(".png") ? "image/png" : "image/jpeg", Files.readAllBytes(kept.toPath()));
+            if (kept != null) {
+                // the address says what kind of picture it is, so the answer need not wait for the picture
+                String type = path.endsWith(".png") ? "image/png" : "image/jpeg";
+                if (kept.isFile()) return picture(type, new ByteArrayInputStream(Files.readAllBytes(kept.toPath())));
+                return picture(type, new Pending(downloads.submit(() -> {
+                    Loaded loaded = load(address);
+                    keep(kept, loaded.data);
+                    return loaded.data;
+                })));
             }
-            return load(address, kept);
+            Loaded loaded = load(address);
+            return picture(loaded.type, new ByteArrayInputStream(loaded.data));
         } catch (IOException error) {
             return missing();
         }
     }
 
-    private WebResourceResponse load(String address, File kept) throws IOException {
+    private static final class Loaded {
+        final String type;
+        final byte[] data;
+
+        Loaded(String type, byte[] data) {
+            this.type = type;
+            this.data = data;
+        }
+    }
+
+    /** A picture that is still being downloaded. Reading waits for it; closing it (scrolled past) drops it if it has not started. */
+    private static final class Pending extends InputStream {
+        private final Future<byte[]> download;
+        private ByteArrayInputStream data;
+
+        Pending(Future<byte[]> download) {
+            this.download = download;
+        }
+
+        private ByteArrayInputStream data() throws IOException {
+            if (data == null) {
+                try {
+                    data = new ByteArrayInputStream(download.get());
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException(error);
+                } catch (ExecutionException | CancellationException error) {
+                    throw new IOException(error);
+                }
+            }
+            return data;
+        }
+
+        @Override
+        public int read() throws IOException {
+            return data().read();
+        }
+
+        @Override
+        public int read(byte[] target, int offset, int length) throws IOException {
+            return data().read(target, offset, length);
+        }
+
+        @Override
+        public void close() {
+            download.cancel(false);
+        }
+    }
+
+    private static Loaded load(String address) throws IOException {
         HttpURLConnection connection = open(address);
+        boolean finished = false;
         try {
             int status = connection.getResponseCode();
             if (status == 302) {
                 // a picture the server has not downloaded is sent on to Scryfall
                 URL next = new URL(new URL(address), String.valueOf(connection.getHeaderField("Location")));
-                connection.disconnect();
-                if (!"https".equals(next.getProtocol()) || !SCRYFALL.equals(next.getHost())) return missing();
+                if (!"https".equals(next.getProtocol()) || !SCRYFALL.equals(next.getHost())) throw new IOException("Unexpected redirect");
+                read(connection.getInputStream());
                 connection = open(next.toString());
                 status = connection.getResponseCode();
             }
             String type = connection.getContentType();
             type = type == null ? "" : type.split(";")[0].trim().toLowerCase(Locale.ROOT);
-            if (status != 200 || !type.startsWith("image/")) return missing();
+            if (status != 200 || !type.startsWith("image/")) throw new IOException("No picture");
             byte[] data = read(connection.getInputStream());
-            if (kept != null) keep(kept, data);
-            return picture(type, data);
+            finished = true;
+            return new Loaded(type, data);
         } finally {
-            connection.disconnect();
+            // disconnecting closes the connection; one that was read to its end is used again for the next picture
+            if (!finished) connection.disconnect();
         }
     }
 
@@ -163,8 +238,8 @@ final class ServerPictures {
         }
     }
 
-    private static WebResourceResponse picture(String type, byte[] data) {
-        return new WebResourceResponse(type, null, 200, "OK", HEADERS, new ByteArrayInputStream(data));
+    private static WebResourceResponse picture(String type, InputStream data) {
+        return new WebResourceResponse(type, null, 200, "OK", HEADERS, data);
     }
 
     private static WebResourceResponse missing() {
