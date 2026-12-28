@@ -12,6 +12,8 @@ const SCRYFALL = "https://cards.scryfall.io/";
 const PICTURE_PATH = /^(small|normal|large|png|art_crop|border_crop)\/(front|back)\/[0-9a-f]\/[0-9a-f]\/[0-9a-f-]{36}\.(jpg|png)$/;
 const MARKER = ".mana-vault-pictures";
 const BATCH = 6;
+/** Downloaded pictures are recorded together, this many at a time. */
+const SAVE_EVERY = 60;
 
 export type PictureStatus = {
   running: boolean;
@@ -126,6 +128,37 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
   let wanted = false;
   let stopped = false;
 
+  // Downloaded pictures whose record is not saved yet. One save per picture would hold up every other request on a slow drive.
+  const unsaved = new Map<string, { stamp: string; bytes: number }>();
+  const save = database.prepare("INSERT INTO pictures (path, stamp, bytes) VALUES (?, ?, ?) ON CONFLICT(path) DO UPDATE SET stamp = excluded.stamp, bytes = excluded.bytes");
+  /**
+   * Records the downloaded pictures. While a card data or price update is writing, waiting for it would stop the whole server
+   * (and the update with it), so this returns false at once and the records wait for the next call.
+   */
+  const saveRecords = (): boolean => {
+    if (!unsaved.size) return true;
+    const wait = Number(database.prepare("PRAGMA busy_timeout").get()?.timeout ?? 5000);
+    database.exec("PRAGMA busy_timeout = 0");
+    try {
+      database.exec("BEGIN IMMEDIATE");
+      try {
+        for (const [path, { stamp, bytes }] of unsaved) save.run(path, stamp, bytes);
+        database.exec("COMMIT");
+      } catch (error) {
+        database.exec("ROLLBACK");
+        throw error;
+      }
+      unsaved.clear();
+      return true;
+    } catch (error) {
+      // 5 is SQLITE_BUSY; its extended codes keep it in the low byte
+      if ((Number((error as { errcode?: unknown }).errcode) & 0xff) === 5) return false;
+      throw error;
+    } finally {
+      database.exec(`PRAGMA busy_timeout = ${wait}`);
+    }
+  };
+
   const enoughSpace = () => {
     const space = driveSpace(folder());
     return !space || space.free > settings.get().minFreeGb * 1024 ** 3;
@@ -157,10 +190,10 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
     try {
       // pictures of other languages only when "Pictures of other languages" is on (Administration, Card database)
       const cards = database.prepare(`SELECT image_url, back_image_url FROM cards WHERE custom = 0 AND image_url IS NOT NULL${settings.get().languagePictures ? "" : " AND lang = 'en'"}`).all();
-      const save = database.prepare("INSERT INTO pictures (path, stamp, bytes) VALUES (?, ?, ?) ON CONFLICT(path) DO UPDATE SET stamp = excluded.stamp, bytes = excluded.bytes");
       for (const size of sizes) {
         if (stopped || status.paused || !settings.get().pictureSizes.includes(size)) break;
         const known = new Map(database.prepare("SELECT path, stamp FROM pictures WHERE path LIKE ?").all(`${size}/%`).map((row) => [String(row.path), String(row.stamp)]));
+        for (const [path, { stamp }] of unsaved) known.set(path, stamp);
         const jobs: Array<{ url: string; path: string; stamp: string }> = [];
         for (const card of cards) {
           for (const source of [card.image_url, card.back_image_url]) {
@@ -182,12 +215,13 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
           if (index % (BATCH * 20) === 0 && !enoughSpace()) {
             status.stoppedForSpace = true;
             status.lastError = `Stopped: less than ${settings.get().minFreeGb} GB free on the picture drive`;
+            saveRecords();
             return;
           }
           await Promise.all(jobs.slice(index, index + BATCH).map(async (job) => {
             try {
               const bytes = await download(job.url, join(folder(), job.path));
-              save.run(job.path, job.stamp, bytes);
+              unsaved.set(job.path, { stamp: job.stamp, bytes });
               status.downloadedBytes += bytes;
             } catch (error) {
               status.failed += 1;
@@ -196,9 +230,13 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
               status.done += 1;
             }
           }));
+          if (unsaved.size >= SAVE_EVERY) saveRecords();
         }
       }
+      while (!saveRecords() && !stopped) await new Promise((done) => setTimeout(done, 1000).unref());
       if (!status.paused && !stopped) status.size = null;
+    } catch (error) {
+      status.lastError = error instanceof Error ? error.message : String(error);
     } finally {
       status.running = false;
       if (wanted && !stopped) setTimeout(() => void run(), 1000).unref();
@@ -232,6 +270,9 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
   };
 
   app.get("/api/admin/pictures", async (request, reply) => (admin(request, reply) ? summary() : reply));
+
+  // only the progress, which every open page of an admin asks for: the full summary counts the whole card database
+  app.get("/api/admin/pictures/status", async (request, reply) => (admin(request, reply) ? { status: { ...status } } : reply));
 
   app.post("/api/admin/pictures/pause", async (request, reply) => {
     if (!admin(request, reply)) return reply;
@@ -282,6 +323,7 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
     const size = request.params.size as PictureSize;
     if (!PICTURE_SIZES.includes(size)) return reply.code(404).send({ error: "Unknown picture size" });
     if (available()) await rm(join(folder(), size), { recursive: true, force: true });
+    for (const path of unsaved.keys()) if (path.startsWith(`${size}/`)) unsaved.delete(path);
     database.prepare("DELETE FROM pictures WHERE path LIKE ?").run(`${size}/%`);
     logActivity(database, request.user?.name ?? "", "Pictures deleted", size, request.ip);
     return summary();
@@ -333,6 +375,11 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
     apply, queue, summary,
     stop: () => {
       stopped = true;
+      try {
+        saveRecords();
+      } catch {
+        // pictures without a record are downloaded again
+      }
     },
   };
 }

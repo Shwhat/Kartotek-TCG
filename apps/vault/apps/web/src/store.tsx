@@ -194,7 +194,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     let stopped = false;
     const poll = () => {
       if (adminPage.current === "cards") return Promise.resolve();
-      return request<{ status: { running: boolean; paused: boolean; done: number; total: number } }>("/api/admin/pictures").then((summary) => {
+      return request<{ status: { running: boolean; paused: boolean; done: number; total: number } }>("/api/admin/pictures/status").then((summary) => {
         if (stopped) return;
         adoptPictureProgress(summary.status);
       }).catch((reason) => console.error("Could not refresh picture progress", reason));

@@ -1,5 +1,10 @@
 # Release notes
 
+## Cards stay quick while pictures download
+
+- Cards no longer stop loading when Kartotek downloads card pictures while card data or prices update. Before, every page could wait many seconds.
+- Those pictures no longer fail with "database is locked".
+
 ## Plain light and dark themes
 
 - **View** has new plain **Light** and **Dark** themes, in white, gray and blue. **System** follows your device between them.
