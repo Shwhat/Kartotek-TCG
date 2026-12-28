@@ -1,6 +1,6 @@
 import type { ForgePanelId } from "../dock";
 export type EditorBox = {left:number;top:number;width:number;height:number};
-import type { StorageSnapshot, AssetMetadata, DesignDocument, ForgeHost, LeaveDecision, MountContext, Theme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
+import type { StorageSnapshot, AssetMetadata, DesignDocument, ForgeHost, LeaveDecision, MountContext, DisplayTheme, WorkspaceHandle } from "../../../../../../packages/shared-contracts/src/index";
 
 export type EditorMenuItem = "-" | {id:string;label:string;key:string;on:boolean;disabled:boolean};
 export type EditorInterface = {
@@ -64,7 +64,7 @@ export interface ForgeRuntime {
     library: Library;
     name?: string;
     designId: string | null;
-    theme: Theme;
+    theme: DisplayTheme;
     onSave(doc: DesignDocument): void;
     onInterface(state: EditorInterface): void;
     onShortcuts(): void;

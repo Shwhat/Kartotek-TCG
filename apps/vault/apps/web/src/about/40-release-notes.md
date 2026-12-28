@@ -1,5 +1,10 @@
 # Release notes
 
+## Plain light and dark themes
+
+- **View** has new plain **Light** and **Dark** themes, in white, gray and blue. **System** follows your device between them.
+- The themes you know are now called **Kartotek Light**, **Kartotek Dark** and **Kartotek System**. Your account keeps the theme it had.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.

@@ -80,3 +80,28 @@
   --kartotek-soft: #6B4423;
 }
 }
+:root[data-style=plain] {
+  --kartotek-bg: #EEF0F3;
+  --kartotek-panel: #FFFFFF;
+  --kartotek-text: #1D232C;
+  --kartotek-muted: #56606D;
+  --kartotek-accent: #1F5FBF;
+  --kartotek-accent-text: #FFFFFF;
+  --kartotek-focus: #6B7A8D;
+  --kartotek-line: #C9CED6;
+  --kartotek-err: #A8322D;
+  --kartotek-header: #2B3442;
+  --kartotek-soft: #DCE8FB;
+}
+:root[data-style=plain][data-theme=dark] {
+  --kartotek-bg: #16191E;
+  --kartotek-panel: #22272E;
+  --kartotek-text: #E6EAF0;
+  --kartotek-muted: #A3AEBB;
+  --kartotek-accent: #8AB4F8;
+  --kartotek-accent-text: #16191E;
+  --kartotek-focus: #7C8A9B;
+  --kartotek-line: #3A424D;
+  --kartotek-header: #101317;
+  --kartotek-soft: #2A3F60;
+}

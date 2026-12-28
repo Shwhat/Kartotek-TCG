@@ -39,8 +39,13 @@ for (const font of fonts) {
     '  font-display: swap;', '}');
 }
 
+// The Kartotek themes are light and dark; the plain ones add data-style=plain to the same data-theme.
+const selectors = {
+  light: ':root', dark: ':root[data-theme=dark]',
+  'plain-light': ':root[data-style=plain]', 'plain-dark': ':root[data-style=plain][data-theme=dark]',
+};
 for (const [theme, roles] of Object.entries(themes)) {
-  css.push(theme === 'light' ? ':root {' : ':root[data-theme=' + theme + '] {');
+  css.push(selectors[theme] + ' {');
   for (const [role, color] of Object.entries(roles)) {
     if (!Object.hasOwn(palette, color)) throw new Error('Missing color ' + color);
     css.push('  --kartotek-' + role + ': ' + palette[color] + ';');

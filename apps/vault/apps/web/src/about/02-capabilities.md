@@ -330,7 +330,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - 2D layout with dimensions and layout guides, 3D preview with orbit, pan and zoom, or both side by side.
 - Choose Assembly, Drawers, Labels or Dividers independently of the settings tree; Drawers shows the bodies and housing without labels, dividers or preview cards.
 - Parts can be hidden in the views one by one.
-- Light and dark theme with individually configurable preview background colors.
+- Plain and Kartotek themes, each light and dark, with individually configurable preview background colors.
 - A hierarchical component settings tree, a shared visibility section, visibly read-only driven values and hover hints for numeric limits.
 - Sets, Properties and Saved labels are ordinary Kartotek panels: dock, stack, tab or float them together with the others, in an arrangement kept for the Forge tab. Workspaces can hold it.
 

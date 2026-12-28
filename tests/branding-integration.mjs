@@ -110,12 +110,15 @@ try {
   const openView = () => page.locator('#titlebar .mbtn').getByText('View',{exact:true}).click();
   const frame = page.frameLocator('iframe[title="Forge project editor"]');
   await frame.locator('#props details').first().waitFor();
-  for (const [mode,label] of [['dark','Dark theme'],['light','Light theme'],['system','System theme']]) {
+  for (const [mode,label] of [['plain-dark','Dark'],['plain-light','Light'],['plain-system','System'],['dark','Kartotek Dark'],['light','Kartotek Light'],['system','Kartotek System']]) {
     await openView();
     await theme(label).click();
-    if (mode === 'system') await page.emulateMedia({colorScheme:'dark'});
-    const effective = mode === 'system' ? 'dark' : mode;
-    await frame.locator('html[data-theme='+effective+']').waitFor();
+    const plain = mode.startsWith('plain-'), system = mode.endsWith('system');
+    await page.emulateMedia({colorScheme:system ? 'dark' : 'light'});
+    const effective = system ? 'dark' : mode.replace('plain-','');
+    const shown = 'html[data-theme='+effective+']'+(plain ? '[data-style=plain]' : ':not([data-style])');
+    await page.locator(shown).waitFor();
+    await frame.locator(shown).waitFor();
     assert.equal(await page.locator('#titlebar .apptitle').innerText(),'Kartotek TCG');
     assert.equal(await frame.locator('#app-brand').isVisible(),false);
     await contrast('nav[aria-label="Forge"] button');
@@ -126,7 +129,7 @@ try {
   await page.reload();
   await frame.locator('#props details').first().waitFor();
   await openView();
-  assert.notEqual((await theme('System theme').locator('.ck').innerText()).trim(),'');
+  assert.notEqual((await theme('Kartotek System').locator('.ck').innerText()).trim(),'');
   assert.deepEqual(failures,[]);
   console.log('Kartotek branding checks passed',browser.version());
 } finally {

@@ -169,7 +169,7 @@ type EditorContext = c.MountContext & {
   /** Vault has one list of shortcuts, opened here when F1 is pressed in the editor. */
   onShortcuts?:()=>void;
   onPanel?:(panel:typeof PANELS[number])=>void;
-  designId?:string|null; name?:string; theme?:c.Theme;
+  designId?:string|null; name?:string; theme?:c.DisplayTheme;
   onSave?:(doc:c.DesignDocument)=>void;
   editorHTML?:string;
   library?: {
@@ -349,7 +349,7 @@ export async function mountForge(ctx:EditorContext) {
       arrange(parts:Record<string,Box>|null) { if (!signal.aborted) port.postMessage({action:'arrange',parts}); },
       /** Closes the list that is open in the editor, after a click on the page around it. */
       closeList() { if (!signal.aborted) port.postMessage({action:'closeList'}); },
-      setTheme(theme:c.Theme) { if (!signal.aborted) void ask('theme',{theme}).catch(()=>{dirty=true;}); },
+      setTheme(theme:c.DisplayTheme) { if (!signal.aborted) void ask('theme',{theme}).catch(()=>{dirty=true;}); },
       /** The page asks the question, so it looks like the rest of the app. A changed project name counts as an edit. */
       async canLeave(choose:()=>Promise<Exclude<c.LeaveDecision,'clean'>>,renamed=false,name?:string):Promise<c.LeaveDecision> {
         if (saving) await saving;

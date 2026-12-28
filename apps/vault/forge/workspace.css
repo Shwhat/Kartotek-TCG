@@ -20,6 +20,8 @@
   background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M0 0h8L4 5z' fill='%234A443C'/%3E%3C/svg%3E") no-repeat right 7px center/7px 5px;
 }
 :root[data-theme=dark] select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23D9BF86'/%3E%3C/svg%3E"); }
+/* The arrow in the plain themes' gray */
+:root[data-style=plain] select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M0 0h8L4 5z' fill='%236B7A8D'/%3E%3C/svg%3E"); }
 :root select:hover:not(:disabled) { border-color:var(--kartotek-focus); }
 :root :is(input,select,textarea,.search):focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
 

@@ -234,6 +234,8 @@ export function parseAssetMetadata(v:unknown):AssetMetadata{
 }
 export type Asset=Readonly<{metadata:AssetMetadata;bytes:Uint8Array}>;
 export type Theme='light'|'dark';
+/** What the page shows: a Kartotek theme, or a plain one. */
+export type DisplayTheme=Theme|'plain-light'|'plain-dark';
 export type WorkspaceSettings=Readonly<{theme:Theme;view:'2d'|'3d';side2d:'front'|'back';guides:boolean}>;
 export type WorkspacePreferences=WorkspaceSettings & Readonly<{revision:Revision}>;
 const prefKeys=['theme','view','side2d','guides'] as const;
@@ -257,7 +259,7 @@ export function parsePreferencePatch(v:unknown):PreferencePatch{
 export type LeaveDecision='clean'|'save'|'discard'|'cancel';
 export type WorkspaceHandle={
   canLeave():Promise<LeaveDecision>;
-  setTheme(theme:Theme):void;
+  setTheme(theme:DisplayTheme):void;
   dispose():Promise<void>;
 };
 export interface ForgeHost {
