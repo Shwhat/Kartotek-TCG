@@ -36,6 +36,7 @@ import { access, createCollection, forgetItem, itemSharing, registerLibraryRoute
 import { registerPhysicalLibraryRoutes } from "./physical-library.js";
 import { isAdmin, logActivity, registerAdminRoutes, startBackupSchedule, useInvite } from "./admin.js";
 import { type Locks, type ServerSettings, Settings } from "./settings.js";
+import { BackgroundWork } from "./background.js";
 import { type PictureController, registerPictureRoutes } from "./pictures.js";
 import {
   AuthStore, COOKIE_NAME, DEFAULT_ITERATIONS, GUARD_HEADER, Limiter, readCookie, sessionCookie,
@@ -91,6 +92,8 @@ export interface AppOptions {
   exitAfterRestore?: boolean;
   /** Changes the card database update schedule. */
   setUpdateInterval?: (hours: number) => void;
+  /** The turns of card data and price updates, shared with the card database updater. */
+  work?: BackgroundWork;
   /** Turns off the background picture downloads (tests). */
   pictureDownloads?: boolean;
   /** Fetches web pages and pictures for notes (0.23.0) and the Magic rules; tests replace it so no site is reached. */
@@ -331,7 +334,8 @@ export async function buildApp(
   registerProxyRoutes(app, database, options.fetcher, options.pictureRetryDelay);
 
   // card pictures kept on the server, the picture downloads and Administration
-  const pictures = registerPictureRoutes(app, { database, settings, databasePath, fetcher: options.fetcher, downloads: options.pictureDownloads ?? true });
+  const work = options.work ?? new BackgroundWork();
+  const pictures = registerPictureRoutes(app, { work, database, settings, databasePath, fetcher: options.fetcher, downloads: options.pictureDownloads ?? true });
   app.decorate("pictures", pictures);
   const applySettings = () => {
     addressLimiter.max = settings.get().attemptLimit;
@@ -347,7 +351,7 @@ export async function buildApp(
   registerExtrasRoutes(app, database, settings, options.fetcher as typeof fetch | undefined);
   // MTGJSON data (0.21.0): Administration's parts, store prices, precons, barcodes, boosters; today's prices once a day
   const mtgjsonFetcher = (options.fetcher ?? fetch) as unknown as (url: string, init?: RequestInit) => Promise<Response>;
-  const mtgjson = startMtgjsonRunner(database, { fetcher: mtgjsonFetcher, databasePath, schedule: options.mtgjsonSchedule ?? process.env.NODE_ENV !== "test" });
+  const mtgjson = startMtgjsonRunner(database, { work, fetcher: mtgjsonFetcher, databasePath, schedule: options.mtgjsonSchedule ?? process.env.NODE_ENV !== "test" });
   registerMtgjsonRoutes(app, database, mtgjson, mtgjsonFetcher);
   const stopBackups = startBackupSchedule(adminContext);
   const credentialLive = (request: FastifyRequest) => {
@@ -363,6 +367,7 @@ export async function buildApp(
     stopBackups();
     pictures.stop();
     mtgjson.stop();
+    work.stop();
   });
   applySettings();
 
@@ -572,7 +577,7 @@ export async function buildApp(
         return null;
       }
     })(),
-    update: getCatalogUpdateStatus(),
+    update: { ...getCatalogUpdateStatus(), waiting: work.isWaiting("cards") },
     tags: {
       art: Number(database.prepare("SELECT COUNT(*) AS n FROM tags WHERE kind = 'art'").get()?.n ?? 0),
       oracle: Number(database.prepare("SELECT COUNT(*) AS n FROM tags WHERE kind = 'oracle'").get()?.n ?? 0),
@@ -590,7 +595,7 @@ export async function buildApp(
       }
       return reply.code(503).send({ error: "Card catalog updates are unavailable", update });
     }
-    return reply.code(202).send({ status: "started", update: getCatalogUpdateStatus() });
+    return reply.code(202).send({ status: "started", update: { ...getCatalogUpdateStatus(), waiting: work.isWaiting("cards") } });
   });
 
   app.get("/api/backup", async (request, reply) => {

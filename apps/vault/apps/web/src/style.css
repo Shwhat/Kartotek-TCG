@@ -1229,7 +1229,7 @@ ul.skipped{max-height:40vh;overflow:auto;margin:6px 0 0;padding-left:18px;font-s
 
 /* ---------- Administration ---------- */
 .servername { margin-left: 8px; color: #b9c3d1; font-size: 11.5px; }
-#st-pictures { cursor: pointer; }
+#st-downloads { cursor: pointer; }
 .admpage h1 { margin-top: 0; }
 .admsec { margin: 18px 0 8px; border-top: 1px solid var(--line2); padding-top: 10px; }
 .admsec h3 { margin: 0 0 8px; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
@@ -1243,6 +1243,8 @@ ul.skipped{max-height:40vh;overflow:auto;margin:6px 0 0;padding-left:18px;font-s
 .admtable tr.group th { padding-top: 10px; color: var(--muted); font-weight: 600; }
 .admtable tr.warn td { color: var(--warn); }
 .admtable .badge { margin-left: 6px; }
+.admtable.downloads td:first-child { width: 80px; font-weight: 600; }
+.admtable.downloads .meter { margin-top: 4px; max-width: 420px; }
 .admacts { white-space: normal; }
 .admacts .btn { margin: 0 4px 4px 0; }
 .btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }

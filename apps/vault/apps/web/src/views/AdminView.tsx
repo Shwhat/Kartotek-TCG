@@ -1,6 +1,8 @@
 // ---------- Administration: accounts, sign-up, cards and pictures (with first-run setup), storage, devices, security, server, activity ----------
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { request } from "../api";
+import { bytes } from "../bytes";
+import { type PictureStatus, picturesLeft, updateProgress } from "../downloads";
 import { choiceDialog, closeDialog, confirmDialog, customDialog, dialog } from "../components/Dialog";
 import { Picker } from "../components/Picker";
 import { useApp } from "../store";
@@ -25,7 +27,7 @@ type Space = { free: number; total: number } | null;
 type PictureSummary = {
   folder: string; defaultFolder: string; available: boolean; locked: string | null; drive: Space; printings: number;
   sizes: Record<Size, { files: number; bytes: number }>; estimates: Settings["pictureEstimates"];
-  status: { running: boolean; paused: boolean; size: Size | null; done: number; total: number; failed: number; stoppedForSpace: boolean; lastError: string | null };
+  status: PictureStatus;
   moving: { to: string; copied: boolean; error: string | null } | null;
 };
 type Overview = {
@@ -44,17 +46,6 @@ const TABS = [
 ] as const;
 export type AdminTab = (typeof TABS)[number][0];
 
-export function bytes(value: number | null | undefined): string {
-  if (!value) return "0 B";
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let amount = value;
-  let unit = 0;
-  while (amount >= 1024 && unit < units.length - 1) {
-    amount /= 1024;
-    unit += 1;
-  }
-  return `${amount >= 10 || unit === 0 ? Math.round(amount) : amount.toFixed(1)} ${units[unit]}`;
-}
 const when = (value: string | null | undefined) => (value ? new Date(value.includes("T") ? value : `${value.replace(" ", "T")}Z`).toLocaleString() : "Never");
 const duration = (seconds: number) => {
   const days = Math.floor(seconds / 86400);
@@ -363,7 +354,7 @@ type LanguageMode = "default" | "all" | "chosen";
 type Estimate = { printings: number; growthBytes: number; downloadBytes: number | null; picturesBytes: number };
 type Part = { part: string; count: number; at: string | null };
 
-type MtgjsonStatus = { parts: Array<Part & { bytes: number | null; result: string }>; unmatched: number; history: "downloaded" | "skipped" | "ask"; running: string | null };
+type MtgjsonStatus = { parts: Array<Part & { bytes: number | null; result: string }>; unmatched: number; history: "downloaded" | "skipped" | "ask"; updating: string[] };
 
 /**
  * Everything else the card database holds, from Scryfall and MTGJSON in one table: each part with its count and date,
@@ -381,14 +372,14 @@ function OtherCardData({ catalog }: { catalog: CatalogStatus | null }) {
   const load = useCallback(() => request<MtgjsonStatus>("/api/admin/mtgjson").then(setStatus).catch((reason) => console.error("Could not refresh MTGJSON status", reason)), []);
   useEffect(() => { void load(); }, [load, updatedAt, updating]);
   // while an update runs, the parts are read again every few seconds
-  usePolling(load, 4000, !!status?.running, false);
+  usePolling(load, 4000, !!status?.updating.length, false);
   useEffect(() => {
     if (status?.history !== "ask" || size !== undefined) return;
     void request<{ bytes: number | null }>("/api/admin/mtgjson/history-size").then((value) => setSize(value.bytes)).catch(() => setSize(null));
   }, [status?.history, size]);
   if (!saved && !status) return null;
-  const run = (what: "data" | "prices" | "history") => void request("/api/admin/mtgjson/update", { method: "POST", body: JSON.stringify({ what }) })
-    .then(() => { store.flash(what === "history" ? "Downloading the 90-day price history" : what === "prices" ? "Updating today's prices" : "Updating the MTGJSON data"); void load(); })
+  const run = (what: "data" | "prices" | "history") => void request<{ waiting: boolean }>("/api/admin/mtgjson/update", { method: "POST", body: JSON.stringify({ what }) })
+    .then(({ waiting }) => { store.refreshDownloads(); store.flash(waiting ? "This update starts when the running update ends" : what === "history" ? "Downloading the 90-day price history" : what === "prices" ? "Updating today's prices" : "Updating the MTGJSON data"); void load(); })
     .catch((reason: unknown) => store.fail(reason, "Could not start the update."));
   return (
     <Section title="Other card data">
@@ -418,22 +409,21 @@ function OtherCardData({ catalog }: { catalog: CatalogStatus | null }) {
       {status && status.unmatched > 0 && <p className="note">{status.unmatched.toLocaleString()} MTGJSON printings match no card in the database. Their records are kept.</p>}
       {status && (
         <div className="btnrow">
-          <button type="button" className="btn small" disabled={!!status.running} onClick={() => run("data")}>Update MTGJSON data now</button>
-          <button type="button" className="btn small" disabled={!!status.running} onClick={() => run("prices")}>Update prices now</button>
-          {status.running && <span className="sub" role="status">Running: {status.running === "data" ? "MTGJSON data" : status.running === "prices" ? "today's prices" : "price history"}</span>}
+          <button type="button" className="btn small" disabled={status.updating.includes("data")} onClick={() => run("data")}>Update MTGJSON data now</button>
+          <button type="button" className="btn small" disabled={status.updating.includes("prices")} onClick={() => run("prices")}>Update prices now</button>
         </div>
       )}
       {status?.history === "ask" && (
         <div className="admbox">
           <p><b>90-day price history.</b> Every store's prices for the last 90 days, so the price charts start with history. The download is {size ? bytes(size) : size === null ? "of unknown size" : "being measured"}.</p>
           <div className="btnrow">
-            <button type="button" className="btn small primary" disabled={!!status.running} onClick={() => run("history")}>Download price history</button>
+            <button type="button" className="btn small primary" disabled={status.updating.includes("history")} onClick={() => run("history")}>Download price history</button>
             <button type="button" className="btn small" onClick={() => void request("/api/admin/mtgjson/history/skip", { method: "POST" }).then(load)}>Skip</button>
           </div>
           <p className="note">Skipping keeps each day's prices from now on.</p>
         </div>
       )}
-      {status && status.history !== "ask" && <p className="note">90-day price history: {status.history === "downloaded" ? "downloaded" : "skipped"}. <button type="button" className="lnk" disabled={!!status.running} onClick={() => run("history")}>Download it now</button></p>}
+      {status && status.history !== "ask" && <p className="note">90-day price history: {status.history === "downloaded" ? "downloaded" : "skipped"}. <button type="button" className="lnk" disabled={status.updating.includes("history")} onClick={() => run("history")}>Download it now</button></p>}
     </Section>
   );
 }
@@ -512,8 +502,12 @@ function NumberSetting({ id, label, value, locked, min, max, unit, onSave }: { i
 function CardsTab({ overview, save, reload }: TabProps) {
   const store = useApp();
   const [catalog, load] = useCatalog();
-  const update = () => void request("/api/catalog/update", { method: "POST" })
-    .then(() => { store.flash("Card database update started"); load(); })
+  const update = () => void request<{ update?: CatalogStatus["update"] }>("/api/catalog/update", { method: "POST" })
+    .then(({ update: next }) => {
+      store.flash(next?.waiting ? "The card database update starts when the running update ends" : "Card database update started");
+      load();
+      store.refreshDownloads();
+    })
     .catch((reason) => store.fail(reason, "Could not start the update."));
   const changes = catalog?.migrations;
   return (
@@ -525,11 +519,12 @@ function CardsTab({ overview, save, reload }: TabProps) {
           <div className="btnrow"><button type="button" className="btn primary" onClick={() => void save({ setupDone: true }, "Setup finished")}>Finish setup</button></div>
         </div>
       )}
+      <DownloadsNow />
       <Section title="Card database">
         {!catalog ? <p className="note">Loading</p> : (
           <table className="admtable kv"><tbody>
             <tr><th>Printings</th><td>{catalog.printingCount.toLocaleString()}</td></tr>
-            <tr><th>Last update</th><td>{when(catalog.updatedAt)}{changes && (changes.merged || changes.removed) ? `, ${changes.merged} printings merged, ${changes.removed} removed` : ""}{catalog.update.isUpdating ? ". Updating now" : ""}</td></tr>
+            <tr><th>Last update</th><td>{when(catalog.updatedAt)}{changes && (changes.merged || changes.removed) ? `, ${changes.merged} printings merged, ${changes.removed} removed` : ""}{catalog.update.waiting ? ". An update is waiting" : catalog.update.isUpdating ? ". Updating now" : ""}</td></tr>
             {catalog.update.lastError && <tr><th>Last error</th><td className="err">{catalog.update.lastError}</td></tr>}
             {!!catalog.skipped?.count && <tr><th>Skipped cards</th><td>{catalog.skipped.count}: {catalog.skipped.names.join(", ")}</td></tr>}
           </tbody></table>
@@ -549,18 +544,59 @@ function CardsTab({ overview, save, reload }: TabProps) {
   );
 }
 
+/** What runs now, what waits for its turn and how far it is, with the updates that start by themselves. */
+function DownloadsNow() {
+  const { downloads } = useApp();
+  if (!downloads) return null;
+  const { running, waiting, pictures } = downloads;
+  const name = (label: string, automatic: boolean) => <td>{label}{automatic && <div className="sub">Started by itself</div>}</td>;
+  const bar = (label: string, done: number | null, total: number | null) => done !== null && !!total && (
+    <span className="meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(done, total)}>
+      <span className="meterfill" style={{ width: `${Math.min(100, (done / total) * 100)}%` }} />
+    </span>
+  );
+  const left = picturesLeft(pictures);
+  // pictures yield to a running update even before the download has noticed it
+  const held = left && !pictures.paused && !!running;
+  const state = !left ? "" : pictures.paused ? "Paused" : held ? "Waiting" : "Running";
+  return (
+    <Section title="Downloads and updates">
+      {!running && !waiting.length && !left ? <p className="note" role="status">Nothing is downloading or updating.</p> : (
+        <table className="admtable downloads">
+          <thead><tr><th>Status</th><th>Download</th><th>Progress</th></tr></thead>
+          <tbody>
+            {running && <tr><td>Running</td>{name(running.label, running.automatic)}<td>{updateProgress(running)}{bar(running.label, running.done, running.total)}</td></tr>}
+            {waiting.map((update) => <tr key={update.id}><td>Waiting</td>{name(update.label, update.automatic)}<td className="sub">Starts after the updates above</td></tr>)}
+            {left && (
+              <tr>
+                <td>{state}</td>
+                <td>{pictures.size ? `${SIZE_NAMES[pictures.size][0]} pictures` : "Pictures"}</td>
+                <td>
+                  {pictures.total ? `${pictures.done.toLocaleString()} of ${pictures.total.toLocaleString()}${pictures.failed ? `, ${pictures.failed.toLocaleString()} failed` : ""}` : pictures.paused ? "" : "Starting"}
+                  {bar("Pictures", pictures.done, pictures.total)}
+                  {held ? <div className="sub">Continues when the updates end</div> : pictures.waitingFor === "browsing" && <div className="sub">Slower while someone is browsing cards</div>}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      )}
+      <p className="note">Updates run one at a time. Pictures wait for them, and slow down while someone is browsing cards. Prices update by themselves once a day.</p>
+    </Section>
+  );
+}
+
 /** The picture sizes kept on the server, their downloads and their folder. */
 function Pictures({ overview, save, reload, empty }: TabProps & { empty: boolean }) {
   const store = useApp();
-  const { adoptPictureProgress } = store;
   const [summary, setSummary] = useState(overview.pictures);
   useEffect(() => setSummary(overview.pictures), [overview.pictures]);
-  useEffect(() => adoptPictureProgress(summary.status), [summary.status, adoptPictureProgress]);
-  usePolling(() => request<PictureSummary>("/api/admin/pictures").then(setSummary).catch((reason) => store.fail(reason, "Could not refresh pictures.")), 3000, true, false);
+  usePolling(() => request<PictureSummary>("/api/admin/pictures").then(setSummary).catch((reason) => store.fail(reason, "Could not refresh pictures.")), 15000, true, false);
   const call = async (url: string, method: string, message: string, body?: unknown) => {
     try {
       setSummary(await request<PictureSummary>(url, { method, ...(body ? { body: JSON.stringify(body) } : {}) }));
       store.flash(message);
+      store.refreshDownloads();
       await reload?.();
     } catch (reason) {
       store.fail(reason, "That did not work.");
@@ -577,11 +613,11 @@ function Pictures({ overview, save, reload, empty }: TabProps & { empty: boolean
       if (answer === "delete") await call(`/api/admin/pictures/${size}`, "DELETE", `${SIZE_NAMES[size][0]} pictures deleted`);
     }
   };
-  const status = summary.status;
+  const status = store.downloads?.pictures ?? summary.status;
   return (
     <Section title="Pictures">
       <SizeChecks summary={summary} chosen={overview.settings.pictureSizes} onChange={(sizes) => void changeSizes(sizes)} />
-      <p role="status">{status.running ? `Downloading ${status.size ? SIZE_NAMES[status.size][0].toLowerCase() : ""} pictures: ${status.done.toLocaleString()} of ${status.total.toLocaleString()}${status.failed ? `, ${status.failed} failed` : ""}`
+      <p role="status">{status.running ? "Pictures are downloading"
         : status.paused ? "Downloads paused" : !overview.settings.pictureSizes.length ? "No picture sizes chosen" : empty ? "Pictures download after the card database" : "Pictures are up to date"}</p>
       {status.lastError && <p className="note err">{status.lastError}</p>}
       <div className="btnrow">

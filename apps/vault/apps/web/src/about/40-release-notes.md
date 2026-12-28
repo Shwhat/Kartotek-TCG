@@ -22,6 +22,18 @@
 - **Track actual physical locations** is now **Show where cards are stored**, on the bar of the Library tab.
 - **Library settings** on the Library tab is now **Sharing and filing codes**, and holds only what belongs to a collection.
 
+## See what is downloading, one thing at a time
+
+- **Administration**, **Cards and pictures** has a new **Downloads and updates** section: what is running, what is waiting and how far along it is, including updates that start by themselves. The status bar shows the running one.
+- Card data and price updates run one at a time. Pictures wait for them, then go on from where they were.
+- Picture downloads slow down while someone is browsing cards.
+- **Pause downloads** stays on when the server restarts.
+
+## Cards stay quick while pictures download
+
+- Cards no longer stop loading when Kartotek downloads card pictures while card data or prices update. Before, every page could wait many seconds.
+- Those pictures no longer fail with "database is locked".
+
 ## Plain light and dark themes
 
 - **View** has new plain **Light** and **Dark** themes, in white, gray and blue. **System** follows your device between them.

@@ -1,6 +1,7 @@
 // ---------- more Scryfall data kept on the server (0.15.0): set symbols, the symbol list, printing changes, name and
 // keyword lists and the card back. Each part is downloaded with the card database update; a part that fails keeps what
 // was stored before. ----------
+import { report } from "./background.js";
 import type { DatabaseSync } from "node:sqlite";
 import { cleanSvg } from "./svg.js";
 
@@ -328,6 +329,7 @@ export async function importScryfallExtras(database: DatabaseSync, fetcher: Fetc
     ["card back", async () => ((await downloadCardBack(database, fetcher)) ? "Saved the card back" : "The card back is already saved")],
   ];
   for (const [name, run] of parts) {
+    report(`Updating ${name}`);
     try {
       log(await run());
     } catch (error) {
