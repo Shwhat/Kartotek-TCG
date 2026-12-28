@@ -1,15 +1,9 @@
 // ---------- the Magic rules in the Wiki: the contents, the rules pages and the rules found by the search box ----------
 import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { RuleHit as Hit, RulesContents as Contents, RulesPage as Page } from "../../../server/src/rulebook";
 import { request } from "../api";
 import { useKept } from "../kept";
 import { useApp } from "../store";
-
-type Contents = {
-  ready: boolean; checking: boolean; error: string | null; effective: string | null; source: string | null; checkedAt: string | null;
-  sections: Array<{ number: string; title: string; chapters: Array<{ number: string; title: string }> }>;
-};
-type Page = { id: string; title: string; section: string | null; rules: Array<{ number: string; lines: string[] }> };
-type Hit = { id: string; label: string; where: string; snippet: string };
 
 // ---------- the contents, read once and shared by the tree and the open page ----------
 
@@ -35,16 +29,16 @@ async function load(check = false) {
   }
   show();
 }
-function useRules() {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    if (listeners.size === 1) void load();
-    return () => {
-      listeners.delete(listener);
-      if (!listeners.size) window.clearTimeout(timer);
-    };
-  }, () => shown);
+/** Outside useRules, so it stays the same function: a new one at each render would subscribe, and load, again and again. */
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (listeners.size === 1) void load();
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) window.clearTimeout(timer);
+  };
 }
+const useRules = () => useSyncExternalStore(subscribe, () => shown);
 
 // ---------- page addresses: "rules:702", "rules:702.19b", "rules:glossary:Trample" ----------
 

@@ -35,18 +35,30 @@ The left side, from top to bottom:
 
 | Part | Shows |
 |---|---|
-| Search notes and rules | A box that finds pages whose title or text holds every word typed, with the matching text under each result. A title match comes first. Commander bracket pages and rules that match are listed under the pages. Clear the box to see the tree again |
+| Search notes and rules | A box that finds pages whose title or text holds every word typed, with the matching text under each result. A title match comes first. Formats, Commander bracket pages and rules that match are listed under the pages. Clear the box to see the tree again |
 | Pinned | The pages you pinned (shown only when there are some) |
 | Recent | The last 10 pages you opened |
 | Decks | Each deck whose notes have text or child pages, as a branch with its pages |
 | Collections | Each collection whose notes have text or child pages, as a branch with its pages |
 | My pages | Pages not attached to anything, with **New page...**. Only you see them |
+| Formats | A page for each format; see Formats below |
 | Commander brackets | What the brackets mean and how a deck gets its bracket; see Commander brackets below |
 | Magic rules | The official Magic rules; see Magic rules below |
 
 Click a page to open it; the small arrow before a page hides or shows the pages under it. Each section heading hides or shows the section.
 
 **About ManaWorks Vault** is a built-in, read-only guide page at the bottom of My pages when first added. It shows the guide included with the current app version. Drag it or use **Move to...** to put it elsewhere in the tree. It cannot be deleted; move it out before deleting a parent page. A Markdown export includes a link to the guide rather than a copy of its text.
+
+## Formats
+
+**Formats** in the Wiki has a page for each way to play Magic, in groups: Constructed, Commander and Brawl, MTG Arena, Draft and Sealed, Groups and teams, and Older cards and casual. **All formats** lists them side by side. The pages can be read but not changed.
+
+- **The table** at the top of a page has the number of players, the deck size, how many copies of a card you may play, the sideboard, the starting life and the cards you may use.
+- **In the Magic rules** opens the matching rules in Magic rules below.
+- **Search cards legal in** opens the card search with only the cards that are legal in the format. It is on the pages of formats a deck can have in Kartotek.
+- **Read more** links to the page of whoever keeps the format, and to its banned and restricted cards. Those lists change often, so they are not copied here.
+
+The date under the title says when the pages were last brought up to date. They are not part of the Wiki's exports.
 
 ## Commander brackets
 
@@ -65,8 +77,8 @@ They are not part of the Wiki's exports. See [Decks](/about/decks) for choosing 
 - **Contents:** click a section to show its chapters, and a chapter to read it. **Previous** and **Next** at the bottom of a page go through the rules in order.
 - **Search:** type words to find every rule and Glossary entry that holds all of them, or a rule number such as `702.19` or `509.1a`. Up to 60 results are shown, names and exact numbers first.
 - **Links:** a rule number in the text opens that rule. Click the number in front of a rule to put its address in the browser's address bar, to bookmark it or send it to someone with an account on the server.
-- **New versions:** the server downloads the rules from Wizards of the Coast the first time someone opens the Wiki. After that it looks for a new version when someone opens the Wiki, at most once a day. **Check for new rules** on a rules page looks right away. The date the rules took effect is under the page title.
-- **Connection:** the server needs internet access to download the rules. Without it, the rules already downloaded stay available. The Android app needs a connection to the server to show them.
+- **New versions:** the server downloads the rules from Wizards of the Coast the first time someone opens the Wiki or the Android app. After that it looks for a new version when someone opens the Wiki, at most once a day. **Check for new rules** on a rules page looks right away. The date the rules took effect is under the page title.
+- **Connection:** the server needs internet access to download the rules. Without it, the rules already downloaded stay available. The Android app keeps its own copy, downloaded when it opens, and shows and searches the rules without a connection.
 
 The rules are not part of the Wiki's exports or account backups.
 

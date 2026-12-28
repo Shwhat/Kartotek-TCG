@@ -145,7 +145,7 @@ export function BracketsFound({ term, open }: { term: string; open: (id: string)
 
 // ---------- the open page ----------
 
-function BlockView({ block }: { block: Block }) {
+export function BlockView({ block }: { block: Block }) {
   if ("heading" in block) return <h3>{block.heading}</h3>;
   if ("text" in block) return <p>{block.text}</p>;
   if ("list" in block) return <ul>{block.list.map((item) => <li key={item}>{item}</li>)}</ul>;

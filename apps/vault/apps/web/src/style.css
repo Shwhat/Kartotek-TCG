@@ -1723,12 +1723,14 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .rulenum{border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.5;cursor:pointer;align-self:start}
 .rulenum:hover{color:var(--accent)}
 .rulerow.term .rulenum{color:var(--text);font-weight:600}
-.rulelink{border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.rulelink{border:0;text-align:left;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .bracketpage .rulesbody>:not(.rulepager){max-width:860px;margin-left:6px;margin-right:6px;line-height:1.5}
 .bracketpage h3{margin:18px 0 4px;font-size:14.5px}
 .bracketpage p{margin-top:0;margin-bottom:8px}
 .bracketpage ul{margin-top:0;margin-bottom:8px;padding-left:20px}
 .bracketpage li{margin:3px 0}
+.formatfacts th{width:150px;font-weight:600}
+.formatlinks{display:flex;flex-wrap:wrap;gap:6px 14px}
 .brackettable{overflow-x:auto;margin-top:0;margin-bottom:10px}
 .brackettable table{border-collapse:collapse;width:100%}
 .brackettable.wide table{min-width:440px}
