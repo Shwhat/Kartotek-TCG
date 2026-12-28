@@ -24,7 +24,7 @@ import {
   type CollectionTab, type Facets, languageName, money,
 } from "../types";
 import { choices, Picker } from "../components/Picker";
-import { cardGridColumns, LayoutRows, OptionsButton } from "../components/Options";
+import { BarOptions, cardGridColumns, LayoutRows, OptionPicker } from "../components/Options";
 import { EntryMenuButton, GroupedList, ListOptionRows, ManaCost } from "../components/GroupedList";
 import { groupList } from "../list-groups";
 import { Switcher } from "../components/Switcher";
@@ -186,27 +186,24 @@ function CollectionHeader({ current, actions }: { current: Collection; actions: 
   );
 }
 
-/** Sort, layout, card size, For trade only, In decks or not, wishlists in All collections and Select, behind one button with a count of active filters. */
+/** Group, sort, layout, card size, In decks or not, For trade only, wishlists in All collections and Select. */
 function CollectionOptions() {
   const store = useApp();
-  const active = (store.facets.trade ? 1 : 0) + (store.facets.inDeck ? 1 : 0);
+  const { prefs, facets } = store;
   return (
-    <OptionsButton title="Collection options" count={active}>
-      <ListOptionRows id="opt-coll" group={store.prefs.listGroups.collection} onGroup={(group) => store.setPrefs({ listGroups: { ...store.prefs.listGroups, collection: group } })} />
-      <div className="prow"><label htmlFor="opt-sort">Sort</label>
-        <Picker id="opt-sort" label="Sort" value={store.prefs.collectionSort} onChange={(value) => store.setPrefs({ collectionSort: value as CollectionSort })}
-          options={choices(SORTS)} /></div>
-      <LayoutRows name="Collection" layout={store.layout} size={store.prefs.gridSize} onLayout={store.setCollectionLayout} onSize={(gridSize) => store.setPrefs({ gridSize })} />
-      <div className="prow"><label htmlFor="opt-deck">Decks</label>
-        <Picker id="opt-deck" label="Filter by deck" value={store.facets.inDeck ?? ""} onChange={(value) => store.setFacet({ inDeck: (value || undefined) as Facets["inDeck"] })}
-          options={choices([["", "In decks or not"], ["yes", "In a deck"], ["no", "Not in a deck"]])} /></div>
-      <label className="optcheck"><input type="checkbox" checked={!!store.facets.trade} onChange={() => store.setFacet({ trade: !store.facets.trade })} /> For trade only</label>
+    <BarOptions title="Collection options" count={(facets.trade ? 1 : 0) + (facets.inDeck ? 1 : 0)} row>
+      <ListOptionRows id="opt-coll" group={prefs.listGroups.collection} onGroup={(group) => store.setPrefs({ listGroups: { ...prefs.listGroups, collection: group } })} />
+      <OptionPicker id="opt-sort" name="Sort" label="Sort" value={prefs.collectionSort} options={choices(SORTS)} onChange={(value) => store.setPrefs({ collectionSort: value as CollectionSort })} />
+      <LayoutRows name="Collection" layout={store.layout} size={prefs.gridSize} onLayout={store.setCollectionLayout} onSize={(gridSize) => store.setPrefs({ gridSize })} />
+      <OptionPicker id="opt-deck" name="Decks" label="Filter by deck" plain value={facets.inDeck ?? ""} onChange={(value) => store.setFacet({ inDeck: (value || undefined) as Facets["inDeck"] })}
+        options={choices([["", "In decks or not"], ["yes", "In a deck"], ["no", "Not in a deck"]])} />
+      <label className="optcheck"><input type="checkbox" checked={!!facets.trade} onChange={() => store.setFacet({ trade: !facets.trade })} /> For trade only</label>
       {store.allCollections && (
-        <label className="optcheck"><input type="checkbox" checked={store.prefs.allWishlists} onChange={() => store.setPrefs({ allWishlists: !store.prefs.allWishlists })} /> Include wishlists</label>
+        <label className="optcheck"><input type="checkbox" checked={prefs.allWishlists} onChange={() => store.setPrefs({ allWishlists: !prefs.allWishlists })} /> Include wishlists</label>
       )}
       <label className="optcheck"><input type="checkbox" checked={store.selectMode}
         onChange={() => { store.setSelectMode(!store.selectMode); if (store.selectMode) store.setChecked(new Set()); }} /> Select several cards</label>
-    </OptionsButton>
+    </BarOptions>
   );
 }
 

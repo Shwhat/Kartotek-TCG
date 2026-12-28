@@ -49,7 +49,7 @@ The views of a collection (Cards, Completion, Missing, Statistics, Notes) and of
 
 ## Where other commands are
 
-Commands for one collection, deck, card or trade are where that thing is shown: its header, its Options button, its right-click menu, or the Trade and Proxies views.
+Commands for one collection, deck, card or trade are where that thing is shown: its header, its right-click menu, or the Trade and Proxies views.
 
 | Command | Where |
 |---|---|
@@ -58,7 +58,7 @@ Commands for one collection, deck, card or trade are where that thing is shown: 
 | Copy details..., Change printing..., Move..., Mark for trade or Unmark for trade, Add to print list, Sell..., Reduce to 1, Remove | Right-click menu of a collection card; Move selected..., Remove selected... and Reduce to 1 also act on the picked cards (see [Collections](/about/collections)) |
 | Link copies..., Link owned copies, Tags..., Move to a zone, Remove from deck | Right-click menu of a deck card |
 | All zones, Commander, Main deck, Sideboard, Maybeboard (Cycle target zone, Cycle zone) | The zone buttons above the deck's cards and in the Deck list panel, Z, ZONE in the status bar |
-| Grid layout, Binder layout, List layout (Grid, Binder, List) | Options in the collection header, B |
+| Grid layout, Binder layout, List layout (Grid, Binder, List) | The collection header, B |
 | Add missing cards to wishlist, Add missing deck cards to wishlist (Missing to wishlist) | The Missing tab of a collection, the Ownership tab of a deck |
 | Deck history, Playtest | The tabs of the deck view |
 | New trade..., Complete trade..., Send trade..., Copy trade list, Share trade binder... | The Trade view |
@@ -202,7 +202,7 @@ Below 900 pixels wide, and always in the Android app, the title bar, menus, mode
 - Tapping a card opens its card page (except while picking rows).
 - **Menu** opens a sheet with one section per menu (File, View, Help). Tapping a section opens it. The last section, **Account**, is open and holds Inbox, Settings, Administration (admins only) and Sign out; the Android app adds Sync now, Notifications and Check for updates. Commands that cannot be used right now are grayed out.
 - Sheets that slide up from the bottom: **Filters**, **Menu** and the scanned list in the scanner. Close a sheet with **Close**, by tapping outside it, or with Esc.
-- In a collection, **Select several cards** in **Options** turns on checkboxes; tap rows to pick them and use the bar above the list to move them, add them to a deck or remove them.
+- In a collection, **Select several cards** (under **Options** on a phone) turns on checkboxes; tap rows to pick them and use the bar above the list to move them, add them to a deck or remove them.
 - Messages appear as a short banner above the tab bar.
 - Rows of tabs and buttons wrap onto more lines when they do not fit, instead of scrolling sideways.
 - On card pictures, the pips and buttons follow the card layout (see Card layout below).
@@ -215,8 +215,8 @@ The List layout of a deck, a collection, All collections, card search and the pr
 
 | Item | Use |
 |---|---|
-| Group by (Options) | Type, SubType, Type and Tag (decks), Rarity, Color, Color Identity, Mana Value, Set, Artist, Tag (decks) or No grouping. Kept for your account, separately for decks, collections, card search and the print list |
-| Sort (Options) | Name, Mana Value, Price, Rarity or Color, within each group |
+| Group | Type, SubType, Type and Tag (decks), Rarity, Color, Color Identity, Mana Value, Set, Artist, Tag (decks) or No grouping. Kept for your account, separately for decks, collections, card search and the print list |
+| Sort | Name, Mana Value, Price, Rarity or Color, within each group |
 | Headings | Each group heading shows its count. A click folds the group shut or opens it; folded groups are kept for your account |
 | Columns | On a wide screen the groups are set out in columns that fill the width; on a phone, one column |
 | Mana cost | Shown as mana symbols |

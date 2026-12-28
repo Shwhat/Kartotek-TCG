@@ -30,7 +30,7 @@ A card already listed with the same faces gets its count raised. Each line shows
 
 ### Sort and layout
 
-Above the lines, **Sort** orders the list and **Options** chooses the layout. Both are kept for your account. The preview, the PDF and the MakePlayingCards pictures follow the list's order.
+Above the lines, **Sort** orders the list, and the group, layout and card size are beside it (behind **Options** on a phone or a narrow bar). They are kept for your account. The preview, the PDF and the MakePlayingCards pictures follow the list's order.
 
 | Sort | Order |
 |---|---|

@@ -159,14 +159,14 @@ The count line after the search box shows the number of matching cards (or print
 
 Card search, the deck's Add tab and the You give and You get searches in a trade each keep their own sort for your account.
 
-**Options** beside the search box holds:
+These options are on the bar beside the search box. On a phone, or when the bar is narrow, the **Options** button opens them.
 
 | Item | Use |
 |---|---|
 | Layout | **Grid** (the default), **Binder** (pages of nine with Previous page and Next page) or **List** |
 | Card size | Small, Medium or Large, for the Grid layout |
 | Show every printing | One result per printing instead of one per card name. Kept for your account |
-| Done | Closes Options |
+| Done | Closes the list opened by the **Options** button |
 
 The desktop and phones each remember their own layout. The deck's Add tab and both trade searches use the same layout and card size.
 

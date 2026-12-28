@@ -5,7 +5,7 @@ import type { FoundCard } from "../card-search";
 import { ListOptionRows } from "../components/GroupedList";
 import { InDeckMarks } from "../components/CardMarks";
 import { CardResults, countLine, SortPicker } from "../components/CardResults";
-import { LayoutRows, OptionsButton } from "../components/Options";
+import { BarOptions, LayoutRows } from "../components/Options";
 import { linkDialog } from "../components/LibraryDialogs";
 import { AddButtons, addCard, addCardToWishlist, addMenuItems } from "../components/AddButtons";
 import { finishWord, UpgradeBadge, wantedLabel } from "../components/CardMarks";
@@ -37,12 +37,12 @@ export function searchMenu(store: Store, card: FoundCard) {
 export function SearchOptions() {
   const store = useApp();
   return (
-    <OptionsButton title="Search options">
+    <BarOptions title="Search options">
       <ListOptionRows id="search-opt" group={store.prefs.listGroups.search} onGroup={(group) => store.setPrefs({ listGroups: { ...store.prefs.listGroups, search: group } })} />
       <LayoutRows name="Search results" layout={store.searchLayout} size={store.prefs.searchSize} onLayout={store.setSearchLayout} onSize={(searchSize) => store.setPrefs({ searchSize })} />
-      <label className="check"><input type="checkbox" checked={store.prefs.searchAllPrintings}
+      <label className="optcheck"><input type="checkbox" checked={store.prefs.searchAllPrintings}
         onChange={(event) => store.setPrefs({ searchAllPrintings: event.target.checked })} /> Show every printing</label>
-    </OptionsButton>
+    </BarOptions>
   );
 }
 
