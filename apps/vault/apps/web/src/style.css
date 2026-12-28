@@ -454,7 +454,14 @@ dialog::backdrop{background:rgba(20,28,40,.35)}
 .colline .cnt{margin-left:0}
 .deckprofile{display:flex;align-items:center;flex-wrap:wrap;gap:3px;white-space:normal}
 .deckcolors{display:inline-flex;align-items:center;gap:2px}
-.decktheme{font-size:10px}
+.decktheme,.deckbracket{font-size:10px}
+.deckbracket{font-weight:600}
+.bracketwin h4{margin:0 0 4px}
+.bracketwin ul{margin:4px 0;padding-left:18px}
+.bracketwin li{margin:3px 0}
+.bracketlist{display:grid;gap:6px;margin:10px 0}
+.bracketlist .check{display:flex;align-items:flex-start;gap:8px}
+.bracketlist .check .note{display:block;margin:0}
 .setpick{margin-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:1px 4px 1px 8px;border-radius:8px;background:var(--accent-soft);color:var(--on-text);font-size:11.5px}

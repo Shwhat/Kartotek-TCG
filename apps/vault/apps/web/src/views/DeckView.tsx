@@ -5,6 +5,7 @@ import type { Action } from "../actions";
 import { request } from "../api";
 import { NotesPane } from "../components/NotesPane";
 import { rowMenu } from "../components/ContextMenu";
+import { deckBracket, openBracketDialog } from "../components/DeckBracket";
 import { formatDialog, tagsDialog } from "../components/DeckDialogs";
 import { linkDialog } from "../components/LibraryDialogs";
 import { choosePrinting } from "../components/PrintingDialog";
@@ -649,6 +650,7 @@ export function DeckView({ actions }: { actions: Record<string, Action> }) {
     ["notes", "Notes"], ["history", "History"]];
   const currency = store.prefs.currency;
   const errors = legality.problems.filter((item) => item.level === "err").length;
+  const bracket = deckBracket(deck);
   const tab = store.deckTab;
   const filtered = tab === "cards" && shown.length < deck.cards.length;
   return (
@@ -683,6 +685,7 @@ export function DeckView({ actions }: { actions: Record<string, Action> }) {
           <button type="button" className={legality.checked ? (errors ? "badge illegal fmt" : "badge own fmt") : "badge fmt"}
             title={legality.checked ? (errors ? `${errors} legality problems` : `Legal in ${formatName(deck.format)}`) : "Casual decks are not checked"}
             onClick={() => formatDialog(store)}>{formatName(deck.format)}</button>{" "}
+          {bracket && <><button type="button" className="badge fmt" title={bracket.title} onClick={() => openBracketDialog(store)}>{bracket.label}</button>{" "}</>}
           {tab === "add" ? countLine(search) : <>{counted} cards{store.deckStats ? `, ${money(store.deckStats.value, currency)}` : ""}
             {store.ownership && store.ownership.needed > 0 ? `, ${store.ownership.owned} owned` : ""}
             {filtered ? `, showing ${shown.reduce((sum, card) => sum + card.quantity, 0)}` : ""}</>}

@@ -41,6 +41,8 @@ The Decks panel, deck switcher and Deck list header show color-identity symbols 
 
 Theme labels are suggestions from repeated card text, not definitive archetypes: at least two different cards in the main deck or commander zone must match a mechanic's text signal (for example, Tokens looks for creating tokens). The supported signals are Landfall, Tokens, Food, Amass, Treasure, Clues, Counters, Sacrifice, Graveyard, Lifegain, Mill, Cycling and Proliferate. Sideboard and maybeboard cards do not affect the symbols or themes. The deck search in the panel and switcher can find these labels.
 
+Commander decks also show their bracket there (see Commander bracket).
+
 ### Add precon as deck...
 
 **Add precon as deck...** in the File menu lists every preconstructed deck MTGJSON knows, with a find box. Choosing one makes a new deck named after it, with its commander, main board and side board in the printings and finishes the decklist names. A deck with a commander gets the Commander format; others are Casual. Undo deletes the new deck. The same happens from a precon in a card page's **Found in**.
@@ -181,7 +183,7 @@ Press **3** (or **Deck**) to open it. The header holds:
 | Shared by name, or Shared with names | Shown for shared decks |
 | Filter box | Cards tab: **Filter deck cards** keeps the cards whose name, type or set contains the text. Add tab: **Search cards to add** |
 | Options | Cards tab: view, group, sort and Edit as text, with a count of active filters. Add tab: the search layout and card size |
-| Count | The format badge (green when the deck is legal, red when it is not, grey for Casual; click it to change the format), then cards in the main deck and commander zone, the deck's value and how many cards you own; while filters hide cards, "showing N". On the Add tab, the number of results |
+| Count | The format badge (green when the deck is legal, red when it is not, grey for Casual; click it to change the format), the bracket of a Commander deck (click it to see why or to change it), then cards in the main deck and commander zone, the deck's value and how many cards you own; while filters hide cards, "showing N". On the Add tab, the number of results |
 
 The deck's filter box and the Filters panel (Filtering: Deck) stay when another deck opens.
 
@@ -245,6 +247,27 @@ Maybeboard cards are never checked. The card database must hold legality data; i
 ### Who can lead a deck
 
 With MTGJSON data, the commander check uses MTGJSON's list of which formats each card can lead: Commander and other commander formats, Oathbreaker (where the Commander zone also holds the signature spell, an instant or sorcery) and Brawl and Standard Brawl. A card that cannot lead the format gets the warning "name cannot lead a Format deck". A card MTGJSON has no record of is checked by its type line and rules text as before ("name may not be able to be a commander").
+
+## Commander bracket
+
+A Commander deck shows its bracket from the official Commander Brackets (Beta) of December 14, 2026: beside the format in the deck's header, and in the Decks panel, deck switcher and Deck list header. **Est. bracket 3** is an estimate from the cards; **Bracket 3** is one you chose. Click it in the header, or choose **Commander bracket...** in the deck's right-click menu, to see the cards behind the estimate and to choose the bracket yourself. **Use the estimate** goes back to it.
+
+| Bracket | Name | Game Changers | Fast mana Game Changers | Two-card combos, more than one extra turn | Mass land denial |
+|---|---|---|---|---|---|
+| 1 | Exhibition | None | None | No | No |
+| 2 | Battlecruiser | None | None | No | No |
+| 3 | Clash | Up to 3 | None | No | No |
+| 4 | High-Power | Up to 6 | Up to 3 | Yes | No |
+| 5 | Unlimited | Any number | Any number | Yes | Yes |
+
+The estimate is the lowest bracket that allows the cards in the main deck and commander zone. The sideboard and maybeboard do not count.
+
+- It starts at 2. Bracket 1 is for decks built around a theme rather than to win, so choose it yourself.
+- Two or more cards that give an extra turn count as extra turns.
+- Two-card combos and mass land denial are found from lists of well-known cards, so a rare one can be missed.
+- It cannot tell how fast the deck is or how you play it. Choose a higher bracket if the deck plays stronger than its cards suggest.
+
+Choosing a bracket lower than the estimate is possible, for a group that agrees to it. The choice is saved with the deck, goes with a copy you send and into backups, and is listed in the deck's history.
 
 ## Ownership
 

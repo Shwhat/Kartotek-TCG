@@ -1,5 +1,11 @@
 # Release notes
 
+## Commander brackets
+
+- Commander decks show their bracket, 1 to 5, in the deck's header, the Decks panel, the deck switcher and the Deck list.
+- The bracket is estimated from the cards, by the official rules and Game Changers list of December 14, 2026. Click it to see which cards decide it.
+- Choose the bracket yourself in the same window when the estimate does not fit how the deck plays.
+
 ## The same menus and panels on every tab
 
 - **File**, **View** and **Help** are the same on every tab, including Forge. A command that cannot be used right now is grayed out instead of hidden.

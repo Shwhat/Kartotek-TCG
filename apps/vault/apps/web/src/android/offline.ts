@@ -1,5 +1,6 @@
 // ---------- offline use in the Android app: a copy of the library on the phone, queued changes and sync ----------
 import { answerNotes, applyNotesLocally, refreshNotes } from "./notes-offline";
+import { estimateBracket } from "../../../server/src/deck-bracket";
 import { deckProfile } from "../../../server/src/deck-profile";
 import type { ClashDetail, Conflict } from "../notes-state";
 import { NOTE_CLASH } from "../note-files";
@@ -48,7 +49,7 @@ const getCopy = <T>(url: string) => idbGet<T>("cache", url);
 const setCopy = (url: string, value: unknown) => idbSet("cache", url, value);
 
 async function saveDeckCards(id: string, detail: DeckDetail) {
-  const profile = deckProfile(detail.cards);
+  const profile = { ...deckProfile(detail.cards), bracket_estimate: estimateBracket(detail.format, detail.cards) };
   Object.assign(detail, profile);
   await setCopy(`/api/decks/${encodeURIComponent(id)}`, detail);
   const decks = await getCopy<Deck[]>("/api/decks");

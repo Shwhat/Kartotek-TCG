@@ -1,5 +1,6 @@
 // ---------- decks: deck cards, their printings and the collection copies linked to them ----------
 import { randomUUID } from "node:crypto";
+import { estimateBracket } from "./deck-bracket.js";
 import { deckProfile } from "./deck-profile.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
@@ -250,7 +251,7 @@ export function registerDeckRoutes(app: FastifyInstance, database: DatabaseSync)
 
   const deckSummary = (id: string, userId: number) => {
     const deck = database.prepare(
-      `SELECT d.id, d.name, d.format, d.mode, d.collection_id, d.created_at, d.updated_at, d.description, d.cover_card_id,
+      `SELECT d.id, d.name, d.format, d.mode, d.collection_id, d.created_at, d.updated_at, d.description, d.cover_card_id, d.bracket,
               COALESCE((SELECT SUM(quantity) FROM deck_cards WHERE deck_id = d.id AND zone != 'maybeboard'), 0) AS card_count,
               (SELECT SUM(dc.quantity * (CASE dc.finish WHEN 1 THEN COALESCE(${usdFoilSql()}, ${usdSql()}, ${usdEtchedSql()}) WHEN 2 THEN COALESCE(${usdEtchedSql()}, ${usdFoilSql()}, ${usdSql()}) ELSE COALESCE(${usdSql()}, ${usdFoilSql()}, ${usdEtchedSql()}) END)) FROM deck_cards dc JOIN cards c ON c.id = dc.printing_id
                  WHERE dc.deck_id = d.id AND dc.zone != 'maybeboard') AS value_usd,
@@ -268,12 +269,12 @@ export function registerDeckRoutes(app: FastifyInstance, database: DatabaseSync)
     // the value of the cards in the deck (not the maybeboard), each at its printing's price
     const value = { usd: Math.round(Number(usd ?? 0) * 100) / 100, eur: Math.round(Number(eur ?? 0) * 100) / 100 };
     const profileCards = database.prepare(
-      `SELECT dc.oracle_id, dc.zone, c.color_identity, c.oracle_text
+      `SELECT dc.oracle_id, dc.zone, c.name, c.color_identity, c.oracle_text
        FROM deck_cards dc JOIN cards c ON c.id = COALESCE(dc.printing_id,
          (SELECT p.id FROM cards p WHERE p.oracle_id = dc.oracle_id ORDER BY p.removed, p.lang != 'en', p.released_at DESC LIMIT 1))
        WHERE dc.deck_id = ? AND dc.zone IN ('main', 'commander')`,
-    ).all(id) as Array<{ oracle_id: string; zone: string; color_identity: string | null; oracle_text: string | null }>;
-    return { ...rest, ...deckProfile(profileCards), value, mode: "theme", collection_id: collectionId, name: sharing.displayName ?? deck.name, realName: deck.name, ...sharing };
+    ).all(id) as Array<{ oracle_id: string; zone: string; name: string; color_identity: string | null; oracle_text: string | null }>;
+    return { ...rest, ...deckProfile(profileCards), bracket_estimate: estimateBracket(String(deck.format), profileCards), value, mode: "theme", collection_id: collectionId, name: sharing.displayName ?? deck.name, realName: deck.name, ...sharing };
   };
 
   app.get("/api/decks", async (request) => {
@@ -301,13 +302,14 @@ export function registerDeckRoutes(app: FastifyInstance, database: DatabaseSync)
     return reply.code(201).send(deckSummary(id, userOf(request)));
   });
 
-  app.patch<{ Params: { deckId: string }; Body: { name?: unknown; collectionId?: unknown; format?: unknown; description?: unknown; coverCardId?: unknown } }>("/api/decks/:deckId", async (request, reply) => {
-    const { name, collectionId, format, description, coverCardId } = request.body ?? {};
+  app.patch<{ Params: { deckId: string }; Body: { name?: unknown; collectionId?: unknown; format?: unknown; description?: unknown; coverCardId?: unknown; bracket?: unknown } }>("/api/decks/:deckId", async (request, reply) => {
+    const { name, collectionId, format, description, coverCardId, bracket } = request.body ?? {};
     const deckId = request.params.deckId;
     if (format !== undefined && (typeof format !== "string" || !FORMATS.includes(format))) return reply.code(400).send({ error: "Choose a supported deck format" });
     if (description !== undefined && (typeof description !== "string" || description.length > 20000)) {
       return reply.code(400).send({ error: "The description can be up to 20,000 characters" });
     }
+    if (bracket !== undefined && bracket !== null && ![1, 2, 3, 4, 5].includes(bracket as number)) return reply.code(400).send({ error: "Choose a bracket from 1 to 5" });
     if (coverCardId !== undefined && coverCardId !== null && (typeof coverCardId !== "string" || !database.prepare("SELECT 1 FROM cards WHERE id = ?").get(coverCardId))) {
       return reply.code(404).send({ error: "Card printing not found" });
     }
@@ -331,14 +333,18 @@ export function registerDeckRoutes(app: FastifyInstance, database: DatabaseSync)
       database.prepare("UPDATE decks SET cover_card_id = ? WHERE id = ?").run(coverCardId as string | null, deckId);
       logDeck(database, deckId, nameOf(request), coverCardId ? `Cover card set to ${cardName(database, coverCardId as string)}` : "Cover card removed");
     }
+    if (bracket !== undefined) {
+      database.prepare("UPDATE decks SET bracket = ?, updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now') WHERE id = ?").run(bracket as number | null, deckId);
+      logDeck(database, deckId, nameOf(request), bracket === null ? "Bracket set to the estimate" : `Bracket set to ${bracket as number}`);
+    }
     if (collectionId !== undefined) {
       if (collectionId !== null && (typeof collectionId !== "string" || !access(database, "collection", collectionId, userOf(request)))) {
         return reply.code(404).send({ error: "Collection not found" });
       }
       database.prepare("UPDATE decks SET collection_id = ? WHERE id = ?").run(collectionId, request.params.deckId);
     }
-    if (name === undefined && collectionId === undefined && format === undefined && description === undefined && coverCardId === undefined) {
-      return reply.code(400).send({ error: "Send a new name, format, description, cover card or collection" });
+    if (name === undefined && collectionId === undefined && format === undefined && description === undefined && coverCardId === undefined && bracket === undefined) {
+      return reply.code(400).send({ error: "Send a new name, format, description, cover card, bracket or collection" });
     }
     return { status: "saved", ...(typeof name === "string" ? { name: name.trim() } : {}) };
   });

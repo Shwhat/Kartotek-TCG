@@ -20,6 +20,7 @@ import {
 } from "./types";
 import { candidateLabel } from "./components/LibraryDialogs";
 import { type Finish, parseQuickAdd } from "./deck-rules";
+import type { Bracket } from "../../server/src/deck-bracket";
 import { usePhone } from "./narrow";
 import { keptValue, resetTab, setKept } from "./kept";
 import { useCardSearch } from "./card-search";
@@ -1170,7 +1171,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   }, [pushUndo, flash, fail, reloadDeck]);
 
   /** Changes the open deck's format, description or cover card. */
-  const updateDeckInfo = useCallback(async (change: { format?: string; description?: string; coverCardId?: string | null }, done: string) => {
+  const updateDeckInfo = useCallback(async (change: { format?: string; description?: string; coverCardId?: string | null; bracket?: Bracket | null }, done: string) => {
     const current = live.current.deck;
     if (!current) return false;
     try {
