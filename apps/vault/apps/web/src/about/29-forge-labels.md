@@ -7,13 +7,13 @@ A label is a flat base with its content in rows: set symbols, text, the set code
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | Name | Text | Empty | Shown in the title and used when saving. When empty, the set name is used. |
-| Size | List | Toploader replacement | Size presets; choosing one fills in width, height and base. See [Sizes and depth](/about/forge-sizes-and-depth). |
+| Size | List | Custom | Size presets; choosing one fills in width, height and base. See [Sizes and depth](/about/forge-sizes-and-depth). |
 | Width (mm) | Number | 76 | At least 5 mm |
 | Height (mm) | Number | 100 | At least 5 mm |
-| Base (mm) | Number | 2 | Thickness of the base, at least 0.2 mm |
-| Corners (mm) | Number | 0 | Corner radius; 0 is square |
-| Top edge | List | Square | Square, Rounded or Chamfered: the edge around the top face of the base |
-| Edge size (mm) | Number | 0.5 | Only for Rounded and Chamfered; how far the edge reaches in and down. At most the base thickness less 0.1 mm. |
+| Base (mm) | Number | 1.6 | Thickness of the base, at least 0.2 mm |
+| Corners (mm) | Number | 0.99 | Corner radius; 0 is square |
+| Top edge | List | Rounded | Square, Rounded or Chamfered: the edge around the top face of the base |
+| Edge size (mm) | Number | 0.0024 | Only for Rounded and Chamfered; how far the edge reaches in and down. At most the base thickness less 0.1 mm. |
 
 Scale opens the Size dialog, where the whole label can be scaled by a percentage: width, height, corner radius, margin, gap and text size change together; the base thickness stays. Save size keeps the current size as a preset.
 
@@ -31,7 +31,7 @@ The label's own symbol. Symbol items with another source (another set, an upload
 |---|---|---|---|
 | Source | Shown only | | Scryfall icon, or that there is no symbol |
 | Style | List | Detailed | Detailed, Silhouette with border or Two-tone (below) |
-| Color / Outline color | Slot | 2 | Filament slot of the symbol, or of its outline in two-tone |
+| Color / Outline color | Slot | 7 | Filament slot of the symbol, or of its outline in two-tone |
 | Fill color | Slot | 3 | Two-tone only: filament slot of the symbol itself |
 
 ### Symbol styles
@@ -54,8 +54,8 @@ A symbol without a separate border, such as every Scryfall icon, prints the same
 | Bold | Check | On | |
 | Italic | Check | Off | |
 | All capitals | Check | Off | Shows every line in capitals |
-| Size (mm) | Number | 7 | Font size (the height of the font's em square), at least 0.5 mm; text is never larger, and smaller when it has to fit |
-| Minimum (mm) | Number | 3 | Below this size the label shows a warning |
+| Size (mm) | Number | 6.43 | Font size (the height of the font's em square), at least 0.5 mm; text is never larger, and smaller when it has to fit |
+| Minimum (mm) | Number | 2.75 | Below this size the label shows a warning |
 | Line spacing | Number | 1.15 | Distance between baselines as a multiple of the size, 0.7 to 3 |
 | Alignment | List | Center | Center, Left or Right within each text item's space |
 | New text color | Slot | 2 | Filament slot new text items start with; each text item has its own Color in the Layout group |
@@ -88,13 +88,13 @@ See [Sizes and depth](/about/forge-sizes-and-depth).
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
-| Profile | List | Standard (Flush inlay for dividers) | Built-in and saved depth profiles; choosing one sets the values below and, on labels, the base thickness |
+| Profile | List | Custom | Built-in and saved depth profiles; choosing one sets the values below and, on labels, the base thickness |
 | Same depth for symbol and text | Check | On | While on, one set of fields (Above, Sunk, Engrave) applies to both, and changing it changes both. Turning it off keeps the current values and shows separate fields. Turning it on again gives the text the symbol's values. |
-| Symbol above (mm) | Number | 1 | Height of the symbol above the top of the base |
-| Symbol sunk (mm) | Number | 0.5 | Depth of the symbol into the base |
+| Symbol above (mm) | Number | 0 | Height of the symbol above the top of the base |
+| Symbol sunk (mm) | Number | 0.4 | Depth of the symbol into the base |
 | Engrave symbol | Check | Off | Cut the symbol into the base and leave the pocket empty |
-| Text above (mm) | Number | 1 | |
-| Text sunk (mm) | Number | 0.5 | |
+| Text above (mm) | Number | 0 | |
+| Text sunk (mm) | Number | 0.4 | |
 | Engrave text | Check | Off | |
 
 ## Colors

@@ -405,7 +405,7 @@ export const tests = {
     t.eq(result.error, 'Unsafe has invalid mesh topology or winding and cannot be exported for printing. Change the design or symbol.');
   },
   'grouped drawer 3MF retains assemblies, printable shapes and material slots': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     await t.prop('drawers.slotCount', 1); await t.prop('drawers.magnetCount', 2);
     const expected = await t.eval(async () => {
       const groups = await Promise.all(drawerExportGroups(MODEL).map(drawerFuseGroup));
@@ -571,7 +571,7 @@ export const tests = {
     }
   },
   'standard drawer 3MF preserves printable housing and magnet-cavity meshes': async t => {
-    await t.open(); await t.act('newDrawers');
+    await t.open(); await t.plainDrawers();
     await t.prop('drawers.slotCount', 1); await t.prop('drawers.magnetCount', 2);
     const source = await t.eval(async () => {
       const groups = await Promise.all(drawerExportGroups(MODEL).map(drawerFuseGroup));

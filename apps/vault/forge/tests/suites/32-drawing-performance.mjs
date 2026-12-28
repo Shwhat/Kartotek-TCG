@@ -20,7 +20,7 @@ export const tests = {
     t.eq(result.attempts,2);t.eq(result.failedPages,0);t.ok(result.recovered);t.eq(result.busy,false);
   },
   'configured assemblies reuse the current drawer preview for drawings': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     const result = await t.eval(async () => {
       const original = buildDrawerSystem;
       let calls = 0;

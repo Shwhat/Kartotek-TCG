@@ -43,40 +43,83 @@ function makeProjectDesign(kind) {
   if (label) doc.drawers.labels[0] = { labelId: activeDesignId('label') };
   return doc;
 }
-// the coordinated new-project settings of a label and a divider, also used for labels and dividers added later
-const projectSlot = n => palette().length >= n ? n : nearestSlot(DEFAULT_PALETTE[n - 1].color);
+// the coordinated starting settings of new projects, also used for designs added or reset later
+const projectSlot = n => palette().length >= n ? n : nearestSlot(STARTING_PALETTE[n - 1].color);
+// a layout made the default in the project wins over the starting layout
+function applyStartingLayout(doc, id, settings) {
+  if (doc.kind === 'label' && PREFS.defaultArr !== PREFS_DEFAULT.defaultArr && arrangementById(PREFS.defaultArr)) return;
+  doc.arr = arrFrom(ARRANGEMENTS.find(x => x.id === id));
+  Object.assign(doc.arr, settings, { id: 'custom', name: 'Custom' });
+  if (doc.kind === 'label') doc.arr.rows = [row(symItem()), row(textItem('name'))];
+}
+function applyStartingColors(doc) {
+  doc.base.slot = projectSlot(1); doc.symbol.slot = projectSlot(7); doc.symbol.slot2 = projectSlot(3); doc.text.slot = projectSlot(2);
+  for (const item of textItems(doc)) item.slot = projectSlot(2);
+}
 function applyProjectLabelDefaults(label) {
-  const slot = projectSlot;
-  Object.assign(label.size,{preset:'custom',w:76.59,h:99.59,t:1.4906,r:0,edge:'none',edgeR:0.0035});
-  label.arr=arrFrom(ARRANGEMENTS.find(x=>x.id==='stack'));
-  Object.assign(label.arr,{margin:6.48,gap:2.77});
-  label.depth={id:'custom',sync:true,symbol:{raise:0.3993,sink:0.1996,engrave:false},text:{raise:0.3993,sink:0.1996,engrave:false}};
-  label.base.slot=slot(5); Object.assign(label.text,{font:'comic-neue',bold:true,italic:false,upper:false,size:6.48,min:2.77,spacing:1.15,align:'center',slot:slot(2)});
-  label.symbol.slot=slot(2); label.symbol.slot2=slot(3);
-  for(const item of textItems(label)) item.slot=slot(2);
+  Object.assign(label.size,{preset:'custom',w:76,h:100,t:1.6,r:0.99,edge:'round',edgeR:0.0024});
+  applyStartingLayout(label,'stack',{margin:6.43,gap:2.75});
+  label.depth={id:'custom',sync:true,symbol:{raise:0,sink:0.4,engrave:false},text:{raise:0,sink:0.4,engrave:false}};
+  Object.assign(label.text,{font:'comic-neue',bold:true,italic:false,upper:false,size:6.43,min:2.75,spacing:1.15,align:'center'});
+  applyStartingColors(label);
+  return label;
 }
 function applyProjectDividerDefaults(divider) {
-  const slot = projectSlot;
-  Object.assign(divider.size,{preset:'custom',w:78.4,h:74.65,t:1.3,r:0.54,edge:'none',edgeR:0.3009});
-  divider.depth={id:'custom',sync:true,symbol:{raise:0,sink:0.3009,engrave:false},text:{raise:0,sink:0.3009,engrave:false}};
-  Object.assign(divider.text,{font:'comic-neue',bold:true,italic:false,upper:false,size:7,min:3,spacing:1.15,align:'center',slot:2});
-  Object.assign(divider.div,{shape:'custom',band:12.45,tabH:34.65,tabInset:1.2,pattern:{kind:'slot',border:2,w:3,h:16,cx:5.5,cy:18,stagger:false},back:{mode:'flush',sink:0.5}});
-  divider.symbol.slot=slot(2); divider.symbol.slot2=slot(3); divider.text.slot=slot(2);
-  for(const item of textItems(divider)) item.slot=slot(2);
+  Object.assign(divider.size,{preset:'custom',w:80,h:87,t:2,r:0.55,edge:'none',edgeR:0.4});
+  applyStartingLayout(divider,'divband',{margin:1.5,gap:2});
+  divider.depth={id:'custom',sync:true,symbol:{raise:0,sink:0.2407,engrave:false},text:{raise:0,sink:0.2407,engrave:false}};
+  Object.assign(divider.text,{font:'comic-neue',bold:true,italic:false,upper:false,size:7,min:3,spacing:1.15,align:'center'});
+  Object.assign(divider.div,{shape:'custom',band:14.51,tabH:15,tabInset:2,pattern:{kind:'slot',border:2,w:3,h:16,cx:5.5,cy:18,stagger:false},back:{mode:'flush',sink:0.5}});
+  applyStartingColors(divider);
+  return divider;
+}
+function applyProjectDrawerDefaults(doc) {
+  const d=doc.drawers;
+  Object.assign(d,{columns:1,rows:1,housing:'modular',wall:4,housingWall:3,housingRearWallBase:5,aboveCardClearance:10,
+    drawerSlot:projectSlot(2),housingSlot:projectSlot(10),handleSlot:projectSlot(1),
+    frontThickness:7,frontGap:0.4,recessFront:true,recessFrame:false,frameWidth:0.49,frontEdge:'round',
+    perforation:{floor:'solid',sides:'solid',w:3,h:16,cx:5.5,cy:18,stagger:false,border:2},
+    slotCount:10,slotWidth:2.7,slotDepth:2,slotHeight:30,dividerExposedHeight:44,dividerBottomOffset:20,
+    magnetCount:2,magnetDiameter:8,cardPreviewType:'toploader',toploaderOpacity:100,
+    handle:'angled',handleWidth:63,handleHeight:6,handleDepth:15.9,handleZ:-48.5,handleEdgeBlend:1.5,
+    holderSize:'toploader',labelWidth:76.4,labelHeight:101,autoFit:true,labelClearX:0.2,labelClearY:0.5,labelClearDepth:0.5,
+    holderLipWidth:3,holderLipThickness:2,holderBackThickness:2,holderSlotGap:3,holderThicknessLinked:true,
+    stopEnabled:true,stopRetainedDepth:16,stopHoleDiameter:6.35,stopPegSquare:true,stopPegFlange:false,
+    jointEnabled:true,jointPilotDiameter:5.2,jointPocketLength:25,jointOffsetX:21,jointOffsetZ:22,
+    dowelEnabled:true,dowelDiameter:2,
+    printer:{width:350,depth:350,height:350,margin:5,mode:'warn'},
+    connectors:false,depthDriver:'housing',housingDepth:100,labels:d.labels.slice(0,1)});
+  d.drawerRearWall=d.magnetThickness+2*d.magnetTolerance+2*d.magnetSkin;
+  applyDrawerObjectSizing(d); fitDrawerFrontAttachments(d); applyDrawerAutoEdges(d);
+  // the hardware minimum follows the front edge size
+  d.housingRearWall=Math.max(d.drawerRearWall,drawerHardwareRearMinimum(d));
+  // without rounding remainders, so that the depth fields show 100 and later edits keep the depth
+  syncDrawerDepth(d); d.depth=r2(d.depth); d.housingDepth=r2(d.housingDepth); d.assemblyDepth=r2(d.assemblyDepth);
+  validateDrawerSystem(d);
+  return doc;
+}
+// colors and part opacity that were already chosen in the project stay
+function applyStartingPreferences() {
+  if (!PREFS.palette) PREFS.palette = clone(STARTING_PALETTE);
+  if (!PREFS.partOpacity) {
+    PREFS.partOpacity = clone(STARTING_OPACITY);
+    for (const [key, value] of Object.entries(STARTING_OPACITY)) LAYER_OPACITY.set(key, value);
+  }
 }
 function applyNewProjectDefaults() {
-  const label=projectDesign('label'), divider=projectDesign('divider'), d=projectDesign('drawers').drawers;
+  applyStartingPreferences();
+  const label=projectDesign('label'), divider=projectDesign('divider'), drawers=projectDesign('drawers'), d=drawers.drawers;
   applyProjectLabelDefaults(label); applyProjectDividerDefaults(divider);
-  Object.assign(d,{columns:1,rows:1,housing:'single',wall:3.1,housingWall:3,frontThickness:4.3,frontGap:1,recessFront:true,recessFrame:false,frameWidth:0.8,
-    perforation:{floor:'square',sides:'solid',w:6,h:6,cx:8,cy:8,stagger:true,border:2},outsideRadius:1.5,
-    slotCount:27,slotWidth:2,slotDepth:1.2,slotHeight:30,magnetCount:2,
-    handleWidth:63,handleHeight:6,handleDepth:15.9,
-    labelWidth:77,labelHeight:100,autoFit:true,labelClearX:0.2,labelClearY:0.2,labelClearDepth:0.2,
-    holderLipWidth:3,holderLipThickness:1,holderBackThickness:1,holderSlotGap:2.3,holderThicknessLinked:true,
-    connectors:false,depthDriver:'housing',housingDepth:295,labels:[{labelId:activeDesignId('label')}]});
-  d.drawerRearWall=d.housingRearWall=d.magnetThickness+2*d.magnetTolerance+2*d.magnetSkin;
-  applyDrawerObjectSizing(d); fitDrawerFrontAttachments(d); applyDrawerAutoEdges(d); syncDrawerDepth(d); validateDrawerSystem(d);
+  d.labels=[{labelId:activeDesignId('label')}];
+  applyProjectDrawerDefaults(drawers);
   fitDocumentToDrawer(label,d,true); fitDocumentToDrawer(divider,d,true);
+}
+// the designs of a project that has never been saved
+function startProject() {
+  L=newLabel(); labelId=''; dirty=false; undoStack=[]; redoStack=[];
+  initProject();
+  for (const kind of DESIGN_KINDS) projectDesign(kind);
+  applyNewProjectDefaults();
 }
 function projectDesign(kind) {
   if (!PROJECT.tabs[kind]) { PROJECT.tabs[kind] = { doc: makeProjectDesign(kind), id: '', dirty: false, undo: [], redo: [] }; if (LISTED_KINDS.includes(kind)) designList(kind); }
@@ -243,10 +286,7 @@ function newProject(profile = null) {
     for (const kind of LISTED_KINDS) for (const tab of (PROJECT.lists && PROJECT.lists[kind]) || []) { tab.id=''; tab.dirty=false; }
     labelId=''; dirty=false;
   } else {
-    L=newLabel(); labelId=''; dirty=false; undoStack=[]; redoStack=[];
-    initProject();
-    for (const kind of DESIGN_KINDS) projectDesign(kind);
-    applyNewProjectDefaults();
+    startProject();
   }
   PREFS.workView='assembly'; savePrefs();
   V3.fitted=''; render(); scheduleAutosave(); flash('New project');

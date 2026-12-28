@@ -12,6 +12,8 @@ if (process.argv.includes("-healthcheck")) {
 }
 
 import { buildApp } from "./app.js";
+import { BackgroundWork } from "./background.js";
+import { importCardCatalog } from "./import-cards.js";
 import { applyPendingRestore } from "./admin.js";
 import { catalogUpdateIntervalFromEnvironment, startCatalogUpdater } from "./catalog-updater.js";
 import { captureLogs } from "./logs.js";
@@ -31,13 +33,17 @@ if (applyPendingRestore(databasePath)) console.log("Restored the server backup c
 
 // environment variables lock their settings; the rest are kept in the database and changed in Administration
 const settingsEnv = settingsFromEnvironment();
+const work = new BackgroundWork();
 const updater = startCatalogUpdater({
+  // the updater asks for one card database update at a time, so its turn is never refused
+  updateCatalog: (database, data, automatic) => work.add("cards", "Card database", () => importCardCatalog(database, data), automatic)!,
   intervalHours: settingsEnv.forced.updateIntervalHours ?? catalogUpdateIntervalFromEnvironment("0"),
   databasePath,
   dataPath: process.env.SCRYFALL_DATA_PATH ?? "data/default-cards.json",
 });
 const app = await buildApp(undefined, undefined, updater.getStatus, updater.requestRefresh, {
   settingsEnv,
+  work,
   bootstrapToken: process.env.KARTOTEK_BOOTSTRAP_TOKEN,
   trustedProxyAddresses: (process.env.KARTOTEK_TRUSTED_PROXIES ?? "").split(",").map(x => x.trim()).filter(Boolean),
   secureCookie: secureSetting as "auto" | "always" | "never",

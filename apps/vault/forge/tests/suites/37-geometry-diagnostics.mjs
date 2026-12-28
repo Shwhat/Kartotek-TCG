@@ -59,7 +59,7 @@ export const tests = {
       };
       return window.indexedPreviewExperiment();
     });
-    await t.act('newDrawers');
+    await t.plainDrawers();
     const drawer = await t.eval(() => window.indexedPreviewExperiment());
     await t.prop('drawers.cardImage', '__builtin_alpha');
     await t.page.waitForFunction(() => !!CARD_TEXTURES.get('__builtin_alpha'));

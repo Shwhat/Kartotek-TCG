@@ -1,6 +1,6 @@
 export const tests = {
   'divider slot settings live under Dividers and refit the open divider': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     await t.page.click('[data-design-kind="divider"] > summary');
     await t.built();
     const group = t.page.locator('[data-design-kind="divider"] [data-group="divider:Divider slots"]');
@@ -58,7 +58,7 @@ export const tests = {
   },
   'divider parent visibility and opacity preserve individual part settings': async t => {
     await t.open();
-    await t.act('newProject');
+    await t.plainProject();
     await t.eval(() => { applyLand(projectDesign('divider'), LANDS[0]); scheduleBuild(); });
     await t.built();
     await t.page.click('.visibility-group > summary');
@@ -87,7 +87,7 @@ export const tests = {
   },
   'example card defaults ahead of the divider and can snap across slots': async t => {
     await t.open();
-    await t.act('newProject');
+    await t.plainProject();
     await t.page.click('.visibility-group > summary');
     const limits = () => t.eval(() => {
       const card = meshBounds(VIEW_MESHES.filter(mesh => mesh.role === 'card-preview'));

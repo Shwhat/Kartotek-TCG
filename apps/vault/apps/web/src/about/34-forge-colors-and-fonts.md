@@ -14,8 +14,14 @@ Every part of a label is assigned a filament slot. The colors show the parts in 
 | 6 | Purple | `#443089` |
 | 7 | Green | `#057748` |
 | 8 | Grey | `#A6A9AA` |
+| 9 | Slot 9 | `#B00EDD` |
+| 10 | Slot 10 | `#888888` |
+| 11 | Slot 11 | `#888888` |
+| 12 | Slot 12 | `#888888` |
 
-New labels use slot 1 for the base, slot 2 for the symbol and the text, and slot 3 for the fill of a two-tone symbol.
+Projects saved with the earlier palette of 8 slots keep it.
+
+New labels and dividers use slot 1 for the base, slot 7 for the symbol, slot 2 for the text, and slot 3 for the fill of a two-tone symbol.
 
 ## Filament colors dialog
 

@@ -110,7 +110,7 @@ try {
   const openView = () => page.locator('#titlebar .mbtn').getByText('View',{exact:true}).click();
   const frame = page.frameLocator('iframe[title="Forge project editor"]');
   await frame.locator('#props details').first().waitFor();
-  for (const [mode,label] of [['plain-dark','Dark'],['plain-light','Light'],['plain-system','System'],['dark','Kartotek Dark'],['light','Kartotek Light'],['system','Kartotek System']]) {
+  for (const [mode,label] of [['dark','Dark'],['light','Light'],['system','System'],['plain-system','Kartotek colors'],['plain-dark','Dark'],['plain-light','Light'],['light','Kartotek colors'],['system','System']]) {
     await openView();
     await theme(label).click();
     const plain = mode.startsWith('plain-'), system = mode.endsWith('system');
@@ -129,7 +129,8 @@ try {
   await page.reload();
   await frame.locator('#props details').first().waitFor();
   await openView();
-  assert.notEqual((await theme('Kartotek System').locator('.ck').innerText()).trim(),'');
+  for (const [label,on] of [['Light',false],['Dark',false],['System',true],['Kartotek colors',true]])
+    assert.equal((await theme(label).locator('.ck').innerText()).trim() !== '',on,label);
   assert.deepEqual(failures,[]);
   console.log('Kartotek branding checks passed',browser.version());
 } finally {

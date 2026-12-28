@@ -11,6 +11,10 @@ import { defaultSearchVisibility, isSearchVisibility, type SearchVisibility } fr
 /** "light", "dark" and "system" are the Kartotek themes, as accounts saved them before the plain ones existed. */
 export const THEMES = ["plain-light", "plain-dark", "plain-system", "light", "dark", "system"] as const;
 export type Theme = typeof THEMES[number];
+export type ThemeMode = "light" | "dark" | "system";
+/** A saved theme as the two choices the menus offer: light, dark or system, and whether it uses the Kartotek colors. */
+export const themeParts = (theme: Theme) => ({ mode: theme.replace("plain-", "") as ThemeMode, kartotek: !theme.startsWith("plain-") });
+export const themeOf = (mode: ThemeMode, kartotek: boolean): Theme => kartotek ? mode : `plain-${mode}`;
 
 export type Prefs = {
   libraryTracking: boolean;

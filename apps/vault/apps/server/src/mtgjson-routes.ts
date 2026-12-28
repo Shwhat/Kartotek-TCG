@@ -15,6 +15,7 @@ import {
   ALL_PRICES_URL, downloadSize, historyChoice, importMtgjson, importPriceHistory, importPricesToday, initializeMtgjson,
   mtgjsonParts, mtgjsonRecord, priceSourceOf, skipPriceHistory, STORES, storeHistory, unmatchedCount,
 } from "./mtgjson.js";
+import type { BackgroundWork } from "./background.js";
 import { activeSource } from "./price-context.js";
 import { deckList, listedCopies } from "./sealed.js";
 
@@ -26,37 +27,42 @@ const PRODUCT_LABELS: Record<string, string> = {
   beginner_box: "Beginner box", starter_collection: "Starter collection", commander_deck: "Commander deck", deck: "Starter or other deck", prerelease_kit: "Prerelease kit", secret_lair: "Secret Lair", other: "Other",
 };
 
-export type MtgjsonRunner = { running: () => string | null; run: (what: "data" | "prices" | "history") => boolean; stop: () => void };
+type MtgjsonUpdate = "data" | "prices" | "history";
+const UPDATES: Record<MtgjsonUpdate, string> = { data: "MTGJSON data", prices: "Today's prices", history: "90-day price history" };
+/** run returns false when that update already runs or waits for its turn. */
+export type MtgjsonRunner = { work: BackgroundWork; run: (what: MtgjsonUpdate, automatic?: boolean) => boolean; stop: () => void };
 
 /**
  * Runs MTGJSON updates in the background on their own connection to the database file (the same connection for a
  * database kept in memory, as in tests), and checks once an hour whether today's prices are saved.
  */
-export function startMtgjsonRunner(database: DatabaseSync, options: { fetcher?: Fetcher; databasePath?: string; schedule?: boolean }): MtgjsonRunner {
+export function startMtgjsonRunner(database: DatabaseSync, options: { work: BackgroundWork; fetcher?: Fetcher; databasePath?: string; schedule?: boolean }): MtgjsonRunner {
   const file = String(database.prepare("PRAGMA database_list").all().find((row) => row.name === "main")?.file ?? "");
   const folder = join(dirname(file || options.databasePath || "data/mana-vault.sqlite"), "mtgjson");
-  let current: string | null = null;
-  const run = (what: "data" | "prices" | "history") => {
-    if (current) return false;
-    current = what;
+  const pricesDue = () => (mtgjsonParts(database).find((part) => part.part === "Prices today")?.at ?? "").slice(0, 10) !== new Date().toISOString().slice(0, 10);
+  const update = async (what: MtgjsonUpdate, automatic: boolean) => {
+    // a card database update that ran first brings today's prices too
+    if (automatic && what === "prices" && !pricesDue()) return;
     const connection = file ? new DatabaseSync(file) : database;
     if (file) connection.exec("PRAGMA busy_timeout = 30000");
-    const work = what === "history"
-      ? importPriceHistory(connection, { fetcher: options.fetcher, folder })
-      : what === "prices" ? importPricesToday(connection, { fetcher: options.fetcher, folder })
-        : importMtgjson(connection, { fetcher: options.fetcher, folder, force: true });
-    void Promise.resolve(work).catch((error: unknown) => console.warn(`MTGJSON update failed: ${error instanceof Error ? error.message : String(error)}`)).finally(() => {
+    try {
+      if (what === "history") await importPriceHistory(connection, { fetcher: options.fetcher, folder });
+      else if (what === "prices") await importPricesToday(connection, { fetcher: options.fetcher, folder });
+      else await importMtgjson(connection, { fetcher: options.fetcher, folder, force: true });
+    } finally {
       if (file) connection.close();
-      current = null;
-    });
-    return true;
+    }
+  };
+  const run = (what: MtgjsonUpdate, automatic = false) => {
+    const turn = options.work.add(what, UPDATES[what], () => update(what, automatic), automatic);
+    turn?.catch((error: unknown) => console.warn(`MTGJSON update failed: ${error instanceof Error ? error.message : String(error)}`));
+    return turn !== null;
   };
   const timer = options.schedule === false ? null : setInterval(() => {
-    const at = mtgjsonParts(database).find((part) => part.part === "Prices today")?.at ?? "";
-    if (at.slice(0, 10) !== new Date().toISOString().slice(0, 10) && Number(database.prepare("SELECT COUNT(*) AS n FROM mtgjson_records").get()?.n ?? 0) > 0) run("prices");
+    if (pricesDue() && Number(database.prepare("SELECT COUNT(*) AS n FROM mtgjson_records").get()?.n ?? 0) > 0) run("prices", true);
   }, 60 * 60 * 1000);
   timer?.unref();
-  return { running: () => current, run, stop: () => { if (timer) clearInterval(timer); } };
+  return { work: options.work, run, stop: () => { if (timer) clearInterval(timer); } };
 }
 
 export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSync, runner: MtgjsonRunner, fetcher: Fetcher = fetch) {
@@ -71,7 +77,7 @@ export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSy
   // ---------- Administration, Card database: MTGJSON parts ----------
   app.get("/api/admin/mtgjson", async (request, reply) => {
     if (!admin(request, reply)) return reply;
-    return { parts: mtgjsonParts(database), unmatched: unmatchedCount(database), history: historyChoice(database), running: runner.running() };
+    return { parts: mtgjsonParts(database), unmatched: unmatchedCount(database), history: historyChoice(database), updating: (["data", "prices", "history"] as const).filter((what) => runner.work.has(what)) };
   });
   app.get("/api/admin/mtgjson/history-size", async (request, reply) => {
     if (!admin(request, reply)) return reply;
@@ -80,8 +86,8 @@ export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSy
   app.post<{ Body: { what?: unknown } }>("/api/admin/mtgjson/update", async (request, reply) => {
     if (!admin(request, reply)) return reply;
     const what = request.body?.what === "prices" ? "prices" : request.body?.what === "history" ? "history" : "data";
-    if (!runner.run(what)) return reply.code(409).send({ error: "An MTGJSON update is already running" });
-    return { started: what };
+    if (!runner.run(what)) return reply.code(409).send({ error: "That update is already running or waiting" });
+    return { started: what, waiting: runner.work.isWaiting(what) };
   });
   app.post("/api/admin/mtgjson/history/skip", async (request, reply) => {
     if (!admin(request, reply)) return reply;

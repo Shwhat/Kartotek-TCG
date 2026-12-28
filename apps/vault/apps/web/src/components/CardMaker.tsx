@@ -640,7 +640,7 @@ export function CardMaker() {
             {draft.printingOf && <button type="button" className="btn small" disabled={!mine} onClick={() => change({ printingOf: null })}>Remove link</button>}
           </span>
         </div>
-        <p className="note">Link an existing card to show this custom card among its printings. The design and card data remain yours to edit.</p>
+        <p className="note">Link an existing card to show this custom card among its printings.</p>
         <div className="prow"><label htmlFor="cm-number">Collector number</label>
           <input id="cm-number" value={draft.collectorNumber} maxLength={10} disabled={!mine} onChange={(event) => change({ collectorNumber: event.target.value })} /></div>
         <div className="prow"><label htmlFor="cm-rarity">Rarity</label>

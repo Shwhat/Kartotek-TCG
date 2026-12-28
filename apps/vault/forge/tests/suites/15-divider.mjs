@@ -86,4 +86,20 @@ export const tests = {
     t.ok(d.name.endsWith('.3mf') && d.bytes.length > 50000, 'file');
     t.eq(await t.eval(() => MESHES.map(m => [m.name, m.slot])), [['Divider', 1], ['Symbol', 2], ['Text', 2], ['Symbol (back)', 2], ['Text (back)', 2]]);
   },
+  'patterns cut off by the border keep the divider printable at sizes that line up many holes': async t => {
+    await t.open();
+    const failed = await t.eval(async () => {
+      const bad = [], sizes = [[80, 87], [80, 72], [78, 87], [90, 100], [100, 76]];
+      const patterns = { hex: [8.28, 6.35, 9.1, 8.06], circle: [6, 6, 8, 8], square: [6, 6, 8, 8], diamond: [7, 7, 5.2, 7.6] };
+      for (const [kind, [pw, ph, cx, cy]] of Object.entries(patterns)) for (const [w, h] of sizes) {
+        const l = newDivider(); Object.assign(l.size, { w, h });
+        Object.assign(l.div, { shape: 'custom', band: 14.51, tabH: 15, tabInset: 2 });
+        Object.assign(l.div.pattern, { kind, w: pw, h: ph, cx, cy, stagger: true });
+        try { const meshes = partMeshes(await buildLabel(l)); validatePrintableMeshes(meshes); meshes.forEach(repairExactDegeneracies); }
+        catch (e) { bad.push(`${kind} ${w} x ${h}: ${e.message}`); }
+      }
+      return bad;
+    });
+    t.eq(failed, []);
+  },
 };

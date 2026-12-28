@@ -87,6 +87,14 @@ try {
   assert.equal(await page.locator('#view-card [role=alert]').count(), 0);
   assert(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
   if (process.env.KARTOTEK_EVIDENCE) await page.screenshot({path:resolve(process.env.KARTOTEK_EVIDENCE, 'android-card.png')});
+  // an admin sees in the app too what the server is downloading
+  await page.getByRole('button', {name:'Menu', exact:true}).click();
+  await page.locator('[data-action=admin]').click();
+  await page.getByRole('button', {name:/^Administration page:/}).click();
+  await page.getByRole('option', {name:'Cards and pictures', exact:true}).click();
+  await page.getByText('Nothing is downloading or updating.').waitFor();
+  assert(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
+  if (process.env.KARTOTEK_EVIDENCE) await page.screenshot({path:resolve(process.env.KARTOTEK_EVIDENCE, 'android-downloads.png')});
   assert.deepEqual(errors, []);
   console.log('Android card images load from a plain HTTP server and the card page has every card section');
 } finally {await browser.close(); await app.close(); db.close();}

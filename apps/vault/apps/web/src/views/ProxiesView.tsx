@@ -352,8 +352,7 @@ async function uploadBack(store: Store) {
   }
 }
 
-/** The sheet settings, on the Print tab and in Settings. */
-export function SheetPanel() {
+function SheetPanel() {
   const store = useApp();
   const sheet = store.prefs.proxySheet;
   const set = (change: Partial<SheetSettings>) => store.setPrefs({ proxySheet: { ...sheet, ...change } });

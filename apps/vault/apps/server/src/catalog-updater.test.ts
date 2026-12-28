@@ -27,7 +27,7 @@ describe("catalog update scheduling", () => {
 
     expect(updater.getStatus()).toMatchObject({ scheduled: true, intervalHours: 1, isUpdating: false });
     await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
-    expect(updateCatalog).toHaveBeenCalledWith("test.sqlite", "cards.json");
+    expect(updateCatalog).toHaveBeenCalledWith("test.sqlite", "cards.json", true);
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: "network unavailable" }));
     expect(updater.getStatus()).toMatchObject({ isUpdating: false, lastError: "network unavailable" });
 

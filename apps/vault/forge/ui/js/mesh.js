@@ -61,6 +61,31 @@ function triangulate(ex) {
       const candidate = run(([x, y]) => new V(x * c - y * s, x * s + y * c));
       if (valid(candidate)) return { pts:points, tris:candidate, invalid:false };
     }
+    // Holes cut off by the same border put many points on one line, and no direction avoids flat triangles there.
+    // Give the long side of each flat triangle's neighbour to the point between: the flat triangle disappears.
+    const repaired = tris.map(t => t.slice()), distance = (p, q) => Math.hypot(points[p][0] - points[q][0], points[p][1] - points[q][1]);
+    // rounding leaves points on a slanted line a hair off it
+    const flat = (a, b, c) => Math.abs(area(a, b, c)) < 1e-9;
+    const owner = new Map(), edge = (p, q) => p + ':' + q;
+    const own = i => { const t = repaired[i]; for (let k = 0; k < 3; k++) owner.set(edge(t[k], t[(k + 1) % 3]), i); };
+    repaired.forEach((_, i) => own(i));
+    for (let changed = true; changed;) {
+      changed = false;
+      for (let i = 0; i < repaired.length; i++) {
+        const t = repaired[i]; if (!flat(...t)) continue;
+        const k = [0, 1, 2].reduce((best, j) => distance(t[j], t[(j + 1) % 3]) > distance(t[best], t[(best + 1) % 3]) ? j : best, 0);
+        const p = t[k], q = t[(k + 1) % 3], middle = t[(k + 2) % 3], other = owner.get(edge(q, p));
+        // a flat neighbour is repaired first, from its own other side
+        if (other === undefined || flat(...repaired[other])) continue;
+        const far = repaired[other].find(v => v !== p && v !== q);
+        // both new triangles must have an area, so every change leaves one flat triangle less
+        if (flat(middle, p, far) || flat(q, middle, far)) continue;
+        repaired[i] = [middle, p, far]; repaired[other] = [q, middle, far];
+        owner.delete(edge(p, q)); owner.delete(edge(q, p)); own(i); own(other);
+        changed = true;
+      }
+    }
+    if (valid(repaired)) return { pts:points, tris:repaired, invalid:false };
     return { pts:points, tris, invalid:true };
   }
   return { pts:points, tris, invalid:false };

@@ -4,6 +4,7 @@ import { goNextPack } from "../live";
 import { request } from "../api";
 import type { Action } from "../actions";
 import { customDialog } from "./Dialog";
+import { downloadsLine } from "../downloads";
 import { useApp, zoneLabel } from "../store";
 import { changeCollectionDialog } from "./PurchaseDialogs";
 import { PURCHASES_CHANGED } from "../live";
@@ -24,6 +25,7 @@ export function StatusBar({ actions, forge }: { actions: Record<string, Action>;
   const deckTarget = store.prefs.addTo === "deck" ? store.deck : null;
   const picked = store.view === "collection" && store.checked.size > 1 ? store.checked.size : 0;
   const opening = useActiveOpening();
+  const downloading = store.downloads && downloadsLine(store.downloads);
 
   return (
     <div id="status">
@@ -37,10 +39,10 @@ export function StatusBar({ actions, forge }: { actions: Record<string, Action>;
           ? `${catalog.printingCount.toLocaleString()} printings${catalog.updatedAt ? `, updated ${new Date(catalog.updatedAt).toLocaleDateString()}` : ""}`
           : "Card database loading"}
       </span>
-      {catalog?.update.isUpdating && <span className="st-warn">Updating card database</span>}
-      {store.pictureProgress && (
-        <span id="st-pictures" role="button" tabIndex={-1} title="Open Cards and pictures in Administration" onClick={() => store.openAdmin("cards")}>
-          {store.pictureProgress.paused ? "Picture downloads paused" : "Downloading pictures"}: {store.pictureProgress.done.toLocaleString()} of {store.pictureProgress.total.toLocaleString()}
+      {catalog?.update.isUpdating && !catalog.update.waiting && !store.downloads?.running && <span className="st-warn">Updating card database</span>}
+      {downloading && (
+        <span id="st-downloads" role="button" tabIndex={-1} title="Open Cards and pictures in Administration" onClick={() => store.openAdmin("cards")}>
+          {downloading}
         </span>
       )}
       {!!catalog?.migrations && (catalog.migrations.merged > 0 || catalog.migrations.removed > 0) && !catalog.update.isUpdating && (

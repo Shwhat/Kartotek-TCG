@@ -55,7 +55,7 @@ export const tests = {
   },
   'drawer colors reuse meshes while updating preview and export slots': async t => {
     await t.open();
-    await t.act('newDrawers');
+    await t.plainDrawers();
     await t.eval(() => {
       const original = buildDrawerSystem;
       window.colorBuilds = 0;
@@ -149,7 +149,7 @@ export const tests = {
     t.ok(result.changed && result.builds === 3, 'a geometric label change still invalidates the assembly');
   },
   'assembly part color actions retain model and preview geometry': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     await t.eval(() => {
       const label = projectDesign('label'), divider = projectDesign('divider');
@@ -194,7 +194,7 @@ export const tests = {
     }
   },
   'assembly symbol and grid colors reuse independent front and back meshes': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     const result = await t.eval(async () => {
       const doc = drawerDefaults(), d = doc.drawers, embedded = newLabel();
       Object.assign(d, { columns:2, rows:1, slotCount:1, handle:'none', antiTipGuides:false });
@@ -301,7 +301,7 @@ export const tests = {
       'splitting and merging groups each rebuild the assembly');
   },
   'assembly single mana groups retain geometry and update part identities': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     const result = await t.eval(async () => {
       const doc = drawerDefaults(), d = doc.drawers, label = newLabel();
       Object.assign(d, { columns:1, rows:1, slotCount:1, handle:'none', antiTipGuides:false });
@@ -351,7 +351,7 @@ export const tests = {
       'splitting and merging mana groups rebuilds the assembly');
   },
   'assembly multiple text and mana groups reuse geometry only when membership is unchanged': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     const result = await t.eval(async () => {
       const doc = drawerDefaults(), d = doc.drawers, label = newLabel();
       Object.assign(d, { columns:1, rows:1, slotCount:1, handle:'none', antiTipGuides:false });

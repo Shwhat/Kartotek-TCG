@@ -26,6 +26,8 @@ export type ServerSettings = {
   /** Also download pictures of printings in languages other than English (0.15.0). */
   languagePictures: boolean;
   pictureSizes: PictureSize[];
+  /** Picture downloads were paused, and stay so after a restart. */
+  picturesPaused: boolean;
   /** The picture folder chosen in the program; empty uses the default. */
   picturesDir: string;
   /** Downloads stop when the picture drive has less free space than this, in GB. */
@@ -43,7 +45,7 @@ export type ServerSettings = {
 
 export const DEFAULT_SETTINGS: ServerSettings = {
   signup: "invite", sessionDays: 30, attemptLimit: 30, minPasswordLength: 8, serverName: "", updateIntervalHours: 168, extraLanguages: true, cardLanguages: [], languagePictures: false,
-  pictureSizes: [], picturesDir: "", minFreeGb: 10, backupIntervalHours: 0, backupKeep: 7, backupDir: "", setupDone: false, pictureEstimates: {},
+  pictureSizes: [], picturesPaused: false, picturesDir: "", minFreeGb: 10, backupIntervalHours: 0, backupKeep: 7, backupDir: "", setupDone: false, pictureEstimates: {},
 };
 
 /** Settings an environment variable sets; these show as locked in Administration. */
@@ -88,7 +90,7 @@ export function readSettingsInput(body: unknown): Partial<ServerSettings> | stri
     if (!Array.isArray(input.cardLanguages) || input.cardLanguages.some((code) => !CARD_LANGUAGES.includes(code as string))) return "Unknown card language";
     out.cardLanguages = CARD_LANGUAGES.filter((code) => (input.cardLanguages as unknown[]).includes(code));
   }
-  for (const key of ["extraLanguages", "setupDone", "languagePictures"] as const) {
+  for (const key of ["extraLanguages", "setupDone", "languagePictures", "picturesPaused"] as const) {
     if (input[key] !== undefined) {
       if (typeof input[key] !== "boolean") return `${key} must be true or false`;
       out[key] = input[key] as boolean;

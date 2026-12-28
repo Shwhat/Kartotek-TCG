@@ -1,5 +1,39 @@
 # Release notes
 
+## New starting settings in Forge
+
+- New Forge projects start with a ready toploader set: one stackable drawer module, a 76 x 100 mm label for its holder and an 80 x 87 mm divider. The module has 10 divider slots, 8 mm magnets, drawer stops, screw joints, dowels and an angled pull.
+- New labels, dividers and drawer systems, and **Reset label to defaults**, use the same settings. Labels and dividers are flush, with a green symbol and white text on black.
+- The starting palette has 12 filament slots. The drawer and its housing start partly transparent in the preview; change that under **Model visibility and opacity**.
+- Projects you already saved keep their designs and colors.
+- Drawers with a strongly softened angled pull export as 3MF again.
+- Dividers with a hexagon, circle, square or diamond pattern export at sizes that failed before. Some sizes, such as 80 x 87 mm with hexagons, used to stop with an error.
+
+## Simpler theme choices
+
+- **View** and **Settings**, **Appearance** now have one choice of **Light**, **Dark** or **System**, and a **Kartotek colors** switch that works with each of them.
+- With the switch on you get the Kartotek look, with it off the plain one. Your account keeps the look it had.
+- **Settings**, **Administration** and the guide no longer cut off choices when open panels leave them little room. The list of pages becomes a menu at the top of the page.
+
+## Settings only holds what applies everywhere
+
+- The **Search, collections and decks**, **Scanner**, **Proxies** and **Library** pages are gone from **Settings**. Their choices are on the tabs that use them and in the scanner, and yours are kept.
+- Which printings searches show is in the **Filters** panel, under **Personal search visibility**.
+- **Track actual physical locations** is now **Show where cards are stored**, on the bar of the Library tab.
+- **Library settings** on the Library tab is now **Sharing and filing codes**, and holds only what belongs to a collection.
+
+## See what is downloading, one thing at a time
+
+- **Administration**, **Cards and pictures** has a new **Downloads and updates** section: what is running, what is waiting and how far along it is, including updates that start by themselves. The status bar shows the running one.
+- Card data and price updates run one at a time. Pictures wait for them, then go on from where they were.
+- Picture downloads slow down while someone is browsing cards.
+- **Pause downloads** stays on when the server restarts.
+
+## Cards stay quick while pictures download
+
+- Cards no longer stop loading when Kartotek downloads card pictures while card data or prices update. Before, every page could wait many seconds.
+- Those pictures no longer fail with "database is locked".
+
 ## Plain light and dark themes
 
 - **View** has new plain **Light** and **Dark** themes, in white, gray and blue. **System** follows your device between them.

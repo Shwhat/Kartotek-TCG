@@ -13,7 +13,7 @@ interface CatalogUpdaterOptions {
   intervalHours: number;
   databasePath: string;
   dataPath: string;
-  updateCatalog?: (databasePath: string, dataPath: string) => Promise<number>;
+  updateCatalog?: (databasePath: string, dataPath: string, automatic: boolean) => Promise<number>;
   onError?: (error: unknown) => void;
 }
 
@@ -30,7 +30,7 @@ export function startCatalogUpdater({
   intervalHours: initialHours,
   databasePath,
   dataPath,
-  updateCatalog = importCardCatalog,
+  updateCatalog = (database, data) => importCardCatalog(database, data),
   onError = (error) => console.error("Card catalog refresh failed:", error),
 }: CatalogUpdaterOptions): {
   getStatus: () => CatalogUpdateStatus; requestRefresh: () => boolean; close: () => void;
@@ -58,14 +58,14 @@ export function startCatalogUpdater({
   let closed = false;
   let afterUpdate: () => void = () => undefined;
 
-  function refresh(): Promise<void> {
+  function refresh(automatic: boolean): Promise<void> {
     if (refreshPromise) return refreshPromise;
     status.isUpdating = true;
     status.lastAttemptAt = new Date().toISOString();
     status.lastImportedCount = null;
     status.lastError = null;
     refreshPromise = Promise.resolve()
-      .then(() => updateCatalog(databasePath, dataPath))
+      .then(() => updateCatalog(databasePath, dataPath, automatic))
       .then((importedCount) => {
         status.lastImportedCount = importedCount;
         afterUpdate();
@@ -96,7 +96,7 @@ export function startCatalogUpdater({
         return;
       }
       nextRunAt = undefined;
-      void refresh();
+      void refresh(true);
     }, Math.min(remaining, 2_147_000_000));
     timer.unref();
   }
@@ -108,7 +108,7 @@ export function startCatalogUpdater({
       timer = undefined;
     }
     nextRunAt = undefined;
-    void refresh();
+    void refresh(false);
     return true;
   }
 

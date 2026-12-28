@@ -72,8 +72,9 @@ The message at the end of the update and the status bar give "N printings merged
 ## Updating
 
 - **Update card database** (File menu, for admins) starts an update. The button is unavailable while an update runs, and for accounts that are not admins.
-- The status bar shows "Updating card database" during the update. When it ends, a message gives the number of printings imported, or the reason it failed.
+- The status bar shows "Updating card database" during the update; an admin sees what it is doing and how far along it is. When it ends, a message gives the number of printings imported, or the reason it failed.
 - An admin sets the hours between automatic updates in Administration, Cards and pictures (168 hours by default). Pointing at the card database item in the status bar shows the schedule.
+- Only one update runs at a time. Another one waits for its turn (see [Administration](/about/administration)).
 - An update never changes your collection or decks.
 - After an update the server downloads any new or changed card pictures in the sizes chosen in Administration.
 - A card whose record from Scryfall fails a check is skipped, and the rest of the update goes on. The status bar then shows "N skipped"; click it to see the names (up to 50). The next update tries them again.
@@ -94,7 +95,7 @@ The message at the end of the update and the status bar give "N printings merged
 
 | Message | Cause | What to do |
 |---|---|---|
-| A card catalog update is already running | An update was started while another ran | Wait for it to finish |
+| A card catalog update is already running | A card database update was asked for while one was running or waiting | Wait for it to finish |
 | Card catalog updates are unavailable | The server cannot run updates | Check the server's configuration and logs |
 | Only an admin can do this. | An account that is not an admin started an update | Ask an admin |
 | Card database update failed: reason | Download or import failed | Check the server's internet connection and try again |

@@ -1,14 +1,14 @@
 export const tests = {
   'project downloads replace an unavailable picker and reopen as projects': async t => {
     await t.open();
-    await t.act('newProject');
+    await t.plainProject();
     await t.eval(() => { window.showSaveFilePicker = undefined; });
     await t.menu('export', 'saveProject');
     t.eq(await t.page.inputValue('#f_location'), 'download');
     t.eq(await t.page.locator('#f_location option').count(), 2);
     const file = await t.download(() => t.confirm());
     t.eq(JSON.parse(file.bytes).format, 'TopLabel project');
-    await t.act('newDrawers');
+    await t.plainDrawers();
     const chooser = t.page.waitForEvent('filechooser');
     await t.menu('open', 'openProjectFile');
     await (await chooser).setFiles({name: file.name, mimeType: 'application/json', buffer: file.bytes});

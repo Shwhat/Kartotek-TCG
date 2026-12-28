@@ -12,10 +12,10 @@ function modelXml(bytes) {
 }
 
 export const tests = {
-  'new project defaults and fitted divider geometry': async t => {
+  'fixed project designs and fitted divider geometry': async t => {
     await t.open();
     const prefs=await t.eval(()=>JSON.stringify({palette:PREFS.palette,bed:PREFS.bed,colors3mf:PREFS.colors3mf,namePattern:PREFS.namePattern}));
-    await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     const r=await t.eval(()=>{
       const d=L.drawers, label=projectDesign('label'), divider=projectDesign('divider');
       const tray=meshBounds([MODEL.meshes.find(m=>m.role==='tray')]);
@@ -67,7 +67,7 @@ export const tests = {
     t.ok(r.closed,'rotated divider remains a closed oriented mesh');
   },
   'clearance, exposed divider, bottom handle and lip thickness stay independent': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     const prop=async (key,value)=>{ try { await t.prop(key,value); } catch(e) { throw new Error(`${key}: ${await t.eval(()=>BUILD_ERR)}; ${e.message}`); } };
     await prop('drawers.slotCount',3);
     t.near(await t.eval(()=>{
@@ -147,7 +147,7 @@ export const tests = {
     t.eq(r,{status:'NoError',bodies:1,cavities:2,closed:true});
   },
   'built-in card image and component colors are available to new projects': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
     await t.page.waitForFunction(()=>!!CARD_TEXTURES.get('__builtin_wubrg'));
     t.ok((await t.page.request.get(t.url+'/card-back.png')).ok(),'bundled image is served');
     t.ok(await t.eval(()=>!!V3.group.children.find(m=>m.userData.key.startsWith('card-preview-')).material.map),'built-in image is shown');
@@ -194,7 +194,7 @@ export const tests = {
     t.ok((await t.page.locator('#st-msg').textContent()).includes('matching work-area view'),'PNG mismatch is explained');
   },
   'projects can be saved to a chosen file and reopened': async t => {
-    await t.open(); await t.act('newProject');
+    await t.open(); await t.plainProject();
     await t.prop('arr.margin',7);
     await t.eval(()=>{window.showSaveFilePicker=async()=>({name:'storage.toplabel.json',createWritable:async()=>({write:async data=>{window.savedProjectFile=data;},close:async()=>{}})});});
     await t.act('saveProject'); await t.page.fill('#dlg input[name="name"]','Storage'); await t.confirm();
@@ -202,7 +202,7 @@ export const tests = {
     const saved=await t.eval(()=>window.savedProjectFile);
     t.eq(JSON.parse(saved).format,'TopLabel project');
     t.ok(await t.eval(()=>{const old=window.confirm;window.confirm=()=>false;const clean=confirmDiscard();window.confirm=old;return clean;}),'a saved project does not prompt to discard changes');
-    await t.act('newDrawers');
+    await t.plainDrawers();
     const chooser=t.page.waitForEvent('filechooser');
     await t.eval(()=>openProjectFile());
     await (await chooser).setFiles({name:'storage.toplabel.json',mimeType:'application/json',buffer:Buffer.from(saved)});

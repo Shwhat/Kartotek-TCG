@@ -87,15 +87,17 @@ export function PhysicalLibraryView() {
       <header className="library-head">
         <h2>Physical Library</h2>
         <StorageTools initial={filters.collection} refresh={reload} />
-        <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings(!settings)}>Library settings</button>
+        <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings(!settings)}>Sharing and filing codes</button>
         <button type="button" className="btn" onClick={() => void reload()}>Refresh Library</button>
-        <BarOptions title="Library options" min={420}>
+        <BarOptions title="Library options" min={420} row>
           <LayoutRows name="Library cards" layout={layout} size={store.prefs.librarySize}
             onLayout={(value) => store.setPrefs(store.phone ? { libraryLayoutPhone: value } : { libraryLayout: value })}
             onSize={(librarySize) => store.setPrefs({ librarySize })} />
+          <label className="optcheck"><input type="checkbox" checked={store.prefs.libraryTracking}
+            onChange={(event) => store.setPrefs({ libraryTracking: event.target.checked })} /> Show where cards are stored</label>
         </BarOptions>
       </header>
-      <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, set, then collector number. A call number is a suggested place, not proof of a physical location. Wishlists are excluded.</p>
+      <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, set, then collector number. Wishlists are excluded.</p>
       {notice && <p role="status" className="note">{notice} <button type="button" className="btn small" onClick={() => setNotice("")}>Dismiss Library notice</button></p>}
       {settings && <LibrarySettings collections={collections} onSaved={reload} />}
       <div className="library-filters">
@@ -144,7 +146,7 @@ export function PhysicalLibraryView() {
               {entry.library.locations.map((place) => <span key={place.label}>{place.label}: {place.quantity}</span>)}
               <span>Unallocated: {entry.quantity - entry.library.locations.reduce((total, place) => total + place.quantity, 0)}</span>
             </div>}
-            {!!entry.decks?.length && <span>Linked decks: {entry.decks.map((deck) => `${deck.name} (${deck.quantity})`).join(", ")}. Links do not move physical cards.</span>}
+            {!!entry.decks?.length && <span>Linked decks: {entry.decks.map((deck) => `${deck.name} (${deck.quantity})`).join(", ")}</span>}
           </div>;
           const picture = <button type="button" className="pocket" aria-label={entry.name}
             title={`${entry.name}, ${entry.set_name} ${entry.collector_number}, ${entry.collection_name}`}
@@ -264,20 +266,18 @@ function EntryEditor({ entry, collection, onSaved }: { entry: LibraryEntry; coll
   );
 }
 
+/** What belongs to a collection. The account's own choices are on the bar of the Library tab. */
 function LibrarySettings({ collections, onSaved }: { collections: LibraryCollection[]; onSaved: () => Promise<void> }) {
-  const store = useApp();
   const [id, setId] = useState(collections[0]?.id ?? "");
   useEffect(() => {
     if (!collections.some((item) => item.id === id)) setId(collections[0]?.id ?? "");
   }, [collections, id]);
   const collection = collections.find((item) => item.id === id);
-  return <section className="library-settings" aria-label="Library settings">
-    <h3>Library settings</h3>
+  return <section className="library-settings" aria-label="Sharing and filing codes">
+    <h3>Sharing and filing codes</h3>
     <div className="library-filters">
-      <label><input type="checkbox" checked={store.prefs.libraryTracking} onChange={(event) => store.setPrefs({ libraryTracking: event.target.checked })} /> Track actual physical locations</label>
-      <label>Taxonomy collection<Picker label="Taxonomy collection" value={id} options={choices(collections.map((item): [string, string] => [item.id, item.name]))} onChange={setId} /></label>
+      <label>Collection<Picker label="Collection" value={id} options={choices(collections.map((item): [string, string] => [item.id, item.name]))} onChange={setId} /></label>
     </div>
-    <p className="note">Turning location tracking off keeps the saved places. Each collection has its own roles and codes. With sharing off, only you see your Library data; collaborators still see the collection's cards and automatic roles. The Android app needs a connection for the Library.</p>
     {collection && <TaxonomyEditor key={`${collection.id}:${collection.revision}`} collection={collection} onSaved={onSaved} />}
   </section>;
 }
@@ -302,7 +302,7 @@ function TaxonomyEditor({ collection, onSaved }: { collection: LibraryCollection
   const changedCodes = draft.filter((node) => node.code !== collection.taxonomy.find((item) => item.id === node.id)?.code);
   const save = async () => {
     if (changedCodes.length || shared !== collection.shared) {
-      const ok = await confirmDialog("Confirm Library settings", <>
+      const ok = await confirmDialog("Confirm sharing and filing codes", <>
         {changedCodes.length > 0 && <span>{changedCodes.map((node) => `${node.label}: ${collection.taxonomy.find((item) => item.id === node.id)?.code} to ${node.code}`).join("; ")}. Suggested dividers change; recorded places do not. Relabel dividers or physically move cards yourself. </span>}
         {shared !== collection.shared && <span>{shared ? "Share this collection's classifications, taxonomy and recorded locations with all its collection collaborators, who can edit classifications. Grant permission to move cards in Storage & labels." : "Hide Library data from collection collaborators."}</span>}
       </>, "Save settings");
@@ -311,14 +311,14 @@ function TaxonomyEditor({ collection, onSaved }: { collection: LibraryCollection
     setBusy(true); setError("");
     try {
       await request(`/api/collections/${encodeURIComponent(collection.id)}/library/settings`, { method: "PUT", body: JSON.stringify({ revision: collection.revision, taxonomy: draft, shared }) });
-      await onSaved(); store.flash("Library settings saved");
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not save Library settings."); }
+      await onSaved(); store.flash("Sharing and filing codes saved");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not save sharing and filing codes."); }
     finally { setBusy(false); }
   };
   return <div>
     <fieldset disabled={busy || !collection.canEdit}>
-      <legend>Decimal taxonomy order and codes: {collection.name}</legend>
-      {owner && <label><input type="checkbox" checked={shared} onChange={(event) => setShared(event.target.checked)} /> Share Library data with collection collaborators</label>}
+      <legend>{collection.name}</legend>
+      {owner && <label><input type="checkbox" checked={shared} onChange={(event) => setShared(event.target.checked)} /> Share this collection's roles, codes and recorded places with its collaborators</label>}
       <p className="note">Up and Down change only the display order. Category codes end in 00, and the codes of their roles start with the same digit. Changing a category code changes its roles' codes too.</p>
       <div className="library-taxonomy">
         {orderedTaxonomy(draft).map((node) => {
@@ -331,11 +331,11 @@ function TaxonomyEditor({ collection, onSaved }: { collection: LibraryCollection
           </div>;
         })}
       </div>
-      <button type="button" className="btn" onClick={() => setDraft(defaultTaxonomy())}>Restore default taxonomy</button>
-      <button type="button" className="btn primary" onClick={() => void save()}>Save taxonomy and sharing</button>
+      <button type="button" className="btn" onClick={() => setDraft(defaultTaxonomy())}>Restore default codes and order</button>
+      <button type="button" className="btn primary" onClick={() => void save()}>Save sharing and codes</button>
     </fieldset>
     {!collection.canEdit && <p className="note">Only the owner can enable sharing. Library data is private while sharing is off.</p>}
-    {changedCodes.length > 0 && <p className="note">Pending code changes: {changedCodes.map((node) => `${node.label} -> ${node.code}`).join("; ")}. No recorded location will be renamed.</p>}
+    {changedCodes.length > 0 && <p className="note">Pending code changes: {changedCodes.map((node) => `${node.label} -> ${node.code}`).join("; ")}.</p>}
     {error && <p role="alert" className="library-error">{error} Refresh the Library before retrying a conflicting edit.</p>}
   </div>;
 }

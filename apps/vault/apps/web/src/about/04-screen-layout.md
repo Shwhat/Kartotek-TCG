@@ -15,7 +15,7 @@ Click a menu to open it. While a menu is open, pointing at another menu opens th
 | Menu | Commands |
 |---|---|
 | File | New collection..., New deck..., New Forge project, Add precon as deck... (Precon deck), Add precon to collection... (Precon to collection), Import..., Export..., Export purchase history... (Export purchases), New purchase..., New card sale... or Sell selected cards... when cards are picked in a collection (Sell), Scan barcode... (Scan barcode), Open virtual packs... (Virtual packs), New notes page... (New page), New page from web address... (From web), Import pages..., Export notes..., Notes templates... (Templates), Scan card..., Download backup, Restore backup..., Update card database (Update database, admins only), Sign out |
-| View | Purchases view (Purchases), Wiki view (Wiki), Forge view (Forge); Light, Dark, System, Kartotek Light, Kartotek Dark, Kartotek System (themes); Prices on pictures; Main price source... (Price source); Buylist prices in lists (Buylist); Card layout...; Filters panel, Collections panel, Decks panel, Card panel, Deck list panel, Import review panel |
+| View | Purchases view (Purchases), Wiki view (Wiki), Forge view (Forge); Light, Dark, System (the theme) and Kartotek colors; Prices on pictures; Main price source... (Price source); Buylist prices in lists (Buylist); Card layout...; Filters panel, Collections panel, Decks panel, Card panel, Deck list panel, Import review panel |
 | Help | Search user guide, Keyboard shortcuts, About ManaWorks Vault |
 
 Undo and Redo are arrow buttons in the title bar right after the Help menu (and in the phone's top bar). The tooltip names the change, such as "Undo Add Sol Ring (Ctrl+Z)", and a button is grayed out when there is nothing to undo or redo. In an open Forge project they undo and redo the edits of that project. **Import...** and **Export...** open the import and export windows; see [Import and export](/about/import-and-export).
@@ -36,7 +36,7 @@ Deck updates in progress continue to refresh the selected deck when switching vi
 | Home | The Home view (Home) | |
 | Search | Card search (Card search) | 1 |
 | Collection | The open collection (Collection view) | 2 |
-| Library | Physical Library catalog and Library settings; see [Collections](/about/collections) | |
+| Library | Physical Library catalog, and sharing and filing codes; see [Collections](/about/collections) | |
 | Decks | The open deck (Deck view) | 3 |
 | Play | Try out a saved deck alone; see [Play](/about/play) | |
 | Trade | Trades (Trade view), with a count when trades wait for your answer | 4 |
