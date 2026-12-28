@@ -1,5 +1,12 @@
 # Release notes
 
+## Commander brackets in the Wiki
+
+- The **Wiki** has a new **Commander brackets** section: what the five brackets mean, how Kartotek works out a deck's bracket, and every card that counts. The search box finds it too.
+- **How brackets work** in a deck's bracket window opens it.
+- Decks now show just **Bracket 4** instead of "Est. bracket 4". Click it to see whether it comes from the cards or was chosen.
+- **Deck settings...** in a deck's right-click menu replaces **Deck format...**. It sets the format and the bracket. The bracket is also at the top of a deck's Notes tab.
+
 ## New starting settings in Forge
 
 - New Forge projects start with a ready toploader set: one stackable drawer module, a 76 x 100 mm label for its holder and an 80 x 87 mm divider. The module has 10 divider slots, 8 mm magnets, drawer stops, screw joints, dowels and an angled pull.

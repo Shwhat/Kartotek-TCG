@@ -1724,6 +1724,15 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .rulenum:hover{color:var(--accent)}
 .rulerow.term .rulenum{color:var(--text);font-weight:600}
 .rulelink{border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.bracketpage .rulesbody>:not(.rulepager){max-width:860px;margin-left:6px;margin-right:6px;line-height:1.5}
+.bracketpage h3{margin:18px 0 4px;font-size:14.5px}
+.bracketpage p{margin-top:0;margin-bottom:8px}
+.bracketpage ul{margin-top:0;margin-bottom:8px;padding-left:20px}
+.bracketpage li{margin:3px 0}
+.brackettable{overflow-x:auto;margin-top:0;margin-bottom:10px}
+.brackettable table{border-collapse:collapse;width:100%}
+.brackettable.wide table{min-width:440px}
+.brackettable th,.brackettable td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
 .rulepager{display:flex;justify-content:space-between;gap:10px;max-width:860px;margin:16px 6px 8px}
 .rulesource{max-width:860px;margin:12px 6px 0;font-size:11.5px;color:var(--muted)}
 .phone .rulerow{grid-template-columns:62px minmax(0,1fr)}

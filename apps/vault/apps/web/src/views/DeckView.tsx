@@ -5,8 +5,8 @@ import type { Action } from "../actions";
 import { request } from "../api";
 import { NotesPane } from "../components/NotesPane";
 import { rowMenu } from "../components/ContextMenu";
-import { deckBracket, openBracketDialog } from "../components/DeckBracket";
-import { formatDialog, tagsDialog } from "../components/DeckDialogs";
+import { bracketChoices, bracketSaved, deckBracket, openBracketDialog, readBracket } from "../components/DeckBracket";
+import { deckSettingsDialog, tagsDialog } from "../components/DeckDialogs";
 import { linkDialog } from "../components/LibraryDialogs";
 import { choosePrinting } from "../components/PrintingDialog";
 import { addCard, addCardToWishlist } from "../components/AddButtons";
@@ -597,7 +597,10 @@ function DeckNotes() {
             onChange={(value) => void store.updateDeckInfo({ coverCardId: value || null }, value ? "Cover card changed" : "Cover card removed")}
             options={[{ value: "", label: "The commander" }, ...[...new Map(deck.cards.map((card) => [card.card_id, card])).values()].sort((a, b) => a.name.localeCompare(b.name))
               .map((card) => ({ value: card.card_id, label: card.name, detail: card.set_code.toUpperCase() }))]} /></div>
-        <div className="prow"><label>Format</label><span><button type="button" className="lnk" onClick={() => formatDialog(store)}>{formatName(deck.format)}</button></span></div>
+        <div className="prow"><label>Format</label><span><button type="button" className="lnk" onClick={() => deckSettingsDialog(store)}>{formatName(deck.format)}</button></span></div>
+        {deck.format === "commander" && <div className="prow"><label htmlFor="deck-bracket">Commander bracket</label>
+          <Picker id="deck-bracket" label="Commander bracket" value={String(deck.bracket ?? "")} options={choices(bracketChoices(deck))}
+            onChange={(value) => { const bracket = readBracket(value); void store.updateDeckInfo({ bracket }, bracketSaved(bracket)); }} /></div>}
       </div>
       <NotesPane scope={{ kind: "deck", itemId: deck.id, name: deck.name }} view="deck" />
     </div>
@@ -685,7 +688,7 @@ export function DeckView({ actions }: { actions: Record<string, Action> }) {
         <span className="phpos">
           <button type="button" className={legality.checked ? (errors ? "badge illegal fmt" : "badge own fmt") : "badge fmt"}
             title={legality.checked ? (errors ? `${errors} legality problems` : `Legal in ${formatName(deck.format)}`) : "Casual decks are not checked"}
-            onClick={() => formatDialog(store)}>{formatName(deck.format)}</button>{" "}
+            onClick={() => deckSettingsDialog(store)}>{formatName(deck.format)}</button>{" "}
           {bracket && <><button type="button" className="badge fmt" title={bracket.title} onClick={() => openBracketDialog(store)}>{bracket.label}</button>{" "}</>}
           {tab === "add" ? countLine(search) : <>{counted} cards{store.deckStats ? `, ${money(store.deckStats.value, currency)}` : ""}
             {store.ownership && store.ownership.needed > 0 ? `, ${store.ownership.owned} owned` : ""}

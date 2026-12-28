@@ -18,6 +18,7 @@ import { choiceDialog, closeDialog, confirmDialog, customDialog, dialog } from "
 import { rowMenu } from "./ContextMenu";
 import { NoteEditor } from "./NoteEditor";
 import { WikiGuide } from "./About";
+import { BracketPage, BracketsFound, BracketTree, isBracketPage } from "./BracketPages";
 import { isRulesPage, RulesFound, RulesPage, RulesTree } from "./RulesPages";
 
 export type NotesScope = { kind: NoteKind; itemId: string; name: string } | null;
@@ -529,7 +530,7 @@ function SearchResults({ term, open, rules }: { term: string; open: (id: string)
       ))}
     </div>
   );
-  return rules ? <><Section title="Notes found">{pages}</Section><RulesFound term={term} open={open} /></> : pages;
+  return rules ? <><Section title="Notes found">{pages}</Section><BracketsFound term={term} open={open} /><RulesFound term={term} open={open} /></> : pages;
 }
 
 function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | null; open: (id: string) => void }) {
@@ -589,6 +590,7 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
             </div>
             {!myTops.length && <p className="note pad">Pages not attached to a deck or collection</p>}
           </Section>
+          <Section title="Commander brackets"><BracketTree openId={openId} open={open} /></Section>
           <Section title="Magic rules"><RulesTree openId={openId} open={open} /></Section>
         </>
       )}
@@ -822,7 +824,8 @@ export function NotesPane({ scope, view }: { scope: NotesScope; view: string }) 
   }, [scope?.kind, scope?.itemId, openId, setOpenId, fail]);
   // a page that was deleted or moved away is closed
   const rulesId = !scope && openId && isRulesPage(openId) ? openId : null;
-  const known = rulesId || openId && tree?.pages.some((page) => page.id === openId);
+  const bracketId = !scope && openId && isBracketPage(openId) ? openId : null;
+  const known = rulesId || bracketId || openId && tree?.pages.some((page) => page.id === openId);
   const selected = tree?.pages.find((page) => page.id === openId);
   useEffect(() => {
     if (tree && openId && !known && !scope) {
@@ -849,7 +852,7 @@ export function NotesPane({ scope, view }: { scope: NotesScope; view: string }) 
       {(!phone || !showTree) && (
         <div className="nmain">
           {phone && <div className="btnrow nphonebar"><button type="button" className="btn small" onClick={() => setShowTree(true)}>Pages</button></div>}
-          {rulesId ? <RulesPage id={rulesId} open={open} /> : openId && selected?.builtin === "about" ? <GuidePage key={openId} page={selected} open={open} /> : openId ? <PageView key={openId} id={openId} open={open} onGone={() => setOpenId(null)} /> : (
+          {rulesId ? <RulesPage id={rulesId} open={open} /> : bracketId ? <BracketPage key={bracketId} id={bracketId} open={open} /> : openId && selected?.builtin === "about" ? <GuidePage key={openId} page={selected} open={open} /> : openId ? <PageView key={openId} id={openId} open={open} onGone={() => setOpenId(null)} /> : (
             <div className="empty">
               <Icon name="notes" />
               <b>{scope ? "Loading the notes" : "Open a page from the list, or make one"}</b>

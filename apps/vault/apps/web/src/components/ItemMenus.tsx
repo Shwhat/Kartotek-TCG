@@ -2,7 +2,8 @@
 import { sendDeckToPrintDialog } from "../views/ProxiesView";
 import { type Store } from "../store";
 import { bracketDialog } from "./DeckBracket";
-import { type Collection, type Deck, formatName, FORMATS } from "../types";
+import { deckSettingsDialog } from "./DeckDialogs";
+import type { Collection, Deck } from "../types";
 import { rowMenu } from "./ContextMenu";
 import { dialog, NEW_COLLECTION, suggestCollectionName } from "./Dialog";
 import { exportWindow } from "./FileWindows";
@@ -101,18 +102,8 @@ export function deckMenu(store: Store, deck: Deck) {
   return rowMenu(store, deck.name, () => [
     { label: "Open", run: () => openDeck(store, deck) },
     owner && { label: "Rename...", run: () => renameDeckFor(store, deck) },
-    owner && {
-      label: "Deck format...",
-      run: () => dialog("Deck format", [["format", "Format", deck.format, "select", FORMATS.map((format) => [format, formatName(format)])]], async (values) => {
-        const format = String(values.format);
-        let ok = false;
-        await new Promise<void>((done) => withDeck(store, deck, () => {
-          void store.updateDeckInfo({ format }, `Format set to ${formatName(format)}`).then((result) => { ok = result; done(); });
-        }));
-        if (!ok) return false;
-      }, "Save"),
-    },
-    owner && deck.format === "commander" && { label: "Commander bracket...", run: () => withDeck(store, deck, () => bracketDialog(deck, (bracket, done) => store.updateDeckInfo({ bracket }, done))) },
+    owner && { label: "Deck settings...", run: () => withDeck(store, deck, () => deckSettingsDialog(store, deck)) },
+    owner && deck.format === "commander" && { label: "Commander bracket...", run: () => withDeck(store, deck, () => bracketDialog(store, deck, (bracket, done) => store.updateDeckInfo({ bracket }, done))) },
     { label: "Add deck to collection...", run: () => addDeckToCollectionDialog(store, deck) },
     { label: "Send to print list...", run: () => sendDeckToPrintDialog(store, deck) },
     owner && { label: "Send...", run: () => void sendDialog(store, "deck", deck) },

@@ -35,17 +35,28 @@ The left side, from top to bottom:
 
 | Part | Shows |
 |---|---|
-| Search notes and rules | A box that finds pages whose title or text holds every word typed, with the matching text under each result. A title match comes first. Rules that match are listed under the pages. Clear the box to see the tree again |
+| Search notes and rules | A box that finds pages whose title or text holds every word typed, with the matching text under each result. A title match comes first. Commander bracket pages and rules that match are listed under the pages. Clear the box to see the tree again |
 | Pinned | The pages you pinned (shown only when there are some) |
 | Recent | The last 10 pages you opened |
 | Decks | Each deck whose notes have text or child pages, as a branch with its pages |
 | Collections | Each collection whose notes have text or child pages, as a branch with its pages |
 | My pages | Pages not attached to anything, with **New page...**. Only you see them |
+| Commander brackets | What the brackets mean and how a deck gets its bracket; see Commander brackets below |
 | Magic rules | The official Magic rules; see Magic rules below |
 
 Click a page to open it; the small arrow before a page hides or shows the pages under it. Each section heading hides or shows the section.
 
 **About ManaWorks Vault** is a built-in, read-only guide page at the bottom of My pages when first added. It shows the guide included with the current app version. Drag it or use **Move to...** to put it elsewhere in the tree. It cannot be deleted; move it out before deleting a parent page. A Markdown export includes a link to the guide rather than a copy of its text.
+
+## Commander brackets
+
+**Commander brackets** in the Wiki has three pages, which can be read but not changed:
+
+- **The five brackets:** what each bracket is for and what it allows.
+- **How a deck gets its bracket:** how Kartotek works out the bracket of a deck, and what it cannot tell from the cards.
+- **Cards that count:** the Game Changers, and the two-card combos and mass land denial cards Kartotek looks for.
+
+They are not part of the Wiki's exports. See [Decks](/about/decks) for choosing a deck's bracket yourself.
 
 ## Magic rules
 
