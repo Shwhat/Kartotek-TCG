@@ -63,7 +63,7 @@ Press **4**, click the **Trade** tab, or tap **Trade** in the phone's bottom bar
 | Cancel, Reopen | Cancels the open trade, or opens a cancelled trade again. For a trade with another account, Cancel declines it for both sides |
 | Delete... | **Delete trade...**: deletes the trade after asking; the cards stay where they are. Only the account that started a trade can delete it |
 | Sort | Each search has its own Sort, with the same choices as card search (see [Card search](/about/card-search)); Best match puts exact names first |
-| Options | The layout and card size of the two searches (the same as card search) |
+| Group, layout, card size, Show every printing | For the two searches, the same as card search. On a phone, or when the bar is narrow, they are behind an **Options** button |
 | Count | The cards in the trade and its status |
 
 ## Building a trade

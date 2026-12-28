@@ -5,7 +5,7 @@ import { packNote } from "../purchase-state";
 import { newEntry } from "./PurchasesView";
 import { SetIcon } from "../components/CardMarks";
 import type { SetProgress } from "../types";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useKeptScroll } from "../kept";
 import type { Action } from "../actions";
 import { rowMenu } from "../components/ContextMenu";
@@ -24,9 +24,9 @@ import {
   type CollectionTab, type Facets, languageName, money,
 } from "../types";
 import { choices, Picker } from "../components/Picker";
-import { cardGridColumns, LAYOUTS, LayoutRows, OptionsButton, Segments, SIZES } from "../components/Options";
+import { BarOptions, cardGridColumns, LayoutRows, OptionPicker } from "../components/Options";
 import { EntryMenuButton, GroupedList, ListOptionRows, ManaCost } from "../components/GroupedList";
-import { groupChoices, groupList, type ListGroup } from "../list-groups";
+import { groupList } from "../list-groups";
 import { Switcher } from "../components/Switcher";
 import { StatsPanel } from "./StatsView";
 import { Quantity, Thumb } from "./Views";
@@ -156,10 +156,8 @@ function CollectionHeader({ current, actions }: { current: Collection; actions: 
   const shownRows = store.visibleCollection.length;
   const filtered = store.collectionTab === "cards" && store.collection !== null && shownRows < rows;
   const unpriced = current.value.unpricedUsd;
-  const [bar, { width }] = useSize<HTMLDivElement>();
-  const compact = store.phone || (width > 0 && width < OPTIONS_BAR_WIDTH);
   return (
-    <div id="pagetabs" className="colhead" ref={bar}>
+    <div id="pagetabs" className="colhead">
       <Switcher kind="collection" actions={actions} />
       <div className="seg" role="tablist" aria-label="Collection view">
         {tabs.map(([id, label]) => (
@@ -177,66 +175,35 @@ function CollectionHeader({ current, actions }: { current: Collection; actions: 
           <input value={store.collectionFilter} onChange={(event) => store.setCollectionFilter(event.target.value)} placeholder="Filter by card or set name" aria-label="Filter collection" />
         </label>
       )}
-      {store.collectionTab === "cards" && compact && <CollectionOptions compact />}
+      {store.collectionTab === "cards" && <CollectionOptions />}
       {!store.allCollections && <button type="button" className="btn small addbtn" title={isTarget ? `Search for cards to add to ${current.name}` : `Add new cards to ${current.name}, then search for them`}
         onClick={() => { if (!isTarget) store.setTargetCollection(current.id); actions.find?.run(); }}>+ Add</button>}
       <span className="phpos" title={unpriced ? `${unpriced} cards have no price` : undefined}>
         {current.cardCount.toLocaleString()} cards ({rows.toLocaleString()} unique), {current.kind === "wishlist" ? "wanted " : ""}{money(current.value[currency], currency)}
         {filtered ? `, showing ${shownRows.toLocaleString()} of ${rows.toLocaleString()}` : ""}
       </span>
-      {store.collectionTab === "cards" && !compact && <CollectionOptions compact={false} />}
     </div>
   );
 }
 
-/** The narrowest header, in pixels, that shows the options on the bar. Below it they are behind the Options button. */
-const OPTIONS_BAR_WIDTH = 640;
-
-/**
- * Group, sort, layout, card size, In decks or not, For trade only, wishlists in All collections and Select. They are on the
- * bar itself; on a phone or a narrow bar they are behind one button with a count of active filters.
- */
-function CollectionOptions({ compact }: { compact: boolean }) {
+/** Group, sort, layout, card size, In decks or not, For trade only, wishlists in All collections and Select. */
+function CollectionOptions() {
   const store = useApp();
   const { prefs, facets } = store;
-  const setGroup = (group: ListGroup) => store.setPrefs({ listGroups: { ...prefs.listGroups, collection: group } });
-  const setSize = (gridSize: GridSize) => store.setPrefs({ gridSize });
-  const sort = (prefix?: string) => (
-    <Picker id="opt-sort" label="Sort" prefix={prefix} value={prefs.collectionSort} onChange={(value) => store.setPrefs({ collectionSort: value as CollectionSort })}
-      options={choices(SORTS)} />
-  );
-  const decks = (
-    <Picker id="opt-deck" label="Filter by deck" value={facets.inDeck ?? ""} onChange={(value) => store.setFacet({ inDeck: (value || undefined) as Facets["inDeck"] })}
-      options={choices([["", "In decks or not"], ["yes", "In a deck"], ["no", "Not in a deck"]])} />
-  );
-  const checks = (
-    <>
+  return (
+    <BarOptions title="Collection options" count={(facets.trade ? 1 : 0) + (facets.inDeck ? 1 : 0)} row>
+      <ListOptionRows id="opt-coll" group={prefs.listGroups.collection} onGroup={(group) => store.setPrefs({ listGroups: { ...prefs.listGroups, collection: group } })} />
+      <OptionPicker id="opt-sort" name="Sort" label="Sort" value={prefs.collectionSort} options={choices(SORTS)} onChange={(value) => store.setPrefs({ collectionSort: value as CollectionSort })} />
+      <LayoutRows name="Collection" layout={store.layout} size={prefs.gridSize} onLayout={store.setCollectionLayout} onSize={(gridSize) => store.setPrefs({ gridSize })} />
+      <OptionPicker id="opt-deck" name="Decks" label="Filter by deck" plain value={facets.inDeck ?? ""} onChange={(value) => store.setFacet({ inDeck: (value || undefined) as Facets["inDeck"] })}
+        options={choices([["", "In decks or not"], ["yes", "In a deck"], ["no", "Not in a deck"]])} />
       <label className="optcheck"><input type="checkbox" checked={!!facets.trade} onChange={() => store.setFacet({ trade: !facets.trade })} /> For trade only</label>
       {store.allCollections && (
         <label className="optcheck"><input type="checkbox" checked={prefs.allWishlists} onChange={() => store.setPrefs({ allWishlists: !prefs.allWishlists })} /> Include wishlists</label>
       )}
       <label className="optcheck"><input type="checkbox" checked={store.selectMode}
         onChange={() => { store.setSelectMode(!store.selectMode); if (store.selectMode) store.setChecked(new Set()); }} /> Select several cards</label>
-    </>
-  );
-  if (!compact) return (
-    <div className="baropts" role="group" aria-label="Collection options">
-      <Picker id="opt-coll-group" label="Group by" prefix="Group: " value={prefs.listGroups.collection} options={choices(groupChoices(false))} onChange={(value) => setGroup(value as ListGroup)} />
-      {sort("Sort: ")}
-      <Segments label="Collection layout" value={store.layout} options={LAYOUTS} onChange={store.setCollectionLayout} />
-      {store.layout === "grid" && <Segments label="Card size" value={prefs.gridSize} options={SIZES} onChange={setSize} />}
-      {decks}
-      {checks}
-    </div>
-  );
-  return (
-    <OptionsButton title="Collection options" count={(facets.trade ? 1 : 0) + (facets.inDeck ? 1 : 0)}>
-      <ListOptionRows id="opt-coll" group={prefs.listGroups.collection} onGroup={setGroup} />
-      <div className="prow"><label htmlFor="opt-sort">Sort</label>{sort()}</div>
-      <LayoutRows name="Collection" layout={store.layout} size={prefs.gridSize} onLayout={store.setCollectionLayout} onSize={setSize} />
-      <div className="prow"><label htmlFor="opt-deck">Decks</label>{decks}</div>
-      {checks}
-    </OptionsButton>
+    </BarOptions>
   );
 }
 
@@ -259,7 +226,7 @@ function ChipBar() {
 function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  useLayoutEffect(() => {
+  useEffect(() => {
     const element = ref.current;
     if (!element) return;
     const observer = new ResizeObserver(() => setSize({ width: element.clientWidth, height: element.clientHeight }));

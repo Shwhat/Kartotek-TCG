@@ -19,9 +19,9 @@ Preferences are saved for your account on the server and follow you to every bro
 | Where new cards go | The collection or deck selected last | Your first collection | Clicking a collection or deck in its panel outside the Collection and Decks tabs, ADDING TO in the status bar, + Add in the collection view, C |
 | Target collection | Any of your collections | Your first collection | Collections panel, collection switcher, ADDING TO in the status bar, + Add in the collection view, C |
 | Open collection | Any of your collections, or All collections | Your first collection | Collection switcher, Collections panel |
-| Search layout, desktop and phone | Grid, Binder, List | Grid | Options in card search, the deck's Add tab and the trade view; each device type remembers its own |
-| Search card size | Small, Medium, Large | Medium | Options in card search (Grid layout) |
-| Show every printing | On, Off | Off | Options in card search |
+| Search layout, desktop and phone | Grid, Binder, List | Grid | The bar in card search, the deck's Add tab and the trade view; each device type remembers its own |
+| Search card size | Small, Medium, Large | Medium | The bar in card search (Grid layout) |
+| Show every printing | On, Off | Off | The bar in card search |
 | Include wishlists | On, Off | Off | The bar in All collections |
 | All cards, not only for trade | On, Off | Off | The You give search of a trade |
 | Switcher sort (collections, decks) | Recently opened, Name, Date created, Card count, Value (collections), Format and Commander (decks) | Recently opened | Sort in the switcher list |
@@ -35,7 +35,7 @@ Preferences are saved for your account on the server and follow you to every bro
 | Deck sort | Name, Mana value, Price | Name | Sort on the deck's Cards tab |
 | Prices on pictures | On, Off | Off | View menu |
 | Print list sort | Order added, Name, Set, Mana value, Rarity, Color, Price, Count | Order added | Sort on the Print tab |
-| Print list layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Options on the Print tab |
+| Print list layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Above the list on the Print tab |
 | Printing chooser layout and card size | Grid, List, Binder; Small, Medium, Large | Grid, Medium | Options in the printing chooser |
 | Add existing copies... layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Options in Add existing copies... |
 | Card layout | Where the count, printings, finish, status marks, price and buttons sit; one layout for all sections or one per section | Pips in one row under the picture with the price at its right, buttons at the bottom, same layout everywhere | View, Card layout... |

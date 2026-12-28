@@ -27,7 +27,7 @@ import { NoDeck, OwnershipTab, Quantity, SearchOptions, Thumb } from "./Views";
 import { ZONE_BUTTONS } from "../zones";
 import type { CardSearch, FoundCard } from "../card-search";
 import { CardResults, countLine, SortPicker, useViewSearch } from "../components/CardResults";
-import { OptionsButton, Segments } from "../components/Options";
+import { BarOptions, OptionRow, Segments } from "../components/Options";
 import { choices, type Choice, Picker } from "../components/Picker";
 import { filterCount, matchesFilters, useServerMatch } from "../filters";
 import { EntryMenuButton, GroupedList, ListOptionRows, ManaCost } from "../components/GroupedList";
@@ -384,15 +384,15 @@ function DeckOptions({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
   const { deckView: view, deckGroup, deckSort } = store.prefs;
   return (
-    <OptionsButton title="Deck options" count={filterCount(store.filterSets.deck, true)}>
-      <div className="prow"><label>View</label><Segments label="Show cards as" value={view} options={VIEWS} onChange={(deckView) => store.setPrefs({ deckView })} /></div>
+    <BarOptions title="Deck options" count={filterCount(store.filterSets.deck, true)}>
+      <OptionRow label="View"><Segments label="Show cards as" value={view} options={VIEWS} onChange={(deckView) => store.setPrefs({ deckView })} /></OptionRow>
       <ListOptionRows id="deck" group={deckGroup} onGroup={(value: DeckGroup) => store.setPrefs({ deckGroup: value })} sort={deckSort}
         onSort={(value: DeckSort) => store.setPrefs({ deckSort: value })} tags />
       {filterCount(store.filterSets.deck, true) > 0 && (
-        <div className="prow"><label>Filters</label><button type="button" className="btn small" onClick={() => store.clearFilters("deck")}>Clear filters</button></div>
+        <OptionRow label="Filters"><button type="button" className="btn small" onClick={() => store.clearFilters("deck")}>Clear filters</button></OptionRow>
       )}
       <div className="btnrow"><button type="button" className="btn small" onClick={actions["deck.editText"]?.run}>Edit as text...</button></div>
-    </OptionsButton>
+    </BarOptions>
   );
 }
 

@@ -765,10 +765,13 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .optcheck{display:flex;align-items:center;gap:8px;margin:8px 0 2px;cursor:pointer}
 .phone .optcheck{min-height:40px}
 .phone .optcheck input{width:20px;height:20px}
-.colhead:has(.baropts) .searchbox{flex-basis:160px}
-.baropts{display:flex;flex:1 1 100%;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
-.baropts .optcheck{gap:5px;margin:0}
-.baropts .optcheck input{margin:0}
+.baropts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
+.baropts.compact{display:contents}
+.baropts.ownrow{order:1;flex:1 1 100%}
+.baropts:not(.compact) .optcheck{gap:5px;margin:0}
+.baropts:not(.compact) .optcheck input{margin:0}
+.baropts:not(.compact) .btnrow{margin:0}
+#pagetabs:has(>.baropts:not(.compact))>.searchbox{flex-basis:160px}
 .addbtn{font-weight:600}
 .colhead{flex-wrap:wrap;row-gap:4px}
 .colhead .phpos{white-space:nowrap}

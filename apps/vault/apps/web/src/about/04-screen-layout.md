@@ -49,7 +49,7 @@ The views of a collection (Cards, Completion, Missing, Statistics, Notes) and of
 
 ## Where other commands are
 
-Commands for one collection, deck, card or trade are where that thing is shown: its header, its Options button, its right-click menu, or the Trade and Proxies views.
+Commands for one collection, deck, card or trade are where that thing is shown: its header, its right-click menu, or the Trade and Proxies views.
 
 | Command | Where |
 |---|---|
@@ -215,8 +215,8 @@ The List layout of a deck, a collection, All collections, card search and the pr
 
 | Item | Use |
 |---|---|
-| Group by (Options; on the bar in a collection) | Type, SubType, Type and Tag (decks), Rarity, Color, Color Identity, Mana Value, Set, Artist, Tag (decks) or No grouping. Kept for your account, separately for decks, collections, card search and the print list |
-| Sort (Options; on the bar in a collection) | Name, Mana Value, Price, Rarity or Color, within each group |
+| Group | Type, SubType, Type and Tag (decks), Rarity, Color, Color Identity, Mana Value, Set, Artist, Tag (decks) or No grouping. Kept for your account, separately for decks, collections, card search and the print list |
+| Sort | Name, Mana Value, Price, Rarity or Color, within each group |
 | Headings | Each group heading shows its count. A click folds the group shut or opens it; folded groups are kept for your account |
 | Columns | On a wide screen the groups are set out in columns that fill the width; on a phone, one column |
 | Mana cost | Shown as mana symbols |

@@ -1,4 +1,4 @@
-// The collection's options sit on its bar, and move behind an Options button on a phone or a narrow bar.
+// The options of the collection and the other card views sit on their bars, and move behind an Options button on a phone or a narrow bar.
 // Run from a disposable Vault workspace with NODE_ENV=test, after the web build. SCREENSHOTS names a folder for pictures.
 import { buildApp } from './apps/server/src/app.js';
 import { cardInsertStatement } from './apps/server/src/database.js';
@@ -26,6 +26,9 @@ try {
   await send('/api/signup', { name: 'bar', password: 'synthetic test' });
   const main = (await (await context.request.get('/api/collections')).json())[0];
   await send(`/api/collections/${main.id}/cards/add`, { items: names.map((_, index) => ({ cardId: `c${index}`, foil: 0, quantity: index + 1 })) });
+
+  const deck = await send('/api/decks', { name: 'Burn', format: 'casual' });
+  await send(`/api/decks/${deck.id}/cards`, { cardId: 'c0', quantity: 2, zone: 'main' });
 
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
@@ -73,6 +76,48 @@ try {
     await shot(`w${width}`);
   }
 
+  // the other views: each has its options on the bar, and none runs past the edge
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const open = async (name) => page.getByRole('tab', { name, exact: true }).or(page.getByRole('button', { name, exact: true })).first().click();
+  const views = [
+    ['Search', 'Search options', ['Group by', 'Search results layout', 'Show every printing']],
+    ['Library', 'Library options', ['Library cards layout']],
+    ['Decks', 'Deck options', ['Show cards as', 'Group by', 'Sort by', 'Edit as text...']],
+    ['Trade', 'Search options', ['Group by', 'Search results layout', 'Show every printing']],
+    ['Proxies', 'Print list options', ['Group by', 'Print list layout']],
+  ];
+  // the print list shows its options once it holds a card
+  await list.getByRole('option').first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Add to print list' }).click();
+  for (const [name, title, controls] of views) {
+    await open(name);
+    if (name === 'Decks') {
+      await page.locator('#view-deck .switcher').click();
+      await page.locator('.swpop').getByText('Burn', { exact: true }).dblclick();
+    }
+    const group = page.getByRole('group', { name: title, exact: true });
+    await group.waitFor();
+    for (const control of controls) {
+      const item = group.getByRole('button', { name: control }).or(group.getByRole('group', { name: control })).or(group.getByLabel(control)).first();
+      assert.ok(await item.isVisible(), `${name}: ${control}`);
+    }
+    const inside = () => group.evaluate((element) => {
+      const edge = element.parentElement.getBoundingClientRect().right + 1;
+      return [...element.parentElement.querySelectorAll('button, input')].every((item) => item.getBoundingClientRect().right <= edge);
+    });
+    assert.ok(await inside(), `${name} fits`);
+    await shot(`tab-${name}`);
+    await page.setViewportSize({ width: 1300, height: 900 });
+    await page.waitForTimeout(200);
+    if (await group.count()) assert.ok(await inside(), `${name} fits a smaller window`);
+    await shot(`tab-${name}-1300`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('.view').getByRole('button', { name: /^Options/ }).first().waitFor();
+    assert.equal(await group.count(), 0, `${name} has no options on the phone bar`);
+    await page.setViewportSize({ width: 1600, height: 900 });
+  }
+  await open('Collection');
+
   // on a phone the same options are behind the button, with the count of active filters
   await page.setViewportSize({ width: 390, height: 844 });
   await options.click();
@@ -82,7 +127,7 @@ try {
   await shot('phone');
   await panel.getByRole('button', { name: 'Done', exact: true }).click();
   assert.match(await options.innerText(), /1/);
-  console.log('Collection options verified on the bar and behind Options on a phone.');
+  console.log('View options verified on every bar and behind Options on a phone.');
 } finally {
   await browser.close();
   await app.close();

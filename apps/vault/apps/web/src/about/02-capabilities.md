@@ -234,7 +234,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 ### Interface
 
-- Desktop layout with a title bar holding the File, View and Help menus, the same on every tab, mode tabs (Home, Search, Collection, Decks, Trade, Proxies) that switch the program, dockable panels, workspaces and a status bar. Commands for one collection, deck, card or trade are where it is shown (right-click menus, headers, Options).
+- Desktop layout with a title bar holding the File, View and Help menus, the same on every tab, mode tabs (Home, Search, Collection, Decks, Trade, Proxies) that switch the program, dockable panels, workspaces and a status bar. Commands for one collection, deck, card or trade are where it is shown (right-click menus and headers).
 - Right-click menus on cards, rows, collections and decks; a long press opens them on a phone.
 - Card page with art, rules text, power and toughness, every version with market prices, rulings, and where you own the card.
 - Desktop Card panel with expandable versions, rulings, format legality, store prices, price history, products containing the card, printed text and leadership, plus printing, ownership and actions. Browsing a version does not change the selected card; failed detail requests can be retried.

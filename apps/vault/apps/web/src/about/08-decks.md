@@ -138,7 +138,7 @@ With a deck selected last in the Decks panel or the deck switcher, **Add to coll
 
 ### The Add tab
 
-Below Quick add and **Edit as text...**, the Add tab searches the whole card database. Type in the header's **Search cards to add** box; the Filters panel filters the results (Filtering: Deck card search). Results use the card search layout and card size from **Options**.
+Below Quick add and **Edit as text...**, the Add tab searches the whole card database. Type in the header's **Search cards to add** box; the Filters panel filters the results (Filtering: Deck card search). Results use the card search layout and card size chosen in the header.
 
 Each result has **+ Main**, **+ Side**, **+ Maybe** and **+ Commander**. A button with cards of that name already in the zone is highlighted and shows the count. Each opens the printing chooser with the shown printing selected, to pick the printing and finish; a card made in one printing and one finish is added at once. Double-click adds one copy to the target zone; the right-click menu holds Card page, Add to each zone and Add to wishlist. Copies are linked as described above.
 
@@ -156,7 +156,7 @@ Each result has **+ Main**, **+ Side**, **+ Maybe** and **+ Commander**. A butto
 
 ### Edit as text
 
-**Edit as text...** (the Add tab, or Options on the Cards tab) shows the whole deck as text, one line per card such as `1 Sol Ring (C21) 263`, under the headings Commander, Deck, Sideboard and Maybeboard (Main, Mainboard, Side, SB, Maybe and Considering are also understood).
+**Edit as text...** (the Add tab, or the header on the Cards tab) shows the whole deck as text, one line per card such as `1 Sol Ring (C21) 263`, under the headings Commander, Deck, Sideboard and Maybeboard (Main, Mainboard, Side, SB, Maybe and Considering are also understood).
 
 1. Change the text: add lines, change counts, delete lines.
 2. **Check** shows how many cards would be added, changed and removed, and lists the lines that did not match with their line number and the reason.
@@ -180,14 +180,14 @@ Press **3** (or **Deck**) to open it. The header holds:
 | Cards, Add, Ownership, Statistics, Playtest, Notes, History | The tabs. On a phone they scroll sideways |
 | Shared by name, or Shared with names | Shown for shared decks |
 | Filter box | Cards tab: **Filter deck cards** keeps the cards whose name, type or set contains the text. Add tab: **Search cards to add** |
-| Options | Cards tab: view, group, sort and Edit as text, with a count of active filters. Add tab: the search layout and card size |
+| View, Group, Sort, Edit as text... | Cards tab, see below. The Add tab has the sort, group, layout and card size of the search instead. On a phone, or when the bar is narrow, they are behind an **Options** button, where an amber number shows how many deck filters are on |
 | Count | The format badge (green when the deck is legal, red when it is not, grey for Casual; click it to change the format), then cards in the main deck and commander zone, the deck's value and how many cards you own; while filters hide cards, "showing N". On the Add tab, the number of results |
 
 The deck's filter box and the Filters panel (Filtering: Deck) stay when another deck opens.
 
 ### Cards tab
 
-The Cards tab shows only the deck's cards. **Options** holds:
+The Cards tab shows only the deck's cards. The header (or its **Options** button on a phone or a narrow bar) holds:
 
 | Item | Use |
 |---|---|
@@ -196,7 +196,7 @@ The Cards tab shows only the deck's cards. **Options** holds:
 | Sort | Name, Mana Value, Price, Rarity or Color, within each group (kept for your account) |
 | Clear filters | Shown while deck filters are on |
 | Edit as text... | See Edit as text |
-| Done | Closes Options |
+| Done | Closes the list opened by the **Options** button |
 
 The cards are shown under a heading for each zone (Commander, Main deck, Sideboard, Maybeboard) with its count, and inside each zone under a heading for each group with its count. Type groups are, in this order, Planeswalkers, Creatures, Sorceries, Instants, Artifacts, Enchantments, Battles, Lands and Other (the Commander zone comes first); a creature that is also an artifact is a creature. Mana value groups go from 0 to 7+, with lands last. A card with several tags is listed under each tag; cards without one are under No tag.
 

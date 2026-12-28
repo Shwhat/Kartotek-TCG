@@ -25,7 +25,7 @@ import type { Card, CollectionEntry, DeckDetail } from "../types";
 import { Quantity, Thumb } from "./Views";
 import { CountPip, PricePip } from "../components/CardMarks";
 import { CardFrame } from "../components/CardFrame";
-import { LayoutRows, OptionsButton } from "../components/Options";
+import { BarOptions, LayoutRows } from "../components/Options";
 import type { GridSize } from "../types";
 import { CollectionPicker } from "../components/CollectionPicker";
 
@@ -312,17 +312,17 @@ function PrintLines({ lines }: { lines: PrintLine[] }) {
   );
 }
 
-/** Sort and Options (layout and card size) for the print list, like the other card lists. */
+/** Sort, group, layout and card size for the print list, like the other card lists. */
 function PrintListBar() {
   const store = useApp();
   return (
     <div className="navbar printbar">
       <Picker label="Sort the print list" prefix="Sort: " value={store.prefs.printSort} options={choices(PRINT_SORTS)} onChange={(value) => store.setPrefs({ printSort: value as PrintSort })} />
-      <OptionsButton title="Print list options">
+      <BarOptions title="Print list options" min={420}>
         <ListOptionRows id="print-opt" group={store.prefs.listGroups.print} onGroup={(group) => store.setPrefs({ listGroups: { ...store.prefs.listGroups, print: group } })} />
         <LayoutRows name="Print list" layout={store.prefs.printLayout} size={store.prefs.printSize}
           onLayout={(printLayout) => store.setPrefs({ printLayout })} onSize={(printSize) => store.setPrefs({ printSize })} />
-      </OptionsButton>
+      </BarOptions>
     </div>
   );
 }

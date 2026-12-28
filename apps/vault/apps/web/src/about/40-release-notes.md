@@ -1,8 +1,10 @@
 # Release notes
 
-## Collection options on the bar
+## Options on the bar
 
-- Collections: Group, Sort, the layout, card size, the deck and trade filters and **Select several cards** are on the bar above the cards, one click away. On a phone, or when the bar is narrow, they stay behind **Options**.
+- Collection: Group, Sort, the layout, card size, the deck and trade filters and **Select several cards** are on the bar above the cards, one click away.
+- Search, Decks, Library, Trade and the print list in Proxies show their options on the bar too.
+- On a phone, or when the bar is narrow, the options stay behind **Options**.
 
 ## The same menus and panels on every tab
 

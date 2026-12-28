@@ -4,7 +4,8 @@ import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { groupChoices, type ListGroup, type ListSection, LIST_SORTS, type ListSort } from "../list-groups";
 import { useApp } from "../store";
 import { rowMenu } from "./ContextMenu";
-import { choices, Picker } from "./Picker";
+import { OptionPicker } from "./Options";
+import { choices } from "./Picker";
 import { SymbolText } from "./SymbolPicker";
 
 /** A mana cost as symbol pictures. The text stays in the page (hidden) so it can still be copied and found. */
@@ -30,17 +31,15 @@ export function EntryMenuButton({ menu, name }: { menu: ReturnType<typeof rowMen
   );
 }
 
-/** Group by and Sort rows for an Options button. Without onSort, only Group by is offered (the view sorts elsewhere). */
+/** Group by and Sort for a view's options. Without onSort, only Group by is offered (the view sorts elsewhere). */
 export function ListOptionRows({ id, group, onGroup, sort, onSort, tags = false }: {
   id: string; group: ListGroup; onGroup: (group: ListGroup) => void; sort?: ListSort; onSort?: (sort: ListSort) => void; tags?: boolean;
 }) {
   return (
     <>
-      <div className="prow"><label htmlFor={`${id}-group`}>Group</label>
-        <Picker id={`${id}-group`} label="Group by" value={group} options={choices(groupChoices(tags))} onChange={(value) => onGroup(value as ListGroup)} /></div>
+      <OptionPicker id={`${id}-group`} name="Group" label="Group by" value={group} options={choices(groupChoices(tags))} onChange={(value) => onGroup(value as ListGroup)} />
       {onSort && sort && (
-        <div className="prow"><label htmlFor={`${id}-sort`}>Sort</label>
-          <Picker id={`${id}-sort`} label="Sort by" value={sort} options={choices(LIST_SORTS)} onChange={(value) => onSort(value as ListSort)} /></div>
+        <OptionPicker id={`${id}-sort`} name="Sort" label="Sort by" value={sort} options={choices(LIST_SORTS)} onChange={(value) => onSort(value as ListSort)} />
       )}
     </>
   );

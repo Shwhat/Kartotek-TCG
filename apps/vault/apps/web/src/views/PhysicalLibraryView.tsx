@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { request } from "../api";
 import { closeDialog, confirmDialog, customDialog } from "../components/Dialog";
 import { CardFrame } from "../components/CardFrame";
-import { cardGridColumns, LayoutRows, OptionsButton } from "../components/Options";
+import { BarOptions, cardGridColumns, LayoutRows } from "../components/Options";
 import { CountPip, FinishPip, PricePip } from "../components/CardMarks";
 import { ManaCost } from "../components/GroupedList";
 import { Thumb } from "./Views";
@@ -89,11 +89,11 @@ export function PhysicalLibraryView() {
         <StorageTools initial={filters.collection} refresh={reload} />
         <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings(!settings)}>Library settings</button>
         <button type="button" className="btn" onClick={() => void reload()}>Refresh Library</button>
-        <OptionsButton title="Library options">
+        <BarOptions title="Library options" min={420}>
           <LayoutRows name="Library cards" layout={layout} size={store.prefs.librarySize}
             onLayout={(value) => store.setPrefs(store.phone ? { libraryLayoutPhone: value } : { libraryLayout: value })}
             onSize={(librarySize) => store.setPrefs({ librarySize })} />
-        </OptionsButton>
+        </BarOptions>
       </header>
       <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, set, then collector number. A call number is a suggested place, not proof of a physical location. Wishlists are excluded.</p>
       {notice && <p role="status" className="note">{notice} <button type="button" className="btn small" onClick={() => setNotice("")}>Dismiss Library notice</button></p>}

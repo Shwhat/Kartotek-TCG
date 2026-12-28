@@ -1,7 +1,8 @@
 // ---------- Options: a button that opens a small panel of view settings ----------
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../store";
 import type { CollectionLayout, GridSize } from "../types";
+import { type Choice, Picker } from "./Picker";
 
 /** The Options button: a count of active settings beside it, the panel under it (a sheet at the top on a phone), Done or Escape closes it. */
 export function OptionsButton({ label = "Options", title, count = 0, children }: { label?: string; title: string; count?: number; children: ReactNode }) {
@@ -43,6 +44,48 @@ export function OptionsButton({ label = "Options", title, count = 0, children }:
   );
 }
 
+/** True for options shown on a bar, false for options in a panel. */
+const OnBar = createContext(false);
+
+/**
+ * A view's options, on the bar that holds them. On a phone, or when the bar is narrower than `min` pixels, they are
+ * behind the Options button with its count. `row` gives them a line of their own under the rest of the bar.
+ */
+export function BarOptions({ title, count = 0, min = 640, row = false, children }: { title: string; count?: number; min?: number; row?: boolean; children: ReactNode }) {
+  const store = useApp();
+  const box = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const bar = box.current?.parentElement;
+    if (!bar) return;
+    const measure = () => setNarrow(bar.clientWidth > 0 && bar.clientWidth < min);
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    measure();
+    return () => observer.disconnect();
+  }, [min]);
+  if (store.phone || narrow) return <div ref={box} className="baropts compact"><OptionsButton title={title} count={count}>{children}</OptionsButton></div>;
+  return (
+    <div ref={box} className={row ? "baropts ownrow" : "baropts"} role="group" aria-label={title}>
+      <OnBar.Provider value={true}>{children}</OnBar.Provider>
+    </div>
+  );
+}
+
+/** One option with its name: a row in a panel, only the control on a bar. */
+export function OptionRow({ label, children }: { label: string; children: ReactNode }) {
+  return useContext(OnBar) ? <>{children}</> : <div className="prow"><label>{label}</label>{children}</div>;
+}
+
+/** An option chosen from a list. On a bar its name is on the button itself, unless the choices say it already (`plain`). */
+export function OptionPicker({ id, name, label, value, options, onChange, plain = false }: {
+  id: string; name: string; label: string; value: string; options: Choice[]; onChange: (value: string) => void; plain?: boolean;
+}) {
+  const onBar = useContext(OnBar);
+  const picker = <Picker id={id} label={label} prefix={onBar && !plain ? `${name}: ` : undefined} value={value} options={options} onChange={onChange} />;
+  return onBar ? picker : <div className="prow"><label htmlFor={id}>{name}</label>{picker}</div>;
+}
+
 /** A row of buttons where one is on, such as Grid, Binder, List. */
 export function Segments<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Array<[T, string]>; onChange: (value: T) => void }) {
   return (
@@ -63,14 +106,14 @@ export function cardGridColumns(size: GridSize, phone: boolean): string {
   return phone ? `repeat(${columns[size]}, minmax(0, 1fr))` : `repeat(auto-fill, minmax(${widths[size]}px, 1fr))`;
 }
 
-/** Layout and card size rows for an Options panel. */
+/** Layout and card size, for an Options panel or a bar. */
 export function LayoutRows({ layout, size, onLayout, onSize, name }: {
   layout: CollectionLayout; size: GridSize; onLayout: (value: CollectionLayout) => void; onSize: (value: GridSize) => void; name: string;
 }) {
   return (
     <>
-      <div className="prow"><label>Layout</label><Segments label={`${name} layout`} value={layout} options={LAYOUTS} onChange={onLayout} /></div>
-      {layout === "grid" && <div className="prow"><label>Card size</label><Segments label="Card size" value={size} options={SIZES} onChange={onSize} /></div>}
+      <OptionRow label="Layout"><Segments label={`${name} layout`} value={layout} options={LAYOUTS} onChange={onLayout} /></OptionRow>
+      {layout === "grid" && <OptionRow label="Card size"><Segments label="Card size" value={size} options={SIZES} onChange={onSize} /></OptionRow>}
     </>
   );
 }
