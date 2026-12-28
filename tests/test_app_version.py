@@ -69,8 +69,36 @@ class AppVersionTests(unittest.TestCase):
             for name in ("package.json", "apps/server/package.json", "apps/web/package.json", "apps/android/package.json"):
                 self.assertEqual(json.loads((base / name).read_text())["version"], version, base / name)
         self.assertEqual(json.loads((VAULT / "dependencies/package-lock.json").read_text())["version"], version)
+
+    def test_every_merge_has_its_own_release_notes_section(self):
+        folder = self.repo / "apps/vault/apps/web/src/about"
+        folder.mkdir(parents=True)
+        notes = folder / "39-release-notes.md"
+        add = lambda title: notes.write_text(notes.read_text().replace("\n## ", f"\n## {title}\n\n- New.\n\n## ", 1))
+        shutil.copy(ROOT / "scripts/release-notes.py", self.repo / "scripts")
+        notes.write_text("# Release notes\n\n## 1.2.0 (2026-01-01): Start\n\n- First.\n")
+        self.set_version("1.2.0", "notes")
+        self.merge(lambda: (add("Scan (faster)"), self.git("add", "-A")))
+        self.merge(lambda: None)
+        self.merge(lambda: self.git("mv", str(notes), str(folder / "40-release-notes.md")))
+        notes = folder / "40-release-notes.md"
+        self.merge(lambda: (add("Bigger step"), self.set_version("1.3.0")))
+        add("Not merged")
+        run(["python3", "scripts/release-notes.py"], cwd=self.repo, check=True)
+        result = notes.read_text()
+        headings = [re.sub(r"\(20\d\d-\d\d-\d\d\)", "(date)", line[3:]) for line in result.splitlines() if line.startswith("## ")]
+        self.assertEqual(headings, ["Not merged", "1.3.0 (date): Bigger step", "1.2.4 (date)", "1.2.3 (date)",
+                                    "1.2.2 (date): Scan (faster)", "1.2.1 (date)", "1.2.0 (date): Start"])
+        self.assertEqual(result.count("- New."), 3)
+
+    def test_release_notes_can_be_numbered(self):
         notes = (VAULT / "apps/web/src/about/40-release-notes.md").read_text()
-        self.assertEqual(re.search(r"(?m)^## (\S+)", notes).group(1), version.removesuffix(".0"))
+        headings = re.findall(r"(?m)^## (.+)$", notes)
+        typed = [bool(re.match(r"\d+\.\d+\.\d+ \(\d{4}-\d\d-\d\d\): ", heading)) for heading in headings]
+        self.assertEqual(typed, sorted(typed), "sections without a number stand at the top")
+        self.assertFalse([heading for heading, number in zip(headings, typed) if not number and re.match(r"\d", heading)],
+                         "the build adds the number")
+        self.assertEqual(len(headings), len(set(headings)))
 
 
 if __name__ == "__main__":

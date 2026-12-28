@@ -8,7 +8,7 @@ Project technical context: [DEVELOPMENT.md](docs/DEVELOPMENT.md). For consolidat
 
 ## Versions
 
-The build counts the version of every merge, following the central [automatic version rule](https://github.com/Shwhat/Agents/blob/main/docs/automatic-versioning.md). Do not type a version in a pull request. Add user-visible changes to the top section of the release notes. The owner calls a bigger step. See [DEVELOPMENT.md](docs/DEVELOPMENT.md).
+The build counts the version of every merge, following the central [automatic version rule](https://github.com/Shwhat/Agents/blob/main/docs/automatic-versioning.md). Do not type a version in a pull request. For user-visible changes, add a new section at the top of the release notes with a title and no number, as `## Short title`. The build adds the number and date. The owner calls a bigger step. See [DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Development is not distribution
 

@@ -1,13 +1,28 @@
 # Release notes
 
-## 0.65 (2026-12-26): One version for Kartotek
+## Release notes for every update
 
-- Every update has its own version number. Vault, Forge, the Android app and the Docker image show the same one. Before, updates kept the number 0.64.0 and Forge had its own.
+- Every update has its own section here, up to the version you are using.
+
+## 0.65.3 (2026-12-28): Phone sign-in over https
+
 - Sign in from a phone or other device that opens Kartotek through an https address. Before, some of these setups showed "Origin not allowed".
+
+## 0.65.2 (2026-12-27): A shorter guide
+
+- The guide is shorter and keeps to how to use Kartotek.
+- Library: cards show their roles without a **Suggested roles** or **Saved roles** label.
+
+## 0.65.1 (2026-12-27): Forge inside Kartotek
+
 - Forge is now fully part of Kartotek. It opens as a tab like the others, without loading a separate page, and an open project stays open while you use another tab.
 - Forge asks about unsaved edits in the same window style as the rest of Kartotek, with **Save**, **Discard changes** and **Cancel** in one question.
 - The Forge guide is part of this guide, so **Search user guide** finds Forge pages too.
 - The separate Forge server and the offline Forge file are removed. Your Forge projects and private symbols are unchanged. Refreshing a symbol library, land, watermark and mana symbols and uploaded fonts were only in the separate server.
+
+## 0.65.0 (2026-12-26): One version for Kartotek
+
+- Every update has its own version number. Vault, Forge, the Android app and the Docker image show the same one. Before, updates kept the number 0.64.0 and Forge had its own.
 - Updates keep the **Collections** panel closed if you closed it.
 - Custom sets: **Import sets...** adds custom sets and their cards from a backup file, also one made by Mana Vault or ManaWorks Vault, without touching your collections and decks.
 - Collections: add every picked card to a deck at once with **Add to deck...** in the picked bar or **Add selected to deck...** in the right-click menu. A single card has **Add to deck...** too, also when no deck is open.
@@ -26,8 +41,6 @@
 - Remove Engine AI games and multiplayer Commander tables, with their invitation codes, spectators and game history. The **Playtest** tab and the solo game in **Play** stay for trying out a deck alone.
 - Games already stored on the server are no longer shown. They are not deleted from the database.
 - The `MANAVAULT_PLAYMAT_URL` and `MANAVAULT_PLAYMAT_TIMEOUT_MS` settings no longer do anything.
-- The guide is shorter and keeps to how to use Kartotek.
-- Library: cards show their roles without a **Suggested roles** or **Saved roles** label.
 - Adopt the ManaWorks Vault name and Arcane Core identity across the app and guides.
 - Existing installations use the same storage, configuration and app identifiers.
 
