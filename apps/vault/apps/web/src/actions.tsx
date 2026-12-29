@@ -21,7 +21,7 @@ import { refreshCardSearches } from "./card-search";
 import { type Prefs, savePrefsNow, type ThemeMode, themeOf, themeParts } from "./prefs";
 import { deckSettingsDialog, editTextDialog, tagsDialog } from "./components/DeckDialogs";
 import { entryKey } from "./library-state";
-import { exportDialog, importPages, newPageDialog, newPageFromWeb, openWikiPage, templatesDialog } from "./components/NotesPane";
+import { exportDialog, importPages, newPageDialog, newPageFromWeb, openWikiPage, templatesDialog, uploadDocuments } from "./components/NotesPane";
 import { DEFAULT_WORKSPACE, FORGE_PANELS, FORGE_WORKSPACE, isForgeWorkspace, isOpen, type PanelId, PANELS, PRESET_NAMES, removePanel } from "./dock";
 import { type Store, useApp, zoneLabel } from "./store";
 import { capitalize, type CollectionTab, type DeckTab, formatName, type Zone } from "./types";
@@ -245,6 +245,7 @@ export function useActions(store: Store): Record<string, Action> {
       ...(isApp() ? {} : { "view.forge": { label: "Forge view", short: "Forge", icon: "binder", on: store.view === "forge", run: () => store.setView("forge") } }),
       "wiki.new": { label: "New notes page...", short: "New page", icon: "notes", run: () => newPageDialog(store, {}, (page) => { store.setView("wiki"); openWikiPage(page.id); }) },
       "wiki.web": { label: "New page from web address...", short: "From web", icon: "notes", run: () => newPageFromWeb(store, {}, (page) => { store.setView("wiki"); openWikiPage(page.id); }) },
+      "wiki.upload": { label: "Upload document...", short: "Upload document", icon: "listin", run: () => void uploadDocuments(store, {}, (page) => { store.setView("wiki"); openWikiPage(page.id); }) },
       "wiki.import": { label: "Import pages...", short: "Import pages", icon: "listin", run: () => { store.setView("wiki"); void importPages(store, {}); } },
       "wiki.export": { label: "Export notes...", short: "Export notes", icon: "txt", run: () => exportDialog(store, null) },
       "wiki.templates": { label: "Notes templates...", short: "Templates", icon: "notes", run: () => templatesDialog() },

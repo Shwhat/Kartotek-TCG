@@ -43,7 +43,7 @@ A ready-made Docker image for AMD64 and ARM64 is published as ghcr.io/shwhat/kar
 - A copy fills one deck card at a time; decks from other accounts never use your copies.
 - The scanner's live camera needs HTTPS or a local address (in the browser).
 - In the Android app without a connection, searches by art tags and Oracle tags (`art:`, `otag:`) need the server.
-- Notes pages hold up to 500,000 characters and pictures up to 20 MB; an import takes up to 2,000 pages at a time. Two people editing the same page are asked which text to keep, rather than seeing each other type.
+- Notes pages hold up to 500,000 characters and pictures up to 20 MB; uploaded documents up to 100 MB each; an import takes up to 2,000 pages at a time. Two people editing the same page are asked which text to keep, rather than seeing each other type.
 - Removed deck links are kept for 60 minutes, so undo of a remove can link the copies again; after that, undo puts the cards back as missing.
 - The Android app reads English card text, checks for offers about every 15 minutes rather than at once, and signs in to one server and account at a time.
 
@@ -55,13 +55,13 @@ A ready-made Docker image for AMD64 and ARM64 is published as ghcr.io/shwhat/kar
 | Vite | Building the interface | MIT |
 | Tesseract.js, Tesseract.js core | Card text recognition | Apache 2.0 |
 | pdf-lib | Making the proxy PDF | MIT |
-| fflate | Making and reading zip files (MakePlayingCards pictures, notes import and export) | MIT |
+| fflate | Making and reading zip files (MakePlayingCards pictures, notes import and export, Word files) | MIT |
 | Tiptap (@tiptap/core, @tiptap/react, @tiptap/pm, @tiptap/starter-kit, @tiptap/markdown and extensions) and ProseMirror | The notes editor and its markdown | MIT |
 | marked | Reading markdown in the notes editor | MIT |
 | @mozilla/readability | Finding the main article of a web page for notes | Apache-2.0 |
 | Tesseract English model (@tesseract.js-data/eng) | Card text recognition | Apache 2.0 |
 | Capacitor (@capacitor/core, @capacitor/android, @capacitor/cli) | Android app | MIT |
-| pdf.js (pdfjs-dist) | Reading PDF receipts on the server | Apache 2.0 |
+| pdf.js (pdfjs-dist) | Showing PDFs in the Wiki and reading PDF receipts | Apache 2.0 |
 | Crimson Pro, Merriweather Sans (@fontsource) | Card maker fonts, bundled with the interface | SIL Open Font License 1.1 |
 | Google ML Kit text recognition | Card text recognition in the Android app | ML Kit terms of service |
 | AndroidX (AppCompat, WorkManager, Security) | Android app | Apache 2.0 |

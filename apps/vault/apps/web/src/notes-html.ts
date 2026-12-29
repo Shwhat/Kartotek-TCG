@@ -132,6 +132,13 @@ export function pageFromHtml(html: string, options: { base: string | null; fallb
   return { title: title.replace(/\s+/g, " ").slice(0, 200) || options.fallbackTitle, markdown };
 }
 
+/** HTML made from a Word file as markdown. Its pictures keep their names, for the caller to replace with addresses. */
+export function markdownFromHtml(html: string): string {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  simplifyDocument(doc, null, null);
+  return writeNote(generateJSON(doc.body.innerHTML, noteExtensions()) as Parameters<typeof writeNote>[0]).split(`](${LOCAL}`).join("](");
+}
+
 /** The line at the top of a page from the web or an imported file. */
 export function sourceLine(source: string, at = new Date()): string {
   const date = at.toISOString().slice(0, 10);

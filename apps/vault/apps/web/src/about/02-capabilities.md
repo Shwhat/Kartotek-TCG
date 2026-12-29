@@ -140,6 +140,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Notes on every deck and collection (the Notes tab; a deck's top page is its description), and pages not attached to anything, in trees of child pages.
 - A rich text editor with a toolbar and typed shortcuts: headings, bold, italic, strikethrough, code, lists, checklists, quotes, code blocks, dividers, tables, web links, page links (`[[`), card links with the card's picture, and pictures that are pasted, dropped or chosen. Pages save themselves and are stored as markdown.
 - The Wiki tab: search across every page, Pinned, Recent, and the Decks, Collections and My pages sections, with drag and drop to reorder pages and move them between decks, collections and My pages.
+- Documents in the Wiki: PDFs that open and can be searched in the Wiki, Word files as pages you can change, and any other file for download, for signed-in readers only.
 - The official Magic rules in the Wiki, with search by word or rule number, links between rules, the Glossary, and new versions picked up by themselves.
 - A page for each format in the Wiki: deck size, copies, starting life, legal cards and what is special, with links to the rules and the ban list.
 - The Commander brackets explained in the Wiki: what each allows, how a deck gets its bracket, and the cards that count.

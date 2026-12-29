@@ -1,5 +1,14 @@
 # Release notes
 
+## Documents in the Wiki
+
+- **Upload document...** in the Wiki adds PDFs, Word files and any other files, up to 100 MB each. You can also drag files onto the list of pages.
+- PDFs open right on their page, on the desktop, on a phone and in the Android app, with room for your own notes beside them.
+- The Wiki's search finds words inside PDFs and opens them at the right page.
+- Word files become pages you can change, with the original attached for download.
+- Only signed-in people who can read the page can open its document. A deck's or collection's documents are shared with it.
+- Account backups leave documents out. Server backups and the Wiki's **Export...** include them.
+
 ## Forge settings that are easier to find
 
 - Forge's Properties panel now has tabs for **Housing**, **Drawers**, **Labels**, **Dividers** and **Drawings**, and the preview follows the tab you choose.

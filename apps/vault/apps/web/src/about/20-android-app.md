@@ -64,7 +64,7 @@ The app goes **Offline** only when the server cannot be reached: when a request 
 | Scanning cards and adding the scanned list | Updating the card database |
 | Reading and searching the Magic rules, formats and Commander brackets in the Wiki | Checking for new Magic rules |
 | Undo and redo | Devices, Change password and statistics not opened before |
-| Reading, searching, changing, making, moving, pinning and deleting notes pages, adding pictures to them, and pasting web pages (pictures are copied once online) | Notes templates, page history, importing and exporting notes, and New page from web address... |
+| Reading, searching, changing, making, moving, pinning and deleting notes pages, adding pictures to them, and pasting web pages (pictures are copied once online) | Notes templates, page history, importing and exporting notes, uploading, opening and downloading documents, and New page from web address... |
 
 A command that needs a connection while offline shows "You are offline. This needs a connection to the server."
 
