@@ -10,9 +10,6 @@ import { setsWithSymbols } from "./sets.js";
 import type { Settings } from "./settings.js";
 import { SVG_HEADERS } from "./svg.js";
 
-/** Addresses anyone can load (set symbols are drawn on shared pages and in the Android app's pictures). */
-export const EXTRAS_PUBLIC = /^\/api\/set-symbols\/[a-z0-9]{2,8}$/;
-
 const IMAGE_PATTERN = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
 const MAX_ART = 10 * 1024 * 1024;
 const MAX_BACK = 6 * 1024 * 1024;
@@ -122,7 +119,7 @@ export function registerExtrasRoutes(app: FastifyInstance, database: DatabaseSyn
     const row = database.prepare("SELECT svg FROM set_symbols WHERE code = ?").get(code);
     if (!row) return reply.code(404).send({ error: "This set has no symbol" });
     reply.headers(SVG_HEADERS);
-    reply.header("Cache-Control", "public, max-age=86400");
+    reply.header("Cache-Control", "private, max-age=86400");
     return reply.type("image/svg+xml").send(String(row.svg));
   });
   app.get<{ Querystring: { q?: string } }>("/api/sets/symbols", async (request) =>

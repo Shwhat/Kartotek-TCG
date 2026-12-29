@@ -25,11 +25,12 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
- * Pictures from a plain HTTP server on a home network. The web view never loads an image from an http:// IP address into
- * its https://localhost page, whatever its mixed content setting, so the page asks for /_server/... on its own address
+ * The server's pictures. They need the phone's sign-in, which an image element cannot send, and the web view never loads an
+ * image from an http:// IP address into its https://localhost page. So the page asks for /_server/... on its own address
  * (see serverFile in platform.ts) and the app reads the picture here.
  *
  * The web view asks on a few threads of its own, which other requests need too. So a card picture is answered at once
@@ -37,7 +38,7 @@ import java.util.regex.Pattern;
  */
 final class ServerPictures {
     static final String PREFIX = "/_server";
-    /** Only the server's public picture addresses. No sign-in is sent with them. */
+    /** Only the server's picture addresses. */
     private static final Pattern ALLOWED = Pattern.compile("/(pictures|api/custom|api/set-symbols|api/art|api/notes/files)/[A-Za-z0-9_/.-]+");
     private static final String SCRYFALL = "cards.scryfall.io";
     private static final int TIMEOUT_MS = 15_000;
@@ -55,16 +56,19 @@ final class ServerPictures {
         thread.setDaemon(true);
         return thread;
     });
+    private final Function<String, String> signIn;
     private volatile String server = "";
 
-    ServerPictures(Context context) {
+    /** signIn gives the phone's sign-in for a server address, or an empty text when it is signed in to another server or none. */
+    ServerPictures(Context context, Function<String, String> signIn) {
+        this.signIn = signIn;
         // read once, when the first connection is kept; Android keeps 5 for each server by default
         if (System.getProperty("http.maxConnections") == null) System.setProperty("http.maxConnections", String.valueOf(DOWNLOADS));
         folder = new File(context.getCacheDir(), "pictures");
         new Thread(this::trim, "picture-trim").start();
     }
 
-    /** The plain HTTP server to read from, or an empty text for none. */
+    /** The server to read from, or an empty text for none. */
     void use(String address) {
         server = address;
     }
@@ -79,6 +83,7 @@ final class ServerPictures {
         if (from.isEmpty() || !"GET".equals(request.getMethod()) || path.contains("..") || !ALLOWED.matcher(path).matches()) return missing();
         String query = url.getEncodedQuery();
         String address = from + path + (query == null ? "" : "?" + query);
+        String token = signIn.apply(from);
         // a card picture's address changes with the picture, so a kept copy stays right
         File kept = path.startsWith("/pictures/") ? new File(folder, name(address)) : null;
         try {
@@ -87,12 +92,12 @@ final class ServerPictures {
                 String type = path.endsWith(".png") ? "image/png" : "image/jpeg";
                 if (kept.isFile()) return picture(type, new ByteArrayInputStream(Files.readAllBytes(kept.toPath())));
                 return picture(type, new Pending(downloads.submit(() -> {
-                    Loaded loaded = load(address);
+                    Loaded loaded = load(address, token);
                     keep(kept, loaded.data);
                     return loaded.data;
                 })));
             }
-            Loaded loaded = load(address);
+            Loaded loaded = load(address, token);
             return picture(loaded.type, new ByteArrayInputStream(loaded.data));
         } catch (IOException error) {
             return missing();
@@ -148,17 +153,17 @@ final class ServerPictures {
         }
     }
 
-    private static Loaded load(String address) throws IOException {
-        HttpURLConnection connection = open(address);
+    private static Loaded load(String address, String token) throws IOException {
+        HttpURLConnection connection = open(address, token);
         boolean finished = false;
         try {
             int status = connection.getResponseCode();
             if (status == 302) {
-                // a picture the server has not downloaded is sent on to Scryfall
+                // a picture the server has not downloaded is sent on to Scryfall, which never gets the sign-in
                 URL next = new URL(new URL(address), String.valueOf(connection.getHeaderField("Location")));
                 if (!"https".equals(next.getProtocol()) || !SCRYFALL.equals(next.getHost())) throw new IOException("Unexpected redirect");
                 read(connection.getInputStream());
-                connection = open(next.toString());
+                connection = open(next.toString(), "");
                 status = connection.getResponseCode();
             }
             String type = connection.getContentType();
@@ -173,12 +178,13 @@ final class ServerPictures {
         }
     }
 
-    private static HttpURLConnection open(String address) throws IOException {
+    private static HttpURLConnection open(String address, String token) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
         connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(TIMEOUT_MS);
         connection.setReadTimeout(TIMEOUT_MS);
         connection.setRequestProperty("Accept", "image/*");
+        if (!token.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + token);
         return connection;
     }
 

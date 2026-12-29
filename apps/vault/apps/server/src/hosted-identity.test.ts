@@ -6,6 +6,8 @@ import { afterEach, expect, it } from "vitest";
 import { buildApp, type AppOptions } from "./app.js";
 import { canAccessResource, resolvePrincipal, type ResourcePolicy } from "./identity.js";
 import { AuthStore } from "./auth.js";
+import { cardInsertStatement } from "./database.js";
+import { initializeNotes } from "./notes.js";
 import { parseHostedIdentity } from "../../../../../packages/shared-contracts/dist/index.js";
 
 const clean: Array<() => Promise<void>> = [];
@@ -168,15 +170,76 @@ it("revalidates a live bearer stream before delivering data after revocation",as
   }finally {clearTimeout(timer);controller.abort();await reader?.cancel().catch(()=>undefined);}
 });
 
-it("does not download a legacy Android package or advertise it as a Kartotek update", async () => {
-  let calls = 0;
-  const {app} = await setup({version:"0.64.0", fetcher:async () => {
-    calls++;
-    throw new Error("Unexpected remote request");
-  }});
-  expect((await app.inject("/api/app/latest")).json()).toEqual({version:"0.64.0",apk:null,url:null});
-  expect((await app.inject("/api/app/apk")).statusCode).toBe(404);
-  expect(calls).toBe(0);
+it("opens nothing with only a link, except the sign-in page and a shared trade binder", async () => {
+  const {db, app, signup} = await setup();
+  const alice = cookieOf(await signup("alice", setupCode));
+  const as = (cookie: string, method: "GET" | "POST" | "PUT", url: string, payload?: object) => app.inject({method, url, headers:{...(method === "GET" ? {} : guard), ...(cookie ? {cookie} : {})}, ...(payload ? {payload} : {})});
+  const routes = app.printRoutes({commonPrefix:false, includeHooks:false});
+  const open: string[] = [];
+  const stack: string[] = [];
+  let count = 0;
+  for (const line of routes.split("\n")) {
+    const match = /^((?:[│ ] {3})*)[├└]── (.*?)(?: \(([A-Z, ]+)\))?$/.exec(line);
+    if (!match) continue;
+    const depth = match[1]!.length / 4;
+    stack.length = depth;
+    stack[depth] = match[2]!;
+    if (!match[3]?.split(", ").includes("GET")) continue;
+    count += 1;
+    const path = stack.join("").replace(/:[A-Za-z]+/g, "00000000-0000-4000-8000-000000000000").replace("*", "normal/front/0/0/00000000-0000-4000-8000-000000000000.jpg");
+    const response = await as("", "GET", path);
+    if (response.statusCode !== 401 && !(response.statusCode === 302 && String(response.headers.location).startsWith("/login"))) open.push(path);
+  }
+  expect(count).toBeGreaterThan(100);
+  expect(open.sort()).toEqual(["/api/config", "/api/health", "/login", "/login.html", "/share/00000000-0000-4000-8000-000000000000"]);
+
+  // a Wiki picture: the account that added it, and whoever can read a page with it
+  const bobby = cookieOf(await signup("bobby", (await as(alice, "POST", "/api/admin/invites", {})).json().code));
+  const page = (await as(alice, "POST", "/api/notes/pages", {title:"Private"})).json().id as string;
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  const picture = (await as(alice, "POST", "/api/notes/files", {pageId:page, name:"a.png", type:"image/png", data:png})).json().url as string;
+  const status = async (cookie: string) => (await as(cookie, "GET", picture)).statusCode;
+  const shown = await as(alice, "GET", picture);
+  expect(shown.statusCode).toBe(200);
+  expect(shown.headers.vary).toContain("Cookie");
+  expect(await status("")).toBe(401);
+  expect(await status(bobby)).toBe(404);
+  // writing the address into a page of one's own does not open the picture
+  await as(bobby, "POST", "/api/notes/pages", {title:"Mine", body:`![x](${picture})`});
+  expect(await status(bobby)).toBe(404);
+  // a page of a shared deck that shows it does, for as long as the deck is shared
+  const deck = (await as(alice, "POST", "/api/decks", {name:"Shared", format:"commander"})).json().id as string;
+  const shared = await as(alice, "POST", "/api/notes/pages", {title:"Primer", kind:"deck", itemId:deck, body:`![x](${picture})`});
+  expect(shared.statusCode).toBe(201);
+  expect(await status(bobby)).toBe(404);
+  const id = Number(db.prepare("SELECT id FROM users WHERE name = 'bobby'").get()!.id);
+  db.prepare("INSERT INTO members (kind, item_id, user_id) VALUES ('deck', ?, ?)").run(deck, id);
+  expect(await status(bobby)).toBe(200);
+  db.prepare("DELETE FROM members WHERE user_id = ?").run(id);
+  expect(await status(bobby)).toBe(404);
+
+  // databases from before note_file_pages keep showing the pictures their pages have
+  db.prepare("INSERT INTO members (kind, item_id, user_id) VALUES ('deck', ?, ?)").run(deck, id);
+  db.exec("DROP TABLE note_file_pages");
+  initializeNotes(db);
+  expect(await status(bobby)).toBe(200);
+});
+
+it("says only the count, name, set and finish on a shared trade binder", async () => {
+  const {db, app, signup} = await setup();
+  const cookie = cookieOf(await signup("alice", setupCode));
+  cardInsertStatement(db).run("c1", "o1", "Sol <Ring>", "", 1, "Artifact", "", "", "", "{}", "c21", "Commander 2021", "263x", "rare", "https://img/c1.jpg", "2021-04-23", "Artist");
+  const collection = String(db.prepare("SELECT id FROM collections").get()!.id);
+  const insert = db.prepare("INSERT INTO collection_cards (collection_id, card_id, foil, condition, language, quantity, trade) VALUES (?, 'c1', ?, ?, ?, 2, ?)");
+  insert.run(collection, 0, "NM", "en", 1);
+  insert.run(collection, 0, "HP", "de", 2);
+  insert.run(collection, 1, "NM", "en", 1);
+  const {token} = (await app.inject({method:"POST", url:"/api/trade-share", headers:{...guard, cookie}, payload:{}})).json();
+  const page = await app.inject(`/share/${token}`);
+  expect(page.statusCode).toBe(200);
+  const rows = [...page.body.matchAll(/<tr>(.*?)<\/tr>/g)].map(row => [...row[1]!.matchAll(/<t[dh]>(.*?)<\/t[dh]>/g)].map(cell => cell[1]));
+  expect(rows).toEqual([["Count","Card","Set","Finish"], ["3","Sol &lt;Ring&gt;","Commander 2021","Regular"], ["1","Sol &lt;Ring&gt;","Commander 2021","Foil"]]);
+  for (const hidden of ["alice", "263x", "HP", "$", "img"]) expect(page.body).not.toContain(hidden);
 });
 
 it("reports update checks unavailable without querying a release service", async () => {

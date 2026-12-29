@@ -7,7 +7,6 @@ import type { DatabaseSync } from "node:sqlite";
 import { type CopyKey, priceColumnList, readCondition, readFinish, readLanguage } from "./copies.js";
 import { access, lowerWishlists } from "./library.js";
 import { trimLinks } from "./links.js";
-import { priceColumns, priceSourceOf } from "./mtgjson.js";
 
 export type Side = "give" | "get";
 export type TradeLineInput = CopyKey & { id?: number; side: Side; quantity: number; price: number | null; collectionId: string | null };
@@ -465,26 +464,23 @@ export function registerTradeRoutes(app: FastifyInstance, database: DatabaseSync
 
   // the shared trade binder, readable without signing in
   app.get<{ Params: { token: string } }>("/share/:token", async (request, reply) => {
-    const owner = database.prepare("SELECT u.id, u.name FROM trade_shares s JOIN users u ON u.id = s.user_id WHERE s.token = ?").get(String(request.params.token));
+    const owner = database.prepare("SELECT u.id FROM trade_shares s JOIN users u ON u.id = s.user_id WHERE s.token = ?").get(String(request.params.token));
     reply.header("cache-control", "no-store").header("x-robots-tag", "noindex");
     if (!owner) return reply.code(404).type("text/html; charset=utf-8").send(sharePage("Trade binder", "<p>This link is turned off or was replaced.</p>"));
+    // anyone with the link reads this page, so it says only which cards are for trade
     const rows = database.prepare(
-      `SELECT c.name, c.set_code, c.set_name, c.collector_number, c.image_url, i.foil, i.condition, i.language, SUM(i.trade) AS count, ${priceColumns(priceSourceOf(database, Number(owner.id)))}
+      `SELECT c.name, c.set_name, i.foil, SUM(i.trade) AS count
        FROM collection_cards i JOIN collections col ON col.id = i.collection_id JOIN cards c ON c.id = i.card_id
        WHERE col.owner_id = ? AND col.kind = 'collection' AND i.trade > 0 AND i.proxy = 0
-       GROUP BY i.card_id, i.foil, i.condition, i.language ORDER BY c.name, c.set_code`,
+       GROUP BY c.name, c.set_name, i.foil ORDER BY c.name, c.set_name, i.foil`,
     ).all(Number(owner.id));
-    const finish = ["", "Foil", "Etched"];
-    const price = (row: { [key: string]: unknown }) => {
-      const value = Number(row.foil) === 0 ? row.price_usd : Number(row.foil) === 1 ? row.price_usd_foil : row.price_usd_etched ?? row.price_usd_foil;
-      return typeof value === "number" ? `$${value.toFixed(2)}` : "";
-    };
+    const finish = ["Regular", "Foil", "Etched"];
     const body = rows.length
-      ? `<table><thead><tr><th>Count</th><th>Card</th><th>Set</th><th>Finish</th><th>Condition</th><th>Language</th><th>Price</th></tr></thead><tbody>${
-        rows.map((row) => `<tr><td>${Number(row.count)}</td><td>${escape(String(row.name))}</td><td>${escape(String(row.set_name))} (${escape(String(row.set_code).toUpperCase())}) ${escape(String(row.collector_number))}</td><td>${finish[Number(row.foil)] ?? ""}</td><td>${escape(String(row.condition))}</td><td>${escape(String(row.language).toUpperCase())}</td><td>${price(row)}</td></tr>`).join("")
+      ? `<table><thead><tr><th>Count</th><th>Card</th><th>Set</th><th>Finish</th></tr></thead><tbody>${
+        rows.map((row) => `<tr><td>${Number(row.count)}</td><td>${escape(String(row.name))}</td><td>${escape(String(row.set_name))}</td><td>${finish[Number(row.foil)] ?? ""}</td></tr>`).join("")
       }</tbody></table>`
       : "<p>Nothing is marked for trade right now.</p>";
-    return reply.type("text/html; charset=utf-8").send(sharePage(`${String(owner.name)}'s trade binder`, `<p>${rows.reduce((sum, row) => sum + Number(row.count), 0)} cards for trade.</p>${body}`));
+    return reply.type("text/html; charset=utf-8").send(sharePage("Trade binder", `<p>${rows.reduce((sum, row) => sum + Number(row.count), 0)} cards for trade.</p>${body}`));
   });
 }
 
@@ -498,6 +494,6 @@ function sharePage(title: string, body: string): string {
 body{margin:0;font:14px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text)}
 main{max-width:1000px;margin:0 auto;padding:16px}h1{font-size:20px;margin:6px 0 4px}p{color:var(--muted)}
 table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line)}th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
-th{font-size:12px;color:var(--muted)}td:first-child,td:last-child{font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--muted)}td:first-child{font-variant-numeric:tabular-nums}
 </style></head><body><main><h1>${escape(title)}</h1>${body}<p>Shared from ${APP_NAME}.</p></main></body></html>`;
 }

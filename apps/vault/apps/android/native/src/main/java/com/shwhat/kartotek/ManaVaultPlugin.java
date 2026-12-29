@@ -56,7 +56,13 @@ public class ManaVaultPlugin extends Plugin {
 
     @Override
     public void load() {
-        pictures = new ServerPictures(getContext());
+        pictures = new ServerPictures(getContext(), server -> {
+            try {
+                return Settings.get(getContext()).tokenFor(server);
+            } catch (IllegalStateException error) {
+                return "";
+            }
+        });
         getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -226,12 +232,12 @@ public class ManaVaultPlugin extends Plugin {
 
     /**
      * The app's page is https://localhost, so the web view treats a plain HTTP server as mixed content.
-     * Mixed content stays blocked unless the chosen server is a plain HTTP one on a home network, and even then the web view
-     * refuses its pictures, which ServerPictures reads instead. Runs on the UI thread.
+     * Mixed content stays blocked unless the chosen server is a plain HTTP one on a home network. Pictures of
+     * every server are read by ServerPictures. Runs on the UI thread.
      */
     private void useServer(String server) {
         boolean plain = ServerAddress.isPlainHttp(server);
-        pictures.use(plain ? server : "");
+        pictures.use(ServerAddress.isAllowed(server) ? server : "");
         getBridge().getWebView().getSettings().setMixedContentMode(
             plain ? WebSettings.MIXED_CONTENT_ALWAYS_ALLOW : WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     }

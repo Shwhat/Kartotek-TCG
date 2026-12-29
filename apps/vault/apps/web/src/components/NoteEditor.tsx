@@ -5,6 +5,7 @@ import { noteExtensions, parseNote, writeNote } from "../notes-md";
 import { cardForLink, copyPicture, findByTitle, type NoteKind, notesTree, uploadPicture } from "../notes-state";
 import { simplifyPasted } from "../notes-html";
 import { SYNCED_EVENT } from "../android/offline";
+import { isApp } from "../android/platform";
 import { request } from "../api";
 import { useApp } from "../store";
 import { visibilityParameter } from "../filters";
@@ -385,7 +386,9 @@ export function NoteEditor({ pageId, body, editable, near, onChange, onOpenPage,
     // a picture opens full size with a click while reading, or a double click while editing
     if (target instanceof HTMLImageElement && target.classList.contains("notepic") && (!editable || event.detail >= 2)) {
       event.preventDefault();
-      window.open(target.src, "_blank", "noopener,noreferrer");
+      // only the app itself can load a picture with the phone's sign-in, so it shows it in a window of its own
+      if (isApp()) customDialog(target.alt || "Picture", () => <img src={target.src} alt={target.alt} style={{ maxWidth: "100%" }} />, 1000);
+      else window.open(target.src, "_blank", "noopener,noreferrer");
       return;
     }
     const link = target.closest<HTMLAnchorElement>("a[href]");

@@ -116,7 +116,7 @@ Clicking a link opens the page with that title: one in the same deck or collecti
 
 ### Pictures
 
-Pictures (PNG, JPEG, GIF, WebP, AVIF or SVG, up to 20 MB) are kept on the server with the page. Pictures larger than 2,000 pixels on a side are made smaller before they are sent. A picture opens full size in a new tab with a click while reading, or a double click while editing. A picture's address is a long random code, so it can be shown in the Android app and in exported pages; anyone who has the address can open the picture.
+Pictures (PNG, JPEG, GIF, WebP, AVIF or SVG, up to 20 MB) are kept on the server with the page. Pictures larger than 2,000 pixels on a side are made smaller before they are sent. A picture opens full size with a click while reading, or a double click while editing: in a new tab in the browser, or in a window in the Android app. Only signed-in people who can read a page with the picture can open it, even with its address. Exported pages contain their pictures.
 
 ## Documents
 

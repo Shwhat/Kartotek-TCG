@@ -123,7 +123,7 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
     if (available()) {
       const file = join(folder(), path);
       if (existsSync(file)) {
-        return reply.header("cache-control", "public, max-age=604800").type(path.endsWith(".png") ? "image/png" : "image/jpeg").send(createReadStream(file));
+        return reply.header("cache-control", "private, max-age=604800").type(path.endsWith(".png") ? "image/png" : "image/jpeg").send(createReadStream(file));
       }
     }
     const query = request.url.includes("?") ? request.url.slice(request.url.indexOf("?")) : "";

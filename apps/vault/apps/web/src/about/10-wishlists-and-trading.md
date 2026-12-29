@@ -153,4 +153,4 @@ Each line shows its buylist (the highest price a store pays, for its finish and 
 
 - **Copy list** (Copy trade list) copies both sides with prices, the totals and the difference as text.
 - **Export...** (Export trade list) downloads the lines as a CSV file with the columns Side, Count, Name, Set, Number, Finish, Condition, Language, Price each and Total.
-- **Share trade binder...** makes a public link to a page named "your name's trade binder" that lists the cards you marked for trade, with sets, finishes, conditions and prices. It is the only page that opens without signing in. **Copy link** copies it, **New link** replaces it (the old link stops working) and **Turn off** removes it.
+- **Share trade binder...** makes a link to a page that lists the cards you marked for trade, for anyone you send it to. It is the only page that opens without signing in, and it shows only the count, name, set and finish of each card. Your account name, prices, conditions, languages and collector numbers are left out. **Copy link** copies it, **New link** replaces it (the old link stops working) and **Turn off** removes it.

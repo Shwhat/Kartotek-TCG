@@ -305,8 +305,9 @@ describe("custom cards and sets", () => {
     });
     expect(JSON.parse(String(search[0]!.legalities))).toMatchObject({ commander: "legal", modern: "not_legal" });
     expect((await call("GET", "/api/cards?q=set%3Axxx")).json()).toHaveLength(1);
-    // the picture loads without sign-in
-    const picture = await app.inject({ method: "GET", url: `/api/custom/cards/${id}/picture` });
+    // the picture needs a sign-in
+    expect((await app.inject({ method: "GET", url: `/api/custom/cards/${id}/picture` })).statusCode).toBe(401);
+    const picture = await call("GET", `/api/custom/cards/${id}/picture`);
     expect(picture.statusCode).toBe(200);
     expect(picture.headers["content-type"]).toContain("image/png");
     // another account sees it and can add it, but cannot change it
@@ -424,7 +425,7 @@ describe("custom cards and sets", () => {
     expect(restored.statusCode).toBe(200);
     expect((await second.call("GET", "/api/cards?q=is%3Acustom")).json()).toEqual([expect.objectContaining({ id, custom: true, set_name: "My Set" })]);
     expect((await second.call("GET", "/api/custom/sets")).json()).toEqual([expect.objectContaining({ code: "xxx", hasSymbol: true })]);
-    expect((await second.app.inject({ method: "GET", url: `/api/custom/cards/${id}/picture` })).statusCode).toBe(200);
+    expect((await second.call("GET", `/api/custom/cards/${id}/picture`)).statusCode).toBe(200);
   });
 });
 

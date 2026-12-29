@@ -23,15 +23,14 @@ import { registerInsightRoutes } from "./insights.js";
 import { logDeck, registerDeckRoutes } from "./decks.js";
 import { registerDeckBuilderRoutes } from "./deck-builder.js";
 import { registerTradeRoutes } from "./trades.js";
-import { CUSTOM_PUBLIC, registerCustomRoutes } from "./custom.js";
-import { EXTRAS_PUBLIC, registerExtrasRoutes } from "./extras.js";
+import { registerCustomRoutes } from "./custom.js";
+import { registerExtrasRoutes } from "./extras.js";
 import { copiesAdded } from "./copy-events.js";
 import { activeOpeningOf, initializePurchases, purchasesFromPrices, registerPurchaseRoutes } from "./purchases.js";
 import { initializeSealedInventory, registerSealedInventoryRoutes } from "./sealed-inventory.js";
 import { type Fetcher, registerProxyRoutes } from "./proxies.js";
 import { APP_ORIGINS, deviceUser, handleCrossOrigin, registerMobileRoutes, Revision } from "./mobile.js";
 import { areasOf, CLIENT_HEADER, Events, type OpeningNote, registerEventRoutes } from "./events.js";
-import { registerAppUpdateRoutes } from "./app-updates.js";
 import { access, createCollection, forgetItem, itemSharing, registerLibraryRoutes } from "./library.js";
 import { registerPhysicalLibraryRoutes } from "./physical-library.js";
 import { isAdmin, logActivity, registerAdminRoutes, startBackupSchedule, useInvite } from "./admin.js";
@@ -46,7 +45,7 @@ import {
 import { enterSource, priceCols } from "./price-context.js";
 import { priceSourceOf } from "./mtgjson.js";
 import { registerMtgjsonRoutes, startMtgjsonRunner } from "./mtgjson-routes.js";
-import { NOTES_PUBLIC, type NoteFetcher, registerNoteRoutes } from "./notes.js";
+import { type NoteFetcher, registerNoteRoutes } from "./notes.js";
 import { registerNoteWebRoutes } from "./notes-web.js";
 import { registerRulesRoutes } from "./rules.js";
 import { createScryfallSearch, type SearchFetcher } from "./scryfall-search.js";
@@ -111,7 +110,8 @@ declare module "fastify" {
   }
 }
 
-// Paths anyone may load without signing in.
+// Paths anyone may load without signing in: the sign-in page with its files, and what it asks the server.
+// Nothing else opens with only a link, except a trade binder its owner shared.
 const PUBLIC_PATHS = new Set([
   "/kartotek/tokens.css", "/kartotek/favicon.svg", "/kartotek/logo-lockup.svg", "/kartotek/logo-lockup-light.svg",
   "/kartotek/courier-prime-latin-400-normal.woff2",
@@ -122,11 +122,10 @@ const PUBLIC_PATHS = new Set([
   "/kartotek/libre-caslon-text-latin-700-normal.woff2",
   "/login", "/login.html", "/brand.css", "/icon.svg", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest", "/sw.js",
   "/api/health", "/api/config", "/api/login", "/api/signup", "/api/logout",
-  // the app for this server version (0.17.0): the same file as on the public releases page
-  "/api/app/latest", "/api/app/apk",
 ]);
-// card pictures are public, like Scryfall's own
-const PICTURE_PATH = /^\/pictures\//;
+const TRADE_BINDER = /^\/share\/[\w-]{10,64}$/;
+// a browser may keep pictures, but shows a kept one only to the sign-in that loaded it
+const PICTURE_PATH = /^\/(?:pictures|api\/(?:custom|set-symbols|art|card-images|card-backs|notes\/files))\//;
 
 export async function buildApp(
   database = openDatabase(),
@@ -268,9 +267,10 @@ export async function buildApp(
     }
     // prices for the rest of the request come from the account's main price source (0.21.0)
     enterSource(priceSourceOf(database, request.user?.id));
+    if (PICTURE_PATH.test(path)) reply.header("vary", reply.hasHeader("vary") ? `${String(reply.getHeader("vary"))}, Cookie` : "Cookie");
     // the shared trade binder is the one page that works without signing in
     if (PUBLIC_PATHS.has(path) || request.user || (path === "/api/devices" && request.method === "POST")
-      || ((request.method === "GET" || request.method === "HEAD") && (/^\/share\/[\w-]{10,64}$/.test(path) || CUSTOM_PUBLIC.test(path) || EXTRAS_PUBLIC.test(path) || NOTES_PUBLIC.test(path) || PICTURE_PATH.test(path)))) return;
+      || ((request.method === "GET" || request.method === "HEAD") && TRADE_BINDER.test(path))) return;
     if (path.startsWith("/api/")) return reply.code(401).send({ error: "You are signed out. Sign in again to continue." });
     if (path === "/" || path.endsWith(".html") || !path.includes(".")) {
       const returnTo = request.method === "GET" && (/^\/app\//.test(path) || /^\/about(?:\/|$)/.test(path)) ? request.url : "";
@@ -502,7 +502,6 @@ export async function buildApp(
   });
 
   registerMobileRoutes(app, database, revision, signIn);
-  registerAppUpdateRoutes(app, options.version ?? "");
 
   app.post("/api/logout", async (request, reply) => {
     const token = readCookie(request.headers.cookie, COOKIE_NAME);
