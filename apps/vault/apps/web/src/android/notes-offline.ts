@@ -25,7 +25,7 @@ async function saveMeta(meta: PageMeta) {
 function metaOf(page: PageDetail): PageMeta {
   return {
     id: page.id, title: page.title, kind: page.kind, itemId: page.itemId, parentId: page.parentId, position: page.position, updatedAt: page.updatedAt,
-    updatedBy: page.updatedBy, version: page.version, pinned: page.pinned, empty: page.body === "", top: page.top, builtin: page.builtin,
+    updatedBy: page.updatedBy, version: page.version, pinned: page.pinned, empty: page.body === "", top: page.top, builtin: page.builtin, document: page.document,
   };
 }
 

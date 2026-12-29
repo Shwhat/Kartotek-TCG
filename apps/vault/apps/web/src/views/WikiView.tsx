@@ -1,6 +1,6 @@
 // ---------- the Wiki tab (0.22.0): every deck's and collection's notes, and pages not attached to anything ----------
 import type { Action } from "../actions";
-import { exportDialog, importPages, newPageDialog, newPageFromWeb, NotesPane, openWikiPage, templatesDialog } from "../components/NotesPane";
+import { exportDialog, importPages, newPageDialog, newPageFromWeb, NotesPane, openWikiPage, templatesDialog, uploadDocuments } from "../components/NotesPane";
 import { useApp } from "../store";
 
 export function WikiView({ actions }: { actions: Record<string, Action> }) {
@@ -13,6 +13,7 @@ export function WikiView({ actions }: { actions: Record<string, Action> }) {
         <span className="btnrow">
           <button type="button" className="btn small primary" onClick={() => newPageDialog(store, {}, (page) => openWikiPage(page.id))}>New page...</button>
           <button type="button" className="btn small" onClick={() => newPageFromWeb(store, {}, (page) => openWikiPage(page.id))}>From web address...</button>
+          <button type="button" className="btn small" onClick={() => void uploadDocuments(store, {}, (page) => openWikiPage(page.id))}>Upload document...</button>
           <button type="button" className="btn small" onClick={() => void importPages(store, {})}>Import pages...</button>
           <button type="button" className="btn small" onClick={() => exportDialog(store, null)}>Export...</button>
           <button type="button" className="btn small" onClick={() => templatesDialog()}>Templates...</button>

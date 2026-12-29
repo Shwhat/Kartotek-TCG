@@ -1,6 +1,6 @@
 import { APP_NAME } from "./brand.js";
 import { cleanSvg } from "./svg.js";
-import { type NotesBackup, notesBackup, restoreNotes } from "./notes.js";
+import { documentsBeforeRestore, type NotesBackup, notesBackup, restoreNotes } from "./notes.js";
 import { purchaseBackup, restorePurchases } from "./purchases.js";
 import { restoreSealedInventory, sealedInventoryBackup } from "./sealed-inventory.js";
 import { randomUUID } from "node:crypto";
@@ -291,6 +291,7 @@ export function restoreBackup(database: DatabaseSync, source: string, userId: nu
       throw new Error(`The printing link of ${String(card.name)} has changed since this backup. Restore its previous link before restoring the backup.`);
     }
   }
+  const documents = documentsBeforeRestore(database, userId);
   database.exec("BEGIN");
   try {
     // custom sets missing on this server come back, made by the account restoring them
@@ -436,7 +437,7 @@ export function restoreBackup(database: DatabaseSync, source: string, userId: nu
     if (layoutOf(backup) >= 7) restorePurchases(database, userId, backup.purchases, (id) => collectionIds.get(id) ?? null);
     restoreSealedInventory(database, userId, backup.sealedInventory, (id) => collectionIds.get(id) ?? null);
     // 0.22.0: the notes pages, on the restored decks and collections and on their own
-    restoreNotes(database, userId, backup.notes, (kind, id) => (kind === "deck" ? deckIds : collectionIds).get(id) ?? null);
+    restoreNotes(database, userId, backup.notes, (kind, id) => (kind === "deck" ? deckIds : collectionIds).get(id) ?? null, documents);
     database.exec("COMMIT");
   } catch (error) {
     database.exec("ROLLBACK");
