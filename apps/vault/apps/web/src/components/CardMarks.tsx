@@ -165,7 +165,7 @@ export function moveToDeckDialog(store: Store, card: DeckCard) {
 }
 
 /**
- * Remove for one card: with one copy it is removed at once; with more the person chooses how many to remove, Reduce to 1
+ * Remove for one card: with one copy it is removed at once; with more the person chooses how many to remove, Keep only 1
  * or Remove all.
  */
 export function removeCard(store: Store, name: string, quantity: number, apply: (left: number) => void, note = "") {
@@ -184,7 +184,7 @@ export function removeCard(store: Store, name: string, quantity: number, apply: 
   }, "Remove", (
     <div className="choicerow">
       <span className="note">There are {quantity} copies.{note ? ` ${note}` : ""}</span>
-      <button type="button" className="btn" onClick={() => { closeDialog(); apply(1); }}>Reduce to 1</button>
+      <button type="button" className="btn" onClick={() => { closeDialog(); apply(1); }}>Keep only 1</button>
       <button type="button" className="btn" onClick={() => { closeDialog(); apply(0); }}>Remove all</button>
     </div>
   ));

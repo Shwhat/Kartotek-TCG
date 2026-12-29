@@ -24,13 +24,13 @@ The phone signs in once. The server gives it its own device sign-in, which the p
 
 A phone that is signed out shows the first-run screen again.
 
-### Devices
+### Your phones
 
 **Your phones** in **Settings...** (Menu, Account on the phone, or the account menu on the desktop) lists every phone signed in to your account, with the time it last reached the server. **This phone** marks the phone you are using. **Remove** signs that phone out at its next connection; removing this phone signs it out at once.
 
 ## Using the app
 
-The Physical Library tab is also available on Android. Its reads and edits require a server connection and completed inventory sync; private classifications, customized taxonomy and locations are not cached for offline access. Sealed inventory also requires a connection and completed inventory sync. Other existing offline collection and deck features remain available.
+The Physical Library tab is also available on Android. Its reads and edits require a server connection and completed inventory sync; your own roles, changed codes and locations are not cached for offline access. Sealed inventory also requires a connection and completed inventory sync. Other existing offline collection and deck features remain available.
 
 The app always uses the phone layout described in [Screen layout](/about/screen-layout): the Home, Search, Collection, Library, Decks, Trade and Scan tabs, the Menu at the top right, card pages, sheets and large touch targets. A long press on a card opens its menu.
 
@@ -63,7 +63,7 @@ The app goes **Offline** only when the server cannot be reached: when a request 
 | Renaming collections and decks, creating collections and decks (New collection... and New deck... in Add to, and the Import window's new collection) | Sending, accepting and declining offers |
 | Scanning cards and adding the scanned list | Updating the card database |
 | Reading and searching the Magic rules, formats and Commander brackets in the Wiki | Checking for new Magic rules |
-| Undo and redo | Devices, Change password and statistics not opened before |
+| Undo and redo | Your phones, Change password and statistics not opened before |
 | Reading, searching, changing, making, moving, pinning and deleting notes pages, adding pictures to them, and pasting web pages (pictures are copied once online) | Notes templates, page history, importing and exporting notes, and New page from web address... |
 
 A command that needs a connection while offline shows "You are offline. This needs a connection to the server."
@@ -117,7 +117,7 @@ The scanner works as described in [Scanning cards](/about/scanning-cards), with 
 - The phone's own text recognition reads the card, instead of the recognition files the browser loads. It reads English text and needs no download.
 - Without a connection, cards are matched against the card list on the phone with the same rules as the server: set code and collector number first, then the card name.
 - The camera asks for permission the first time the scanner opens.
-- **Torch** uses the camera's own light when it can switch it; otherwise the app switches the phone's light directly. When the phone has no light, the scanner says "This camera has no light", and when the light cannot be switched while the camera is in use, "The light could not be turned on while the camera is in use".
+- **Flashlight** uses the camera's own light when it can switch it; otherwise the app switches the phone's light directly. When the phone has no light, the scanner says "This camera has no light", and when the light cannot be switched while the camera is in use, "The light could not be turned on while the camera is in use".
 
 ## Notifications
 

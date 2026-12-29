@@ -339,9 +339,9 @@ export function useTradeState(deps: TradeDeps) {
   const makeShare = useCallback(async () => {
     try {
       setShareToken((await request<{ token: string }>("/api/trade-share", { method: "POST", body: "{}" })).token);
-      flash("New share link made");
+      flash("New share link created");
     } catch (reason) {
-      fail(reason, "Could not make the share link.");
+      fail(reason, "Could not create the share link.");
     }
   }, [flash, fail]);
   const stopShare = useCallback(async () => {

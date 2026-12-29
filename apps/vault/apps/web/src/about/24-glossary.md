@@ -18,15 +18,15 @@
 | Finish lines | The lines under a picture that stands for more than one kind of copy, one per finish |
 | Match cards | The step after reading a receipt that matches card lines to printings |
 | Card layout | Where the pips and buttons sit around card pictures, set in View, Card layout... |
-| Gone | A card pulled from a pack or bought that is no longer in its collection and was not sold or traded; it stays listed on its pack |
+| Removed | A card pulled from a pack or bought that is no longer in its collection and was not sold or traded; it stays listed on its pack |
 | Live updates | Changes made on another device or by someone sharing a collection or deck, shown on open pages at once |
-| Pulled value | Every card pulled from an opening at today's price, held or not |
+| Value of all pulls today | Every card pulled from an opening at today's price, held or not |
 | Value when pulled | Every card pulled from an opening at its price on the day it was added; it never changes |
 | Card | A card by name, such as Lightning Bolt, across all its printings |
 | Printing | One version of a card in one set, with its own set code, collector number, rarity and artwork |
 | Card database | The local catalog of every printing, downloaded from Scryfall |
-| Opening | The opened part of a purchased product, which cards added to its collection are tied to until Done opening |
-| Tied card | A copy that came from a purchase, an opening or a trade, counted in Value now while it is held |
+| Opening | The opened part of a purchased product, which cards added to its collection also go to until Done opening |
+| Card from a purchase | A copy that came from a purchase, an opening or a trade, counted in Value now while it is held |
 | Sealed | A purchased product not yet opened or sold |
 | Art library | The pictures an account keeps for the card maker |
 | Block | A group of sets released together (such as Ice Age), used to group sets in set completion |
@@ -85,7 +85,7 @@
 | Completion rule | None, Main set, Every printing or Each card name once; decides which cards a linked set needs |
 | Finish rule | Any finish, Regular only, Foil only or One of each; decides which finishes count |
 | Printed size | The number of numbered cards printed in a set, from Scryfall's set list |
-| Picked rows | Collection rows chosen for a bulk move or remove |
+| Selected rows | Collection rows chosen for a bulk move or remove |
 | Owner | The account an item belongs to |
 | Offer | A collection or deck sent to another account, waiting in their Inbox |
 | Copy, Share, Transfer | The three ways to send: their own copy, one item you both edit, or moving it to them |
@@ -98,12 +98,12 @@
 | Other version owned | The mark on a missing deck card when free copies of another printing or finish of the card are in your collections |
 | Upgrade wanted | A mark on a deck card that is in the deck and owned, recording the better version wanted, such as a foil |
 | Adding here | The only mark in the Collections or Decks panel on where cards go: the collection or deck that Enter and the add button put cards into |
-| Reduce to 1 | Lowering a card with several copies to one copy, for copies added by accident |
+| Keep only 1 | Lowering a card with several copies to one copy, for copies added by accident |
 | Free copy | A copy in a collection that fills no deck card |
 | Proxy | A printed stand-in card, kept apart from real copies, with no value |
 | Want | The number of copies a wishlist row asks for; it goes down as copies are added to collections |
 | Card page | The full view of one card: art, text, versions with prices, rulings and where you own it |
-| Quick mode | A scanner setting that takes the likeliest printing instead of asking |
+| Quick mode | A scanner setting that picks the most likely printing instead of asking |
 | Set filter | The scanner sets outside which a card gives a "Not in set" warning |
 | Zone | Where a card sits in a deck: commander, main deck, sideboard or maybeboard |
 | Maybeboard | The zone for cards being considered; not counted in the deck's size, value, ownership or legality |
@@ -143,7 +143,7 @@
 | Term | Meaning in Forge |
 |---|---|
 | Project | Label designs, divider designs and a drawer system saved together under your account |
-| Private symbol | An SVG you uploaded on the Forge projects page to print on your own designs |
+| Your symbol | An SVG you uploaded on the Forge projects page to print on your own designs |
 | Item | One thing in a layout row: a set symbol, a text, a set code, mana symbols or a symbol grid |
 | Layout | The rows of a label or divider with their items, margin, gap and symbol size |
 | Base | The flat plate every label is built on |
@@ -158,9 +158,9 @@
 | Engrave | Cut an element into the base and leave the pocket empty |
 | Filament slot | The number of the filament a part prints with in the slicer |
 | Flush inlay | An element sunk into the base and level with its top, printed in its own color |
-| Packed plates | Labels of Export many placed side by side on as few printer plates as fit |
+| Packed plates | Labels of Batch export placed side by side on as few printer plates as fit |
 | Palette | The list of filament slots with their names and colors |
-| Picked item | The item clicked in the 2D layout, outlined in blue with handles to scale and turn it |
+| Selected item | The item clicked in the 2D layout, outlined in blue with handles to scale and turn it |
 | Position | How far an item is moved, scaled and turned from its place in the row |
 | Pattern | The holes cut through a divider below its top band, or Solid |
 | Part | One solid in the export: the base, the symbol (or its outline and fill) or the text |

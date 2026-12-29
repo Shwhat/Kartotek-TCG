@@ -228,11 +228,11 @@ export function DeviceList() {
   );
 }
 
-/** Debug builds have no public update channel. */
+/** Shows the version of the app and where new versions are. */
 export async function checkForUpdate(always = false): Promise<void> {
   if (always) {
     customDialog("Check for updates", () => (
-      <p>This phone runs {APP_NAME} {APP_VERSION}. Android releases are not available yet.</p>
+      <p>This phone runs {APP_NAME} {APP_VERSION}. New versions are on the <a href="https://github.com/Shwhat/Kartotek-TCG/releases" target="_blank" rel="noreferrer">Kartotek releases page on GitHub</a>.</p>
     ), 400);
   }
 }

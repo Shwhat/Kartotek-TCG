@@ -77,7 +77,7 @@ function ShareBody() {
   return (
     <div className="sharebody">
       {token === undefined && <p className="note">Loading</p>}
-      {token === null && <button type="button" className="btn primary" onClick={() => void store.makeShare()}>Make a link</button>}
+      {token === null && <button type="button" className="btn primary" onClick={() => void store.makeShare()}>Create link</button>}
       {token && (
         <>
           <input className="sharelink" readOnly value={url} aria-label="Share link" onFocus={(event) => event.target.select()} />

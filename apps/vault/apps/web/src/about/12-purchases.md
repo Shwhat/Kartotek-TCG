@@ -11,7 +11,7 @@ The view has two tabs and an entry page:
 
 | Part | Shows |
 |---|---|
-| Summary | The period (All time, This year, Last 12 months, Last 30 days), the tiles Spent, Received, Value now and Gain or loss, and the chart of money spent and the value of what it bought |
+| Summary | The period (All time, This year, Last 12 months, Last 30 days), the tiles Spent, Received, Value now and Gain or loss, and the chart of money spent and the value of the purchases |
 | History | Every entry, newest first, with its date, kind, description, place, money out, money in, value now and gain or loss |
 | Entry | One entry, opened from the history with a click or Enter: its figures, products, openings, cards and sales, with Edit... and Delete... |
 
@@ -20,12 +20,12 @@ The tables on the entry page and the history are grids: every cell is bordered, 
 | Table | Columns |
 |---|---|
 | Products | Product, Set, Quantity, Full cost, State (sealed, opened and sold counts; for a single card, where it is now), Value each (sealed value with its date, cost, or for a single card its price when added), buttons |
-| Cards from this purchase (Cards got on a trade) | Card, Finish, Set, Count, Still held, Value when pulled (Value when added for single cards and trades), Trade price (trades), Price now, State, Remove from pack... |
+| Cards from this purchase (Cards received on a trade) | Card, Finish, Set, Count, Still held, Value when pulled (Value when added for single cards and trades), Trade price (trades), Price now, State, Remove from pack... |
 | Sold (Cards given on a trade) | Card or Product, Count, Price or Trade value, Original cost (trades), From |
 
-State is **In collection**, **Sold**, **Traded** or **Gone** (deleted from the collection), or a mix such as "1 in collection, 1 gone". Rows of cards no longer held are shown in a lighter color. Changes made on another device show at once.
+State is **In collection**, **Sold**, **Traded** or **Removed** (deleted from the collection), or a mix such as "1 in collection, 1 removed". Rows of cards no longer held are shown in a lighter color. Changes made on another device show at once.
 
-The header holds **New entry...** (it asks for the kind: Purchase, Card sale, Product sale or Trade), **Make purchases from imported prices...**, **Read receipt...**, **Places...** and **Export...**. While an opening is where pulled cards go, the header shows it as a chip, **Opening: name**; a click on the chip opens its entry.
+The header holds **New entry...** (it asks for the kind: Purchase, Card sale, Product sale or Trade), **Create purchases from imported prices...**, **Read receipt...**, **Places...** and **Export...**. While an opening is where pulled cards go, the header shows it as a chip, **Opening: name**; a click on the chip opens its entry.
 
 ## Entry kinds
 
@@ -86,7 +86,7 @@ Single cards are chosen, never typed. The Single cards table has one row per car
 | Scan | Opens the scanner with **This purchase** as the target. Every card scanned is added to the purchase; closing the scanner returns to the purchase window with what was typed kept |
 | From scanned list... | The cards in the scanned list, with check boxes. The cards ticked are added and taken off the scanned list |
 
-Adding the same printing and finish again raises its quantity. Saving puts single cards into their collection as copies with their purchase price, tied to the purchase.
+Adding the same printing and finish again raises its quantity. Saving puts single cards into their collection as copies with their purchase price, added to the purchase.
 
 ### Receipts
 
@@ -121,7 +121,7 @@ For a plain Foil note, the guess prefers an ordinary foil over a special foil wh
 
 **Continue** puts every matched line into Single cards with its finish, condition, quantity and price, and the rest into Products; a card-like line with no card and not kept as a product is named in "Find the card for name, or keep it as a product." **Cancel** puts every line into Products as read.
 - PDFs and pictures are read by the server. On the Android app, camera photos are read on the phone, and the server reads the rest.
-- The receipt is kept with the entry. The entry page has a **Receipt** section with **View**, **Replace** and **Remove**. A receipt can be added to any saved entry the same way. Replacing or removing a receipt can be undone.
+- The receipt is saved with the entry. The entry page has a **Receipt** section with **View**, **Replace** and **Remove**. A receipt can be added to any saved entry the same way. Replacing or removing a receipt can be undone.
 - Receipts are files up to 20 MB, kept on the server with the account's data.
 
 ### Full cost
@@ -137,32 +137,32 @@ Example: 6 Play boosters for 30.00 and a Bundle for 10.00, with 3.00 tax and 1.0
 A product line is sealed until it is opened.
 
 1. On the entry page, **Open...** on a line asks the collection the pulled cards go to and, for a product with packs in it (Packs in it above 0, such as a booster, a booster box or a bundle), **Open how many packs?** out of the packs left (for example 3 of 36 left in the box). A product with no packs in it (a Commander deck) asks how many of it to open. Once packs are opened the button reads **Open more packs...**.
-2. Each pack opened is its own **opening**, named with its number in the product, like "Pack 1 of 36, Booster box, Foundations (Purchase of Nov 20)". The first is where pulled cards are tied; the other packs opened at the same time wait in order. **Next pack** (on the entry page, NEXT PACK in the status bar, beside the opening chip in the Purchases header, and on the scanner) ends the current pack and moves to the next one. **Done opening** on the entry page ends the current opening even when packs are waiting. The status bar shows OPENING: name (1 of 3). A product with no packs makes one opening, named like "1 Commander deck, Star Trek (Purchase of Nov 20)". A line with a product name uses it instead of the product: "Landing Party, Star Trek Commander (Purchase of Nov 20)", "Pack 1 of 9, Beam Me Up Bundle, Star Trek Commander (Purchase of Nov 20)".
-3. While the opening is active, every card added to that collection is tied to it: from card search, Quick add, the scanner, pasted lists, imports and count changes. The status bar shows **OPENING: name**, and ADDING TO names the opening. A pulled card stays on its pack for good: removing it from the collection, moving it, changing its printing, selling it or trading it never takes it off the pack. Only **Remove from pack...** on the entry page does, and an undo of adding the card (the card was added by mistake).
+2. Each pack opened is its own **opening**, named with its number in the product, like "Pack 1 of 36, Booster box, Foundations (Purchase of Nov 20)". Pulled cards are added to the first; the other packs opened at the same time wait in order. **Next pack** (on the entry page, NEXT PACK in the status bar, beside the opening chip in the Purchases header, and on the scanner) ends the current pack and moves to the next one. **Done opening** on the entry page ends the current opening even when packs are waiting. The status bar shows OPENING: name (1 of 3). A product with no packs makes one opening, named like "1 Commander deck, Star Trek (Purchase of Nov 20)". A line with a product name uses it instead of the product: "Landing Party, Star Trek Commander (Purchase of Nov 20)", "Pack 1 of 9, Beam Me Up Bundle, Star Trek Commander (Purchase of Nov 20)".
+3. While the opening is active, every card added to that collection is also added to it: from card search, Quick add, the scanner, pasted lists, imports and count changes. The status bar shows **OPENING: name**, and ADDING TO names the opening. A pulled card stays on its pack for good: removing it from the collection, moving it, changing its printing, selling it or trading it never takes it off the pack. Only **Remove from pack...** on the entry page does, and an undo of adding the card (the card was added by mistake).
 4. The opening on the entry page has buttons to fill it:
 
 | Button | What it does |
 |---|---|
 | Add cards | Opens card search with the opening as the target |
-| Scan | Opens the scanner; cards scanned go into the opening's collection, tied to it |
-| Add existing copies... | Copies already in collections, with a find box and a count; the copies chosen are tied to the opening |
+| Scan | Opens the scanner; cards scanned go into the opening's collection and into the opening |
+| Add existing copies... | Copies already in collections, with a find box and a count; the copies chosen are added to the opening |
 | Done opening | Ends the opening |
 
 5. A click on **OPENING** in the status bar, or on the opening chip in the Purchases header, opens the entry. After **Done opening**, return to the purchase entry and use **Continue opening** on the ended pack or **Start this pack** on a waiting pack. Waiting packs remain available, so a box of 36 packs can be recorded over several days.
 
 ### Opening a named deck with a decklist
 
-Open... on a line linked to a named deck with a decklist (such as a Commander deck) offers **Add the decklist of name**, off to start with. If selected, opening adds every card of the decklist (the commander and the main deck) to the chosen collection, once for each deck opened, in the printing the decklist names and foil where the decklist says so, in Near Mint and English. Each card is tied to the opening with its value when pulled, and the opening is ended at once. The status bar says "N cards of name added to collection and tied to opening", and how many cards of the decklist are not in the card database.
+Open... on a line linked to a named deck with a decklist (such as a Commander deck) offers **Add the decklist of name**, off to start with. If selected, opening adds every card of the decklist (the commander and the main deck) to the chosen collection, once for each deck opened, in the printing the decklist names and foil where the decklist says so, in Near Mint and English. Each card is added to the opening with its value when pulled, and the opening is ended at once. The status bar says "N cards of name added to collection and to opening", and how many cards of the decklist are not in the card database.
 
 The decklist is downloaded the first time the deck is opened and kept. When it cannot be downloaded, the deck opens as a product with no decklist and the status bar says so. Printings and finishes can be changed afterward in the collection; the cards stay on the opening. With the box cleared, the deck opens as any product with no packs.
 
-For a Commander deck not linked to a decklist, **Choose a decklist...** in Open... searches the precon catalog. Select a deck, then open it to add and tie its cards. This can also replace the linked decklist for that opening; it does not change the purchase line. If the selected decklist cannot be loaded, the product stays sealed so you can retry.
+For a Commander deck not linked to a decklist, **Choose a decklist...** in Open... searches the precon catalog. Select a deck, then open it to add its cards. This can also replace the linked decklist for that opening; it does not change the purchase line. If the selected decklist cannot be loaded, the product stays sealed so you can retry.
 
-An existing Commander deck opening has **Add decklist...** (also in its right-click menu). Choose a catalog precon and **Add cards** to add its commander and main-deck cards to the opening's collection and tie them to the opening. The list is added once for each deck in that opening, in addition to any cards already there. This can be undone and redone; the opening remains active or ended as it was.
+An existing Commander deck opening has **Add decklist...** (also in its right-click menu). Choose a catalog precon and **Add cards** to add its commander and main-deck cards to the opening's collection and to the opening. The list is added once for each deck in that opening, in addition to any cards already there. This can be undone and redone; the opening remains active or ended as it was.
 
-For any opening whose purchase line matches an MTGJSON product, **Product contents...** previews the known fixed cards for one product, including listed decklists and nested sealed products. **Add fixed cards** adds those cards to the opening's collection and ties them to that opening; undo and redo are available. For products with packs, choose the pack opening to attach them to. Random packs and variable contents are not guessed; unavailable cards and decklists are listed in the preview. The action can be repeated, so check whether the contents were already added. To match an unnamed product, edit the purchase line and choose it from the Product name list.
+For any opening whose purchase line matches an MTGJSON product, **Product contents...** previews the known cards for one product, including listed decklists and nested sealed products. **Add known cards** adds those cards to the opening's collection and to that opening; undo and redo are available. For products with packs, choose the pack opening to attach them to. Random packs and variable contents are not guessed; unavailable cards and decklists are listed in the preview. The action can be repeated, so check whether the contents were already added. To match an unnamed product, edit the purchase line and choose it from the Product name list.
 
-A box counts as opened from its first pack: its State shows packs opened and packs left (such as "3 of 36 packs opened, 33 left"), and its packs not yet opened keep counting at the box's value divided by its packs. A waiting pack has **Start this pack**; an ended pack has **Continue opening**. Undo of Open... removes every pack opened at the same time, with their cards' ties.
+A box counts as opened from its first pack: its State shows packs opened and packs left (such as "3 of 36 packs opened, 33 left"), and its packs not yet opened keep counting at the box's value divided by its packs. A waiting pack has **Start this pack**; an ended pack has **Continue opening**. Undo of Open... removes every pack opened at the same time, and takes their cards off them.
 
 Only one opening is active at a time; opening another ends the one before. An opening started on one device is the opening on every device: the phone's scanner shows **Scanning into: name** and fills it in as where scanned cards go (see [Scanning cards](/about/scanning-cards)), and ending it on one device ends it on all of them.
 
@@ -176,7 +176,7 @@ Only one opening is active at a time; opening another ends the one before. An op
 | Cards already pulled | Move them to the new collection, Leave them where they are | Asked each time, when the pack has pulls still held |
 | Packs | This pack only, This pack and the packs not yet reached | When packs of the same product wait |
 
-**Change** applies it: cards added from then on go to the new collection. Move them moves every pull still held (not sold, traded or gone) with its tie, date and Value when pulled; pulls in a deck stay in the deck. The change is one undo step. Each pack shows where its cards go ("Goes to Bling Collection").
+**Change** applies it: cards added from then on go to the new collection. Move them moves every pull still held (not sold, traded or removed) with its date and Value when pulled; pulls in a deck stay in the deck. The change is one undo step. Each pack shows where its cards go ("Goes to Bling Collection").
 
 ### Expected value and the pull check
 
@@ -203,49 +203,49 @@ Example: a pack is 3 times out of 4 one common and one rare, and otherwise one c
 
 Both can be undone; undo puts the card back on the pack with its date and its Value when pulled.
 
-**Move to pack...** on a card (or on picked cards) moves it to another pack of the same product, for a card scanned into the wrong pack. It keeps its date and Value when pulled, and can be undone. The Pack column of the card table shows each card's pack.
+**Move to pack...** on a card (or on selected cards) moves it to another pack of the same product, for a card scanned into the wrong pack. It keeps its date and Value when pulled, and can be undone. The Pack column of the card table shows each card's pack.
 
 ### Picking several rows
 
-The History list and the card table of an entry have a check box on each row and one in the heading row that picks or clears every row shown. Ctrl+click (Cmd+click) adds or removes a row and Shift+click picks every row between the last picked and the clicked one; a plain click on a History row still opens it. While rows are picked, a bar shows "N picked" with the actions and **Clear**.
+The History list and the card table of an entry have a check box on each row and one in the heading row that selects or clears every row shown. Ctrl+click (Cmd+click) adds or removes a row and Shift+click selects every row between the last selected and the clicked one; a plain click on a History row still opens it. While rows are selected, a bar shows "N selected" with the actions and **Clear**.
 
 | List | Actions |
 |---|---|
-| History | **Delete picked...** asks once ("Delete N entries?", with the note about card sales) and deletes them as one undo step |
-| Cards from this purchase | **Remove picked from pack...** (Remove picked from purchase... for cards bought) asks once whether to keep or delete the cards, as one undo step; **Move to pack...** moves them to another pack of the same product |
+| History | **Delete selected...** asks once ("Delete N entries?", with the note about card sales) and deletes them as one undo step |
+| Cards from this purchase | **Remove selected from pack...** (Remove selected from purchase... for cards bought) asks once whether to keep or delete the cards, as one undo step; **Move to pack...** moves them to another pack of the same product |
 
 ### Add existing copies...
 
-**Add existing copies...** on an opening ties copies already in a collection to it:
+**Add existing copies...** on an opening adds copies already in a collection to it:
 
 | Part | What it does |
 |---|---|
 | Collection | Your collections, starting on the opening's own collection |
 | Find box | Shows only the copies whose name contains the text |
-| Show all | Also lists copies already on a pack or purchase, with where they are; those cannot be picked |
+| Show all | Also lists copies already on a pack or purchase, with where they are; those cannot be selected |
 | Options | Layout (List, Grid or Binder) and card size, kept for your account; the window opens in List |
-| Select all | Picks every copy shown that is free |
-| Check boxes | Pick a copy (Shift+click picks a range). Each picked copy has a count from 1 to its free copies, starting at all of them |
-| Chosen | Every picked copy with its collection and count, across collections |
-| Tie to the opening | Ties them all as one undo step |
+| Select all | Selects every copy shown that is free |
+| Check boxes | Select a copy (Shift+click selects a range). Each selected copy has a count from 1 to its free copies, starting at all of them |
+| Chosen | Every selected copy with its collection and count, across collections |
+| Add to this opening | Adds them all as one undo step |
 
 Removing a copy from a collection when it came from a pack or purchase says so in the question, for example "1 card came from 3 Play boosters, Foundations (Purchase of Nov 20). It stays listed on that pack."
 
 ### Opening figures
 
-Each pack shows its card count, how many of its cards are gone, and its figures. The product above its packs shows the same figures added up over its packs, with the value pulled per pack:
+Each pack shows its card count, how many of its cards were removed, and its figures. The product above its packs shows the same figures added up over its packs, with the value pulled per pack:
 
 | Figure | Rule |
 |---|---|
 | Value when pulled | Every card pulled at its price for its finish on the day it was added to the pack. It never changes after that day. A card with no price that day counts as 0 |
-| Pulled value | Every card pulled at today's price for its finish, held or not |
+| Value of all pulls today | Every card pulled at today's price for its finish, held or not |
 | Value now | Only the pulled cards still held, at today's price for their finish |
 | Pack cost | The product's full cost (with its share of tax and shipping) divided by its packs; for a product without packs, its full cost for what was opened |
 | Gain or loss | Value now + what its cards sold or traded for - Pack cost. A card sold or traded counts at the average price its copies from the purchase brought in |
 
-The value per pack is the pulled value ÷ the packs opened. Gain or loss uses Value now, so cards no longer held do not count as owned.
+The value per pack is the value of all pulls today ÷ the packs opened. Gain or loss uses Value now, so cards no longer held do not count as owned.
 
-Worked example: a pack pulls 2 copies of a card worth 2.00 that day. Value when pulled is 4.00. The price rises to 5.00 and one copy is deleted from the collection: Pulled value is 10.00, Value now is 5.00, and Value when pulled stays 4.00. The pack came from a 72.00 box of 36 packs, so its Pack cost is 2.00 and its Gain or loss is 5.00 + 0.00 - 2.00 = +3.00.
+Worked example: a pack pulls 2 copies of a card worth 2.00 that day. Value when pulled is 4.00. The price rises to 5.00 and one copy is deleted from the collection: Value of all pulls today is 10.00, Value now is 5.00, and Value when pulled stays 4.00. The pack came from a 72.00 box of 36 packs, so its Pack cost is 2.00 and its Gain or loss is 5.00 + 0.00 - 2.00 = +3.00.
 
 ## Sealed product kept
 
@@ -253,7 +253,7 @@ Sealed lines count at their full cost until a value is entered. **Set current va
 
 ## Sales
 
-- **Card sale**: **New entry...** with Card sale, **Sell selected cards...** (File menu, with cards picked in a collection) or **Sell...** in a collection card's right-click menu. Find copies by name, then set the count and the price each (filled with today's price). Fees are always taken from the money in. Saving removes the sold copies from their collections, and keeps each copy's record in the sale with the purchase it came from.
+- **Card sale**: **New entry...** with Card sale, **Sell selected cards...** (File menu, with cards selected in a collection) or **Sell...** in a collection card's right-click menu. Find copies by name, then set the count and the price each (filled with today's price). Fees are always taken from the money in. Saving removes the sold copies from their collections, and keeps each copy's record in the sale with the purchase it came from.
 - **Product sale**: choose sealed lines from your purchases with the count sold and the sale price. The sold part leaves the sealed value of its purchase.
 
 ### Shipping on sales
@@ -271,15 +271,15 @@ Deleting a sale puts sold copies back in their collections and sold product back
 
 ## Trades
 
-Completing a trade in the Trade view, or accepting one from another account, records a Trade entry for each account: the cards given at the prices in the trade (a line without a price uses the card's price that day), and the cards got, tied to the entry. Undo of a completed trade removes the entry. **Edit...** on a trade sets the cash each side added.
+Completing a trade in the Trade view, or accepting one from another account, records a Trade entry for each account: the cards given at the prices in the trade (a line without a price uses the card's price that day), and the cards received, added to the entry. Undo of a completed trade removes the entry. **Edit...** on a trade sets the cash each side added.
 
 A Trade entry page shows four tiles:
 
 | Tile | Rule |
 |---|---|
-| Gave | The trade value of the cards given, plus cash you added |
-| Got | The trade value of the cards got, plus cash added for you |
-| Net | Got - Gave |
+| Given | The trade value of the cards given, plus cash you added |
+| Received | The trade value of the cards received, plus cash added for you |
+| Net | Received - Given |
 | Original cost | What the cards given first cost: each card's share of the purchase it came from. Cards with no recorded cost count at their trade value, and are named under the tile |
 
 The cards given list each card with a **From** column naming the purchase it came from, or "No purchase". **New entry...** with Trade records a trade by hand, with its cash only.
@@ -289,8 +289,8 @@ The cards given list each card with a **From** column naming the purchase it cam
 Imports that carry a purchase price per card (ManaBox files, for example) can become purchases, so past spending counts from the start.
 
 - When importing a collection file with prices, the Import window asks: **One purchase for this import**, **One purchase per date added** (grouped by the date added in the file), or **Do not record a purchase** (the prices stay in Copy details only).
-- **Make purchases from imported prices...** in Purchases does the same for copies that have a purchase price but no purchase: **One purchase for these copies** or **One purchase per date added**.
-- Each card becomes a Single cards line at its price, tied to the copy. The place is the import's format, such as "ManaBox import", or "Imported prices".
+- **Create purchases from imported prices...** in Purchases does the same for copies that have a purchase price but no purchase: **One purchase for these copies** or **One purchase per date added**.
+- Each card becomes a Single cards line at its price, linked to the copy. The place is the import's format, such as "ManaBox import", or "Imported prices".
 
 ## Value and gain
 
@@ -298,10 +298,10 @@ Imports that carry a purchase price per card (ManaBox files, for example) can be
 |---|---|
 | Spent | Purchases with tax and shipping, plus cash you added to trades |
 | Received | Sales after fees (and after shipping when I paid shipping), plus cash added to trades for you |
-| Value now | Tied cards still owned at today's price for their finish, plus sealed lines at their current value |
+| Value now | Cards from purchases still owned at today's price for their finish, plus sealed lines at their current value |
 | Gain or loss | Received + Value now - Spent |
 
-- A tied card counts in Value now while its copy is still owned; a deleted copy stays listed on its pack as Gone. When copies move to another collection, or become another printing, their ties move with them. When several purchases tied the same copy, the oldest purchase keeps the copies first.
+- A card from a purchase counts in Value now while its copy is still owned; a deleted copy stays listed on its pack as Removed. When copies move to another collection, or become another printing, they stay on their purchase. When several purchases have the same copy, the oldest purchase keeps the copies first.
 - Proxies and cards without a price count as 0; the Value now tile counts the cards without a price.
 - The summary counts the entries for the period chosen. All amounts are in US dollars.
 - Per purchase, the entry page shows its cost, the value of its pulls and sealed product still held, what its pulls and products sold for, and its gain or loss (value now + sold for - cost).
@@ -310,7 +310,7 @@ Worked example: the purchase above (44.00). Three of the six boosters are opened
 
 ## The chart
 
-The chart shows two lines on one axis: Spent (blue) and Value of what it bought (orange), from the first entry to today, up to about 60 points. The value line uses the saved price history, so it goes back as far as prices were recorded; each date counts the cards tied by then and not yet sold, and sealed lines at the value in use on that date. Pointing at the chart shows the date with both figures; **Show table** lists them. Cards without a price count as 0 and are counted in a note under the chart.
+The chart shows two lines on one axis: Spent (blue) and Value of purchases (orange), from the first entry to today, up to about 60 points. The value line uses the saved price history, so it goes back as far as prices were recorded; each date counts the cards added by then and not yet sold, and sealed lines at the value in use on that date. Pointing at the chart shows the date with both figures; **Show table** lists them. Cards without a price count as 0 and are counted in a note under the chart.
 
 ## Places
 
@@ -330,17 +330,17 @@ Places (stores, websites and people) are shared by every account on the server. 
 | Control | What it does |
 |---|---|
 | Find | Entries whose description, place, kind or note holds the words |
-| Kind | Every kind, or one kind |
+| Kind | All kinds, or one kind |
 | Product | Entries with a line of that product |
 | Set | Entries with a line of that set code |
 | From, To | Entries dated in the range |
-| Sort | Newest first, Oldest first, Gain first, Loss first, Most money out |
+| Sort | Newest first, Oldest first, Biggest gain first, Biggest loss first, Most spent first |
 
 A click or Enter opens an entry; the right-click menu has **Open**.
 
 ## Undo
 
-Saving, editing and deleting entries, **Open...**, **Set current value...**, **Untie**, card sales and **Make purchases from imported prices...** can be undone (the arrow in the title bar). Undo of Open... removes the opening and the ties of its cards; the cards stay in the collection, except the cards a decklist added, which are taken out again. Redo of Open... and Untie asks you to do them again from the entry.
+Saving, editing and deleting entries, **Open...**, **Set current value...**, **Remove from pack...**, card sales and **Create purchases from imported prices...** can be undone (the arrow in the title bar). Undo of Open... removes the opening; its cards stay in the collection, except the cards a decklist added, which are taken out again. Redo of Open... and Remove from pack... asks you to do them again from the entry.
 
 ## Export
 
@@ -352,7 +352,7 @@ Purchases works online. Without a connection, the history and the summary show f
 
 ## Keeping its place
 
-Purchases opens where it was left: Summary, History, or the entry that was open, with History's find box, filters, sort and picked rows and the scroll position. See [Screen layout](/about/screen-layout#tabs-keep-their-place).
+Purchases opens where it was left: Summary, History, or the entry that was open, with History's find box, filters, sort and selected rows and the scroll position. See [Screen layout](/about/screen-layout#tabs-keep-their-place).
 
 ## Messages
 
@@ -370,9 +370,9 @@ Purchases opens where it was left: Summary, History, or the entry that was open,
 | This entry has no receipt | Viewing a receipt that was removed |
 | The receipt could not be read. Enter the purchase by hand. | Read receipt... could not read the file |
 | N lines read, or No product lines found | Read receipt... |
-| Receipt kept with the purchase of date | A receipt added to a saved entry |
+| Receipt saved with the purchase of date | A receipt added to a saved entry |
 | Card added to the purchase | Find cards, Scan or From scanned list... |
-| N cards tied to the opening | Add existing copies... |
+| N cards added to this opening | Add existing copies... |
 | Adding to name | Add cards on an opening |
 | Choose Purchase, Card sale, Product sale or Trade | An entry of an unknown kind |
 | Enter the date as a calendar date | The date is empty or not a date |
@@ -398,13 +398,13 @@ Purchases opens where it was left: Summary, History, or the entry that was open,
 | Choose a product line to open | Open... on a Single cards line |
 | That entry is not in your purchase history | The entry was deleted, or belongs to another account |
 | That entry cannot be put back, or That entry is already in your purchase history | Undo of a delete that cannot be done |
-| Choose One purchase or One purchase per date added | Make purchases from imported prices without a choice |
+| Choose One purchase or One purchase per date added | Create purchases from imported prices without a choice |
 | Purchase of date saved, Card sale of date saved: N cards removed from collections, Product sale of date saved | Saving an entry |
-| Opening name: cards added to collection are tied to it | Open... |
-| N cards of name added to collection and tied to opening | Open... on a named deck with its decklist |
-| The decklist could not be downloaded (status). Cards added to collection are tied to opening | Open... on a named deck when the decklist cannot be downloaded |
+| Opening name: cards added to collection are also added to it | Open... |
+| N cards of name added to collection and to opening | Open... on a named deck with its decklist |
+| The decklist could not be downloaded (status). Cards added to collection are also added to opening | Open... on a named deck when the decklist cannot be downloaded |
 | The decklist has no cards | Open... on a named deck whose decklist is empty |
 | Done opening | Ending an opening |
 | Name valued at amount each | Set current value... |
-| N purchases made from imported prices | Make purchases from imported prices... |
+| N purchases created from imported prices | Create purchases from imported prices... |
 | Purchase history exported, Purchase lines exported | Export |

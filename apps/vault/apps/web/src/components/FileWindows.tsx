@@ -165,7 +165,7 @@ function ExportWindow({ initial, collectionId }: { initial: ExportWhat; collecti
     const list: Array<[ExportWhat, string, boolean]> = [
       ["collection", open ? `Whole collection: ${open.name}` : "Whole collection", !!open],
       ["filtered", `Filtered cards (${filtered} shown)`, !!open && filtered > 0 && filtered !== (store.collection?.length ?? 0)],
-      ["selected", `Selected cards (${picked} picked)`, picked > 0 && !other],
+      ["selected", `Selected cards (${picked})`, picked > 0 && !other],
       ["missing", "Missing cards", !!open && open.completion !== "none" && open.sets.length > 0],
       ["deck", store.deck ? `Deck: ${store.deck.name}` : "Deck", !!store.deck && !other],
     ];

@@ -33,7 +33,7 @@ export function StatusBar({ actions, forge }: { actions: Record<string, Action>;
       {count && <span id="st-count">{count}</span>}
       {forge?.status.map((text, index) => <span className="st-forge" key={index}>{text}</span>)}
       {forge?.warnings && <span className="st-warn pt" role="button" title="Show the warnings in Properties" onClick={() => forge.run("showWarnings")}>{forge.warnings}</span>}
-      {picked > 0 && <span id="st-picked">{picked} picked</span>}
+      {picked > 0 && <span id="st-picked">{picked} selected</span>}
       <span id="st-catalog" title={catalog?.update.scheduled ? `Automatic refresh every ${catalog.update.intervalHours} hours` : "Automatic refresh is off"}>
         {catalog
           ? `${catalog.printingCount.toLocaleString()} printings${catalog.updatedAt ? `, updated ${new Date(catalog.updatedAt).toLocaleDateString()}` : ""}`
@@ -76,32 +76,32 @@ export function StatusBar({ actions, forge }: { actions: Record<string, Action>;
         </span>
       )}
       {opening && (
-        <span id="st-opening" className="pt on" role="button" title="Cards added to the collection are tied to this opening. Click to open its purchase"
+        <span id="st-opening" className="pt on" role="button" title="Cards added to the collection are also added to this opening. Click to open its purchase"
           onClick={() => openOpeningEntry(store, opening.entryId)}>
           OPENING: {opening.name.toUpperCase()}{packLabel(opening) ? ` (${packLabel(opening).toUpperCase()})` : ""}
         </span>
       )}
       {opening?.hasNext && (
-        <span id="st-nextpack" className="pt" role="button" title="This pack is done: the next pack becomes where cards are tied" onClick={() => void goNextPack(store)}>NEXT PACK</span>
+        <span id="st-nextpack" className="pt" role="button" title="Finish this pack and start the next one" onClick={() => void goNextPack(store)}>NEXT PACK</span>
       )}
       {opening && (
-        <span id="st-changecoll" className="pt" role="button" title={`Where this pack's cards go: ${opening.collectionId ? store.collectionName(opening.collectionId) : "no collection"}. Click to change it`}
+        <span id="st-changecoll" className="pt" role="button" title={`${opening.collectionId ? `This pack's cards go to ${store.collectionName(opening.collectionId)}` : "No collection chosen"}. Click to change it`}
           onClick={() => changeCollectionDialog(store, opening, () => window.dispatchEvent(new Event(PURCHASES_CHANGED)))}>CHANGE COLLECTION...</span>
       )}
       <span id="st-toggles">
         <span id="st-target" className="pt on-plain addingto" role="button"
-          title={store.deck ? "Where Enter and + Add put cards. Click to switch between the open deck and the target collection (C cycles the collections)"
-            : "Where Enter and + Add put cards (C cycles the collections)"}
+          title={store.deck ? "New cards go here. Click to switch between the open deck and the collection (C switches the collection)"
+            : "New cards go here. Click to switch the collection (C)"}
           onClick={() => {
             if (!store.deck) return actions["collection.target"]?.run();
             const next = store.prefs.addTo === "deck" ? "collection" : "deck";
             store.setPrefs({ addTo: next });
-            store.flash(`Adding to ${next === "deck" ? store.deck.name : target?.name ?? "the target collection"}`);
+            store.flash(`Adding to ${next === "deck" ? store.deck.name : target?.name ?? "your collection"}`);
           }}>
           ADDING TO: {deckTarget ? `DECK ${deckTarget.name.toUpperCase()}` : opening && target && opening.collectionId === target.id ? opening.name.toUpperCase() : target ? target.name.toUpperCase() : "NO COLLECTION"}
         </span>
         <span className={`pt${store.prefs.foil ? " on" : ""}`} role="button" title={actions.foil?.label} onClick={actions.foil?.run}>FOIL</span>
-        <span className="pt on-plain" role="button" title="Target zone for Add to deck (Z cycles it)" onClick={actions["zone.cycle"]?.run}>
+        <span className="pt on-plain" role="button" title="New deck cards go to this zone. Click to switch the zone (Z)" onClick={actions["zone.cycle"]?.run}>
           ZONE: {zoneLabel(store.prefs.zone).toUpperCase()}
         </span>
       </span>

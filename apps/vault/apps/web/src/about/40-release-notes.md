@@ -5,6 +5,15 @@
 - On a phone and in the Android app, the **Trade** view has a tab for what you give and a tab for what the other person gives. Each fills the screen with cards to browse and select, and shows how many cards are in the trade and their value.
 - The **Summary** tab holds the selected cards of both sides, the balance, and the buttons to complete, send or share the trade.
 
+## Clearer wording
+
+- Buttons, menus, filters and messages across Kartotek, Forge and the Android app use plainer words. For example, **Select several cards** is now **Select cards**, **Unmark for trade** is **Mark as not for trade**, and **Reduce to 1** is **Keep only 1**.
+- The deck filter of a collection now reads **Decks: Any**, **In a deck** or **Not in a deck**.
+- In the filters, **Search in** chooses Kartotek or Scryfall, and the box under it is **Advanced search**.
+- In the Library, **Stored in** and **No location** show where copies are, and **File under** chooses the divider of a card.
+- In Purchases, cards are added to an opening instead of tied to it, and the scanner's light is the **Flashlight**.
+- In Forge, project profiles are now **project templates**, **Export many** is **Batch export**, and the drawer settings say what they change, such as **Space around the drawer** and **Parts too big for the printer**.
+
 ## Forge settings that are easier to find
 
 - Forge's Properties panel now has tabs for **Housing**, **Drawers**, **Labels**, **Dividers** and **Drawings**, and the preview follows the tab you choose.
