@@ -106,7 +106,7 @@ A deck card with missing copies shows what you own of it, in every deck view:
 | Mark | Meaning | Click |
 |---|---|---|
 | **Owned, link** | Free copies of exactly this printing and finish are in your collections | Links them, from one collection, up to the number missing (also **Link owned copies** in the right-click menu) |
-| **Other version owned** | Free copies of another printing or finish are in your collections | Lists them with their collection and how many are free. **Switch** changes the missing cards to that version and links the copies (also **Switch to the version owned...** in the right-click menu) |
+| **Other version owned** | Free copies of another printing or finish are in your collections | Lists them with their collection and how many are free. **Switch** changes the missing cards to that version and links the copies (also **Switch to a version you own...** in the right-click menu) |
 
 **Link owned copies** (the Ownership tab, or a deck card's right-click menu) links free copies of the exact printing and finish to every missing card in the deck at once, the deck's own collection first. The message reads "N owned copies linked to deck name", or "No free copies of the missing cards' exact printings are in your collections".
 
@@ -114,10 +114,10 @@ A deck card with missing copies shows what you own of it, in every deck view:
 
 A card in the deck that you want in a better version, such as a foil or an older printing, can be marked **Upgrade wanted**. The card stays in the deck and counts as owned; the mark only records the version you are looking for.
 
-1. Right-click the card and choose **Mark as upgrade wanted...**.
+1. Right-click the card and choose **Mark for upgrade...**.
 2. Choose the version wanted in the printing chooser, with its finish.
 
-The card shows an **Upgrade wanted** badge (the wanted version in its tooltip), and the List view adds "wanted (SET) number". The Ownership tab lists every card marked Upgrade wanted with its version in the deck and the version wanted. **Change upgrade wanted...** chooses another version, and **Remove upgrade wanted mark** removes it. When a copy of the wanted version is linked to the card, the mark goes by itself. Choosing the version the deck already has gives "The deck already has this version. Choose the version you want instead." The mark is kept in backups and the deck's history.
+The card shows an **Upgrade wanted** badge (the wanted version in its tooltip), and the List view adds "wanted (SET) number". The Ownership tab lists every card marked Upgrade wanted with its version in the deck and the version wanted. **Change upgrade...** chooses another version, and **Remove upgrade mark** removes it. When a copy of the wanted version is linked to the card, the mark goes by itself. Choosing the version the deck already has gives "The deck already has this version. Choose the version you want instead." The mark is kept in backups and the deck's history.
 
 ### Link copies
 
@@ -154,7 +154,7 @@ Each result has **+ Main**, **+ Side**, **+ Maybe** and **+ Commander**. A butto
 ### Changing cards
 
 - Change counts with the minus and plus buttons in the List view or the Deck list panel. Each deck card holds 1 to 100 copies. Minus at 1 removes the card. Lowering a count removes links beyond the new count.
-- The remove button, or **Remove from deck** in the right-click menu, removes a card with one copy at once. With more copies it asks how many to remove ("There are N copies."), with **Reduce to 1** and **Remove all**. **Reduce to 1** is also in the right-click menu of a card with more than one copy.
+- The remove button, or **Remove from deck** in the right-click menu, removes a card with one copy at once. With more copies it asks how many to remove ("There are N copies."), with **Keep only 1** and **Remove all**. **Keep only 1** is also in the right-click menu of a card with more than one copy.
 - The zone list on each row, or **Move to** in the right-click menu, moves all its copies to another zone, with their links. When the same printing is already in that zone, the counts are added together.
 
 ### Edit as text
@@ -195,8 +195,8 @@ The Cards tab shows only the deck's cards. The header (or its **Options** button
 | Item | Use |
 |---|---|
 | View: List, Text, Stacks, Grid | How the cards are shown (kept for your account) |
-| Group | Type, SubType, Type and Tag, Rarity, Color, Color Identity, Mana Value, Set, Artist, Tag or No grouping (kept for your account); see [List views](/about/screen-layout#list-views) |
-| Sort | Name, Mana Value, Price, Rarity or Color, within each group (kept for your account) |
+| Group | Type, Subtype, Type and tag, Rarity, Color, Color identity, Mana value, Set, Artist, Tag or No grouping (kept for your account); see [List views](/about/screen-layout#list-views) |
+| Sort | Name, Mana value, Price, Rarity or Color, within each group (kept for your account) |
 | Clear filters | Shown while deck filters are on |
 | Edit as text... | See Edit as text |
 | Done | Closes the list opened by the **Options** button |
@@ -296,7 +296,7 @@ On deck pictures, multiple status marks are grouped under a count. Hover, focus 
 | You own every card in deck name | Add missing to wishlist or Export missing with nothing missing |
 | Missing cards exported (N cards) | Export missing finished |
 | No free copy of card is in your collections | Link copies for a card with no free copy |
-| No other version of card is free in your collections | Switch to the version owned when no other version is free |
+| No other version of card is free in your collections | Switch to a version you own when no other version is free |
 | A linked copy must be the same card | A link to a copy of a different card |
 | Wishlist cards are not owned, so they cannot fill a deck | A link to a copy in a wishlist |
 

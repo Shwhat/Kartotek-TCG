@@ -34,7 +34,7 @@ import { buylistOf } from "../types";
 
 const ALL_FACETS: Facets = { rarity: undefined, color: undefined, type: undefined, set: undefined, curve: undefined, finish: undefined, trade: undefined, inDeck: undefined, proxy: undefined, owned: undefined };
 const SORTS: Array<[CollectionSort, string]> = [
-  ["name", "Name"], ["mana", "Mana Value"], ["price-desc", "Price, highest first"], ["price-asc", "Price, lowest first"], ["rarity", "Rarity"], ["color", "Color"],
+  ["name", "Name"], ["mana", "Mana value"], ["price-desc", "Price, highest first"], ["price-asc", "Price, lowest first"], ["rarity", "Rarity"], ["color", "Color"],
   ["quantity", "Quantity"], ["set", "Set and number"],
 ];
 
@@ -108,12 +108,12 @@ const inPicked = (store: Store, entries: CollectionEntry[]) => store.checked.siz
 
 /** The menu of a collection row: right-click or long press. On one of several picked rows it acts on every picked row. */
 function entryMenu(store: Store, entry: CollectionEntry, stack: CollectionEntry[] = [entry]) {
-  if (inPicked(store, stack)) return rowMenu(store, `${store.checked.size} picked`, () => [
+  if (inPicked(store, stack)) return rowMenu(store, `${store.checked.size} selected`, () => [
     (store.collections?.length ?? 0) > 1 && { label: "Move selected...", run: () => moveDialog(store, store.pickedEntries()) },
     { label: "Add selected to deck...", run: () => addToDeckDialog(store, store.pickedEntries()) },
     { label: "Mark for trade", run: () => void store.markTrade(store.pickedEntries(), true) },
-    { label: "Unmark for trade", run: () => void store.markTrade(store.pickedEntries(), false) },
-    { label: "Reduce to 1", run: () => void store.reducePicked() },
+    { label: "Mark as not for trade", run: () => void store.markTrade(store.pickedEntries(), false) },
+    { label: "Keep only 1", run: () => void store.reducePicked() },
     { label: "Remove selected...", run: () => void store.removePicked() },
   ]);
   return rowMenu(store, entry.name, () => [
@@ -122,12 +122,12 @@ function entryMenu(store: Store, entry: CollectionEntry, stack: CollectionEntry[
     !store.allCollections || entry.collection_id ? { label: "Change printing...", run: () => choosePrinting(entry.name, entry.id, entry.id, { finish: entry.foil, currency: store.prefs.currency, quantity: entry.quantity },
       (printing, finish, count) => void store.changeCopyPrinting(entry, printing, finish, count)) } : null,
     (store.collections?.length ?? 0) > 1 && { label: "Move...", run: () => moveDialog(store, [entry]) },
-    !entry.proxy && { label: entry.trade >= entry.quantity ? "Unmark for trade" : "Mark for trade", run: () => void store.markTrade([entry], entry.trade < entry.quantity) },
+    !entry.proxy && { label: entry.trade >= entry.quantity ? "Mark as not for trade" : "Mark for trade", run: () => void store.markTrade([entry], entry.trade < entry.quantity) },
     !!store.deck && { label: `Add to ${store.deck.name}`, run: () => void store.addToDeck(entry.id, entry.name, undefined, { finish: finishName(entry.foil) }) },
     { label: "Add to deck...", run: () => addToDeckDialog(store, [entry]) },
     { label: "Add to print list", run: () => void store.addToPrintList([{ card: entry, count: entry.quantity }], entry.name) },
     !entry.proxy && { label: "Sell...", run: () => sellEntry(store, entry) },
-    entry.quantity > 1 && { label: "Reduce to 1", run: () => void store.setCollectionQuantity(entry, 1) },
+    entry.quantity > 1 && { label: "Keep only 1", run: () => void store.setCollectionQuantity(entry, 1) },
     { label: "Remove", run: () => removeEntry(store, entry) },
   ]);
 }
@@ -187,7 +187,7 @@ function CollectionHeader({ current, actions }: { current: Collection; actions: 
   );
 }
 
-/** Group, sort, layout, card size, In decks or not, For trade only, wishlists in All collections and Select. */
+/** Group, sort, layout, card size, Decks, For trade only, wishlists in All collections and Select. */
 function CollectionOptions() {
   const store = useApp();
   const { prefs, facets } = store;
@@ -196,14 +196,14 @@ function CollectionOptions() {
       <ListOptionRows id="opt-coll" group={prefs.listGroups.collection} onGroup={(group) => store.setPrefs({ listGroups: { ...prefs.listGroups, collection: group } })} />
       <OptionPicker id="opt-sort" name="Sort" label="Sort" value={prefs.collectionSort} options={choices(SORTS)} onChange={(value) => store.setPrefs({ collectionSort: value as CollectionSort })} />
       <LayoutRows name="Collection" layout={store.layout} size={prefs.gridSize} onLayout={store.setCollectionLayout} onSize={(gridSize) => store.setPrefs({ gridSize })} />
-      <OptionPicker id="opt-deck" name="Decks" label="Filter by deck" plain value={facets.inDeck ?? ""} onChange={(value) => store.setFacet({ inDeck: (value || undefined) as Facets["inDeck"] })}
-        options={choices([["", "In decks or not"], ["yes", "In a deck"], ["no", "Not in a deck"]])} />
+      <OptionPicker id="opt-deck" name="Decks" label="Filter by deck" value={facets.inDeck ?? ""} onChange={(value) => store.setFacet({ inDeck: (value || undefined) as Facets["inDeck"] })}
+        options={choices([["", "Any"], ["yes", "In a deck"], ["no", "Not in a deck"]])} />
       <label className="optcheck"><input type="checkbox" checked={!!facets.trade} onChange={() => store.setFacet({ trade: !facets.trade })} /> For trade only</label>
       {store.allCollections && (
         <label className="optcheck"><input type="checkbox" checked={prefs.allWishlists} onChange={() => store.setPrefs({ allWishlists: !prefs.allWishlists })} /> Include wishlists</label>
       )}
       <label className="optcheck"><input type="checkbox" checked={store.selectMode}
-        onChange={() => { store.setSelectMode(!store.selectMode); if (store.selectMode) store.setChecked(new Set()); }} /> Select several cards</label>
+        onChange={() => { store.setSelectMode(!store.selectMode); if (store.selectMode) store.setChecked(new Set()); }} /> Select cards</label>
     </BarOptions>
   );
 }
@@ -414,14 +414,14 @@ function CardsTab({ actions }: { actions: Record<string, Action> }) {
     <>
       {collection !== null && collection.length > 0 && <ChipBar />}
       {(checked.size > 1 || selectMode) && (
-        <div className="pickbar" role="toolbar" aria-label="Picked cards">
-          <span><b>{checked.size}</b> picked ({pickedCards} {pickedCards === 1 ? "card" : "cards"})</span>
+        <div className="pickbar" role="toolbar" aria-label="Selected cards">
+          <span><b>{checked.size}</b> selected ({pickedCards} {pickedCards === 1 ? "card" : "cards"})</span>
           <button type="button" className="btn small" onClick={store.pickAll}>Select all</button>
           <button type="button" className="btn small" disabled={!checked.size || (store.collections?.length ?? 0) < 2} onClick={() => moveDialog(store, store.pickedEntries())}>Move...</button>
           <button type="button" className="btn small" disabled={!checked.size} onClick={() => addToDeckDialog(store, store.pickedEntries())}>Add to deck...</button>
           <button type="button" className="btn small" disabled={!checked.size} onClick={() => void store.markTrade(store.pickedEntries(), true)}>For trade</button>
           <button type="button" className="btn small" disabled={!checked.size} onClick={() => void store.markTrade(store.pickedEntries(), false)}>Not for trade</button>
-          <button type="button" className="btn small" disabled={!checked.size} onClick={() => void store.reducePicked()}>Reduce to 1</button>
+          <button type="button" className="btn small" disabled={!checked.size} onClick={() => void store.reducePicked()}>Keep only 1</button>
           <button type="button" className="btn small" disabled={!checked.size} onClick={() => void store.removePicked()}>Remove...</button>
           <button type="button" className="btn small" onClick={() => { store.setChecked(new Set()); store.setSelectMode(false); }}>Done</button>
         </div>
@@ -450,7 +450,7 @@ function CardsTab({ actions }: { actions: Record<string, Action> }) {
           return (
             <div key={key} data-key={key} role="option" aria-selected={active} className={active ? "row active" : "row"}
               onClick={(event) => store.pickRow(entry, { ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey })} {...entryMenu(store, entry)}>
-              {selectMode && <input type="checkbox" className="rowcheck" checked={active} readOnly aria-label={`Pick ${entry.name}`} />}
+              {selectMode && <input type="checkbox" className="rowcheck" checked={active} readOnly aria-label={`Select ${entry.name}`} />}
               <Thumb url={entry.image_url} />
               <div className="rowmain">
                 <div className="rowtitle"><b>{entry.name}</b><ManaCost cost={entry.mana_cost} />{entry.custom && <span className="badge custom">Custom</span>}{entry.removed && <RemovedPip onChange={() => changeEntryPrinting(store, entry)} />}<FinishBadge finish={entry.foil} promoTypes={entry.promo_types} />
@@ -464,8 +464,8 @@ function CardsTab({ actions }: { actions: Record<string, Action> }) {
               <Quantity value={entry.quantity} name={entry.name} onChange={(quantity) => void store.setCollectionQuantity(entry, quantity)} />
               <button type="button" className="btn small icon-only" title={`Copy details of ${entry.name}`} aria-label={`Copy details of ${entry.name}`}
                 onClick={(event) => { event.stopPropagation(); copyDialog(store, entry); }}><Icon name="edit" /></button>
-              <button type="button" className="btn small icon-only" title={inPicked(store, [entry]) ? `Move ${checked.size} picked` : `Move ${entry.name}`}
-                aria-label={inPicked(store, [entry]) ? `Move ${checked.size} picked to another collection` : `Move ${entry.name} to another collection`}
+              <button type="button" className="btn small icon-only" title={inPicked(store, [entry]) ? `Move ${checked.size} selected` : `Move ${entry.name}`}
+                aria-label={inPicked(store, [entry]) ? `Move ${checked.size} selected to another collection` : `Move ${entry.name} to another collection`}
                 disabled={(store.collections?.length ?? 0) < 2}
                 onClick={(event) => { event.stopPropagation(); moveDialog(store, inPicked(store, [entry]) ? store.pickedEntries() : [entry]); }}><Icon name="move" /></button>
               <button type="button" className="btn small icon-only" title={`Remove ${entry.name}`} aria-label={`Remove ${entry.name} from collection`}
@@ -494,7 +494,7 @@ function CompletionTab({ current }: { current: Collection }) {
   const store = useApp();
   const report = store.completion;
   if (!current.sets.length) return <NoSets current={current} />;
-  if (!report) return <div className="emptynote">Working out set completion</div>;
+  if (!report) return <div className="emptynote">Calculating set completion</div>;
   const { owned, total } = report.overall;
   const rule = COMPLETION_RULES.find(([id]) => id === report.completion)?.[1];
   const finish = FINISH_RULES.find(([id]) => id === report.finish)?.[1];
@@ -578,7 +578,7 @@ function MissingTab({ current, actions }: { current: Collection; actions: Record
     (!set || card.set_code === set) && (!rarity || card.rarity === rarity) &&
     (!color || (color === "C" ? !card.colors : card.colors.includes(color)))), [report, set, rarity, color]);
   if (!current.sets.length) return <NoSets current={current} />;
-  if (!report) return <div className="emptynote">Working out missing cards</div>;
+  if (!report) return <div className="emptynote">Calculating missing cards</div>;
   return (
     <>
       <div className="filterbar">

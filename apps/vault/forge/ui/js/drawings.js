@@ -192,7 +192,7 @@ function engineeringPages(meshes, title, settings, notes = [], captures = [], fi
       if (line) wrapped.push(line);
       for (const value of wrapped) {
         if (y > height - margin - 16) {
-          page = newPage("Dimension schedule");
+          page = newPage("Table of dimensions");
           y = margin + 23;
         }
         page.texts.push({ x: margin, y, value });
@@ -368,12 +368,12 @@ function showDrawingPage() {
   settings.page = clamp(settings.page, 0, Math.max(0, drawingPages.length - 1));
   const page = drawingPackagePreview?.sheet || drawingPages[settings.page];
   try {
-    $("#drawing-sheet").innerHTML = page ? drawingSVG(page) : esc(drawingPageError || "Select at least one component and one view or dimension schedule.");
+    $("#drawing-sheet").innerHTML = page ? drawingSVG(page) : esc(drawingPageError || "Select at least one component and one view, or the table of dimensions.");
   } catch (error) {
     $("#drawing-sheet").textContent = error.message;
   }
   $$("[data-drawing-page]").forEach((select) => {
-    select.innerHTML = (drawingPackagePreview ? '<option value="" selected>Custom package preview</option>' : "") + drawingPageOptions();
+    select.innerHTML = (drawingPackagePreview ? '<option value="" selected>My pages preview</option>' : "") + drawingPageOptions();
     if (drawingPackagePreview) select.value = "";
   });
   $$("[data-drawing-page-button]").forEach((button) => button.classList.toggle("on", Number(button.dataset.drawingPageButton) === settings.page));
@@ -443,7 +443,7 @@ function refreshDrawingPages(updateProperties = true) {
   } catch (e) {
     drawingPageError = e.message;
   }
-  $("#drawing-controls").innerHTML = `<label>Page <select data-drawing-page aria-label="Drawing page"></select></label><label>Zoom (%) <input id="drawing-zoom" type="number" min="10" max="800" step="10" value="100"></label><button type="button" class="btn" id="drawing-fit">Fit page</button><button type="button" class="btn" data-drawing-add-page>Add this page to drawing list</button>`;
+  $("#drawing-controls").innerHTML = `<label>Page <select data-drawing-page aria-label="Drawing page"></select></label><label>Zoom (%) <input id="drawing-zoom" type="number" min="10" max="800" step="10" value="100"></label><button type="button" class="btn" id="drawing-fit">Fit page</button><button type="button" class="btn" data-drawing-add-page>Add this page to My pages</button>`;
   $("#drawing-fit").onclick = fitDrawingSheet;
   $("#drawing-zoom").onchange = (e) => {
     drawingZoom = clamp(num(e.target.value, 100), 10, 800);
@@ -484,13 +484,13 @@ function renderDrawingProperties() {
   const components = drawingData?.project === PROJECT ? drawingData.components : [];
   root.innerHTML = `<details open><summary>Page setup</summary>${select("Paper size", "paper", Object.entries(DRAWING_PAPERS).map(([key, paper]) => [key, paper[0]]))}${select("Orientation", "orientation", [["landscape", "Landscape"], ["portrait", "Portrait"]])}${number("Margins (mm)", "margin", 5, 40, 1)}</details>
     <details open><summary>Drawing scale</summary>${select("Scale", "scale", [["auto", "Automatic fit"], ["1", "1:1"], ["0.5", "1:2"], ["0.25", "1:4"], ["0.1", "1:10"]])}</details>
-    <details open><summary>Contents</summary>${select("Scope", "scope", DRAWING_SCOPES, "drawing-scope")}
+    <details open><summary>Contents</summary>${select("What to draw", "scope", DRAWING_SCOPES, "drawing-scope")}
     <details><summary>Components</summary>${components.map((mesh, i) => `<label class="drawing-choice"><input type="checkbox" data-drawing-part="${i}" data-part-key="${esc(drawingPartKey(mesh))}" ${settings.excluded.includes(drawingPartKey(mesh)) ? "" : "checked"}>${esc(mesh.drawingGroup + " / " + mesh.name)}</label>`).join("")}</details>
     ${DRAWING_VIEWS.map((name) => `<label class="drawing-choice"><input type="checkbox" data-drawing-view="${name}" ${settings.views.includes(name) ? "checked" : ""}>${name}</label>`).join("")}
-    ${select("Section axis", "axis", [[0, "X"], [1, "Y"], [2, "Z"]], "drawing-axis")}${number("Section position (mm)", "offset", -1e4, 1e4, 0.1)}${checkbox("Dimension schedule", "schedule")}</details>
+    ${select("Section axis", "axis", [[0, "X"], [1, "Y"], [2, "Z"]], "drawing-axis")}${number("Section position (mm)", "offset", -1e4, 1e4, 0.1)}${checkbox("Table of dimensions", "schedule")}</details>
     <details open><summary>Pages</summary><div id="drawing-page-tree">${drawingPages.map((page, i) => `<button type="button" class="btn small" data-drawing-page-button="${i}">${i + 1}. ${esc(page.name)}</button>`).join("")}</div><div id="drawing-package-pages"></div></details>
     <details open><summary>Dimensions</summary>${checkbox("Show dimensions", "dimensions")}${number("Decimal places", "precision", 0, 4, 1)}</details>
-    <details open><summary>Export</summary>${select("Format", "exportFormat", [["pdf", "PDF"], ["svg", "SVG"], ["dxf", "DXF"], ["png", "PNG"]])}${select("Pages", "exportScope", [["current", "Current page"], ["custom", "Custom package"], ["selected", "Selected pages"], ["all", "All pages"]])}<button type="button" class="btn" data-drawing-export>Export drawing</button></details>`;
+    <details open><summary>Export</summary>${select("Format", "exportFormat", [["pdf", "PDF"], ["svg", "SVG"], ["dxf", "DXF"], ["png", "PNG"]])}${select("Pages", "exportScope", [["current", "Current page"], ["custom", "My pages"], ["selected", "Selected pages"], ["all", "All pages"]])}<button type="button" class="btn" data-drawing-export>Export drawing</button></details>`;
   if (existing) existing.replaceWith(root);
   else container.appendChild(root);
   renderDrawingPackage();
@@ -500,7 +500,7 @@ function renderDrawingPackage() {
   const list = $("#drawing-package-pages");
   if (!list) return;
   const entries = drawingSettings().packagePages;
-  list.innerHTML = entries.length ? '<h4>Custom drawing package</h4>' + entries.map((entry, index) => {
+  list.innerHTML = entries.length ? '<h4>My pages</h4>' + entries.map((entry, index) => {
     const scope = DRAWING_SCOPES.find(([key]) => key === entry.layout.scope)[1];
     const name = entry.capture ? "Assembly view / " + entry.capture.title :
       scope + " / " + entry.name + (entry.occurrence ? " " + (entry.occurrence + 1) : "");
@@ -545,7 +545,7 @@ async function addAssemblyDrawingPage(button) {
     settings.page = captures - 1;
     saveDrawingSettings();
     renderDrawingProperties();
-    flash("Added assembly view " + captures + " to the drawing list.");
+    flash("Added assembly view " + captures + " to My pages.");
   } finally {
     button.disabled = false;
   }
@@ -605,7 +605,7 @@ document.addEventListener("click", (e) => {
     saveDrawingSettings();
     if (capture) refreshDrawingPages(false);
     renderDrawingPackage();
-    flash("Added " + page.name + " to the drawing list.");
+    flash("Added " + page.name + " to My pages.");
   }
   const action = e.target.closest("[data-package-action]");
   if (action) {
@@ -714,7 +714,7 @@ async function exportDrawingPages() {
     pages.push(...entries.map(entry => packageDrawingSheet(entry, data)));
   }
   if (!pages.length) {
-    flash(settings.exportScope === "selected" ? "Select at least one custom drawing page to export." :
+    flash(settings.exportScope === "selected" ? "Select at least one page in My pages to export." :
       "No drawing pages to export.");
     return;
   }

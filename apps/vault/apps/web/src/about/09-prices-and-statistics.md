@@ -18,7 +18,7 @@ Each is kept for regular, foil and etched where the store lists it. A store's cu
 
 ## Main price source
 
-**Main price source...** in the View menu chooses, for your account, the store every price and value uses: TCGplayer (the default), Card Kingdom, CardSphere or Scryfall. It drives collection values, statistics, deck values, Purchases (Value now, Pulled value, Expected value), trades, the print list and sorting and searching by price. Cardmarket and Cardhoarder are shown in the card page's Prices table and chart only, since their prices are not in US dollars.
+**Main price source...** in the View menu chooses, for your account, the store every price and value uses: TCGplayer (the default), Card Kingdom, CardSphere or Scryfall. It drives collection values, statistics, deck values, Purchases (Value now, Value of all pulls today, Expected value), trades, the print list and sorting and searching by price. Cardmarket and Cardhoarder are shown in the card page's Prices table and chart only, since their prices are not in US dollars.
 
 When the main source has no price for a printing and finish, the next of TCGplayer, Scryfall, Card Kingdom and CardSphere with a price is used. The card page's Prices table shows which store each price comes from. Value when pulled and Value when added keep the price they were saved with; changing the main source does not change them.
 

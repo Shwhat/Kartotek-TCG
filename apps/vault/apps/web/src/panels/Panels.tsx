@@ -29,7 +29,7 @@ function SearchVisibilityChoices() {
     <>
       <div><label><input type="checkbox" checked={store.prefs.searchVisibility.spoilers}
         onChange={(event) => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, spoilers: event.target.checked } })} /> Show unreleased printings</label></div>
-      {([["magic", "Magic universe"], ["beyond", "Universes Beyond"], ["unclassified", "Unclassified"]] as const).map(([key, label]) => (
+      {([["magic", "Magic sets"], ["beyond", "Universes Beyond"], ["unclassified", "Custom and other cards"]] as const).map(([key, label]) => (
         <div key={key}><label><input type="checkbox" checked={store.prefs.searchVisibility[key]}
           onChange={(event) => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, [key]: event.target.checked } })} /> {label}</label></div>
       ))}
@@ -71,17 +71,17 @@ export function FiltersPanel({ actions }: { actions: Record<string, Action> }) {
     <div className="pbody">
       <div className="fltscope" role="status">Filtering: <b>{SCOPE_NAMES[store.filterScope]}</b></div>
       <details className="pgrp">
-        <summary>Personal search visibility</summary>
+        <summary>Show in search results</summary>
         <p className="note">Applies to card searches and printing choices, not cards already in your collections or decks.</p>
         <label><input type="checkbox" checked={store.searchVisibilityBypass} onChange={(event) => store.setSearchVisibilityBypass(event.target.checked)} /> Temporarily show all printings</label>
         <p className="note">The temporary bypass lasts until you reload or close the app. Your other choices follow your account.</p>
         <SearchVisibilityChoices />
       </details>
       <div className="pgrp">
-        <div className="prow"><label htmlFor="flt-syntax-mode">Syntax source</label>
-          <Picker id="flt-syntax-mode" label="Syntax source" value={filters.syntaxMode} onChange={(value) => set({ syntaxMode: value === "online" ? "online" : "" })}
-            options={choices([["", "Local"], ["online", "Scryfall online"]])} /></div>
-        <div className="prow"><label htmlFor="flt-syntax">Search syntax</label>
+        <div className="prow"><label htmlFor="flt-syntax-mode">Search in</label>
+          <Picker id="flt-syntax-mode" label="Search in" value={filters.syntaxMode} onChange={(value) => set({ syntaxMode: value === "online" ? "online" : "" })}
+            options={choices([["", "Kartotek"], ["online", "Scryfall"]])} /></div>
+        <div className="prow"><label htmlFor="flt-syntax">Advanced search</label>
           <input id="flt-syntax" value={filters.syntaxMode === "online" ? syntaxDraft : filters.syntax} placeholder="t:dragon mv<=5"
             onChange={(event) => { if (filters.syntaxMode === "online") setSyntaxDraft(event.target.value); else set({ syntax: event.target.value }); }}
             onKeyDown={(event) => { if (filters.syntaxMode === "online" && event.key === "Enter") set({ syntax: syntaxDraft }); }} /></div>
@@ -117,11 +117,11 @@ export function FiltersPanel({ actions }: { actions: Record<string, Action> }) {
       <div className="pgrp">
         <h4>Printing</h4>
         <div className="prow"><label htmlFor="flt-pricemin">Price</label><span className="rangebox">{number("priceMin", "Min", "0.01")}{number("priceMax", "Max", "0.01")}</span></div>
-        <div className="prow"><label htmlFor="flt-made">Made in</label>{choose("made", [["", "Any finish"], ["foil", "Foil"], ["etched", "Etched"], ["nonfoil", "Regular"]], "Made in")}</div>
+        <div className="prow"><label htmlFor="flt-made">Finish</label>{choose("made", [["", "Any finish"], ["foil", "Foil"], ["etched", "Etched"], ["nonfoil", "Regular"]], "Finish")}</div>
         <div className="prow"><label htmlFor="flt-foiltype">Foil type</label>{choose("foilType", [["", "Any foil"], ...Object.entries(SPECIAL_FOILS).sort((a, b) => a[1].localeCompare(b[1]))], "Foil type")}</div>
         <div className="prow"><label htmlFor="flt-frame">Frame</label>{choose("frame", [["", "Any frame"], ["fullart", "Full art"], ["borderless", "Borderless"], ["showcase", "Showcase"], ["extendedart", "Extended art"], ["promo", "Promo"]], "Frame")}</div>
         <div className="prow"><label htmlFor="flt-yearmin">Released</label><span className="rangebox">{number("yearMin", "From year")}{number("yearMax", "To year")}</span></div>
-        <div className="prow"><label htmlFor="flt-owned">Owned</label>{choose("owned", [["", "Owned or not"], ["owned", "Owned"], ["notowned", "Not owned"]], "Owned")}</div>
+        <div className="prow"><label htmlFor="flt-owned">Owned</label>{choose("owned", [["", "Any"], ["owned", "Owned"], ["notowned", "Not owned"]], "Owned")}</div>
       </div>
       <div className="pgrp">
         <h4>Mana value</h4>

@@ -159,7 +159,7 @@ function OpenProduct({ item, close, changed }: { item: Item; close: () => void; 
     {keepPacks && <p className="note">Only add cards outside those sealed packs. Open the packs separately to record their pulls.</p>}
     <p className="note">Only the confirmed cards below are added. Random pulls must be entered or copied from the scanned list.</p>
     <div className="btnrow">
-      {item.sealedId && <button type="button" className="btn small" disabled={busy || previewed} onClick={() => void preview()}>{previewed ? "Fixed contents added" : "Add fixed contents preview"}</button>}
+      {item.sealedId && <button type="button" className="btn small" disabled={busy || previewed} onClick={() => void preview()}>{previewed ? "Known contents added" : "Add known contents"}</button>}
       <button type="button" className="btn small" onClick={() => setFinding(!finding)}>Find cards...</button>
       <button type="button" className="btn small" disabled={!store.scanItems.length} onClick={() => {
         const scanned = store.scanItems.filter((scan) => !scan.proxy).map((scan) => ({
@@ -206,10 +206,10 @@ function SplitPurchase({ item, close, changed }: { item: Item; close: () => void
   };
   return <div className="purchaseedit">
     {error && <p className="note err" role="alert">{error}</p>}
-    <p>Separate the product into sealed packs without opening the packs. The purchase quantities update automatically.</p>
-    <div className="prow"><label htmlFor="split-count">Products to separate</label><input id="split-count" type="number" className="num" min={1} max={item.quantity} value={count} onChange={(event) => setCount(event.target.value)} />
+    <p>Split the product into sealed packs without opening the packs. The purchase quantities update automatically.</p>
+    <div className="prow"><label htmlFor="split-count">Products to split</label><input id="split-count" type="number" className="num" min={1} max={item.quantity} value={count} onChange={(event) => setCount(event.target.value)} />
       <span className="sub">{item.packs} packs each</span></div>
-    <div className="btnrow end"><button type="button" className="btn primary" disabled={busy} onClick={() => void split()}>Keep packs sealed</button></div>
+    <div className="btnrow end"><button type="button" className="btn primary" disabled={busy} onClick={() => void split()}>Split into packs</button></div>
   </div>;
 }
 
@@ -256,7 +256,7 @@ export function SealedInventory({ collectionId }: { collectionId: string }) {
         <button type="button" className="btn small" disabled={!item.quantity && !(item.packsLeft && item.packsLeft > 0)}
           onClick={() => item.purchaseId ? void openPurchase(item) : customDialog(`Open ${item.name}`, (close) => <OpenProduct item={item} close={close} changed={changed} />, 760, "Cancel")}>Open...</button>
         {item.purchaseId && item.packs > 0 && item.quantity > 0 && <button type="button" className="btn small"
-          onClick={() => customDialog(`Separate ${item.name}`, (close) => <SplitPurchase item={item} close={close} changed={changed} />, 520, "Cancel")}>Keep packs sealed...</button>}
+          onClick={() => customDialog(`Split ${item.name} into packs`, (close) => <SplitPurchase item={item} close={close} changed={changed} />, 520, "Cancel")}>Split into packs...</button>}
         {!item.purchaseId && <button type="button" className="btn small" onClick={() => customDialog("Edit sealed product", (close) => <ProductEditor collectionId={collectionId} item={item} close={close} changed={changed} />, 620, "Cancel")}>Edit...</button>}
         <button type="button" className="btn small" onClick={() => void remove(item)}>{item.purchaseId ? "Unlink..." : "Remove..."}</button>
       </div>

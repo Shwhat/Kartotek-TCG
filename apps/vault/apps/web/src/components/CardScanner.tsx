@@ -645,7 +645,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
               <Icon name="listin" />{count > 0 && <span className="cbadge">{count}</span>}
             </button>
           )}
-          <button type="button" className={camera.torch ? "scantool on" : "scantool"} aria-label="Torch" title="Torch"
+          <button type="button" className={camera.torch ? "scantool on" : "scantool"} aria-label="Flashlight" title="Flashlight"
             aria-pressed={camera.torch} disabled={!camera.ready} onClick={() => void camera.toggleTorch()}>
             <Icon name="torch" />
           </button>
@@ -832,7 +832,7 @@ function ScanSettingRows() {
   );
   return (
     <>
-      {check("scanQuick", "Quick mode (takes the likeliest printing)")}
+      {check("scanQuick", "Quick mode (picks the most likely printing)")}
       {check("scanSounds", "Play sounds")}
       {check("scanVibrate", "Vibrate")}
       {check("scanProxy", "Mark as proxy")}
@@ -886,8 +886,8 @@ function NextStrip() {
   const last = store.scanItems[0] ?? null;
   return (
     <div className="scanstrip" role="group" aria-label="Next scans">
-      <button type="button" className={prefs.scanFoil ? "on" : ""} aria-pressed={prefs.scanFoil} title="Normal or foil for the next scans"
-        onClick={() => store.setPrefs({ scanFoil: !prefs.scanFoil })}>{prefs.scanFoil ? "Foil" : "Normal"}</button>
+      <button type="button" className={prefs.scanFoil ? "on" : ""} aria-pressed={prefs.scanFoil} title="Regular or foil for the next scans"
+        onClick={() => store.setPrefs({ scanFoil: !prefs.scanFoil })}>{prefs.scanFoil ? "Foil" : "Regular"}</button>
       <Picker label="Condition for the next scans" value={prefs.scanCondition} onChange={(value) => store.setPrefs({ scanCondition: value })}
         options={CONDITIONS.map(([code, name]) => ({ value: code, label: code, detail: name }))} />
       <Picker label="Language for the next scans" value={prefs.scanLanguage} onChange={(value) => store.setPrefs({ scanLanguage: value })}
@@ -907,7 +907,7 @@ async function editItem(store: Store, item: ScanItem) {
   }
   dialog(`Edit ${item.card.name}`, [
     ["quantity", "Quantity", String(item.quantity), "number"],
-    ["finish", "Finish", item.foil ? "foil" : "regular", "select", [["regular", "Normal"], ["foil", "Foil"]]],
+    ["finish", "Finish", item.foil ? "foil" : "regular", "select", [["regular", "Regular"], ["foil", "Foil"]]],
     ["printing", "Printing", item.card.id, "select", printings.map((card): [string, string] => [card.id, `${card.set_name} (${printingLabel(card)})${card.released_at ? `, ${card.released_at.slice(0, 4)}` : ""}`])],
     ["condition", "Condition", item.condition ?? "NM", "select", CONDITIONS],
     ["language", "Language", item.language ?? "en", "select", LANGUAGES],
@@ -921,7 +921,7 @@ async function editItem(store: Store, item: ScanItem) {
     const card = printings.find((option) => option.id === values.printing) ?? item.card;
     const foil = values.finish === "foil";
     if (!hasFinish(card, foil)) {
-      store.flash(`${printingLabel(card)} is not printed in ${foil ? "foil" : "a normal finish"}`, "err");
+      store.flash(`${printingLabel(card)} is not printed in ${foil ? "foil" : "a regular finish"}`, "err");
       return false;
     }
     store.updateScanItem(item.key, { quantity, card, foil, condition: String(values.condition), language: String(values.language), proxy: values.proxy === true });
@@ -1012,7 +1012,7 @@ function ScanList({ onClose }: { onClose?: () => void }) {
             {item.card.image_url ? <img className="thumb-img" src={item.card.image_url} alt="" /> : <span className="thumb-img none">No image</span>}
             <div className="scanrowtext">
               <b>{item.quantity}x {item.card.name}</b>
-              <span>{item.card.set_name} {printingLabel(item.card)} {item.foil ? <span className="badge foil">Foil</span> : <span className="badge">Normal</span>}
+              <span>{item.card.set_name} {printingLabel(item.card)} {item.foil ? <span className="badge foil">Foil</span> : <span className="badge">Regular</span>}
                 {item.condition && item.condition !== "NM" && <span className="badge">{item.condition}</span>}
                 {item.language && item.language !== "en" && <span className="badge">{item.language.toUpperCase()}</span>}
                 {item.proxy && <span className="badge proxy">PROXY</span>}</span>
