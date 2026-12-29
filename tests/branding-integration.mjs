@@ -109,7 +109,7 @@ try {
   const theme = label => page.locator('#dropdown .dd').filter({has:page.getByText(label,{exact:true})});
   const openView = () => page.locator('#titlebar .mbtn').getByText('View',{exact:true}).click();
   const frame = page.frameLocator('iframe[title="Forge project editor"]');
-  await frame.locator('#props details').first().waitFor();
+  await frame.locator('#props .srow2').first().waitFor();
   for (const [mode,label] of [['dark','Dark'],['light','Light'],['system','System'],['plain-system','Kartotek colors'],['plain-dark','Dark'],['plain-light','Light'],['light','Kartotek colors'],['system','System']]) {
     await openView();
     await theme(label).click();
@@ -127,7 +127,7 @@ try {
   await page.emulateMedia({colorScheme:'light'});
   await frame.locator('html[data-theme=light]').waitFor();
   await page.reload();
-  await frame.locator('#props details').first().waitFor();
+  await frame.locator('#props .srow2').first().waitFor();
   await openView();
   for (const [label,on] of [['Light',false],['Dark',false],['System',true],['Kartotek colors',true]])
     assert.equal((await theme(label).locator('.ck').innerText()).trim() !== '',on,label);
