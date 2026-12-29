@@ -5,7 +5,7 @@ Purchases records everything bought, sold and traded, and shows the gain or loss
 ## Opening Purchases
 
 - **Purchases** is a mode tab after Proxies (key **6**), and **Purchases view** is in the View menu.
-- On a phone, **Purchases** is a button on the Home screen and an item in the Menu's View section. The bottom bar stays as it is.
+- On a phone, **Purchases** is a button on the Home screen and an item in the Menu's View section.
 
 The view has two tabs and an entry page:
 

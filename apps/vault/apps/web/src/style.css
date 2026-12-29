@@ -633,6 +633,9 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .hometile:disabled{cursor:default}
 .homeacts{margin:12px 0;flex-wrap:wrap}
 .homeacts .btn{display:inline-flex;align-items:center;gap:6px}
+.homeparts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.homeparts .homepart{flex:1 1 30%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:68px;font-size:13px}
+.homepart .ico{width:26px;height:26px}
 .homesec{margin-top:14px}
 .homesec h4{margin:0 0 6px}
 .homecolumns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
