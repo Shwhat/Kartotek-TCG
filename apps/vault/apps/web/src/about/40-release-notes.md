@@ -1,5 +1,11 @@
 # Release notes
 
+## Reopening cards and a steadier Library
+
+- In the Android app and on a narrow screen, you can open the same card again right after closing it. This works in Collection, Decks and Search.
+- Closing a card in the Library brings you back to the same place, with your filters and the cards you had loaded. The Library no longer loads again each time.
+- Press **Library** while you are already in it to clear its filters.
+
 ## Documents in the Wiki
 
 - **Upload document...** in the Wiki adds PDFs, Word files and any other files, up to 100 MB each. You can also drag files onto the list of pages.

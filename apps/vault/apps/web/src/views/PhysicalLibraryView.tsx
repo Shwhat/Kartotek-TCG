@@ -1,6 +1,6 @@
 import { StorageTools } from "./StorageTools";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { request } from "../api";
+import { changeCount, request } from "../api";
 import { closeDialog, confirmDialog, customDialog } from "../components/Dialog";
 import { CardFrame } from "../components/CardFrame";
 import { BarOptions, cardGridColumns, LayoutRows } from "../components/Options";
@@ -8,6 +8,7 @@ import { CountPip, FinishPip, PricePip } from "../components/CardMarks";
 import { ManaCost } from "../components/GroupedList";
 import { Thumb } from "./Views";
 import { choices, Picker } from "../components/Picker";
+import { useKept, useKeptScroll } from "../kept";
 import { useApp } from "../store";
 import { conditionName, copyPrice, finishLabel, languageName } from "../types";
 import { finishName } from "../components/CardMarks";
@@ -20,13 +21,17 @@ import {
 const COLORS: Array<[string, string]> = [["", "All colors"], ["W", "White"], ["U", "Blue"], ["B", "Black"], ["R", "Red"], ["G", "Green"], ["M", "Multicolor"], ["C", "Colorless"], ["L", "Lands"]];
 const CURVES: Array<[string, string]> = [["", "All mana values"], ["0-1", "0-1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6+", "6+"]];
 
+/** The Library as it was last loaded, so closing a card page shows it again at once. In memory only: signing out reloads the page. */
+let held: { data: PhysicalLibrary; changes: number; at: number } | null = null;
+const HELD_FRESH = 60_000;
+
 export function PhysicalLibraryView() {
   const store = useApp();
-  const [data, setData] = useState<PhysicalLibrary | null>(null);
+  const [data, setData] = useState<PhysicalLibrary | null>(() => held?.data ?? null);
   const [error, setError] = useState("");
-  const [filters, setFilters] = useState<LibraryFilters>(EMPTY_LIBRARY_FILTERS);
-  const [limit, setLimit] = useState(60);
-  const [page, setPage] = useState(0);
+  const [filters, setFilters] = useKept<LibraryFilters>("library:filters", EMPTY_LIBRARY_FILTERS);
+  const [limit, setLimit] = useKept("library:limit", 60);
+  const [page, setPage] = useKept("library:page", 0);
   const layout = store.phone ? store.prefs.libraryLayoutPhone : store.prefs.libraryLayout;
   const [settings, setSettings] = useState(false);
   const [notice, setNotice] = useState("");
@@ -35,22 +40,30 @@ export function PhysicalLibraryView() {
   const generation = useRef(0);
   const reload = useCallback(async () => {
     const current = ++generation.current;
+    const changes = changeCount();
     try {
       const next = await request<PhysicalLibrary>("/api/physical-library");
-      if (current === generation.current) { setData(next); setError(""); }
+      if (current === generation.current) {
+        held = { data: next, changes, at: Date.now() };
+        setData(next);
+        setError("");
+      }
     } catch (reason) {
       if (current === generation.current) {
+        held = null;
         setData(null);
         setError(reason instanceof Error ? reason.message : "Could not load the physical Library.");
       }
     }
   }, []);
   useEffect(() => {
-    void reload();
+    // back from a card page: the cards already show, and are loaded again behind them only when something may have changed
+    if (!held || held.changes !== changeCount() || Date.now() - held.at > HELD_FRESH) void reload();
     const changed = () => {
       const entryEditor = document.querySelector("dialog#dlg .library-editor");
       if (editing.current || entryEditor) setNotice("Library data changed or access was refreshed. Unsaved editors were closed; reopen them to review and reapply your changes.");
       if (entryEditor) closeDialog();
+      held = null;
       setData(null);
       void reload();
     };
@@ -63,7 +76,16 @@ export function PhysicalLibraryView() {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [reload]);
-  useEffect(() => { setPage(0); setLimit(60); }, [filters, layout]);
+  // other filters or another layout start at the first cards; opening the Library again does not
+  const listed = useRef({ filters, layout });
+  useEffect(() => {
+    if (listed.current.filters === filters && listed.current.layout === layout) return;
+    listed.current = { filters, layout };
+    setPage(0);
+    setLimit(60);
+  }, [filters, layout, setPage, setLimit]);
+  const viewRef = useRef<HTMLElement>(null);
+  useKeptScroll("library:list", viewRef, data !== null);
   const collections = data?.collections ?? [];
   const collectionMap = useMemo(() => new Map(collections.map((collection) => [collection.id, collection])), [data]);
   const taxonomy = collections.find((collection) => collection.id === filters.collection)?.taxonomy ?? defaultTaxonomy();
@@ -83,7 +105,7 @@ export function PhysicalLibraryView() {
     <label>{label}<Picker label={label} value={filters[key]} options={choices(options)} onChange={(value) => setFilter(key, value)} /></label>
   );
   return (
-    <section className="view physical-library" id="view-library">
+    <section className="view physical-library" id="view-library" ref={viewRef}>
       <header className="library-head">
         <h2>Physical Library</h2>
         <StorageTools initial={filters.collection} refresh={reload} />
