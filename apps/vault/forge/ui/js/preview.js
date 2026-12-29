@@ -152,8 +152,7 @@ function refreshPreviewPlacement() {
   if (!PROJECT) return;
   if (MODEL?.kind === "drawers") MESHES = drawerPreviewMeshes(MODEL, L.drawers, PROJECT.preview);
   if (VIEW_MODEL?.kind !== "drawers") return;
-  VIEW_MESHES = drawerPreviewMeshes(VIEW_MODEL, VIEW_DOC.drawers, PROJECT.preview);
-  if (workViewKind() === "drawers") VIEW_MESHES = VIEW_MESHES.filter((mesh) => !mesh.key.startsWith("label-") && mesh.role !== "divider");
+  VIEW_MESHES = shownDrawerMeshes(drawerPreviewMeshes(VIEW_MODEL, VIEW_DOC.drawers, PROJECT.preview), VIEW_MODEL, VIEW_DOC.drawers);
   draw2D();
   if (!V3.group) {
     draw3D();

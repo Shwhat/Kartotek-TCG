@@ -461,7 +461,7 @@ export function useActions(store: Store): Record<string, Action> {
       "panel.card": panelAction("card"),
       "panel.decklist": panelAction("decklist"),
       "panel.review": panelAction("review"),
-      ...(isApp() ? {} : { "panel.sets": panelAction("sets"), "panel.properties": panelAction("properties"), "panel.saved": panelAction("saved") }),
+      ...(isApp() ? {} : { "panel.sets": panelAction("sets"), "panel.properties": panelAction("properties"), "panel.saved": panelAction("saved"), "panel.preview": panelAction("preview") }),
       "workspace.save": {
         label: "Save workspace...", short: "Save workspace", icon: "workspace",
         run: () => dialog("Save workspace", [["name", "Workspace name", PRESET_NAMES.includes(workspace) ? "" : workspace]], (values) => {

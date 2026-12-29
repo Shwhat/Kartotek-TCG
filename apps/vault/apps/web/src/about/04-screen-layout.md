@@ -142,7 +142,7 @@ On a phone and in the Android app, the card page shows the card's full image and
 | Card | The selected card: image, name (with FOIL, ETCHED or Upgrade wanted for the selected copy or deck card), type, add buttons, mana cost, mana value, power and toughness, rules text, printing, prices, ownership and wishlist copies. Expand **Format legality**, **Rulings**, **Versions**, **Store prices**, **Price history**, **Found in**, or **Printed text and leadership** for the same data and actions as the phone card page. Network data loads when opened and offers retry on errors. Missing legality data is reported as unavailable. Selecting a version browses it in the panel without changing the selected collection or deck card; **Back to selected card** returns. Phones use the card page instead. |
 | Deck list | The open deck in compact form by zone, with FOIL, ETCHED, Upgrade wanted and Missing marks, plus and minus buttons, the deck card menu on right-click, and the All, Commander, Main, Sideboard and Maybe buttons: each shows only that zone and is where Add puts cards (All shows every zone and adds to Main) |
 | Import review | The rows skipped by the latest import or import preview, with row number, card name and reason, and **Clear** |
-| Sets, Properties, Saved labels | The panels of the open Forge project, on the Forge tab only. See [Forge screen](/about/forge-screen) |
+| Sets, Properties, Saved labels, Preview options | The panels of the open Forge project, on the Forge tab only. See [Forge screen](/about/forge-screen) |
 
 ### Moving and arranging panels
 

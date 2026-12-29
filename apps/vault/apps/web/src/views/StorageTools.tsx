@@ -14,13 +14,16 @@ type Draft={collectionId:string;collectionRevision:string;moves:Array<{
   rowId:string;rowRevision:string;allocationRevision:string;source:Endpoint;destination:Endpoint;quantity:number
 }>};
 type Review={draft:Draft;key:string;remaining:number};
-type Props={initial?:string;editor?:Editor;disabled?:boolean;refresh?:()=>void};
+type Props={initial?:string;editor?:Editor;disabled?:boolean;refresh?:()=>void;
+  /** In Forge a menu opens this instead of a button. */
+  open?:boolean;setOpen?:(open:boolean)=>void};
 const pointer="kartotek.storage.selection";
 const base="/api/v1/storage";
 const empty="Unassigned";
 
 export function StorageTools(props:Props){
-  const [open,setOpen]=useState(false);
+  const [shown,setShown]=useState(false);
+  const open=props.open??shown, setOpen=props.setOpen??setShown;
   const [selection,setSelection]=useState<{snapshotId:string;rowId:string;source?:string}>();
   useEffect(()=>{
     if(!props.editor) return;
@@ -34,11 +37,9 @@ export function StorageTools(props:Props){
         }
       }
     } catch { /* A blocked browser store still permits manual selection. */ }
-  },[props.editor]);
+  },[props.editor,setOpen]);
   return <>
-    <button type="button" className="btn" disabled={props.disabled} onClick={()=>setOpen(true)}>
-      {props.editor?"Collection labels":"Storage & labels"}
-    </button>
+    {!props.editor&&<button type="button" className="btn" disabled={props.disabled} onClick={()=>setOpen(true)}>Storage & labels</button>}
     {open&&!props.disabled&&<StorageDialog {...props} selection={selection} close={()=>{setOpen(false);setSelection(undefined);}}/>}
   </>;
 }
@@ -208,7 +209,7 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
   }
   return <dialog ref={modal} className="storage-tools" aria-label="Storage and labels" onClose={event=>{if(!event.currentTarget.open)close();}}
     onCancel={event=>{if(busy)event.preventDefault();}}>
-    <div className="dlghead">{editor?"Collection labels":"Storage & labels"}</div>
+    <div className="dlghead">{editor?"Labels from a collection":"Storage & labels"}</div>
     <div className="storage-content">
       <fieldset disabled={busy}>
         {collections.length>0&&<div className="storage-line">

@@ -3,7 +3,7 @@ import type { View } from "./types";
 
 export type PanelId = "filters" | "collections" | "decks" | "card" | "decklist" | "review" | ForgePanelId;
 /** The panels of the open Forge project. They are shown in the Forge tab only. */
-export type ForgePanelId = "sets" | "properties" | "saved";
+export type ForgePanelId = "sets" | "properties" | "saved" | "preview";
 export type AreaId = "left" | "right" | "bottom";
 
 export const PANELS: Record<PanelId, { title: string; icon: string }> = {
@@ -16,8 +16,9 @@ export const PANELS: Record<PanelId, { title: string; icon: string }> = {
   sets: { title: "Sets", icon: "star" },
   properties: { title: "Properties", icon: "sliders" },
   saved: { title: "Saved labels", icon: "tag" },
+  preview: { title: "Preview options", icon: "eye" },
 };
-export const FORGE_PANELS: readonly PanelId[] = ["sets", "properties", "saved"] satisfies ForgePanelId[];
+export const FORGE_PANELS: readonly PanelId[] = ["sets", "properties", "saved", "preview"] satisfies ForgePanelId[];
 export const PANEL_IDS = Object.keys(PANELS) as PanelId[];
 
 export type Group = { id: string; panels: PanelId[]; active: PanelId; weight: number };
@@ -189,6 +190,11 @@ export function openPanel(layout: Layout, panel: PanelId): Layout {
   const home: AreaId = ["filters", "decks", "collections", "sets"].includes(panel) ? "left" : panel === "review" || panel === "saved" ? "bottom" : "right";
   const next = clone(layout);
   const first = next[home].columns[0]?.groups[0];
+  // under the panels there, so that Properties stays in view
+  if (first && panel === "preview") {
+    next[home].columns[0]!.groups.push(group([panel]));
+    return next;
+  }
   if (first) {
     first.panels.push(panel);
     first.active = panel;

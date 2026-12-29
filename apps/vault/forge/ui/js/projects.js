@@ -94,6 +94,7 @@ function applyProjectDrawerDefaults(doc) {
   // the hardware minimum follows the front edge size
   d.housingRearWall=Math.max(d.drawerRearWall,drawerHardwareRearMinimum(d));
   // without rounding remainders, so that the depth fields show 100 and later edits keep the depth
+  placeDrawerMagnets(d);
   syncDrawerDepth(d); d.depth=r2(d.depth); d.housingDepth=r2(d.housingDepth); d.assemblyDepth=r2(d.assemblyDepth);
   validateDrawerSystem(d);
   return doc;

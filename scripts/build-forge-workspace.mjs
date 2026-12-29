@@ -69,12 +69,12 @@ const narrowLayout = `
   @media (max-width:900px) {
     :root:not(.placed) #main {flex-direction:column; overflow-y:auto; overflow-x:hidden}
     :root:not(.placed) #dockmid {order:-2;flex:none;height:max(470px,75vh)}
-    :root:not(.placed) #props {order:-1}
-    :root:not(.placed) :is(#setspanel,#props) {width:100%;height:65vh;border:0}
+    :root:not(.placed) :is(#preview-options,#props) {order:-1}
+    :root:not(.placed) :is(#setspanel,#props,#preview-options) {width:100%;height:65vh;border:0}
     :root:not(.placed) #labelspanel {height:130px}
     :root:not(.placed) .panel::before {content:attr(data-title);display:block;padding:6px 10px;font-weight:600;border-bottom:1px solid var(--line)}
+    :root:not(.placed) #preview-options::before {content:none}
     #workhead {flex-wrap:wrap;gap:4px}
-    #workviews {overflow:auto;max-width:100%}
     dialog {max-width:95vw}
     #status {overflow-x:auto}
   }

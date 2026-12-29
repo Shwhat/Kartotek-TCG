@@ -1,6 +1,6 @@
 const LABEL = { size: { preset: 'custom', w: 76, h: 100, t: 1.6, r: 0.99, edge: 'round', edgeR: 0.0024 }, margin: 6.43, gap: 2.75, sink: 0.4, text: 6.43 };
 const DIVIDER = { size: { preset: 'custom', w: 80, h: 87, t: 2, r: 0.55, edge: 'none', edgeR: 0.4 }, margin: 1.5, gap: 2, sink: 0.2407, text: 7 };
-const DRAWERS = { width: 76.7, depth: 77.05, height: 65, columns: 1, rows: 1, housing: 'modular', wall: 4, drawerRearWall: 3.4, housingRearWall: 12.2,
+const DRAWERS = { width: 76.7, depth: 76.25, height: 65, columns: 1, rows: 1, housing: 'modular', wall: 4, drawerRearWall: 3.4, housingRearWall: 13,
   frontExtraHeight: 46.5, frontThickness: 7, frontEdgeSize: 1.6, slotCount: 10, slotWidth: 2.7, slotDepth: 2, magnetDiameter: 8, handle: 'angled', handleEdgeBlend: 1.5,
   holderSize: 'toploader', labelWidth: 76.4, labelHeight: 101, stopEnabled: true, jointEnabled: true, dowelEnabled: true, dowelDiameter: 2, drawerSlot: 2, housingSlot: 10, housingDepth: 100 };
 const summary = kind => {

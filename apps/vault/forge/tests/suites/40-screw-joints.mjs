@@ -5,7 +5,7 @@ export const tests = {
       const results=[];
       for (const housing of ['single','modular']) for (const [extra,insert,blend,edge] of [[0,5.6,'off','square'],[3,5.6,'off','square'],[0,8,'round','square'],[3,8,'chamfer','round']]) {
         const doc=drawerDefaults(),d=doc.drawers;
-        Object.assign(d,{housing,columns:2,rows:1,jointEnabled:true,jointInsertDiameter:insert,jointBlend:blend,handle:'none',labelMode:'none',antiTipGuides:false,frontEdge:edge,frontEdgeSize:1,autoEdges:false,outsideRadius:0,insideRadius:0});
+        Object.assign(d,{housing,columns:2,rows:1,jointPocket:'narrow',jointEnabled:true,jointInsertDiameter:insert,jointBlend:blend,handle:'none',labelMode:'none',antiTipGuides:false,frontEdge:edge,frontEdgeSize:1,autoEdges:false,outsideRadius:0,insideRadius:0});
         d.housingRearWall=drawerJointRearMinimum(d)+extra;syncDrawerDepth(d);
         const dims=drawerDimensions(d),layout=drawerJointLayout(d,dims),blendSize=drawerJointBlendSize(d,dims,layout),model=await buildDrawerSystem(doc);
         const mesh=model.meshes.find(m=>m.role==='housing'),b=meshBounds([mesh]),engine=await drawerManifold(),solid=drawerMeshToSolid(engine,mesh);
@@ -55,7 +55,7 @@ export const tests = {
       for (const housing of ['single','modular']) {
         const doc=drawerDefaults(), d=doc.drawers;
         Object.assign(d,{housing,columns:2,rows:1,handle:'none',labelMode:'none',antiTipGuides:false,
-          magnetCount:1,jointEnabled:true,frontEdge:'square',autoEdges:false,outsideRadius:0,insideRadius:0});
+          magnetCount:1,jointPocket:'narrow',jointEnabled:true,frontEdge:'square',autoEdges:false,outsideRadius:0,insideRadius:0});
         d.perforation.floor='solid'; d.perforation.sides='solid';
         d.drawerRearWall=d.magnetThickness+2*d.magnetTolerance+2*d.magnetSkin;
         d.housingRearWall=Math.max(d.drawerRearWall,drawerJointRearMinimum(d));
@@ -121,7 +121,7 @@ export const tests = {
     const results=await t.eval(()=>{
       return ['housing','assembly'].map(driver=>{
         const doc=drawerDefaults(),d=doc.drawers;
-        Object.assign(d,{jointEnabled:true,depthDriver:driver,frontEdge:'square',autoEdges:false});
+        Object.assign(d,{jointPocket:'narrow',jointEnabled:true,depthDriver:driver,frontEdge:'square',autoEdges:false});
         d.housingRearWall=2*d.jointSkin+Math.max(d.jointInsertDiameter,d.jointHeadDiameter)/2+d.jointInsertDiameter/2;
         syncDrawerDepth(d);
         const selected=driver==='housing'?d.housingDepth:d.assemblyDepth,oldWall=d.housingRearWall;
@@ -300,6 +300,7 @@ export const tests = {
   'joint controls rebuild the housing preview': async t => {
     await t.open();await t.plainProject();await t.tab('drawers');await t.built();
     await t.prop('drawers.jointEnabled',true);
+    await t.prop('drawers.jointPocket','narrow');
     const volume=()=>t.eval(async()=>{
       const mesh=MODEL.meshes.find(m=>m.role==='housing'),solid=drawerMeshToSolid(await drawerManifold(),mesh);
       try{return solid.volume();}finally{solid.delete();}
@@ -316,7 +317,7 @@ export const tests = {
     await t.open();
     const r=await t.eval(async()=>{
       const doc=drawerDefaults(),d=doc.drawers;
-      Object.assign(d,{housing:'modular',columns:2,rows:1,jointEnabled:true,dowelEnabled:true,magnetCount:1,
+      Object.assign(d,{housing:'modular',columns:2,rows:1,jointPocket:'narrow',jointEnabled:true,dowelEnabled:true,magnetCount:1,
         jointOffsetX:3,jointOffsetZ:3,dowelOffsetX:3,dowelOffsetZ:3,handle:'none',labelMode:'none',antiTipGuides:false});
       d.depthDriver='assembly';const assembly=d.assemblyDepth;
       d.drawerRearWall=d.magnetThickness+2*d.magnetTolerance+2*d.magnetSkin;
@@ -336,7 +337,7 @@ export const tests = {
       const results=[];
       for (const blend of ['off','round','chamfer','fallback']) {
         const doc=drawerDefaults(),d=doc.drawers;
-        Object.assign(d,{jointEnabled:true,jointBlend:blend==='fallback'?'round':blend,handle:'none',labelMode:'none',antiTipGuides:false,frontEdge:'square',autoEdges:false,outsideRadius:0,insideRadius:0});
+        Object.assign(d,{jointPocket:'narrow',jointEnabled:true,jointBlend:blend==='fallback'?'round':blend,handle:'none',labelMode:'none',antiTipGuides:false,frontEdge:'square',autoEdges:false,outsideRadius:0,insideRadius:0});
         if(blend==='fallback') d.jointPocketLength=d.jointHeadDiameter;
         d.housingRearWall=drawerHardwareRearMinimum(d);syncDrawerDepth(d);
         const dims=drawerDimensions(d),layout=drawerJointLayout(d,dims),size=drawerJointBlendSize(d,dims,layout),model=await buildDrawerSystem(doc);
@@ -366,7 +367,7 @@ export const tests = {
     await t.open();
     const r=await t.eval(async()=>{
       const doc=drawerDefaults(),d=doc.drawers;
-      Object.assign(d,{housing:'modular',columns:2,rows:2,jointEnabled:true,jointOffsetX:3,jointOffsetZ:3,
+      Object.assign(d,{housing:'modular',columns:2,rows:2,jointPocket:'narrow',jointEnabled:true,jointOffsetX:3,jointOffsetZ:3,
         magnetCount:1,handle:'none',labelMode:'none',antiTipGuides:false});
       d.perforation.floor='solid';d.perforation.sides='solid';
       d.drawerRearWall=d.magnetThickness+2*d.magnetTolerance+2*d.magnetSkin;

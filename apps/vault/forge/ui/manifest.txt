@@ -15,6 +15,7 @@ js/geom.js
 js/layout.js
 js/mesh.js
 js/drawers.js
+js/shelves.js
 js/drawer-stops.js
 js/preview.js
 js/views.js

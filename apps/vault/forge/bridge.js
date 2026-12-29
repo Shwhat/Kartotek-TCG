@@ -35,6 +35,11 @@ window.addEventListener('message', async function connect(event) {
       else then();
     }
   };
+  const hidePanel = closePanel;
+  closePanel = name => {
+    if (document.documentElement.classList.contains('placed')) port.postMessage({panel:name,close:true});
+    else hidePanel(name);
+  };
   // The window or list that is open in the editor. Vault shows it over the page.
   const over = () => {
     const modal = $('#dlg').open;

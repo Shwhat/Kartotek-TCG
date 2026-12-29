@@ -84,10 +84,12 @@ try {
   await photo('storage-label');
   await button('Add text row').click();
   await dialog.waitFor({state:'hidden'});
-  await page.getByLabel('Project name').fill('Storage sample');
   await button('Save').click();
+  await page.locator('dialog#dlg[open]').getByLabel('Project name').fill('Storage sample');
+  await page.locator('dialog#dlg[open]').getByRole('button',{name:'Save',exact:true}).click();
   await page.waitForURL('**/app/forge/design/*');
-  await button('Collection labels').click();
+  await button('New').click();
+  await page.locator('#dropdown .dd').getByText('Labels from a collection...',{exact:true}).click();
   for(const format of ['3mf','stl']){
     await get('Saved design').selectOption(format);
     const [download]=await Promise.all([page.waitForEvent('download'),button('Export saved design').click()]);

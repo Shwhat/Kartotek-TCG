@@ -68,8 +68,8 @@ export interface ForgeRuntime {
     onSave(doc: DesignDocument): void;
     onInterface(state: EditorInterface): void;
     onShortcuts(): void;
-    /** The editor wants one of its panels shown. */
-    onPanel(panel: ForgePanelId): void;
+    /** The editor wants one of its panels shown, or closed. */
+    onPanel(panel: ForgePanelId, close: boolean): void;
   }): Promise<Editor>;
 }
 

@@ -1,5 +1,31 @@
 # Release notes
 
+## Forge drawers that fit your shelves
+
+### Drawers for IKEA shelves
+
+- In **Housing**, **Size and layout**, choose a **Drawer size** and then a **Shelf**: KALLAX, BILLY 40 cm or 80 cm wide, the 39 cm deep versions of both, or your own sizes. Forge sets the depth and fills the shelf with as many drawers as fit side by side.
+- **Handles on the shelf** lets the handles stick out, or keeps them behind the front edge of the shelf.
+- The preview draws the shelf around the drawers. **Show on shelf** in **Preview options** turns it off.
+- A drawer system can have up to 12 columns and 12 rows.
+
+### Screws that are easier to reach
+
+- Housings now have one large pocket at each corner that covers both screws there, instead of two narrow ones. Narrow pockets are still available under **Pocket style**.
+
+### Preview options is a panel
+
+- **Preview options** opens as a panel of its own. Move it, float it, stack it with other panels or close it, and Forge remembers where it was.
+- **Layout guides** and the preview **Background colors** are in it too.
+
+### Tidier buttons at the top of Forge
+
+- The project name is now a list. Use it to switch to another project, start a new one, rename this one or see all projects.
+- **Assembly**, **Drawers**, **Labels** and **Dividers** are beside the project name. **New**, **Open**, **Export**, **More** and **Save** are on the right.
+- **Labels from a collection** is in the **New** list. It was the **Collection labels** button.
+- Forge asks for a name the first time you save a new project.
+- Drawer systems with angled handles are rebuilt faster after a change.
+
 ## A full-screen tab for each person in a trade
 
 - On a phone and in the Android app, the **Trade** view has a tab for what you give and a tab for what the other person gives. Each fills the screen with cards to browse and select, and shows how many cards are in the trade and their value.

@@ -363,7 +363,11 @@ propsEl.addEventListener('click', e => {
 previewOptionsEl.addEventListener('click', e => {
   const layers=e.target.closest('[data-layers]'); if(layers) showLayers(layers.dataset.layers);
 });
-function showPreviewOptions(open) {
+previewOptionsEl.addEventListener('change', e => { if (e.target.id === 'preview-guides') ACTIONS.toggleGuides(); });
+// whether the panel is open while the page places the panels itself (see arrange in app.js)
+let previewOpen = false;
+const showPreviewOptions = open => open ? showPanel('preview') : closePanel('preview');
+function markPreviewOptions(open) {
   previewOptionsEl.classList.toggle('hidden', !open);
   $('#preview-options-button').setAttribute('aria-expanded', String(open)); $('#preview-options-button').classList.toggle('on', open);
   if (open) renderPartToggles();
@@ -446,7 +450,7 @@ function propertyChange(e) {
       }
       if(['drawers.objectWidth','drawers.objectHeight'].includes(p))candidate.preset='custom';
     }
-    let fits=[], offsetClamped=false;
+    let fits=[], offsetClamped=false, lowered=[];
     try {
       const sizeRearWalls=()=>{
         if (candidate.magnetCount) {
@@ -457,8 +461,12 @@ function propertyChange(e) {
           candidate.housingRearWall=Math.max(candidate.housingRearWallBase,drawerHardwareRearMinimum(candidate));
         }
       };
+      if (p === 'drawers.wall') candidate.shelfWall = 0;
+      if (p === 'drawers.guideProjection') candidate.shelfGuide = 0;
+      const fillShelf = p === 'drawers.shelf' || p === 'drawers.shelfHandles' || /^drawers\.shelf(Width|Height|Depth)$/.test(p) || (t.hasAttribute('data-drawer-preset') && candidate.shelf !== 'none');
       sizeRearWalls();
       applyDrawerObjectSizing(candidate);
+      lowered = fitDrawersToShelf(candidate, fillShelf);
       if (t.hasAttribute('data-drawer-preset') && candidate.preset !== 'custom') {
         const dims = drawerDimensions(candidate);
         if (candidate.handleWidth <= dims.drawerW) candidate.handleX = clamp(candidate.handleX, -(dims.drawerW-candidate.handleWidth)/2, (dims.drawerW-candidate.handleWidth)/2);
@@ -474,15 +482,18 @@ function propertyChange(e) {
         fitDrawerFrontAttachments(candidate);
         applyDrawerAutoEdges(candidate);
       }
-      sizeRearWalls();
+      sizeRearWalls(); placeDrawerMagnets(candidate);
+      if (drawerShelf(candidate)) fitDrawersToShelf(candidate);
       syncDrawerDepth(candidate); validateDrawerSystem(candidate);
       fits=fitProjectDocuments(candidate,previous);
     }
     catch (err) { flash(err.message); renderProps(); return; }
     const adjusted=['labelWidth','labelHeight','handleX','handleZ'].filter(key=>p!==`drawers.${key}`&&candidate[key]!==previous[key]);
     candidate.labels = Array.from({length: candidate.columns*candidate.rows}, (_, i) => candidate.labels[i] || null);
+    if (p === 'drawers.shelf') V3.fitted = ''; // show the whole shelf
     updateDrawerDesign(doc => { doc.drawers = candidate; }, fits);
-    if(adjusted.length) flash('Adjusted holder or handle settings to fit the resized drawer.');
+    if(lowered.length) flash(`This shelf has room for ${candidate.columns} across and ${candidate.rows} high.`);
+    else if(adjusted.length) flash('Adjusted holder or handle settings to fit the resized drawer.');
     else if(offsetClamped && candidate.slotCount) flash(`Divider bottom offset changed to ${r2(candidate.dividerBottomOffset)} mm to stay within its limits.`);
     return;
   }
