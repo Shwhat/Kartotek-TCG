@@ -208,7 +208,7 @@ function compileTerm(input: string, query: string, context: QueryContext): Test 
       }
       if (Object.prototype.hasOwnProperty.call(IS_WORDS, word)) { push(IS_WORDS[word]!); continue; }
       if (/^[a-z0-9_-]{2,60}$/.test(word) && (searchPromoType(word) || context.promoTypes?.has(word))) { push((card) => has(card.promo_types, word)); continue; }
-      throw new Error(`Unsupported card kind "${value}". Use Scryfall online search for more is: filters.`);
+      throw new Error(`Unsupported card kind "${value}". Set Search in to Scryfall for more is: filters.`);
     }
     if (key === "art" || key === "atag" || key === "role" || key === "function" || key === "otag") {
       throw new Error("Art tags and Oracle tags need a connection to the server");

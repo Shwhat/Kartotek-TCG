@@ -126,7 +126,7 @@ function addFromCollectionDialog(store: Store) {
 
 function addSelected(store: Store) {
   const picked = (store.collection ?? []).filter((entry) => store.checked.has(entryKey(entry)));
-  if (!picked.length) return store.flash("Pick cards in a collection first (Select several cards, or Ctrl+click)", "err");
+  if (!picked.length) return store.flash("Select cards in a collection first (Select cards, or Ctrl+click)", "err");
   void store.addToPrintList(picked.map((entry) => ({ card: entry, count: entry.quantity })), `${picked.length} selected ${picked.length === 1 ? "card" : "cards"}`);
 }
 
@@ -457,7 +457,7 @@ function ExportPanel({ lines }: { lines: PrintLine[] }) {
           Without a picture a card prints as a white card with its name.
           <span className="misslist">{missing.join(", ")}</span>
         </>
-      ), [["again", "Try again", true], ["anyway", "Make it anyway"]]);
+      ), [["again", "Try again", true], ["anyway", "Export anyway"]]);
       if (answer === "anyway") return true;
       if (answer !== "again") return false;
     }

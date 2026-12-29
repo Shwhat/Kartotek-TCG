@@ -17,7 +17,7 @@ function symBody(it) {
   }
   if (src === 'set') { const st = SETS_BY_CODE.get(it.set), variants=st && st.src==='vectors' && st.rarities && st.rarities.length ? st.rarities.map(r=>[r,rarityName(r)]) : RARITY_OPTS; h += `<div class="irow"><span>Set code</span><input data-if="set" value="${esc(it.set || '')}" placeholder="NEO" style="width:70px"><span class="note" style="margin:0">${esc(st ? fixDashes(st.name) : it.set ? 'Not in the library' : '')}</span></div><div class="irow"><span>Symbol variant</span><select data-if="rarity">${variants.map(([k, n]) => opt(k, n, it.rarity || 'C')).join('')}</select></div>`; }
   if (src === 'wm') h += `<div class="irow"><span>Symbol</span><select data-if="wm"><option value="">Choose...</option>${(LIB.watermarks || []).slice().sort(natCmp).map(n => opt(n, n.replace(/^./, c => c.toUpperCase()), it.wm)).join('')}</select></div>`;
-  if (src === 'upload') { const ups = UPLOADS.filter(u => u.kind === 'svg'); h += `<div class="irow"><span>SVG</span><select data-if="up"><option value="">${ups.length ? 'Choose...' : 'No private symbols yet'}</option>${ups.map(u => opt(u.id, u.name, it.up)).join('')}</select></div>`; }
+  if (src === 'upload') { const ups = UPLOADS.filter(u => u.kind === 'svg'); h += `<div class="irow"><span>SVG</span><select data-if="up"><option value="">${ups.length ? 'Choose...' : 'No symbols of your own yet'}</option>${ups.map(u => opt(u.id, u.name, it.up)).join('')}</select></div>`; }
   return h + styleRow(it);
 }
 function gridBody(it) {

@@ -83,7 +83,7 @@ try {
     assert((await added).ok());
     await back(page);
     assert.equal(await cards.count(), 120);
-    await page.waitForFunction(count => document.querySelector('#view-library')?.textContent.includes(`${count} copies in 151`), ++copies);
+    await page.waitForFunction(count => document.querySelector('#view-library')?.textContent.includes(`${count} cards in 151 entries`), ++copies);
     assert(Math.abs(await view.evaluate(element => element.scrollTop) - place) < 5, 'the place is kept after a change');
     // the tab's button starts over
     await page.locator('.ptab, .mtab, [role=tab], button').filter({hasText:/^Library$/}).first().click();

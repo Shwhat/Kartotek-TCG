@@ -41,8 +41,8 @@ Any copy in a collection you own can be marked for trade, except proxies. The nu
 
 | To | Do |
 |---|---|
-| Mark every copy of the picked rows | **Mark for trade** (For trade button), **For trade** in the picked bar, or the right-click menu |
-| Clear the marks of the picked rows | **Unmark for trade**, or **Not for trade** in the picked bar |
+| Mark every copy of the selected rows | **Mark for trade** (For trade button), **For trade** in the bar above the list, or the right-click menu |
+| Clear the marks of the selected rows | **Mark as not for trade**, or **Not for trade** in the bar above the list |
 | Mark some copies of one row | **Copy details...** (E), field For trade |
 | Show only rows with copies for trade | **For trade only** in the collection's header |
 

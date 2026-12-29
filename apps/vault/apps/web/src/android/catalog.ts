@@ -108,7 +108,7 @@ async function ownedOnPhone(): Promise<Set<string> | null> {
  * filters from the Filters panel.
  */
 export async function searchCards(params: URLSearchParams): Promise<Card[] | { total: number; cards: Card[] }> {
-  if (params.get("scryfall")) throw new Error("Scryfall online search needs a connection to the server.");
+  if (params.get("scryfall")) throw new Error("Searching Scryfall needs a connection to the server.");
   const { cards, formats, promoTypes } = await needCatalog();
   const query = params.get("q") ?? "";
   let visibility: SearchVisibility | undefined;
@@ -184,7 +184,7 @@ export async function searchCards(params: URLSearchParams): Promise<Card[] | { t
 
 /** Match all local printings for collection and deck filters. */
 export async function matchCards(params: URLSearchParams): Promise<{ ids: string[] }> {
-  if (params.get("scryfall")) throw new Error("Scryfall online search needs a connection to the server.");
+  if (params.get("scryfall")) throw new Error("Searching Scryfall needs a connection to the server.");
   const { cards, formats, promoTypes } = await needCatalog();
   const query = params.get("q") ?? "";
   if (!query.trim() || query.length > 400) throw new Error("Invalid card search");

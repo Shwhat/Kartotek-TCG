@@ -110,7 +110,7 @@ export function PhysicalLibraryView() {
         <h2>Physical Library</h2>
         <StorageTools initial={filters.collection} refresh={reload} />
         <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings(!settings)}>Sharing and filing codes</button>
-        <button type="button" className="btn" onClick={() => void reload()}>Refresh Library</button>
+        <button type="button" className="btn" onClick={() => void reload()}>Refresh</button>
         <BarOptions title="Library options" min={420} row>
           <LayoutRows name="Library cards" layout={layout} size={store.prefs.librarySize}
             onLayout={(value) => store.setPrefs(store.phone ? { libraryLayoutPhone: value } : { libraryLayout: value })}
@@ -120,23 +120,23 @@ export function PhysicalLibraryView() {
         </BarOptions>
       </header>
       <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, set, then collector number. Wishlists are excluded.</p>
-      {notice && <p role="status" className="note">{notice} <button type="button" className="btn small" onClick={() => setNotice("")}>Dismiss Library notice</button></p>}
+      {notice && <p role="status" className="note">{notice} <button type="button" className="btn small" onClick={() => setNotice("")}>Dismiss</button></p>}
       {settings && <LibrarySettings collections={collections} onSaved={reload} />}
       <div className="library-filters">
-        <label>Search Library<input aria-label="Search Library" value={filters.text} onChange={(event) => setFilter("text", event.target.value)} placeholder="Card, rules text, set or recorded location" /></label>
-        {pick("Library collection", "collection", [["", "All collections"], ...collections.map((collection): [string, string] => [collection.id, collection.name])])}
-        {pick("Decimal role", "role", [["", "All roles"], ["unclassified", "Unclassified"], ...orderedTaxonomy(taxonomy).map((node): [string, string] => [node.id, `${node.parentId ? "  " : ""}${node.code} ${node.label}`])])}
-        {pick("Library color", "color", COLORS)}
-        {pick("Library card type", "type", [["", "Creatures and noncreatures"], ["C", "Creatures"], ["N", "Noncreatures"]])}
-        {pick("Library mana value", "curve", CURVES)}
+        <label>Search Library<input aria-label="Search Library" value={filters.text} onChange={(event) => setFilter("text", event.target.value)} placeholder="Card, rules text, set or location" /></label>
+        {pick("Collection", "collection", [["", "All collections"], ...collections.map((collection): [string, string] => [collection.id, collection.name])])}
+        {pick("Role", "role", [["", "All roles"], ["unclassified", "Unclassified"], ...orderedTaxonomy(taxonomy).map((node): [string, string] => [node.id, `${node.parentId ? "  " : ""}${node.code} ${node.label}`])])}
+        {pick("Color", "color", COLORS)}
+        {pick("Card type", "type", [["", "All card types"], ["C", "Creatures"], ["N", "Noncreatures"]])}
+        {pick("Mana value", "curve", CURVES)}
         <label>Within color identity<input aria-label="Within color identity" value={filters.identity} onChange={(event) => setFilter("identity", event.target.value.toUpperCase().replace(/[^WUBRG]/g, ""))} placeholder="e.g. BG (includes colorless)" /></label>
-        <button type="button" className="btn" onClick={() => { setFilters(EMPTY_LIBRARY_FILTERS); setLimit(60); }}>Clear Library filters</button>
+        <button type="button" className="btn" onClick={() => { setFilters(EMPTY_LIBRARY_FILTERS); setLimit(60); }}>Clear filters</button>
       </div>
       {!filters.collection && <p className="note">Choose a collection to see its own role codes and order.</p>}
-      {error && <p role="alert" className="library-error">{error} <button type="button" className="btn" onClick={() => void reload()}>Retry Library</button></p>}
+      {error && <p role="alert" className="library-error">{error} <button type="button" className="btn" onClick={() => void reload()}>Try again</button></p>}
       {!data && !error && <p role="status">Loading Library...</p>}
-      {data && <p role="status">{entries.reduce((total, entry) => total + entry.quantity, 0).toLocaleString()} copies in {entries.length.toLocaleString()} inventory rows</p>}
-      {data && entries.length === 0 && <p>No cards match. Add cards to a collection or clear the Library filters.</p>}
+      {data && <p role="status">{entries.reduce((total, entry) => total + entry.quantity, 0).toLocaleString()} cards in {entries.length.toLocaleString()} {entries.length === 1 ? "entry" : "entries"}</p>}
+      {data && entries.length === 0 && <p>No cards match. Add cards to a collection or clear the filters.</p>}
       <div className={layout === "list" ? "list library-catalog" : layout === "binder" ? "binderarea" : "gridwrap"}>
       <div className={layout === "list" ? "library-list" : layout === "binder" ? "binder library-catalog" : `cardgrid library-catalog size-${store.prefs.librarySize}`}
         style={layout === "grid" ? { gridTemplateColumns: cardGridColumns(store.prefs.librarySize, store.phone) } : undefined}
@@ -156,7 +156,7 @@ export function PhysicalLibraryView() {
             }) : <span className="badge">Unclassified</span>}
           </div>;
           const buttons = <div className="resbtns">
-            {collection.canEdit ? <button type="button" className="btn small" onClick={() => edit(entry, collection)}>Edit catalog entry</button>
+            {collection.canEdit ? <button type="button" className="btn small" onClick={() => edit(entry, collection)}>Edit library details</button>
               : <span className="note">The owner has not shared Library data.</span>}
             {store.deck && <button type="button" className="btn small" onClick={() => void store.addToDeck(entry.id, entry.name, undefined, { finish: finishName(entry.foil) })}>Add to {store.deck.name}</button>}
           </div>;
@@ -164,9 +164,9 @@ export function PhysicalLibraryView() {
             <span>{entry.collection_name} | {entry.set_code.toUpperCase()} #{entry.collector_number}</span>
             <span>Call number: {callNumber ?? "None until the card has a class"}</span>
             {store.prefs.libraryTracking && <div className="library-locations">
-              <b>Recorded locations</b>
+              <b>Stored in</b>
               {entry.library.locations.map((place) => <span key={place.label}>{place.label}: {place.quantity}</span>)}
-              <span>Unallocated: {entry.quantity - entry.library.locations.reduce((total, place) => total + place.quantity, 0)}</span>
+              <span>No location: {entry.quantity - entry.library.locations.reduce((total, place) => total + place.quantity, 0)}</span>
             </div>}
             {!!entry.decks?.length && <span>Linked decks: {entry.decks.map((deck) => `${deck.name} (${deck.quantity})`).join(", ")}</span>}
           </div>;
@@ -249,7 +249,7 @@ function EntryEditor({ entry, collection, onSaved }: { entry: LibraryEntry; coll
   const saveLocations = () => run(async () => {
     const places: PhysicalLocation[] = locations.map((place) => ({ label: place.label.trim(), quantity: Number(place.quantity) }));
     if (places.some((place) => !place.label || !Number.isInteger(place.quantity) || place.quantity < 1) ||
-      places.reduce((total, place) => total + place.quantity, 0) > entry.quantity) throw new Error("Provide a location and positive whole quantity for each allocation; the total cannot exceed owned copies.");
+      places.reduce((total, place) => total + place.quantity, 0) > entry.quantity) throw new Error("Give each location a name and a number of copies. The total can't be more than you own.");
     await request(`/api/collections/${encodeURIComponent(entry.collection_id)}/library/locations`, {
       method: "PUT", body: JSON.stringify({ cardId: entry.id, foil: entry.foil, condition: entry.condition, language: entry.language,
         proxy: !!entry.proxy, revision: entry.library.revision, locations: places }),
@@ -259,22 +259,22 @@ function EntryEditor({ entry, collection, onSaved }: { entry: LibraryEntry; coll
     <div className="library-editor">
       <p className="note">These roles apply to every printing of this card in {collection.name}. Automatic roles can be wrong or incomplete. Untick the box to choose your own, or none.</p>
       <fieldset disabled={busy}>
-        <legend>Decimal classifications</legend>
-        <label><input type="checkbox" checked={automatic} onChange={(event) => { setAutomatic(event.target.checked); setPrimaryId(""); setPrimaryMode("auto"); }} /> Use automatic role suggestions</label>
+        <legend>Roles</legend>
+        <label><input type="checkbox" checked={automatic} onChange={(event) => { setAutomatic(event.target.checked); setPrimaryId(""); setPrimaryMode("auto"); }} /> Choose roles automatically</label>
         {!automatic && <div className="library-role-editor">{orderedTaxonomy(collection.taxonomy).filter((node) => node.parentId !== null).map((node) => (
           <label key={node.id}><input type="checkbox" checked={roles.includes(node.id)} onChange={(event) => {
             setRoles(event.target.checked ? [...roles, node.id] : roles.filter((id) => id !== node.id));
             if (!event.target.checked && primaryId === node.id) setPrimaryId("");
           }} /> {node.code} {node.label}</label>
         ))}</div>}
-        <label>Decimal home selection<Picker label="Decimal home selection" value={primaryMode} options={choices([["auto", "Automatic"], ["manual", "Manual home divider"]])}
+        <label>File under<Picker label="File under" value={primaryMode} options={choices([["auto", "Automatic"], ["manual", "Choose a divider"]])}
           onChange={(value) => { if (value === "auto" || value === "manual") setPrimaryMode(value); }} /></label>
-        {primaryMode === "manual" && <label>Home divider<Picker label="Home divider" value={primaryId} options={choices([["", "No home selected"], ...orderedTaxonomy(collection.taxonomy).filter((node) => effective.includes(node.id)).map((node): [string, string] => [node.id, `${node.code} ${node.label}`])])} onChange={setPrimaryId} /></label>}
-        <button type="button" className="btn primary" onClick={() => void saveClassification()}>Save classifications</button>
+        {primaryMode === "manual" && <label>Divider<Picker label="Divider" value={primaryId} options={choices([["", "None chosen"], ...orderedTaxonomy(collection.taxonomy).filter((node) => effective.includes(node.id)).map((node): [string, string] => [node.id, `${node.code} ${node.label}`])])} onChange={setPrimaryId} /></label>}
+        <button type="button" className="btn primary" onClick={() => void saveClassification()}>Save roles</button>
       </fieldset>
       {store.prefs.libraryTracking && <fieldset disabled={busy || !collection.storageEditor}>
-        <legend>Allocate actual copies</legend>
-        <p className="note">Record physical places such as a binder, drawer or deck box. Clear or reconcile allocations before changing those copies in Collections, sales or moves.</p>
+        <legend>Where the copies are</legend>
+        <p className="note">Record physical places such as a binder, drawer or deck box. Remove a copy's location before you change, sell or move it.</p>
         {locations.map((place, index) => <div className="library-allocation" key={index}>
           <label>Location {index + 1}<input maxLength={120} aria-label={`Location ${index + 1}`} value={place.label} onChange={(event) => setLocations(locations.map((item, at) => at === index ? { ...item, label: event.target.value } : item))} /></label>
           <label>Copies {index + 1}<input type="number" min={1} max={entry.quantity} aria-label={`Copies ${index + 1}`} value={place.quantity} onChange={(event) => setLocations(locations.map((item, at) => at === index ? { ...item, quantity: event.target.value } : item))} /></label>
@@ -283,7 +283,7 @@ function EntryEditor({ entry, collection, onSaved }: { entry: LibraryEntry; coll
         <button type="button" className="btn" onClick={() => setLocations([...locations, { label: "", quantity: "1" }])}>Add location</button>
         <button type="button" className="btn primary" onClick={() => void saveLocations()}>Save locations</button>
       </fieldset>}
-      {error && <p className="library-error" role="alert">{error} Refresh the Library before retrying a conflicting edit.</p>}
+      {error && <p className="library-error" role="alert">{error} Refresh the Library, then try again.</p>}
     </div>
   );
 }
@@ -325,8 +325,8 @@ function TaxonomyEditor({ collection, onSaved }: { collection: LibraryCollection
   const save = async () => {
     if (changedCodes.length || shared !== collection.shared) {
       const ok = await confirmDialog("Confirm sharing and filing codes", <>
-        {changedCodes.length > 0 && <span>{changedCodes.map((node) => `${node.label}: ${collection.taxonomy.find((item) => item.id === node.id)?.code} to ${node.code}`).join("; ")}. Suggested dividers change; recorded places do not. Relabel dividers or physically move cards yourself. </span>}
-        {shared !== collection.shared && <span>{shared ? "Share this collection's classifications, taxonomy and recorded locations with all its collection collaborators, who can edit classifications. Grant permission to move cards in Storage & labels." : "Hide Library data from collection collaborators."}</span>}
+        {changedCodes.length > 0 && <span>{changedCodes.map((node) => `${node.label}: ${collection.taxonomy.find((item) => item.id === node.id)?.code} to ${node.code}`).join("; ")}. Suggested dividers change; locations do not. Relabel dividers or physically move cards yourself. </span>}
+        {shared !== collection.shared && <span>{shared ? "Share this collection's roles, codes and locations with the people it is shared with. They can edit roles. Grant permission to move cards in Storage & labels." : "Hide Library data from the people this collection is shared with."}</span>}
       </>, "Save settings");
       if (!ok) return;
     }
@@ -340,7 +340,7 @@ function TaxonomyEditor({ collection, onSaved }: { collection: LibraryCollection
   return <div>
     <fieldset disabled={busy || !collection.canEdit}>
       <legend>{collection.name}</legend>
-      {owner && <label><input type="checkbox" checked={shared} onChange={(event) => setShared(event.target.checked)} /> Share this collection's roles, codes and recorded places with its collaborators</label>}
+      {owner && <label><input type="checkbox" checked={shared} onChange={(event) => setShared(event.target.checked)} /> Share this collection's roles, codes and locations with the people it is shared with</label>}
       <p className="note">Up and Down change only the display order. Category codes end in 00, and the codes of their roles start with the same digit. Changing a category code changes its roles' codes too.</p>
       <div className="library-taxonomy">
         {orderedTaxonomy(draft).map((node) => {
@@ -358,6 +358,6 @@ function TaxonomyEditor({ collection, onSaved }: { collection: LibraryCollection
     </fieldset>
     {!collection.canEdit && <p className="note">Only the owner can enable sharing. Library data is private while sharing is off.</p>}
     {changedCodes.length > 0 && <p className="note">Pending code changes: {changedCodes.map((node) => `${node.label} -> ${node.code}`).join("; ")}.</p>}
-    {error && <p role="alert" className="library-error">{error} Refresh the Library before retrying a conflicting edit.</p>}
+    {error && <p role="alert" className="library-error">{error} Refresh the Library, then try again.</p>}
   </div>;
 }

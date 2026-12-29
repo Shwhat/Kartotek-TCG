@@ -16,11 +16,11 @@ Card search finds cards in the local card database, one result per card name unl
 
 A filter is a key, an operator and a value with no spaces, such as `t:dragon`. Put a minus sign in front to exclude matches, such as `-t:creature`.
 
-The search box and the **Search syntax** field at the top of the Filters panel accept the same Scryfall-style syntax by default. Both work against the local card database, including custom cards; they do not send searches to Scryfall. The phone uses its downloaded card list when offline. Local search supports the subset below, not the complete Scryfall language: for example, regular expressions, display keywords and many `is:` categories need online search. Unsupported `is:` words show an error instead of silently matching an unrelated promo type.
+The search box and the **Advanced search** field at the top of the Filters panel accept the same Scryfall-style syntax by default. Both work against the local card database, including custom cards; they do not send searches to Scryfall. The phone uses its downloaded card list when offline. Local search supports the subset below, not the complete Scryfall language: for example, regular expressions, display keywords and many `is:` categories need online search. Unsupported `is:` words show an error instead of silently matching an unrelated promo type.
 
-### Scryfall online search
+### Searching Scryfall
 
-Choose **Scryfall online** under **Syntax source**, enter a Scryfall expression in **Search syntax**, and press **Search Scryfall** (or Enter). This sends only that expression to Scryfall's search API. The main search box and all other ManaWorks Vault filters, including Owned and store prices, remain local and are applied to the returned printing IDs. For example, enter `is:reserved` in the online syntax box and use **Owned** to narrow those results locally. Do not put ManaWorks Vault-only terms such as `is:owned` or `store:` in the online box: Scryfall does not understand them.
+Choose **Scryfall** under **Search in**, enter a Scryfall expression in **Advanced search**, and press **Search Scryfall** (or Enter). This sends only that expression to Scryfall's search API. The main search box and all other ManaWorks Vault filters, including Owned and store prices, remain local and are applied to the returned printing IDs. For example, enter `is:reserved` in the online syntax box and use **Owned** to narrow those results locally. Do not put ManaWorks Vault-only terms such as `is:owned` or `store:` in the online box: Scryfall does not understand them.
 
 Online search requires a connection to both your ManaWorks Vault server and Scryfall; it does not search custom cards. Results can only include printings present in the local database, so update the database if a Scryfall result is missing. A broad search may take several minutes before results appear. Results are kept for 24 hours, so repeating a search is quick. Errors and warnings from Scryfall about ignored terms are shown.
 
@@ -80,7 +80,7 @@ These filters work after the first MTGJSON update. On a phone without a connecti
 | Message | Cause |
 |---|---|
 | Unsupported search filter "x" | The key before the operator is not in the table above |
-| Unsupported card kind "x" | The `is:` category is not supported locally; try Scryfall online |
+| Unsupported card kind "x" | The `is:` category is not supported locally; set **Search in** to Scryfall |
 | x needs a comparison operator | `pow`, `tou` or `year` was followed by something other than =, :, <, >, <= or >= |
 | x must be a number | The power or toughness is not a number |
 | year must be four digits, such as 2019 | The year is not four digits |
@@ -96,14 +96,14 @@ These filters work after the first MTGJSON update. On a phone without a connecti
 
 ## Filters panel
 
-**Personal search visibility** follows your account across card searches and printing choices. English printings and spoilers are shown by default; enable other languages or hide unreleased printings as desired. When spoilers are hidden, printings with unknown release dates are hidden too. Grouped search can still show a card when an older matching printing is available.
+**Show in search results** follows your account across card searches and printing choices. English printings and spoilers are shown by default; enable other languages or hide unreleased printings as desired. When spoilers are hidden, printings with unknown release dates are hidden too. Grouped search can still show a card when an older matching printing is available.
 
-The universe choices use the catalog's `universesbeyond` promo type for Universes Beyond; other official printings count as Magic, while custom or unknown-origin printings are unclassified. Catalog classifications may be incomplete. Search terms for language, release year or universe override the corresponding personal choice. **Temporarily show all printings** bypasses these choices across screens until the app is reloaded or closed. Existing collection and deck lists remain visible.
+The universe choices use the catalog's `universesbeyond` promo type for Universes Beyond; other official printings are **Magic sets**, and custom cards or printings of unknown origin are **Custom and other cards**. The catalog may be incomplete. Search terms for language, release year or universe override the corresponding personal choice. **Temporarily show all printings** bypasses these choices across screens until the app is reloaded or closed. Existing collection and deck lists remain visible.
 
 | Field | Default | Effect |
 |---|---|---|
-| Syntax source | Local | Choose local syntax or a separate Scryfall online search |
-| Search syntax | Empty | Local syntax, or the expression sent to Scryfall when online search is selected |
+| Search in | Kartotek | Kartotek searches the local card database; Scryfall sends the search to Scryfall |
+| Advanced search | Empty | Search terms for the local database, or the expression sent to Scryfall when Search in is Scryfall |
 | Type | Empty | Type line contains the text |
 | Set code | Empty | Set code is exactly the text, or set name contains it. The set's symbol shows beside a code it knows |
 | Color | Any color | Card has the chosen color |
@@ -119,11 +119,11 @@ The universe choices use the catalog's `universesbeyond` promo type for Universe
 | Power, Toughness | Empty | Min and Max for each |
 | Mana value From and To | Empty | Mana value at least From and at most To (0 to 100, in steps of 0.5). From cannot be more than To |
 | Price | Empty | Min and Max, in US dollars |
-| Made in | Any finish | Printings made in Foil, Etched or Regular |
+| Finish | Any finish | Printings made in Foil, Etched or Regular |
 | Foil type | Any foil | Printings made in a special foil, such as Surge foil or Galaxy foil |
 | Frame | Any frame | Full art, Borderless, Showcase, Extended art or Promo |
 | Released | Empty | From year and To year |
-| Owned | Owned or not | Owned or Not owned, by card name, as `is:owned` |
+| Owned | Any | Owned or Not owned, by card name, as `is:owned` |
 
 Art shows, Role, Card text and the other fields that need the card database also work on collection and deck cards: the server works out which printings match and the open view keeps only those.
 
@@ -203,7 +203,7 @@ When the card database has no printings, the results area says so and offers **U
 
 ## The printing chooser
 
-The printing chooser lists every printing of a card when adding it, in Change printing..., Upgrade wanted..., Find cards in a purchase, Match cards after reading a receipt, and the print list.
+The printing chooser lists every printing of a card when adding it, in Change printing..., Mark for upgrade..., Find cards in a purchase, Match cards after reading a receipt, and the print list.
 
 | Part | What it does |
 |---|---|

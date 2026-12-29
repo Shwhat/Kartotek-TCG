@@ -111,7 +111,7 @@ try {
   await empty.waitFor();
   assert.equal(await tab('Forge').getAttribute('aria-selected'),'true');
   const uploading = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/v1/assets'));
-  await page.getByLabel('Upload geometric SVG',{exact:false}).setInputFiles({
+  await page.getByLabel('Upload SVG symbol',{exact:false}).setInputFiles({
     name:'triangle.svg', mimeType:'image/svg+xml',
     buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0L10 0L5 10Z"/></svg>')
   });
@@ -398,7 +398,7 @@ try {
   assert.equal((await owner.request.post('/api/logout',{headers})).status(),200);
   await page.bringToFront();
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await page.getByText('Access was lost.',{exact:false}).waitFor();
+  await page.getByText('You no longer have access',{exact:false}).waitFor();
   assert.equal(await editor.count(),0);
   assert.deepEqual(errors,[]);
   console.log('Hosted desktop/mobile CRUD, dirty cancel, history, shared menus, dialogs, project files, theme, workspaces, undo, isolation, stale write and revocation passed');

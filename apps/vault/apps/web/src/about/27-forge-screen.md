@@ -10,9 +10,9 @@ The row at the top of the Forge tab holds the project name, **Save**, **Projects
 |---|---|
 | New | Label, Divider, Drawer system |
 | Open | Saved design, Project or settings file |
-| Export | Export, Export many, Save project file, Export current settings, Export all settings |
+| Export | Export, Batch export, Save project file, Export current settings, Export all settings |
 | View | 2D layout, 3D preview, Both views, Fit to view, Front of the divider (2D), Back of the divider (2D), Layout guides, Preview background colors, Show sets, Show lands and watermarks |
-| Options | Save design, Save design as, Rename label, Delete saved label, Manage presets, Save project profile, Manage project profiles, Reset label to defaults, Reset project to defaults, Open demo labels, Fonts and notices |
+| Options | Save design, Save design as, Rename label, Delete saved label, Manage presets, Save as project template, Manage project templates, Reset label to defaults, Reset project to defaults, Open demo labels, Fonts and notices |
 
 A check mark shows what is on. File, View and Help in the title bar are the same as on every other tab, and Undo and Redo are the arrows beside them.
 

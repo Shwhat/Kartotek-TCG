@@ -48,7 +48,7 @@ try {
   await tab('Search');
   await shows('Alpha', ['OWNED 1', '$1.50', '+ Wishlist'], 'Search');
   await tab('Library');
-  await shows('Alpha', ['1x', 'REGULAR', '$1.50', 'Unclassified', 'Edit catalog entry'], 'Library');
+  await shows('Alpha', ['1x', 'REGULAR', '$1.50', 'Unclassified', 'Edit library details'], 'Library');
   await tab('Decks');
   await shows('Alpha', ['1x', 'REGULAR', '$1.50'], 'Decks');
   await tab('Collection');

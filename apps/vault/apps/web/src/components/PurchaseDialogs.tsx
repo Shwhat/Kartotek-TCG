@@ -590,7 +590,7 @@ function PurchaseEditor({ store, list, start, close, onSaved, reopen }: {
         saved = await request<Entry>("/api/purchases", { method: "POST", body: JSON.stringify(body) });
         recordCreated(store, saved, () => onSaved(saved));
       }
-      if (receipt && !(entry?.receipt && start.receipt === receipt)) await sendFile(`/api/purchases/${saved.id}/receipt`, "PUT", receipt, receipt.name).catch(() => store.flash("The receipt could not be kept with the purchase", "err"));
+      if (receipt && !(entry?.receipt && start.receipt === receipt)) await sendFile(`/api/purchases/${saved.id}/receipt`, "PUT", receipt, receipt.name).catch(() => store.flash("The receipt could not be saved with the purchase", "err"));
       close();
       onSaved(saved);
       if (singles.length) await store.refreshAfterChange();
@@ -991,7 +991,7 @@ function OpenEditor({ store, entry, line, close, onDone }: { store: Store; entry
       close();
       onDone();
       if (opening.deck) {
-        store.flash(`${opening.deck.cards} cards of ${opening.deck.name} added to ${where} and tied to ${opening.name}${opening.deck.missing ? `. ${opening.deck.missing} are not in the card database` : ""}`);
+        store.flash(`${opening.deck.cards} cards of ${opening.deck.name} added to ${where} and to ${opening.name}${opening.deck.missing ? `. ${opening.deck.missing} are not in the card database` : ""}`);
         try {
           await store.refreshAfterChange();
         } catch (reason) {
@@ -999,8 +999,8 @@ function OpenEditor({ store, entry, line, close, onDone }: { store: Store; entry
         }
         return;
       }
-      if (opening.deckError) store.flash(`${opening.deckError}. Cards added to ${where} are tied to ${opening.name}`, "err");
-      else store.flash(`Opening ${opening.packs.length > 1 ? `Pack 1 of ${opening.packs.length}, ` : ""}${opening.name}: cards added to ${where} are tied to it`);
+      if (opening.deckError) store.flash(`${opening.deckError}. Cards added to ${where} are also added to ${opening.name}`, "err");
+      else store.flash(`Opening ${opening.packs.length > 1 ? `Pack 1 of ${opening.packs.length}, ` : ""}${opening.name}: cards added to ${where} are also added to it`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not open the product.");
     } finally {
@@ -1025,7 +1025,7 @@ function OpenEditor({ store, entry, line, close, onDone }: { store: Store; entry
         {precon && <button type="button" className="btn small" onClick={() => setPrecon(null)}>Clear selection</button>}
       </div>}
       {deckList && <label className="ck"><input type="checkbox" checked={useDeck} onChange={(event) => setUseDeck(event.target.checked)} /> Add the decklist of {precon?.name ?? line.name}</label>}
-      {deckList && useDeck && <p className="note">The deck's cards are added to the collection and tied to the opening. Printings and finishes can be changed afterward.</p>}
+      {deckList && useDeck && <p className="note">The deck's cards are added to the collection and to the opening. Printings and finishes can be changed afterward.</p>}
       <div className="prow"><label htmlFor="op-coll">Pulled cards go to</label>
         <CollectionPicker store={store} id="op-coll" label="Collection" value={collectionId} list={owned} onChange={setCollectionId} suggest={newCollectionName(line)} /></div>
       <div className="btnrow end">
@@ -1065,7 +1065,7 @@ function PreconToOpening({ store, opening, close, onDone }: { store: Store; open
       });
       close();
       onDone();
-      store.flash(`${result.cards} cards of ${result.name} added to ${opening.collectionId ? store.collectionName(opening.collectionId) : "the collection"} and tied to ${opening.name}${result.missing ? `. ${result.missing} are not in the card database` : ""}`);
+      store.flash(`${result.cards} cards of ${result.name} added to ${opening.collectionId ? store.collectionName(opening.collectionId) : "the collection"} and to ${opening.name}${result.missing ? `. ${result.missing} are not in the card database` : ""}`);
       try {
         await store.refreshAfterChange();
       } catch (reason) {
@@ -1081,7 +1081,7 @@ function PreconToOpening({ store, opening, close, onDone }: { store: Store; open
     <div className="purchaseedit">
       {error && <p className="note err">{error}</p>}
       <p><b>{precon.name}</b> <span className="sub">{precon.setName}</span> <button type="button" className="btn small" disabled={busy} onClick={() => setPrecon(null)}>Choose another</button></p>
-      <p className="note">Add {opening.count} {opening.count === 1 ? "deck" : "decks"} to {opening.collectionId ? store.collectionName(opening.collectionId) : "the opening's collection"} and tie the cards to this opening.{opening.cards ? " This adds copies alongside the cards already on the opening." : ""}</p>
+      <p className="note">Add {opening.count} {opening.count === 1 ? "deck" : "decks"} to {opening.collectionId ? store.collectionName(opening.collectionId) : "the opening's collection"} and to this opening.{opening.cards ? " This adds copies alongside the cards already on the opening." : ""}</p>
       <div className="btnrow end"><button type="button" className="btn primary" disabled={!opening.collectionId || busy} onClick={() => void add()}>Add cards</button></div>
     </div>
   );
@@ -1121,7 +1121,7 @@ function ContentsToOpening({ store, opening, close, onDone }: { store: Store; op
       });
       close();
       onDone();
-      store.flash(`${result.cards} fixed cards added to ${opening.name}`);
+      store.flash(`${result.cards} known cards added to ${opening.name}`);
       try { await store.refreshAfterChange(); } catch (reason) { store.fail(reason, "Cards were added, but the collection could not be refreshed."); }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not add product contents.");
@@ -1132,14 +1132,14 @@ function ContentsToOpening({ store, opening, close, onDone }: { store: Store; op
     {error && <p className="note err">{error}</p>}
     {!preview && !error && <p className="note">Loading product contents...</p>}
     {preview && <>
-      <p><b>{preview.name}</b>: fixed contents for one product.</p>
-      <p className="note">Cards will be added to {opening.collectionId ? store.collectionName(opening.collectionId) : "the opening's collection"} and tied to {opening.name}. Adding again creates more copies; check whether these cards were already added.</p>
+      <p><b>{preview.name}</b>: known contents for one product.</p>
+      <p className="note">Cards will be added to {opening.collectionId ? store.collectionName(opening.collectionId) : "the opening's collection"} and to {opening.name}. Adding again creates more copies; check whether these cards were already added.</p>
       {preview.cards.length > 0 ? <ul>{preview.cards.map((card) => <li key={`${card.key.cardId}:${card.key.foil}`}>
         {card.quantity} × {card.name} ({card.setCode.toUpperCase()} {card.number}{card.key.foil ? `, ${finishLabel(card.key.foil)}` : ""})
-      </li>)}</ul> : <p className="note">No fixed cards are available to add.</p>}
+      </li>)}</ul> : <p className="note">No known cards are available to add.</p>}
       {preview.notices.map((notice) => <p className="note" key={notice}>{notice}</p>)}
       {preview.missing.map((item, index) => <p className="note warn" key={`${index}:${item}`}>{item}</p>)}
-      <div className="btnrow end"><button type="button" className="btn primary" disabled={!preview.cards.length || !opening.collectionId || busy} onClick={() => void add()}>Add fixed cards</button></div>
+      <div className="btnrow end"><button type="button" className="btn primary" disabled={!preview.cards.length || !opening.collectionId || busy} onClick={() => void add()}>Add known cards</button></div>
     </>}
   </div>;
 }
@@ -1193,15 +1193,15 @@ function FromPrices({ store, close, onDone }: { store: Store; close: () => void;
       const result = await request<{ created: string[] }>("/api/purchases/from-prices", { method: "POST", body: JSON.stringify({ mode }) });
       const snapshots: unknown[] = [];
       store.pushUndo({
-        label: "Make purchases from imported prices",
+        label: "Create purchases from imported prices",
         undo: async () => { snapshots.length = 0; for (const id of result.created) snapshots.push((await request<{ snapshot: unknown }>(`/api/purchases/${id}`, { method: "DELETE" })).snapshot); onDone(); },
         redo: async () => { for (const snapshot of snapshots) await request("/api/purchases/restore", { method: "POST", body: JSON.stringify({ snapshot }) }); onDone(); },
       });
       close();
       onDone();
-      store.flash(`${result.created.length} ${result.created.length === 1 ? "purchase" : "purchases"} made from imported prices`);
+      store.flash(`${result.created.length} ${result.created.length === 1 ? "purchase" : "purchases"} created from imported prices`);
     } catch (reason) {
-      store.fail(reason, "Could not make the purchases.");
+      store.fail(reason, "Could not create the purchases.");
     }
   };
   return (
@@ -1212,14 +1212,14 @@ function FromPrices({ store, close, onDone }: { store: Store; close: () => void;
         <label className="check"><input type="radio" name="fpmode" checked={mode === "date"} onChange={() => setMode("date")} /> One purchase per date added</label>
       </div>
       <div className="btnrow end">
-        <button type="button" className="btn primary" disabled={!counts?.untied} onClick={() => void make()}>Make purchases</button>
+        <button type="button" className="btn primary" disabled={!counts?.untied} onClick={() => void make()}>Create purchases</button>
       </div>
     </div>
   );
 }
 
 export const fromPricesDialog = (store: Store, onDone: () => void) =>
-  customDialog("Make purchases from imported prices", (close) => <FromPrices store={store} close={close} onDone={onDone} />, 520, "Cancel");
+  customDialog("Create purchases from imported prices", (close) => <FromPrices store={store} close={close} onDone={onDone} />, 520, "Cancel");
 
 /** Keeps the product names for the history filters. */
 export function useProductOptions(list: PurchaseList | null) {
@@ -1397,7 +1397,7 @@ function TieCopies({ store, openingId, collectionId, close, onDone }: { store: S
   const allPicked = pickable.length > 0 && pickable.every((copy) => chosen.has(copyKeyOf(copy)));
   const label = (copy: CollectionCopy) => `${copy.name} (${copy.setCode.toUpperCase()}) ${copy.collectorNumber}${copy.foil ? ` ${copy.foil === 1 ? "foil" : "etched"}` : ""}`;
   const pickBox = (copy: CollectionCopy) => (
-    <input type="checkbox" className="pickbox" aria-label={`Pick ${label(copy)}`} checked={chosen.has(copyKeyOf(copy))} disabled={copy.free <= 0}
+    <input type="checkbox" className="pickbox" aria-label={`Select ${label(copy)}`} checked={chosen.has(copyKeyOf(copy))} disabled={copy.free <= 0}
       onClick={(event) => { event.stopPropagation(); if (event.shiftKey) { event.preventDefault(); click(copy, event); } }}
       onChange={(event) => { if (!(event.nativeEvent as unknown as { shiftKey?: boolean }).shiftKey) click(copy, { shiftKey: false }); }} />
   );
@@ -1439,15 +1439,15 @@ function TieCopies({ store, openingId, collectionId, close, onDone }: { store: S
       const items = rows.map(({ copy, count }) => ({ collectionId: copy.collectionId, cardId: copy.cardId, foil: copy.foil, condition: copy.condition, language: copy.language, proxy: copy.proxy, quantity: count }));
       let ids = (await request<{ ids: number[] }>(`/api/purchases/openings/${openingId}/ties`, { method: "POST", body: JSON.stringify({ items }) })).ids ?? [];
       store.pushUndo({
-        label: `Tie ${items.length} ${items.length === 1 ? "card" : "cards"} to the opening`,
+        label: `Add ${items.length} ${items.length === 1 ? "card" : "cards"} to this opening`,
         undo: async () => { for (const id of ids) await request(`/api/purchases/ties/${id}`, { method: "DELETE" }).catch(() => undefined); onDone(); },
         redo: async () => { ids = (await request<{ ids: number[] }>(`/api/purchases/openings/${openingId}/ties`, { method: "POST", body: JSON.stringify({ items }) })).ids ?? []; onDone(); },
       });
-      store.flash(`${items.reduce((sum, row) => sum + row.quantity, 0)} cards tied to the opening`);
+      store.flash(`${items.reduce((sum, row) => sum + row.quantity, 0)} cards added to this opening`);
       close();
       onDone();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not tie the cards.");
+      setError(reason instanceof Error ? reason.message : "Could not add the cards.");
     }
   };
   return (
@@ -1493,7 +1493,7 @@ function TieCopies({ store, openingId, collectionId, close, onDone }: { store: S
           ))}
         </tbody>
       </table>
-      <div className="btnrow end"><button type="button" className="btn primary" disabled={!rows.length} onClick={() => void save()}>Tie to the opening</button></div>
+      <div className="btnrow end"><button type="button" className="btn primary" disabled={!rows.length} onClick={() => void save()}>Add to this opening</button></div>
     </div>
   );
 }

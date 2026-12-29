@@ -12,11 +12,11 @@
 | Card and receipt reading | Tesseract.js with its English model, and pdf.js for PDF receipts. The Android app reads cards with Google ML Kit on the phone |
 | Sign-in | Passwords and phone sign-ins are stored only as hashes |
 | Notes | Markdown pages in the database, with their versions and pictures |
-| Forge | A design editor that runs in the browser, with three.js and the Manifold geometry engine. Projects and private symbols are kept in the same database and data folder as everything else |
+| Forge | A design editor that runs in the browser, with three.js and the Manifold geometry engine. Projects and your own symbols are kept in the same database and data folder as everything else |
 
 ## Forge limits
 
-- Private symbols are SVG files of up to 2 MB.
+- Your own symbols are SVG files of up to 2 MB.
 - Text uses the characters of the chosen font; the built-in fonts cover Latin characters.
 - The top edge is rounded or chamfered on the top face only; the face on the bed stays square.
 - The SVG and DXF exports show the front of the label; the PNG of a batch export is not offered.

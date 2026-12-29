@@ -101,7 +101,7 @@ function ManualSolo({ cards }: { cards: readonly DeckCard[] }) {
     return (
       <section className="play-panel">
         <h2>Solo game</h2>
-        <p>Play offline with a saved deck. Rules are resolved by you, and no game action changes the saved deck or collection.</p>
+        <p>Play offline with a saved deck. You handle the rules yourself. Your decks and collections are not changed.</p>
         <button type="button" className="btn primary" disabled={!cards.some((card) => card.zone === "main" && card.quantity > 0)} onClick={() => newGame()}>
           New solo game
         </button>

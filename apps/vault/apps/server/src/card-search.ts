@@ -239,7 +239,7 @@ function parseCardTerm(input: string, query: string, context: SearchContext): Se
         clauses.push({ sql: `${flip}(instr(',' || lower(promo_types) || ',', ?) > 0)`, values: [`,${word},`] });
         continue;
       }
-      throw new Error(`Unsupported card kind "${value}". Use Scryfall online search for more is: filters.`);
+      throw new Error(`Unsupported card kind "${value}". Set Search in to Scryfall for more is: filters.`);
     }
 
     if (key === "art" || key === "atag" || key === "role" || key === "function" || key === "otag") {

@@ -311,7 +311,7 @@ function deleteLabelDlg(id = labelId) {
 }
 
 // ---------- batch export ----------
-// Export many: what to build (the open item, a saved label or a divider shape), and a checklist with tabs for
+// Batch export: what to build (the open item, a saved label or a divider shape), and a checklist with tabs for
 // sets, basic lands and watermarks; picks on every tab export together
 function batchBuildOpts() {
   return [['open', L.kind === 'divider' ? 'The open divider' : 'The open label']]
@@ -329,7 +329,7 @@ function createLabelsDlg() {
   }, 'Create', list.html + `<div class="note">Each item becomes a new project label built from the selected label, with that set's symbol and text, or the land's or watermark's symbol and name, named after it. The labels go into drawers along the top row first, left to right, then each row below. Labels left over when every drawer is filled are kept in the project. Undo reverts the drawer assignments; the new labels stay in the list.</div>`);
   $('#dlg').style.width = '620px'; list.wire();
 }
-// the Sets, Basic lands and Watermarks checklist shared by Export many and Create labels from sets
+// the Sets, Basic lands and Watermarks checklist shared by Batch export and Create labels from sets
 function batchChecklist(chosen) {
   const shown = filteredSets().filter(s => s.src !== 'none');
   const has = n => LIB.watermarks.includes(n);
@@ -383,7 +383,7 @@ function batchDlg() {
     wm: wms.map(n => { const nm = n.replace(/^./, c => c.toUpperCase()); return row('wm:' + n, nm, img(n) + esc(nm)); }).join(''),
   };
   const empty = { sets: 'No sets match the Sets panel filter.', lands: 'The library has no basic land symbols.', wm: 'The library has no watermarks.' };
-  dialog('Export many', [['build', 'Build', build, 'select', builds], ['mode', 'Output', PREFS.batchMode || 'standard', 'select', [['standard', 'One standard 3MF with assemblies (.3mf)'], ['project', 'One Bambu Studio project (.3mf)'], ['files', 'One file per item (.zip)']]],
+  dialog('Batch export', [['build', 'Build', build, 'select', builds], ['mode', 'Output', PREFS.batchMode || 'standard', 'select', [['standard', 'One standard 3MF with assemblies (.3mf)'], ['project', 'One Bambu Studio project (.3mf)'], ['files', 'One file per item (.zip)']]],
     ['plates', 'Plates in the project', PREFS.batchPlates || 'packed', 'select', [['packed', 'Packed onto the printer bed'], ['plates', 'One plate per item']]],
     ['fmt', 'Format of the files', PREFS.batchFmt || 'stl', 'select', fmts], ['bed', 'Printer bed', PREFS.bed, 'select', BEDS.map(b => [b.id, b.name])]], v => {
     const keys = [...$$('#bxlist input:checked')].map(x => x.value);

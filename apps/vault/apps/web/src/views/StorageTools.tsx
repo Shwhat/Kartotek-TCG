@@ -217,7 +217,7 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
           </select></label>
           <button className="btn" onClick={()=>void run(()=>load(collectionId))}>Refresh</button>
         </div>}
-        {!collections.length&&!busy&&!error&&<p>Create a collection in Vault to select cards.</p>}
+        {!collections.length&&!busy&&!error&&<p>Create a collection first.</p>}
         {access&&page&&<>
           {!editor&&access.editor&&<details>
             <summary>Manage locations{access.owner?" and access":""}</summary>
@@ -243,7 +243,7 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
                   await call(base+"/editors",{collectionId,userId:member.id,editor:granted,collectionRevision:page.collectionRevision},"PUT");
                   await load(collectionId,undefined,undefined,rowId,page?.snapshotId);refresh?.();
                 });
-              }}/>Allow {member.name} to move cards when Library sharing is enabled</label>)}
+              }}/>Let {member.name} move cards when Library sharing is on</label>)}
           </details>}
           {page.rows.length>0?<label>Card and printing<select value={rowId} onChange={e=>{reset();setRow(e.target.value);}}>
             {page.rows.map(r=><option key={r.rowId} value={r.rowId}>
@@ -253,7 +253,7 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
           {row&&<>
             <div className="storage-counts">{[["Owned",row.quantity],["Assigned",row.allocated],["Unassigned",row.unassigned]].map(([title,value])=>
               <div key={title}><strong>{value}</strong>{title}</div>)}</div>
-            {quote&&<div className="note">Cached price &middot; USD {(quote.minor/100).toFixed(2)} from {quote.source}</div>}
+            {quote&&<div className="note">Saved price &middot; USD {(quote.minor/100).toFixed(2)} from {quote.source}</div>}
             {row.allocations.length>0&&<div>{row.allocations.map(a=><span key={a.locationId}>{nameOf(a.locationId)} × {a.quantity}　</span>)}</div>}
             {!editor&&<>
               <div className="storage-line">
@@ -267,14 +267,14 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
                 <label>Quantity<input type="number" min={1} max={available} value={amount} onChange={e=>{setReview(undefined);setAmount(e.target.value);}}/></label>
               </div>
               {!places.length&&<p>Create a location before assigning cards.</p>}
-              {!access.editor&&<p>View only. Ask the owner for storage editor access to confirm a move.</p>}
+              {!access.editor&&<p>Ask the owner to let you move cards.</p>}
               <button className="btn" disabled={from===to||!Number.isSafeInteger(quantity)||quantity<1||quantity>available}
                 onClick={()=>void run(preview)}>Preview move</button>
               {review&&<section className="storage-review">
                 <strong>{quantity} × {row.name??row.printingId} · {nameOf(from)} → {nameOf(to)}</strong>
                 <p>{review.remaining} unassigned after this move. Check the physical fit yourself.</p>
                 {access.editor&&<button className="btn primary" onClick={()=>void run(confirmMove,
-                  "Confirmation was interrupted. Retry the same move to check its receipt, or refresh before making another move.")}>Confirm assignment</button>}
+                  "Confirmation was interrupted. Retry the same move to check its receipt, or refresh before making another move.")}>Move cards</button>}
               </section>}
               {!isApp()&&<button className="btn" onClick={()=>void run(async()=>{
                 await call(base+"/snapshots/"+page.snapshotId);
@@ -288,7 +288,7 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
                   <option value="">None</option>
                   {row.allocations.map(a=><option key={a.locationId} value={a.locationId}>{nameOf(a.locationId)}</option>)}
                 </select></label>
-                <label>Active design<select value={design} onChange={e=>setDesign(e.target.value as typeof design)}>
+                <label>Add text to<select value={design} onChange={e=>setDesign(e.target.value as typeof design)}>
                   <option value="label">Label</option><option value="divider">Divider</option>
                 </select></label>
                 <button className="btn" onClick={()=>void run(suggest)}>Suggest text</button>
@@ -309,7 +309,7 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
           <label>Saved design<select value={format} onChange={e=>setFormat(e.target.value as typeof format)}>
             <option value="3mf">3MF</option><option value="stl">STL</option>
           </select></label>
-          <button className="btn" onClick={()=>void run(download,"Save the active label or divider, check its geometry and try again.")}>Export saved revision</button>
+          <button className="btn" onClick={()=>void run(download,"Save the active label or divider, check its geometry and try again.")}>Export saved design</button>
         </div>}
       </fieldset>
       {manifest&&<details><summary>Export details</summary><pre style={{whiteSpace:"pre-wrap"}}>{manifest}</pre></details>}

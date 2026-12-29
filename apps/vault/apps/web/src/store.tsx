@@ -647,7 +647,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       const result = await request<{ update: CatalogStatus["update"] }>("/api/catalog/update", { method: "POST", body: "{}" });
       previousUpdate.current = result.update;
       setCatalog((current) => (current ? { ...current, update: result.update } : current));
-      flash(result.update.waiting ? "The card database update starts when the running update ends" : "Card database update started");
+      flash(result.update.waiting ? "The card database update starts after the current update" : "Card database update started");
       refreshDownloads();
       catalogPoll.current?.();
     } catch (reason) {
@@ -981,14 +981,14 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       await send(wanted?.id ?? null, finish);
       const was: [string | null, FinishCode] = [card.want_card_id ?? null, card.want_finish ?? 0];
       pushUndo({
-        label: wanted ? `Mark ${card.name} as upgrade wanted` : `Remove the upgrade wanted mark of ${card.name}`,
+        label: wanted ? `Mark ${card.name} for upgrade` : `Remove the upgrade mark of ${card.name}`,
         undo: async () => { await send(was[0], was[1]); }, redo: async () => { await send(wanted?.id ?? null, finish); },
       });
       const finishWord = finish === 2 ? " etched" : finish === 1 ? " foil" : "";
-      flash(wanted ? `${card.name} marked Upgrade wanted: (${wanted.set_code.toUpperCase()}) ${wanted.collector_number}${finishWord}` : `${card.name} is no longer marked Upgrade wanted`);
+      flash(wanted ? `${card.name} marked for upgrade: (${wanted.set_code.toUpperCase()}) ${wanted.collector_number}${finishWord}` : `${card.name} is no longer marked for upgrade`);
       await refreshAfterChange();
     } catch (reason) {
-      fail(reason, "Could not change the upgrade wanted mark.");
+      fail(reason, "Could not change the upgrade mark.");
     }
   }, [pushUndo, flash, fail, refreshAfterChange]);
 
