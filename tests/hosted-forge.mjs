@@ -34,7 +34,19 @@ try {
   }
   const link = name => page.getByRole('link',{name,exact:true});
   const button = name => page.getByRole('button',{name,exact:true});
-  const name = page.getByLabel('Project name');
+  const name = page.locator('#view-forge .switcher');
+  const named = (text,host=page) => host.locator('#view-forge .switcher:enabled').getByText(text,{exact:true}).waitFor();
+  // The project's own commands are under its name.
+  const project = async (label,host=page) => {
+    await host.locator('#view-forge .switcher:enabled').click();
+    await host.locator('#dropdown .dd').filter({has:host.getByText(label,{exact:true})}).click();
+  };
+  const rename = async (text,host=page) => {
+    await project('Rename project...',host);
+    await host.locator('dialog#dlg[open]').getByLabel('Project name').fill(text);
+    await answer(host,'Rename');
+    await named(text,host);
+  };
   const editor = page.locator('iframe[title="Forge project editor"]');
   const empty = page.getByText('No projects here.',{exact:false});
   const capture = async file => {
@@ -59,12 +71,6 @@ try {
     await page.locator('#dropdown').waitFor();
   };
   const choose = async (name,label) => { await list(name); await row(label).click(); await page.locator('#dropdown').waitFor({state:'detached'}); };
-  const chosen = async (name,label) => {
-    await list(name);
-    const mark = (await row(label).locator('.ck').innerText()).trim();
-    await page.keyboard.press('Escape');
-    return mark !== '';
-  };
   // Every title bar menu with the state of each command.
   const menus = async () => {
     const found = {};
@@ -111,7 +117,7 @@ try {
   await empty.waitFor();
   assert.equal(await tab('Forge').getAttribute('aria-selected'),'true');
   const uploading = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/v1/assets'));
-  await page.getByLabel('Upload geometric SVG',{exact:false}).setInputFiles({
+  await page.getByLabel('Upload SVG symbol',{exact:false}).setInputFiles({
     name:'triangle.svg', mimeType:'image/svg+xml',
     buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0L10 0L5 10Z"/></svg>')
   });
@@ -121,8 +127,8 @@ try {
   assert.equal(asset.name,'triangle.svg');
   await page.getByText('triangle.svg',{exact:true}).waitFor();
   await link('New project').click();
-  await name.fill('Sample divider');
   await editor.waitFor();
+  await rename('Sample divider');
   await pick('View','Dark');
   await page.locator('html[data-theme=dark]').waitFor();
   const frame = editor.contentFrame();
@@ -130,12 +136,16 @@ try {
   assert.equal(await frame.locator('#menubar').isVisible(),false);
   assert.deepEqual(await menus(),everywhere);
   assert.equal(await checked('View','Dark'),true);
-  assert.equal(await chosen('View','3D preview'),true);
-  await choose('View','2D layout');
+  await frame.locator('[data-view="3d"].on').waitFor();
+  await frame.locator('[data-view="2d"]').click();
   await frame.locator('[data-view="2d"].on').waitFor();
-  assert.equal(await chosen('View','2D layout'),true);
-  assert.equal(await chosen('View','3D preview'),false);
-  await choose('View','3D preview');
+  await frame.locator('[data-view="3d"]').click();
+  // The work area is chosen on the Forge row.
+  const area = page.getByRole('group',{name:'Work area'});
+  await area.getByRole('button',{name:'Assembly',exact:true}).click();
+  await area.locator('button[aria-pressed=true]').getByText('Assembly',{exact:true}).waitFor();
+  await area.getByRole('button',{name:'Labels',exact:true}).click();
+  await area.locator('button[aria-pressed=true]').getByText('Labels',{exact:true}).waitFor();
   // The editor's panels are Vault panels: they open from the View menu, and drag, dock and float with the others.
   const [sets,properties,saved] = ['#setspanel','#props','#labelspanel'].map(id=>frame.locator(id));
   const user = 'sample_owner';
@@ -151,7 +161,23 @@ try {
   await saved.waitFor({state:'hidden'});
   await pick('View','Saved labels panel');
   await saved.waitFor();
+  // Preview options is a panel too: its button opens and closes it, and it floats like the others.
+  const options = frame.locator('#preview-options'), optionsButton = frame.locator('#preview-options-button');
+  await optionsButton.click();
+  await options.waitFor();
+  assert.equal(await optionsButton.getAttribute('aria-expanded'),'true');
+  assert.equal(await properties.isVisible(),true);
+  assert.equal(await page.locator('[data-forge=preview]').count(),1);
+  await options.locator('#preview-guides').uncheck();
+  await options.locator('#preview-guides').check();
+  await capture('forge-preview-options');
   const work = await page.locator('.forgework').boundingBox();
+  await drag(panel('Preview options'),work.x+work.width/2,work.y+80);
+  await page.locator('.dfloat [data-forge=preview]').waitFor();
+  await options.waitFor();
+  await optionsButton.click();
+  await options.waitFor({state:'hidden'});
+  await page.locator('.dfloat').waitFor({state:'detached'});
   await drag(panel('Properties'),work.x+40,work.y+60);
   const float = page.locator('.dfloat');
   await float.waitFor();
@@ -179,7 +205,7 @@ try {
   };
   await section('Symbol');
   // a window opened in the editor shows whole, over a dimmed page
-  await choose('Options','Manage presets...');
+  await choose('More','Manage presets...');
   await frame.locator('#dlg[open]').waitFor();
   await page.locator('.forgeveil').waitFor();
   const dialogBox = await frame.locator('#dlg').boundingBox();
@@ -279,22 +305,22 @@ try {
   assert.equal(await inner.evaluate(()=>window.sameEditor),true);
   assert.equal(await label.inputValue(),'Demo label');
   // Closing it asks once, and Cancel keeps it.
-  await button('Projects').click();
+  await project('All projects...');
   await answer(page,'Cancel');
-  await page.locator('#pagetabs button:enabled').getByText('Projects',{exact:true}).waitFor();
+  await page.locator('#view-forge .switcher:enabled').waitFor();
   await tab('Forge').click();
   await answer(page,'Cancel');
-  assert.equal(await name.inputValue(),'Sample divider');
+  await named('Sample divider');
   assert.equal(await inner.evaluate(()=>window.sameEditor),true);
   // Signing out from another tab asks about the open project too.
-  await page.locator('#pagetabs button:enabled').getByText('Projects',{exact:true}).waitFor();
+  await page.locator('#view-forge .switcher:enabled').waitFor();
   await tab('Home').click();
   await page.locator('#acct').click();
   await row('Sign out').click();
   await answer(page,'Cancel');
   await tab('Forge').click();
   await name.waitFor();
-  await page.locator('#pagetabs button:enabled').getByText('Projects',{exact:true}).waitFor();
+  await page.locator('#view-forge .switcher:enabled').waitFor();
   const creating = requests('POST');
   await button('Save').click();
   const created = await creating;
@@ -313,17 +339,17 @@ try {
   await page.locator('#titlebar').waitFor();
   assert.equal(await inner.evaluate(()=>window.sameEditor),true);
   await capture('forge-desktop');
-  await name.fill('Divider revision');
+  await rename('Divider revision');
   const saving = requests('PATCH');
   await button('Save').click();
   const updated = await (await saving).json();
   assert.equal(updated.name,'Divider revision');
   assert.notEqual(updated.revision,doc.revision);
-  await button('Projects').click();
+  await project('All projects...');
   await link(updated.name).click();
   await page.waitForURL('**'+route);
   await editor.waitFor();
-  await page.waitForFunction(() => document.querySelector('[aria-label="Project name"]')?.value === 'Divider revision');
+  await named('Divider revision');
   assert.equal(await label.inputValue(),'Demo label');
   // Discarding returns to the last saved version, and a new project starts clean.
   await section('Name and size');
@@ -332,19 +358,18 @@ try {
   await pick('File','New Forge project');
   await answer(page,'Discard changes');
   await page.waitForURL('**/app/forge/new');
-  await page.waitForFunction(() => document.querySelector('[aria-label="Project name"]')?.value === 'New project');
-  await page.waitForFunction(() => !document.querySelector('[aria-label="Project name"]')?.disabled);
+  await named('New project');
   await page.goBack();
   await page.waitForURL('**'+route);
-  await page.waitForFunction(() => document.querySelector('[aria-label="Project name"]')?.value === 'Divider revision');
+  await named('Divider revision');
   await editor.waitFor();
   assert.equal(await label.inputValue(),'Demo label');
   assert.equal(await page.evaluate(()=>window.samePage),true);
   await owner.setOffline(true);
-  await name.fill('Offline edit');
+  await rename('Offline edit');
   await button('Save').click();
   await page.getByText('Save failed.',{exact:false}).waitFor();
-  assert.equal(await name.inputValue(),'Offline edit');
+  await named('Offline edit');
   await owner.setOffline(false);
   const retry = requests('PATCH');
   await button('Save').click();
@@ -364,7 +389,7 @@ try {
   mobile.on('pageerror', e => errors.push(e.message));
   await mobile.setViewportSize({width:390,height:844});
   await mobile.goto(route);
-  await mobile.getByLabel('Project name').fill('Mobile edit');
+  await rename('Mobile edit',mobile);
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
   await mobile.getByRole('button',{name:'Menu',exact:true}).click();
   await mobile.locator('.pmenu summary').getByText('View',{exact:true}).click();
@@ -380,13 +405,13 @@ try {
   await mobile.bringToFront();
   if (process.env.KARTOTEK_SCREENSHOTS) await mobile.screenshot({path:resolve(process.env.KARTOTEK_SCREENSHOTS,'forge-mobile.png')});
   await page.bringToFront();
-  await name.fill('Stale edit');
+  await rename('Stale edit');
   const stale = requests('PATCH');
   await button('Save').click();
   assert.equal((await stale).status(),409);
   await page.getByText('Save failed.',{exact:false}).waitFor();
-  assert.equal(await name.inputValue(),'Stale edit');
-  await mobile.getByRole('button',{name:'Projects',exact:true}).click();
+  await named('Stale edit');
+  await project('All projects...',mobile);
   await mobile.getByRole('button',{name:'Delete',exact:true}).click();
   await answer(mobile,'Delete');
   await mobile.getByText('No projects here.',{exact:false}).waitFor();
@@ -398,7 +423,7 @@ try {
   assert.equal((await owner.request.post('/api/logout',{headers})).status(),200);
   await page.bringToFront();
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await page.getByText('Access was lost.',{exact:false}).waitFor();
+  await page.getByText('You no longer have access',{exact:false}).waitFor();
   assert.equal(await editor.count(),0);
   assert.deepEqual(errors,[]);
   console.log('Hosted desktop/mobile CRUD, dirty cancel, history, shared menus, dialogs, project files, theme, workspaces, undo, isolation, stale write and revocation passed');

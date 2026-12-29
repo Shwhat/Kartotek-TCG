@@ -5,14 +5,14 @@ export type Menu = { id: string; name: string; items: string[] };
 export const MENUS: Menu[] = [
   {
     id: "file", name: "File", items: [
-      "collection.new", "newDeck", "forge.new", "-", "precon.deck", "precon.collection", "-", "io.import", "io.export", "purchases.export", "-", "purchases.new", "purchases.sale", "purchases.barcode", "boosters.open", "-", "wiki.new", "wiki.web", "wiki.import", "wiki.export", "wiki.templates", "-", "scan", "-", "backup", "restore", "-", "updateCatalog", "-", "signout",
+      "collection.new", "newDeck", "forge.new", "-", "precon.deck", "precon.collection", "-", "io.import", "io.export", "purchases.export", "-", "purchases.new", "purchases.sale", "purchases.barcode", "boosters.open", "-", "wiki.new", "wiki.web", "wiki.upload", "wiki.import", "wiki.export", "wiki.templates", "-", "scan", "-", "backup", "restore", "-", "updateCatalog", "-", "signout",
     ],
   },
   {
     id: "view", name: "View", items: [
       "view.purchases", "view.wiki", "view.forge", "-", "theme.light", "theme.dark", "theme.system", "theme.kartotek", "-", "prices.pictures", "prices.source", "prices.buylist", "cardLayout", "-",
       "panel.filters", "panel.collections", "panel.decks", "panel.card", "panel.decklist", "panel.review",
-      "panel.sets", "panel.properties", "panel.saved",
+      "panel.sets", "panel.properties", "panel.saved", "panel.preview",
     ],
   },
   { id: "help", name: "Help", items: ["shortcuts", "about"] },

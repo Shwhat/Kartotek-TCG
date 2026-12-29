@@ -184,7 +184,7 @@ function propertyPanel(el) {
   syncPropertyTree(el);
   for(const input of el.querySelectorAll('#rows input[type=number]')) {
     const key=input.dataset.if;
-    input.title=input.dataset.rf==='h'?'Auto or 1 to 100%':key==='scale'?'5 to 1000%':key==='cols'?'Auto or a positive whole number':key==='size'?'Greater than 0 mm':'Any finite number';
+    input.title=input.dataset.rf==='h'?'Auto or 1 to 100%':key==='scale'?'5 to 1000%':key==='cols'?'Auto or a positive whole number':key==='size'?'Greater than 0 mm':'Any number';
   }
 }
 // Opens a tab, and in it a section ('' for the list) and the field of a setting. The preview follows the tab unless keepView.
@@ -276,9 +276,9 @@ function depthSection(name) {
   const dp = L.depth, opts = depthOpts();
   return { key: 'depth', name, sum: optName(opts, dp.id) || 'Custom', action: headAction('saveDepth', 'Save...'),
     body: `${pSel('Profile', 'depth.id', opts)}${pIn('Same depth for symbol and text', 'depth.sync', 'bool')}
-    ${dp.sync ? `${pIn('Above (mm)', 'depth.symbol.raise')}${pIn('Sunk (mm)', 'depth.symbol.sink')}${pIn('Engrave', 'depth.symbol.engrave', 'bool')}`
-      : `${pIn('Symbol above (mm)', 'depth.symbol.raise')}${pIn('Symbol sunk (mm)', 'depth.symbol.sink')}${pIn('Engrave symbol', 'depth.symbol.engrave', 'bool')}
-    ${pIn('Text above (mm)', 'depth.text.raise')}${pIn('Text sunk (mm)', 'depth.text.sink')}${pIn('Engrave text', 'depth.text.engrave', 'bool')}`}` };
+    ${dp.sync ? `${pIn('Raised (mm)', 'depth.symbol.raise')}${pIn('Sunk (mm)', 'depth.symbol.sink')}${pIn('Engrave', 'depth.symbol.engrave', 'bool')}`
+      : `${pIn('Symbol raised (mm)', 'depth.symbol.raise')}${pIn('Symbol sunk (mm)', 'depth.symbol.sink')}${pIn('Engrave symbol', 'depth.symbol.engrave', 'bool')}
+    ${pIn('Text raised (mm)', 'depth.text.raise')}${pIn('Text sunk (mm)', 'depth.text.sink')}${pIn('Engrave text', 'depth.text.engrave', 'bool')}`}` };
 }
 const colorsSection = () => ({ key: 'colors', name: 'Colors', sum: `Base ${optName(slotOpts(), L.base.slot)}`, action: headAction('paletteDlg', 'Filament colors...'),
   body: `${slotSel('Base', 'base.slot')}<div class="note">Numbers are filament slots in the slicer.</div>` });
@@ -299,7 +299,7 @@ function dividerSections() {
     more: `${pIn('Top band (mm)', 'div.band')}${pIn('Corners (mm)', 'size.r')}${edgeFields()}` },
   { key: 'pattern', name: 'Cut-out pattern', sum: optName(PATTERN_OPTS, pt.kind || 'solid'), body: pSel('Pattern', 'div.pattern.kind', PATTERN_OPTS) + (solid ? '' : `${pIn('Hole width (mm)', 'div.pattern.w')}${pIn('Hole height (mm)', 'div.pattern.h')}${pIn('Border (mm)', 'div.pattern.border')}
     <div class="note">${info ? `${info.holes} holes. ` : ''}Holes cut off by the border are kept when at least a quarter remains.</div>`),
-    more: solid ? '' : `${pIn('Columns every (mm)', 'div.pattern.cx')}${pIn('Rows every (mm)', 'div.pattern.cy')}${pIn('Stagger rows', 'div.pattern.stagger', 'bool')}` },
+    more: solid ? '' : `${pIn('Column spacing (mm)', 'div.pattern.cx')}${pIn('Row spacing (mm)', 'div.pattern.cy')}${pIn('Stagger rows', 'div.pattern.stagger', 'bool')}` },
   layoutSection(), symbolSection(), textSection(), depthSection('Depth (front)'),
   { key: 'back', name: 'Back face', sum: optName(backs, L.div.back.mode), body: `${pSel('Back', 'div.back.mode', backs)}${L.div.back.mode !== 'off' ? pIn('Sunk (mm)', 'div.back.sink') : ''}
     <div class="note">The back carries the same symbol and text, mirrored so they read from behind. It lies on the print bed, so it can be flush or engraved but not raised.</div>` },
@@ -363,7 +363,11 @@ propsEl.addEventListener('click', e => {
 previewOptionsEl.addEventListener('click', e => {
   const layers=e.target.closest('[data-layers]'); if(layers) showLayers(layers.dataset.layers);
 });
-function showPreviewOptions(open) {
+previewOptionsEl.addEventListener('change', e => { if (e.target.id === 'preview-guides') ACTIONS.toggleGuides(); });
+// whether the panel is open while the page places the panels itself (see arrange in app.js)
+let previewOpen = false;
+const showPreviewOptions = open => open ? showPanel('preview') : closePanel('preview');
+function markPreviewOptions(open) {
   previewOptionsEl.classList.toggle('hidden', !open);
   $('#preview-options-button').setAttribute('aria-expanded', String(open)); $('#preview-options-button').classList.toggle('on', open);
   if (open) renderPartToggles();
@@ -413,7 +417,7 @@ function propertyChange(e) {
       const type = t.dataset.t;
       const value = type === 'bool' ? t.checked : type === 'num' || type === 'int' ? Number(t.value) : t.value;
       if ((type === 'num' || type === 'int') && (!t.value.trim() || !Number.isFinite(value) || (type === 'int' && !Number.isInteger(value)))) {
-        flash(type === 'int' ? 'Enter a whole number.' : 'Enter a finite number.'); renderProps(); return;
+        flash(type === 'int' ? 'Enter a whole number.' : 'Enter a number.'); renderProps(); return;
       }
       if (p === 'drawers.frontPosition') {
         if (!['surface','frameless'].includes(value)) return;
@@ -446,7 +450,7 @@ function propertyChange(e) {
       }
       if(['drawers.objectWidth','drawers.objectHeight'].includes(p))candidate.preset='custom';
     }
-    let fits=[], offsetClamped=false;
+    let fits=[], offsetClamped=false, lowered=[];
     try {
       const sizeRearWalls=()=>{
         if (candidate.magnetCount) {
@@ -457,8 +461,12 @@ function propertyChange(e) {
           candidate.housingRearWall=Math.max(candidate.housingRearWallBase,drawerHardwareRearMinimum(candidate));
         }
       };
+      if (p === 'drawers.wall') candidate.shelfWall = 0;
+      if (p === 'drawers.guideProjection') candidate.shelfGuide = 0;
+      const fillShelf = p === 'drawers.shelf' || p === 'drawers.shelfHandles' || /^drawers\.shelf(Width|Height|Depth)$/.test(p) || (t.hasAttribute('data-drawer-preset') && candidate.shelf !== 'none');
       sizeRearWalls();
       applyDrawerObjectSizing(candidate);
+      lowered = fitDrawersToShelf(candidate, fillShelf);
       if (t.hasAttribute('data-drawer-preset') && candidate.preset !== 'custom') {
         const dims = drawerDimensions(candidate);
         if (candidate.handleWidth <= dims.drawerW) candidate.handleX = clamp(candidate.handleX, -(dims.drawerW-candidate.handleWidth)/2, (dims.drawerW-candidate.handleWidth)/2);
@@ -474,15 +482,18 @@ function propertyChange(e) {
         fitDrawerFrontAttachments(candidate);
         applyDrawerAutoEdges(candidate);
       }
-      sizeRearWalls();
+      sizeRearWalls(); placeDrawerMagnets(candidate);
+      if (drawerShelf(candidate)) fitDrawersToShelf(candidate);
       syncDrawerDepth(candidate); validateDrawerSystem(candidate);
       fits=fitProjectDocuments(candidate,previous);
     }
     catch (err) { flash(err.message); renderProps(); return; }
     const adjusted=['labelWidth','labelHeight','handleX','handleZ'].filter(key=>p!==`drawers.${key}`&&candidate[key]!==previous[key]);
     candidate.labels = Array.from({length: candidate.columns*candidate.rows}, (_, i) => candidate.labels[i] || null);
+    if (p === 'drawers.shelf') V3.fitted = ''; // show the whole shelf
     updateDrawerDesign(doc => { doc.drawers = candidate; }, fits);
-    if(adjusted.length) flash('Adjusted holder or handle settings to fit the resized drawer.');
+    if(lowered.length) flash(`This shelf has room for ${candidate.columns} across and ${candidate.rows} high.`);
+    else if(adjusted.length) flash('Adjusted holder or handle settings to fit the resized drawer.');
     else if(offsetClamped && candidate.slotCount) flash(`Divider bottom offset changed to ${r2(candidate.dividerBottomOffset)} mm to stay within its limits.`);
     return;
   }

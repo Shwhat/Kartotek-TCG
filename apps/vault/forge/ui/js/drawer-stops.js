@@ -34,7 +34,7 @@ function validateDrawerStops(d) {
   if (!d.stopEnabled) return;
   if (!Number.isFinite(d.stopRetainedDepth) || d.stopRetainedDepth < 15 ||
       !Number.isFinite(d.stopHoleDiameter) || d.stopHoleDiameter < 3.8 || d.stopHoleDiameter > 8)
-    throw new Error('Drawer stops need at least 15 mm retained depth and a peg hole size from 3.8 to 8 mm.');
+    throw new Error('Drawer stops need at least 15 mm of depth that stays inside when open, and a peg hole size from 3.8 to 8 mm.');
   if (!Number.isFinite(d.stopPegFit) || d.stopPegFit < -0.3 || d.stopPegFit > 0.3 ||
       typeof d.stopPegSquare !== 'boolean' || typeof d.stopPegFlange !== 'boolean')
     throw new Error('Choose a peg fit adjustment from -0.3 to 0.3 mm and valid peg shape and flange settings.');
@@ -47,15 +47,15 @@ function validateDrawerStops(d) {
     throw new Error('Flush drawer stops need a floor at least 2 mm thick, space for the heads, and side and rear walls no thicker than 4.1 mm.');
   if (s.maxOpening < 1 || s.trackEnd > dims.moduleD - d.housingRearWall - 1 ||
       s.trackStart < Math.max(2, drawerFrontEdge(d) + 1) - 1e-6)
-    throw new Error('Drawer stops do not leave enough travel or material at the track ends. Adjust retained depth, front edges, or housing depth.');
+    throw new Error('Drawer stops do not leave enough travel or material at the track ends. Adjust the depth that stays inside when open, front edges, or housing depth.');
   const engagement = s.projection - d.clearance;
   if (engagement <= 0.4)
-    throw new Error(`Drawer stop peg engagement is ${r2(engagement)} mm; must exceed 0.4 mm. Reduce Tray fit clearance.`);
+    throw new Error(`Drawer stop peg engagement is ${r2(engagement)} mm; must exceed 0.4 mm. Reduce Space around the drawer.`);
   const bottomGap = s.trackDepth - engagement;
   if (bottomGap < 0.15 - 1e-6)
-    throw new Error(`Drawer stop peg tips have ${r2(bottomGap)} mm bottom clearance; need at least 0.15 mm. Increase Tray fit clearance.`);
+    throw new Error(`Drawer stop peg tips have ${r2(bottomGap)} mm bottom clearance; need at least 0.15 mm. Increase Space around the drawer.`);
   const padTop = s.mount + s.head;
-  if (d.magnetCount && d.floor + d.height / 2 - (d.magnetDiameter + 2 * d.magnetTolerance) / 2 < padTop + d.magnetSkin)
+  if (d.magnetCount && d.floor + d.height / 2 + (d.magnetRaise || 0) - (d.magnetDiameter + 2 * d.magnetTolerance) / 2 < padTop + d.magnetSkin)
     throw new Error('Drawer stop pads and peg heads need more height below the rear magnets.');
   if (d.slotCount && dims.trayH - d.slotHeight < padTop + 0.4 &&
       drawerSlotPositions(d).some(y => d.wall + y + d.slotWidth / 2 > s.pads[0].y0))
@@ -160,10 +160,10 @@ async function cutDrawerStopTracks(meshes, d, dims) {
 }
 async function exportDrawerStopCoupon() {
   const d = projectDesign('drawers').drawers;
-  if (d.floor < 2) throw new Error('The flush peg fit coupon requires a drawer floor at least 2 mm thick.');
+  if (d.floor < 2) throw new Error('The peg test print needs a drawer floor at least 2 mm thick.');
   if (!Number.isFinite(d.stopHoleDiameter) || d.stopHoleDiameter < 3.8 || d.stopHoleDiameter > 8 ||
       !Number.isFinite(d.stopPegFit) || d.stopPegFit < -0.3 || d.stopPegFit > 0.3 ||
-      typeof d.stopPegSquare !== 'boolean' || typeof d.stopPegFlange !== 'boolean') throw new Error('Choose a valid peg size, fit adjustment, shape and flange setting before exporting the coupon.');
+      typeof d.stopPegSquare !== 'boolean' || typeof d.stopPegFlange !== 'boolean') throw new Error('Choose a valid peg size, fit adjustment, shape and flange setting before exporting the peg test print.');
   const sizes=[d.stopHoleDiameter-0.1,d.stopHoleDiameter,d.stopHoleDiameter+0.1];
   const meshes = await drawerGeometryWorker({drawerWelder,drawerStopHeadRadius,drawerStopPeg,drawerStopBoreTools,drawerBox,drawerMeshToSolid,drawerSolidToMesh},
     async ({floor,hole,fit,square,flange}) => {
@@ -190,9 +190,9 @@ async function exportDrawerStopCoupon() {
     }, {floor:d.floor,hole:d.stopHoleDiameter,fit:d.stopPegFit,square:d.stopPegSquare,flange:d.stopPegFlange});
   meshes.forEach(mesh => { mesh.slot = d.drawerSlot; });
   validatePrintableMeshes(meshes);
-  const name = `Drawer stop fit coupon - 1 notch ${r2(sizes[0])} - 2 notches ${r2(sizes[1])} - 3 notches ${r2(sizes[2])}.stl`;
+  const name = `Drawer stop peg test print - 1 notch ${r2(sizes[0])} - 2 notches ${r2(sizes[1])} - 3 notches ${r2(sizes[2])}.stl`;
   const blob = new Blob([stlBinary(meshes,name)], {type:'model/stl'});
   download(name,blob);
-  flash(`Exported fit coupon: 1 notch = ${r2(sizes[0])} mm, 2 = ${r2(sizes[1])} mm, 3 = ${r2(sizes[2])} mm. Test the separate ${r2(d.stopHoleDiameter+d.stopPegFit)} mm peg.`);
+  flash(`Exported peg test print: 1 notch = ${r2(sizes[0])} mm, 2 = ${r2(sizes[1])} mm, 3 = ${r2(sizes[2])} mm. Test the separate ${r2(d.stopHoleDiameter+d.stopPegFit)} mm peg.`);
   return {name,blob};
 }

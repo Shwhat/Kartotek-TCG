@@ -21,7 +21,7 @@ import { refreshCardSearches } from "./card-search";
 import { type Prefs, savePrefsNow, type ThemeMode, themeOf, themeParts } from "./prefs";
 import { deckSettingsDialog, editTextDialog, tagsDialog } from "./components/DeckDialogs";
 import { entryKey } from "./library-state";
-import { exportDialog, importPages, newPageDialog, newPageFromWeb, openWikiPage, templatesDialog } from "./components/NotesPane";
+import { exportDialog, importPages, newPageDialog, newPageFromWeb, openWikiPage, templatesDialog, uploadDocuments } from "./components/NotesPane";
 import { DEFAULT_WORKSPACE, FORGE_PANELS, FORGE_WORKSPACE, isForgeWorkspace, isOpen, type PanelId, PANELS, PRESET_NAMES, removePanel } from "./dock";
 import { type Store, useApp, zoneLabel } from "./store";
 import { capitalize, type CollectionTab, type DeckTab, formatName, type Zone } from "./types";
@@ -72,7 +72,7 @@ export const SHORTCUTS: Array<[group: string, key: string, action: string]> = [
   ["Adding cards", "C", "collection.target"],
   ["Adding cards", "W", "wishlist.add"],
   ["Collections", "Ctrl+A", "pickAll"],
-  ["Collections", "Ctrl+click, Shift+click", "Pick more cards, or a range of cards"],
+  ["Collections", "Ctrl+click, Shift+click", "Select more cards, or a range of cards"],
   ["Collections", "Delete", "removePicked"],
   ["Collections", "E", "copy.details"],
   ["Collections", "B", "collection.binder"],
@@ -88,16 +88,16 @@ export const SHORTCUTS: Array<[group: string, key: string, action: string]> = [
   ["Forge, with a project open", "Ctrl+S", "Save the design in the project"],
   ["Forge, with a project open", "Ctrl+Shift+S", "Save the design under a new name"],
   ["Forge, with a project open", "Ctrl+E", "Export..."],
-  ["Forge, with a project open", "Ctrl+Shift+E", "Export many..."],
+  ["Forge, with a project open", "Ctrl+Shift+E", "Batch export..."],
   ["Forge, with a project open", "Ctrl+L", "Add a text row"],
   ["Forge, with a project open", "2, 3, B", "2D layout, 3D preview, both views"],
   ["Forge, with a project open", "F", "Fit the design in the view"],
   ["Forge, with a project open", "G", "Layout guides on or off"],
   ["Forge, with a project open", "/", "Search the set list"],
   ["Forge, with a project open", "Up, Down, Enter", "Move through the set list and use the highlighted set"],
-  ["Forge, with a project open", "Click, drag (2D)", "Pick and move an item; its square handle scales it, its round handle turns it"],
-  ["Forge, with a project open", "Arrows, Shift+arrows (2D)", "Move the picked item by 0.1 mm or 1 mm"],
-  ["Forge, with a project open", "Delete (2D)", "Remove the picked item"],
+  ["Forge, with a project open", "Click, drag (2D)", "Select and move an item; its square handle scales it, its round handle turns it"],
+  ["Forge, with a project open", "Arrows, Shift+arrows (2D)", "Move the selected item by 0.1 mm or 1 mm"],
+  ["Forge, with a project open", "Delete (2D)", "Remove the selected item"],
   ["Forge, with a project open", "Drag (3D)", "Turn the view"],
   ["Forge, with a project open", "Right drag, Shift+drag (3D)", "Move the view"],
   ["Forge, with a project open", "Wheel (3D)", "Zoom"],
@@ -155,7 +155,7 @@ export function useActions(store: Store): Record<string, Action> {
       "io.import": { label: "Import...", short: "Import", icon: "csvin", run: () => importWindow(store) },
       "io.export": { label: "Export...", short: "Export", icon: "csv", run: () => exportWindow(store) },
       "trade.toggle": {
-        label: allTrade ? "Unmark for trade" : "Mark for trade", short: "For trade", icon: "trade", on: allTrade, disabled: !markable.length,
+        label: allTrade ? "Mark as not for trade" : "Mark for trade", short: "For trade", icon: "trade", on: allTrade, disabled: !markable.length,
         run: () => void store.markTrade(markable, !allTrade),
       },
       "deck.toCollection": {
@@ -204,7 +204,7 @@ export function useActions(store: Store): Record<string, Action> {
         icon: "del", disabled: !open, run: () => (open ? void store.deleteCollection(open) : noCollection()),
       },
       "collection.target": {
-        label: "Cycle target collection", short: "Target", icon: "target", key: "C", disabled: !store.collections?.length,
+        label: "Switch collection for new cards", short: "Switch collection", icon: "target", key: "C", disabled: !store.collections?.length,
         run: store.cycleTargetCollection,
       },
       "collection.cards": { label: "Collection cards", short: "Cards", icon: "collection", on: store.view === "collection" && store.collectionTab === "cards", run: () => showTab("cards") },
@@ -219,7 +219,7 @@ export function useActions(store: Store): Record<string, Action> {
         run: () => void store.removePicked(),
       },
       reducePicked: {
-        label: "Reduce to 1", short: "Reduce to 1", icon: "del", disabled: store.view !== "collection" || !picked,
+        label: "Keep only 1", short: "Keep only 1", icon: "del", disabled: store.view !== "collection" || !picked,
         run: () => void store.reducePicked(),
       },
       movePicked: {
@@ -245,6 +245,7 @@ export function useActions(store: Store): Record<string, Action> {
       ...(isApp() ? {} : { "view.forge": { label: "Forge view", short: "Forge", icon: "binder", on: store.view === "forge", run: () => store.setView("forge") } }),
       "wiki.new": { label: "New notes page...", short: "New page", icon: "notes", run: () => newPageDialog(store, {}, (page) => { store.setView("wiki"); openWikiPage(page.id); }) },
       "wiki.web": { label: "New page from web address...", short: "From web", icon: "notes", run: () => newPageFromWeb(store, {}, (page) => { store.setView("wiki"); openWikiPage(page.id); }) },
+      "wiki.upload": { label: "Upload document...", short: "Upload document", icon: "listin", run: () => void uploadDocuments(store, {}, (page) => { store.setView("wiki"); openWikiPage(page.id); }) },
       "wiki.import": { label: "Import pages...", short: "Import pages", icon: "listin", run: () => { store.setView("wiki"); void importPages(store, {}); } },
       "wiki.export": { label: "Export notes...", short: "Export notes", icon: "txt", run: () => exportDialog(store, null) },
       "wiki.templates": { label: "Notes templates...", short: "Templates", icon: "notes", run: () => templatesDialog() },
@@ -301,7 +302,7 @@ export function useActions(store: Store): Record<string, Action> {
         run: () => void store.markTrade(markable, true),
       },
       "trade.unmark": {
-        label: "Unmark for trade", short: "Not for trade", icon: "clear", disabled: !markable.length,
+        label: "Mark as not for trade", short: "Not for trade", icon: "clear", disabled: !markable.length,
         run: () => void store.markTrade(markable, false),
       },
       "trade.new": { label: "New trade...", short: "New trade", icon: "tradenew", run: () => newTradeDialog(store) },
@@ -400,7 +401,7 @@ export function useActions(store: Store): Record<string, Action> {
       "zone.commander": { label: "Commander", short: "Commander", icon: "zcmd", on: prefs.deckZoneView === "commander", run: () => setZone("commander") },
       "zone.maybeboard": { label: "Maybeboard", short: "Maybeboard", icon: "zmaybe", on: prefs.deckZoneView === "maybeboard", run: () => setZone("maybeboard") },
       "zone.cycle": {
-        label: "Cycle target zone", short: "Cycle zone", icon: "zone", key: "Z",
+        label: "Switch zone for new cards", short: "Switch zone", icon: "zone", key: "Z",
         run: () => {
           const order: Array<Zone | "all"> = ["all", "commander", "main", "sideboard", "maybeboard"];
           setZone(order[(order.indexOf(prefs.deckZoneView) + 1) % order.length]!);
@@ -460,7 +461,7 @@ export function useActions(store: Store): Record<string, Action> {
       "panel.card": panelAction("card"),
       "panel.decklist": panelAction("decklist"),
       "panel.review": panelAction("review"),
-      ...(isApp() ? {} : { "panel.sets": panelAction("sets"), "panel.properties": panelAction("properties"), "panel.saved": panelAction("saved") }),
+      ...(isApp() ? {} : { "panel.sets": panelAction("sets"), "panel.properties": panelAction("properties"), "panel.saved": panelAction("saved"), "panel.preview": panelAction("preview") }),
       "workspace.save": {
         label: "Save workspace...", short: "Save workspace", icon: "workspace",
         run: () => dialog("Save workspace", [["name", "Workspace name", PRESET_NAMES.includes(workspace) ? "" : workspace]], (values) => {
@@ -520,8 +521,8 @@ export function useActions(store: Store): Record<string, Action> {
         run: () => store.openSettings(),
       },
       devices: {
-        label: "Devices...", short: "Devices", icon: "phone",
-        run: () => customDialog("Devices", () => <DeviceList />, 480),
+        label: "Your phones...", short: "Your phones", icon: "phone",
+        run: () => customDialog("Your phones", () => <DeviceList />, 480),
       },
       "app.sync": {
         label: "Sync now", short: "Sync", icon: "sync", disabled: !isApp(),

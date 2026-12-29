@@ -9,7 +9,7 @@ import { notifyItemNavigation } from "../navigation";
 import { usePhone } from "../narrow";
 import {
   childrenOf, type ClashDetail, type Conflict, createPage, deletePage, deleteTemplate, descendantsOf, findByTitle, movePage, NOTE_CLASH, NOTES_CHANGED, openItemNotes,
-  type NoteKind, notesTree, type PageDetail, type PageMeta, pageOpened, pageVersions, pathOf, pinPage, readPage, reloadNotes, renameTemplate, restorePages,
+  type NoteKind, notesTree, type PageDetail, type PageMeta, pageOpened, pageVersions, pathOf, type DocumentInfo, documentUrl, pinPage, readPage, reloadNotes, renameTemplate, restorePages,
   restoreVersion, savePage, saveTemplate, searchNotes, copyWebPictures, fetchWebPage, type Found, type Template, topOf, useNotesTree, type Version,
 } from "../notes-state";
 import { type Store, useApp } from "../store";
@@ -17,6 +17,8 @@ import { Icon } from "../icons";
 import { choiceDialog, closeDialog, confirmDialog, customDialog, dialog } from "./Dialog";
 import { rowMenu } from "./ContextMenu";
 import { NoteEditor } from "./NoteEditor";
+import { addDocuments, DocumentLine, documentMark, type DocumentPlace, PDF } from "./DocumentParts";
+import { type PdfPlace, pdfPlaceKey, PdfView } from "./PdfView";
 import { WikiGuide } from "./About";
 import { BracketPage, BracketsFound, BracketTree, isBracketPage } from "./BracketPages";
 import { FormatPage, FormatsFound, FormatTree, isFormatPage } from "./FormatPages";
@@ -48,13 +50,13 @@ export function newPageDialog(store: Store, where: { parentId?: string | null; k
         undo: async () => { await deletePage(page.id, "delete"); },
         redo: async () => { await createPage({ title, body: template?.body ?? "", ...where }); },
       });
-      store.flash(`Page ${title} made`);
+      store.flash(`Page ${title} created`);
       opened(page);
     } catch (reason) {
-      store.fail(reason, "Could not make the page.");
+      store.fail(reason, "Could not create the page.");
       return false;
     }
-  }, "Make page");
+  }, "Create page");
 }
 
 function ClashView({ mine, theirs, close, choose }: { mine: { title: string; body: string }; theirs: Conflict; close: () => void; choose: (answer: "mine" | "theirs" | "both") => void }) {
@@ -246,7 +248,7 @@ export async function askDelete(store: Store, page: PageMeta, done?: () => void)
 /** Exports pages as a zip of .md files in folders that follow the tree, with their pictures in attachments. */
 export async function exportNotes(store: Store, query: string, fileName: string) {
   try {
-    const result = await request<{ pages: Array<{ id: string; title: string; parentId: string | null; body: string; position: number }> }>(`/api/notes/export${query}`);
+    const result = await request<{ pages: Array<{ id: string; title: string; parentId: string | null; body: string; position: number; document?: DocumentInfo | null }> }>(`/api/notes/export${query}`);
     if (!result.pages.length) return store.flash("There are no pages to export", "err");
     const byId = new Map(result.pages.map((page) => [page.id, page]));
     const folderOf = (id: string): string[] => {
@@ -279,16 +281,27 @@ export async function exportNotes(store: Store, query: string, fileName: string)
         }
       }
     }
+    let missing = 0;
     for (const page of result.pages) {
       const folder = folderOf(page.id);
       const depth = folder.length;
       const body = page.body.replace(/\/api\/notes\/files\/([0-9a-f-]{36})/g, (whole, id: string) => (pictures.has(id) ? `${"../".repeat(depth)}${pictures.get(id)}` : whole));
       let path = [...folder, `${safeName(page.title)}.md`].join("/");
       while (files[path]) path = path.replace(/\.md$/, " 2.md");
-      files[path] = strToU8(body);
+      // a document without notes is only its file
+      if (body || !page.document) files[path] = strToU8(body);
+      if (!page.document) continue;
+      const response = await fetchFile(documentUrl(page.id)).catch(() => null);
+      if (!response?.ok) { missing += 1; continue; }
+      const ending = /\.[^.]{1,10}$/.exec(page.document.name)?.[0] ?? "";
+      const stem = [...folder, safeName(page.document.name.slice(0, page.document.name.length - ending.length))].join("/");
+      let name = `${stem}${ending}`;
+      for (let copy = 2; files[name]; copy += 1) name = `${stem} ${copy}${ending}`;
+      files[name] = new Uint8Array(await response.arrayBuffer());
     }
     downloadBlob(`${slugify(fileName) || "notes"}.zip`, new Blob([zipSync(files) as BlobPart], { type: "application/zip" }));
-    store.flash(`Exported ${result.pages.length} ${result.pages.length === 1 ? "page" : "pages"}`);
+    if (missing) store.flash(`Exported ${result.pages.length} pages; ${missing} ${missing === 1 ? "document" : "documents"} could not be read and ${missing === 1 ? "is" : "are"} missing`, "err");
+    else store.flash(`Exported ${result.pages.length} ${result.pages.length === 1 ? "page" : "pages"}`);
   } catch (reason) {
     store.fail(reason, "Could not export the pages.");
   }
@@ -299,7 +312,7 @@ export function exportDialog(store: Store, page: PageMeta | null) {
   if (page) choices.push(["page", "This page and its child pages", true]);
   if (page?.kind && page.itemId) choices.push(["tree", "The whole deck or collection tree"]);
   choices.push(["all", "The whole Wiki", !page]);
-  void choiceDialog("Export notes", "Export pages as markdown files in a zip, with their pictures.", choices).then((what) => {
+  void choiceDialog("Export notes", "Export pages as markdown files in a zip, with their pictures and documents.", choices).then((what) => {
     if (what === "page" && page) void exportNotes(store, `?page=${encodeURIComponent(page.id)}`, page.title);
     else if (what === "tree" && page?.kind && page.itemId) void exportNotes(store, `?kind=${page.kind}&item=${encodeURIComponent(page.itemId)}`, page.title);
     else if (what === "all") void exportNotes(store, "", "wiki");
@@ -309,7 +322,18 @@ export function exportDialog(store: Store, page: PageMeta | null) {
 /** Import pages...: markdown, text and HTML files, or zips of them (an Obsidian vault, a saved web page with its folder). */
 export async function importPages(store: Store, where: { parentId?: string | null; kind?: NoteKind | null; itemId?: string | null }) {
   const picked = await pickFiles(".md,.markdown,.txt,.html,.htm,.zip,.png,.jpg,.jpeg,.gif,.webp,.svg,.avif,text/markdown,text/html,application/zip,image/*");
-  if (!picked.length) return;
+  if (picked.length) await importFiles(store, picked, where);
+}
+
+/** Upload document...: any files, each a page of its own. Markdown, text and HTML files become pages as in Import pages.... */
+export async function uploadDocuments(store: Store, where: DocumentPlace, opened: (page: PageDetail) => void, files?: File[]) {
+  const picked = files ?? await pickFiles("");
+  const text = picked.filter((file) => /\.(md|markdown|txt|html?)$/i.test(file.name));
+  if (text.length) await importFiles(store, text, where);
+  await addDocuments(store, picked.filter((file) => !text.includes(file)), where, opened);
+}
+
+async function importFiles(store: Store, picked: File[], where: DocumentPlace) {
   try {
     const read = await readMarkdownFiles(await Promise.all(picked.map(async (file) => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }))));
     if (!read.pages.length) return store.flash("There are no .md or .html files to import", "err");
@@ -360,14 +384,14 @@ export function newPageFromWeb(store: Store, where: { parentId?: string | null; 
         redo: async () => undefined,
       });
       store.flash(copied.failed.length
-        ? `Page ${page.title} made; ${copied.failed.length} ${copied.failed.length === 1 ? "picture" : "pictures"} could not be copied and stay as links`
-        : `Page ${page.title} made`);
+        ? `Page ${page.title} created; ${copied.failed.length} ${copied.failed.length === 1 ? "picture" : "pictures"} could not be copied and stay as links`
+        : `Page ${page.title} created`);
       opened(page);
     } catch (reason) {
       store.fail(reason, "Could not fetch the page.");
       return false;
     }
-  }, "Make page");
+  }, "Create page");
 }
 
 async function restorePagesGone(ids: string[]) {
@@ -389,6 +413,7 @@ function pageMenu(store: Store, page: PageMeta, open: (id: string) => void) {
     !page.top && { label: "Move to...", run: () => moveToDialog(store, page) },
     { label: "Export...", run: () => exportDialog(store, page) },
     { label: "New child page from web address...", run: () => newPageFromWeb(store, { parentId: page.id }, (made) => open(made.id)) },
+    { label: "Upload document here...", run: () => void uploadDocuments(store, { parentId: page.id }, (made) => open(made.id)) },
     { label: "Import pages here...", run: () => void importPages(store, { parentId: page.id }) },
     page.builtin !== "about" && { label: "History...", run: () => void readPage(page.id).then((detail) => historyDialog(detail, () => void reloadNotes())) },
     !page.top && page.builtin !== "about" && { label: "Delete...", run: () => void askDelete(store, page) },
@@ -486,6 +511,7 @@ function TreeRows({ pages, parentId, depth, openId, open, drag, setDrag, drop, s
                 {kids ? (isFolded ? "\u25B8" : "\u25BE") : ""}
               </button>
               <span className="ttitle">{page.title}</span>
+              {page.document && <span className="docmark">{documentMark(page.document)}</span>}
               {page.pinned && <span className="tpin" title="Pinned">*</span>}
             </div>
             {kids > 0 && !isFolded && (
@@ -525,7 +551,11 @@ function SearchResults({ term, open, rules }: { term: string; open: (id: string)
   const pages = !found ? <p className="note pad">Searching</p> : !found.length ? <p className="note pad">No pages match</p> : (
     <div role="listbox" aria-label="Pages found">
       {found.map((item) => (
-        <button key={item.id} type="button" role="option" aria-selected={false} className="trow found" onClick={() => open(item.id)}>
+        <button key={item.id} type="button" role="option" aria-selected={false} className="trow found" onClick={() => {
+          setKept(pdfPlaceKey(item.id), item.page ? { page: item.page, words: term.toLowerCase().split(/\s+/).filter(Boolean) } satisfies PdfPlace : null);
+          if (item.page) setKept(`wiki:docnotes:${item.id}`, false);
+          open(item.id);
+        }}>
           <span className="rowmain"><span className="ttitle">{item.title}</span><span className="rowmeta">{item.snippet}</span></span>
         </button>
       ))}
@@ -540,6 +570,7 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
   const phone = usePhone();
   const [drag, setDrag] = useState<string | null>(null);
   const [drop, setDrop] = useState<Drop>(null);
+  const [filesOver, setFilesOver] = useState(false);
   const [term, setTerm] = useKept(`wiki:search:${scope ? `${scope.kind}:${scope.itemId}` : "all"}`, "");
   const pages = tree?.pages ?? [];
   const common = { pages, openId, open, drag, setDrag, drop, setDrop, phone };
@@ -558,8 +589,37 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
   const myTops = childrenOf(pages, null, (page) => !page.kind);
   // in the Wiki a deck or collection is listed once it has text or child pages
   const shownItem = (page: PageMeta) => !page.empty || pages.some((child) => child.parentId === page.id);
+  // files dragged from the computer: onto a page they go under it, elsewhere to the top
+  const hasFiles = (event: DragEvent) => !drag && event.dataTransfer.types.includes("Files");
+  const pageAt = (event: DragEvent) => {
+    const page = quick((event.target as Element).closest?.<HTMLElement>("[data-page]")?.dataset.page ?? "");
+    return page && page.builtin !== "about" ? page : null;
+  };
+  const files = {
+    onDragOver: (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      const page = pageAt(event);
+      setFilesOver(!page);
+      if (drop?.id !== page?.id) setDrop(page ? { id: page.id, where: "inside" } : null);
+    },
+    onDragLeave: (event: DragEvent) => {
+      if (!hasFiles(event) || event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+      setFilesOver(false);
+      setDrop(null);
+    },
+    onDrop: (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      const page = pageAt(event);
+      setFilesOver(false);
+      setDrop(null);
+      void uploadDocuments(store, page ? { parentId: page.id } : scope ? { kind: scope.kind, itemId: scope.itemId } : {}, (made) => open(made.id), [...event.dataTransfer.files]);
+    },
+  };
   return (
-    <nav className="ntree" aria-label={scope ? `${scope.name} notes` : "Wiki pages"}>
+    <nav className={filesOver ? "ntree filesover" : "ntree"} aria-label={scope ? `${scope.name} notes` : "Wiki pages"} {...files}>
       <label className="searchbox">
         <Icon name="find" className="nicon" />
         <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={scope ? "Search notes" : "Search notes and rules"} aria-label="Search notes" />
@@ -617,6 +677,7 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
   const pending = useRef<{ title?: string; body?: string } | null>(null);
   const saving = useRef<Promise<void> | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const [notesShown, setNotesShown] = useKept<boolean>(`wiki:docnotes:${id}`, false);
   const current = useRef<PageDetail | null>(null);
   current.current = page;
 
@@ -743,15 +804,16 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
     // a link to a missing page makes the page, beside the page it is on
     try {
       const made = await createPage({ title: linked, parentId: page.top ? page.id : page.parentId, kind: page.kind, itemId: page.itemId });
-      store.flash(`Page ${linked} made`);
+      store.flash(`Page ${linked} created`);
       open(made.id);
     } catch (reason) {
-      store.fail(reason, "Could not make the page.");
+      store.fail(reason, "Could not create the page.");
     }
   };
   const statusText = status === "saving" ? "Saving" : status === "waiting" ? "Not saved yet" : status === "error" ? "Not saved" : "Saved";
+  const pdf = page.document?.type === PDF;
   return (
-    <div className="npage">
+    <div className={pdf && !notesShown ? "npage reader" : "npage"}>
       <div className="nhead">
         {page.top
           ? <h2 className="ntitle">{page.title}</h2>
@@ -759,7 +821,7 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
             onChange={(event) => { setTitle(event.target.value); if (event.target.value.trim()) change({ title: event.target.value.trim() }); }} />}
         <span className={`nstatus ${status}`} role="status" aria-label="Save status">{statusText}</span>
         <span className="btnrow">
-          {phone && <button type="button" className={editing ? "btn small on" : "btn small"} onClick={() => { if (editing) void flush(); setEditing(!editing); }}>{editing ? "Done" : "Edit"}</button>}
+          {phone && (!pdf || notesShown) && <button type="button" className={editing ? "btn small on" : "btn small"} onClick={() => { if (editing) void flush(); setEditing(!editing); }}>{editing ? "Done" : "Edit"}</button>}
           <button type="button" className="btn small" onClick={() => newPageDialog(store, { parentId: page.id }, (made) => open(made.id))}>New child page...</button>
           {meta && <button type="button" className="btn small" aria-pressed={page.pinned} onClick={() => void pinPage(page.id, !page.pinned).then(() => setPage({ ...page, pinned: !page.pinned }))}>{page.pinned ? "Unpin" : "Pin"}</button>}
           <button type="button" className="btn small" onClick={() => void flush().then(() => historyDialog({ ...page, title }, (next) => { setPage(next); setTitle(next.title); base.current = next.version; }))}>History...</button>
@@ -770,8 +832,18 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
         </span>
       </div>
       <div className="nsub">{page.updatedBy ? `Saved ${when(page.updatedAt)} by ${page.updatedBy}` : `Saved ${when(page.updatedAt)}`}{page.kind ? `, in ${pathOf(notesTree()?.pages ?? [], page.id).split(" > ")[0]}` : ", in My pages"}</div>
-      <NoteEditor pageId={page.id} body={page.body} editable={editing} near={near} onChange={(body) => change({ body })} onOpenPage={(linked) => void openTitle(linked)}
-        onTick={() => undefined} />
+      {page.document && (
+        <DocumentLine store={store} id={page.id} document={page.document}>
+          {pdf && (
+            <div className="seg doctabs" role="group" aria-label="Show">
+              <button type="button" className={notesShown ? "" : "on"} aria-pressed={!notesShown} onClick={() => setNotesShown(false)}>Document</button>
+              <button type="button" className={notesShown ? "on" : ""} aria-pressed={notesShown} onClick={() => setNotesShown(true)}>Notes{page.body ? "" : " (empty)"}</button>
+            </div>
+          )}
+        </DocumentLine>
+      )}
+      {pdf && !notesShown ? <PdfView id={page.id} /> : <NoteEditor pageId={page.id} body={page.body} editable={editing} near={near} onChange={(body) => change({ body })} onOpenPage={(linked) => void openTitle(linked)}
+        onTick={() => undefined} />}
       {page.backlinks.length > 0 && (
         <div className="nbacklinks">
           <h4>Linked from</h4>
@@ -858,11 +930,12 @@ export function NotesPane({ scope, view }: { scope: NotesScope; view: string }) 
           {rulesId ? <RulesPage id={rulesId} open={open} /> : formatId ? <FormatPage key={formatId} id={formatId} open={open} /> : bracketId ? <BracketPage key={bracketId} id={bracketId} open={open} /> : openId && selected?.builtin === "about" ? <GuidePage key={openId} page={selected} open={open} /> : openId ? <PageView key={openId} id={openId} open={open} onGone={() => setOpenId(null)} /> : (
             <div className="empty">
               <Icon name="notes" />
-              <b>{scope ? "Loading the notes" : "Open a page from the list, or make one"}</b>
+              <b>{scope ? "Loading the notes" : "Open a page from the list, or create one"}</b>
               {!scope && (
                 <span className="btnrow">
                   <button type="button" className="btn primary" onClick={() => newPageDialog(store, where, (page) => open(page.id))}>New page...</button>
                   <button type="button" className="btn" onClick={() => newPageFromWeb(store, where, (page) => open(page.id))}>New page from web address...</button>
+                  <button type="button" className="btn" onClick={() => void uploadDocuments(store, where, (page) => open(page.id))}>Upload document...</button>
                   <button type="button" className="btn" onClick={() => void importPages(store, where)}>Import pages...</button>
                 </span>
               )}

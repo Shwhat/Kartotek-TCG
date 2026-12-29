@@ -19,7 +19,9 @@ async function start(tag, volume) {
   running = true;
   url = "http://" + docker("port",prefix,"3000/tcp");
   for (let i=0; i<180; i++) {
-    if (await fetch(url+"/api/health",{signal:AbortSignal.timeout(1500)}).then(r=>r.ok,()=>false)) {
+    // AbortSignal.timeout does not keep Node running, so a request left hanging while the port opens would end the test
+    const probe = fetch(url+"/api/health",{signal:AbortSignal.timeout(1500)}).then(r=>r.ok,()=>false);
+    if (await Promise.race([probe,sleep(2000,false)])) {
       console.log(tag,platform,"healthy in",Math.round(performance.now()-begin),"ms");
       return;
     }

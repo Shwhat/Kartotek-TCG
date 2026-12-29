@@ -65,6 +65,6 @@ function AddToDeckWindow({ entries }: { entries: CollectionEntry[] }) {
 }
 
 export function addToDeckDialog(store: Store, entries: CollectionEntry[]) {
-  if (!entries.length) return store.flash("Pick one or more cards first", "err");
+  if (!entries.length) return store.flash("Select one or more cards first", "err");
   customDialog(entries.length === 1 ? `Add ${entries[0]!.name} to a deck` : `Add ${entries.length} entries to a deck`, () => <AddToDeckWindow entries={entries} />, 460, "Cancel");
 }

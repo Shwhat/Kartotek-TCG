@@ -5,16 +5,13 @@ const MENUS = {
   new: () => [['Label', 'newLabel', 'Ctrl+N'], ['Divider', 'newDivider', 'Ctrl+Shift+N'], ['Drawer system', 'newDrawers']],
   open: () => [['Saved design...', 'openDlg', 'Ctrl+O'], ['Project or settings file...', 'openProjectFile']],
   export: () => [
-    ['Export...', 'exportDlg', 'Ctrl+E'], ['Export many...', 'batchDlg', 'Ctrl+Shift+E'], '-',
+    ['Export...', 'exportDlg', 'Ctrl+E'], ['Batch export...', 'batchDlg', 'Ctrl+Shift+E'], '-',
     ['Save project file...', 'saveProject'], ['Export current settings', 'exportSettings'], ['Export all settings', 'exportAllSettings']],
-  view: () => [
-    ['2D layout', 'view2d', '2', PREFS.view === '2d'], ['3D preview', 'view3d', '3', PREFS.view === '3d'], ['Both views', 'viewBoth', 'B', PREFS.view === 'both'],
-    ['Fit to view', 'fitView', 'F'], ['Front of the divider (2D)', 'side2dFront'], ['Back of the divider (2D)', 'side2dBack'], '-',
-    ['Layout guides', 'toggleGuides', 'G', PREFS.guides], ['Preview background colors...', 'surfaceColors'], '-',
-    ['Show sets', 'showSets'], ['Show lands and watermarks', 'showWatermarks']],
+  work: () => [['Assembly', 'workAssembly', 'assembly'], ['Drawers', 'workDrawers', 'drawers'], ['Labels', 'workLabels', 'label'], ['Dividers', 'workDividers', 'divider']]
+    .map(([name, act, kind]) => [name, act, '', kind === workViewKind()]),
   options: () => [
     ['Save design', 'save', 'Ctrl+S'], ['Save design as...', 'saveAs', 'Ctrl+Shift+S'], ['Rename label...', 'renameLabel'], ['Delete saved label...', 'deleteLabel'], '-',
-    ['Manage presets...', 'managePresets'], ['Save project profile...', 'saveProjectProfile'], ['Manage project profiles...', 'manageProjectProfiles'], '-',
+    ['Manage presets...', 'managePresets'], ['Save as project template...', 'saveProjectProfile'], ['Manage project templates...', 'manageProjectProfiles'], '-',
     ['Reset label to defaults', 'resetLabel'], ['Reset project to defaults', 'newProject'], '-',
     ['Open demo labels', 'demo'], ['Fonts and notices...', 'fontsDlg']],
 };
@@ -67,10 +64,11 @@ const ACTIONS = {
   fontsDlg: () => fontsDlg(),
   showSets: () => { PREFS.setsView = 'sets'; savePrefs(); showPanel('sets'); renderSets(true); },
   showWatermarks: () => { PREFS.setsView = 'wm'; savePrefs(); showPanel('sets'); renderSets(true); },
+  workAssembly: () => setWorkView('assembly'), workDrawers: () => setWorkView('drawers'), workLabels: () => setWorkView('label'), workDividers: () => setWorkView('divider'),
   viewDrawings: () => setView('drawings'),
   view2d: () => setView('2d'), view3d: () => setView('3d'), viewBoth: () => setView('both'),
   fitView: () => { if (PREFS.view === 'drawings') fitDrawingSheet(); else { fit3D(); draw2D(); } flash('Fit to view'); },
-  toggleGuides: () => { PREFS.guides = !PREFS.guides; savePrefs(); draw2D(); flash(PREFS.guides ? 'Layout guides on' : 'Layout guides off'); },
+  toggleGuides: () => { PREFS.guides = !PREFS.guides; savePrefs(); draw2D(); renderPartToggles(); flash(PREFS.guides ? 'Layout guides on' : 'Layout guides off'); },
   surfaceColors,
   // Vault lists the shortcuts (see bridge.js)
   shortcuts: () => {},
@@ -79,7 +77,7 @@ const ACTIONS = {
 };
 function runAction(name) {
   closeMenus();
-  if (L.kind === 'drawers' && !/^(newProject|saveProjectProfile|manageProjectProfiles|exportSettings|exportAllSettings|newDrawers|exportDlg|exportDrawers|newLabel|newDivider|openDlg|openProjectFile|save|saveAs|saveProject|renameLabel|deleteLabel|undo|redo|view2d|view3d|viewBoth|viewDrawings|side2dFront|side2dBack|fitView|fitProjectLabel|fitProjectDivider|toggleGuides|surfaceColors|shortcuts|showWarnings)/.test(name)) {
+  if (L.kind === 'drawers' && !/^(work\w+|newProject|saveProjectProfile|manageProjectProfiles|exportSettings|exportAllSettings|newDrawers|exportDlg|exportDrawers|newLabel|newDivider|openDlg|openProjectFile|save|saveAs|saveProject|renameLabel|deleteLabel|undo|redo|view2d|view3d|viewBoth|viewDrawings|side2dFront|side2dBack|fitView|fitProjectLabel|fitProjectDivider|toggleGuides|surfaceColors|shortcuts|showWarnings)/.test(name)) {
     flash('Open a label or divider to use this command. Drawer export uses Export drawer 3MF.'); return;
   }
   ACTIONS[name]();

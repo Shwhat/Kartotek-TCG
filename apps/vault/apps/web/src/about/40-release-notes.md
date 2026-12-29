@@ -7,6 +7,61 @@
 - The page behind **Share trade binder...** still opens without signing in, but shows only the count, name, set and finish of each card. It no longer shows your account name, prices, conditions, languages or collector numbers.
 - Update the Android app together with the server. Older versions of the app show no pictures with this server.
 
+## Forge drawers that fit your shelves
+
+### Drawers for IKEA shelves
+
+- In **Housing**, **Size and layout**, choose a **Drawer size** and then a **Shelf**: KALLAX, BILLY 40 cm or 80 cm wide, the 39 cm deep versions of both, or your own sizes. Forge sets the depth and fills the shelf with as many drawers as fit side by side.
+- **Handles on the shelf** lets the handles stick out, or keeps them behind the front edge of the shelf.
+- The preview draws the shelf around the drawers. **Show on shelf** in **Preview options** turns it off.
+- A drawer system can have up to 12 columns and 12 rows.
+
+### Screws that are easier to reach
+
+- Housings now have one large pocket at each corner that covers both screws there, instead of two narrow ones. Narrow pockets are still available under **Pocket style**.
+
+### Preview options is a panel
+
+- **Preview options** opens as a panel of its own. Move it, float it, stack it with other panels or close it, and Forge remembers where it was.
+- **Layout guides** and the preview **Background colors** are in it too.
+
+### Tidier buttons at the top of Forge
+
+- The project name is now a list. Use it to switch to another project, start a new one, rename this one or see all projects.
+- **Assembly**, **Drawers**, **Labels** and **Dividers** are beside the project name. **New**, **Open**, **Export**, **More** and **Save** are on the right.
+- **Labels from a collection** is in the **New** list. It was the **Collection labels** button.
+- Forge asks for a name the first time you save a new project.
+- Drawer systems with angled handles are rebuilt faster after a change.
+
+## A full-screen tab for each person in a trade
+
+- On a phone and in the Android app, the **Trade** view has a tab for what you give and a tab for what the other person gives. Each fills the screen with cards to browse and select, and shows how many cards are in the trade and their value.
+- The **Summary** tab holds the selected cards of both sides, the balance, and the buttons to complete, send or share the trade.
+
+## Reopening cards and a steadier Library
+
+- In the Android app and on a narrow screen, you can open the same card again right after closing it. This works in Collection, Decks and Search.
+- Closing a card in the Library brings you back to the same place, with your filters and the cards you had loaded. The Library no longer loads again each time.
+- Press **Library** while you are already in it to clear its filters.
+
+## Documents in the Wiki
+
+- **Upload document...** in the Wiki adds PDFs, Word files and any other files, up to 100 MB each. You can also drag files onto the list of pages.
+- PDFs open right on their page, on the desktop, on a phone and in the Android app, with room for your own notes beside them.
+- The Wiki's search finds words inside PDFs and opens them at the right page.
+- Word files become pages you can change, with the original attached for download.
+- Only signed-in people who can read the page can open its document. A deck's or collection's documents are shared with it.
+- Account backups leave documents out. Server backups and the Wiki's **Export...** include them.
+
+## Clearer wording
+
+- Buttons, menus, filters and messages across Kartotek, Forge and the Android app use plainer words. For example, **Select several cards** is now **Select cards**, **Unmark for trade** is **Mark as not for trade**, and **Reduce to 1** is **Keep only 1**.
+- The deck filter of a collection now reads **Decks: Any**, **In a deck** or **Not in a deck**.
+- In the filters, **Search in** chooses Kartotek or Scryfall, and the box under it is **Advanced search**.
+- In the Library, **Stored in** and **No location** show where copies are, and **File under** chooses the divider of a card.
+- In Purchases, cards are added to an opening instead of tied to it, and the scanner's light is the **Flashlight**.
+- In Forge, project profiles are now **project templates**, **Export many** is **Batch export**, and the drawer settings say what they change, such as **Space around the drawer** and **Parts too big for the printer**.
+
 ## Forge settings that are easier to find
 
 - Forge's Properties panel now has tabs for **Housing**, **Drawers**, **Labels**, **Dividers** and **Drawings**, and the preview follows the tab you choose.

@@ -6,7 +6,10 @@ import { RequestCache } from "./request-cache";
 import { loginPath } from "./navigation";
 
 const reads = new RequestCache();
-export const invalidateRequests = () => reads.clear();
+let changes = 0;
+export const invalidateRequests = () => { changes++; reads.clear(); };
+/** Goes up whenever something here or on another device may have changed what the server would answer. */
+export const changeCount = () => changes;
 
 /**
  * In the Android app pages come from the phone, so the server's own picture addresses (custom card pictures and set

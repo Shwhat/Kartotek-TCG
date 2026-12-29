@@ -339,7 +339,7 @@ function packPlates(sizes, bed, gap = 4, margin = 5) {
   }
   return out;
 }
-// what Export many builds from: 'open' (the open label or divider), 'l:<saved label id>' or 'd:<divider shape id>'.
+// what Batch export builds from: 'open' (the open label or divider), 'l:<saved label id>' or 'd:<divider shape id>'.
 // A divider shape on a label uses the Divider band layout with the label's colors, depth and text settings.
 function batchTemplate(build) {
   build = build || 'open';
@@ -355,7 +355,7 @@ function batchTemplate(build) {
   }
   return normalizeLabel(clone(L));
 }
-// one entry of Export many: 'set:<code>' (or a bare code), 'land:<id>' or 'wm:<name>'
+// one entry of Batch export: 'set:<code>' (or a bare code), 'land:<id>' or 'wm:<name>'
 function batchItem(tpl, key) {
   const i = key.indexOf(':'), k = i > 0 ? key.slice(0, i) : 'set', v = i > 0 ? key.slice(i + 1) : key;
   const l = clone(tpl);

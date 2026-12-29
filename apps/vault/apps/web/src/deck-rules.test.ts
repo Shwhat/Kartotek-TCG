@@ -149,9 +149,13 @@ describe("docking", () => {
   });
 
   it("opens the Forge panels where they belong", () => {
-    const empty = ["sets", "properties", "saved"].reduce((layout, panel) => removePanel(layout, panel as "sets"), PRESETS.Forge!().layout);
+    const empty = ["sets", "properties", "saved", "preview"].reduce((layout, panel) => removePanel(layout, panel as "sets"), PRESETS.Forge!().layout);
     expect(openPanel(empty, "sets").left.columns).toHaveLength(1);
     expect(openPanel(empty, "properties").right.columns).toHaveLength(1);
     expect(openPanel(empty, "saved").bottom.columns).toHaveLength(1);
+    // Preview options opens under Properties and keeps it in view
+    const both = openPanel(PRESETS.Forge!().layout, "preview");
+    expect(both.right.columns[0]!.groups.map((group) => group.panels)).toEqual([["properties"], ["preview"]]);
+    expect(readLayout(JSON.parse(JSON.stringify(storedLayout(both))))).not.toBeNull();
   });
 });

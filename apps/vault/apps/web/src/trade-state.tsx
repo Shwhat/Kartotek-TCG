@@ -9,6 +9,8 @@ import {
 } from "./types";
 
 export type TradeSide = "give" | "get";
+/** The tabs of the Trade view on a phone. */
+export type TradeTab = TradeSide | "summary";
 export type TradeStatus = "open" | "done" | "cancelled";
 /** One line of a trade: a printing in a finish, condition and language, a count, and a price when it was changed by hand. */
 export type TradeLine = PriceFields & {
@@ -337,9 +339,9 @@ export function useTradeState(deps: TradeDeps) {
   const makeShare = useCallback(async () => {
     try {
       setShareToken((await request<{ token: string }>("/api/trade-share", { method: "POST", body: "{}" })).token);
-      flash("New share link made");
+      flash("New share link created");
     } catch (reason) {
-      fail(reason, "Could not make the share link.");
+      fail(reason, "Could not create the share link.");
     }
   }, [flash, fail]);
   const stopShare = useCallback(async () => {

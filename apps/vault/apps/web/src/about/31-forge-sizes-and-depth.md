@@ -20,7 +20,7 @@ Each element has three depth values:
 
 | Value | Meaning |
 |---|---|
-| Above | How far the element stands up from the top of the base |
+| Raised | How far the element stands up from the top of the base |
 | Sunk | How deep the element goes into the base. The base gets a pocket of that shape and depth, and the element fills it. |
 | Engrave | The pocket is cut, but the element is not printed, leaving the shape as a recess |
 
@@ -42,7 +42,7 @@ New labels are flush: 1.6 mm thick with the symbol and text 0.4 mm sunk. New div
 
 Every built-in profile gives the symbol and the text the same depth. **Same depth for symbol and text** (on by default) keeps them equal; turn it off to give each its own values.
 
-Choosing a profile also sets the base thickness of a label; a divider keeps its thickness. Changing any depth value or the base selects the matching profile, or Custom. **Save** in Depth keeps the base, all depth values and the Same depth setting under a name in the project. Options, Manage presets lists saved sizes, depth profiles and color sets, and deletes them after asking.
+Choosing a profile also sets the base thickness of a label; a divider keeps its thickness. Changing any depth value or the base selects the matching profile, or Custom. **Save** in Depth keeps the base, all depth values and the Same depth setting under a name in the project. More, Manage presets lists saved sizes, depth profiles and color sets, and deletes them after asking.
 
 ## How the parts are built
 
@@ -50,4 +50,4 @@ Choosing a profile also sets the base thickness of a label; a divider keeps its 
 - The base is one solid with the pockets cut into it (and, on dividers, the pattern holes through it). When pockets overlap each other or reach the edge of the label, the base is built as stacked layers instead.
 - Elements are trimmed to the label outline, and with a rounded or chamfered top edge to the flat part of the top face.
 - **Top edge.** A rounded or chamfered edge steps in from the full outline to the top face in steps of about 0.1 mm of height (2 to 12 steps). Rounded follows a quarter circle, chamfered a straight 45 degree line for an equal size. The bottom of the base stays square so it lies flat on the bed. The steps are finer than a print layer, so the slicer prints them as a smooth edge.
-- An element with no height (above and sunk both 0, not engraved) is not printed and a warning says so.
+- An element with no height (raised and sunk both 0, not engraved) is not printed and a warning says so.

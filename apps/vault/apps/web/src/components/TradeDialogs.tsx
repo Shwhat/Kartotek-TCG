@@ -14,7 +14,7 @@ const defaultReceiver = (store: Store) => {
 export function newTradeDialog(store: Store) {
   dialog("New trade", [["name", "Name", `Trade ${new Date().toLocaleDateString()}`]], async (values) => {
     if (!String(values.name).trim()) { store.flash("Give the trade a name", "err"); return false; }
-    await store.newTrade(String(values.name).trim());
+    if (await store.newTrade(String(values.name).trim())) store.setTradeTab("give");
   }, "Start trade");
 }
 
@@ -77,7 +77,7 @@ function ShareBody() {
   return (
     <div className="sharebody">
       {token === undefined && <p className="note">Loading</p>}
-      {token === null && <button type="button" className="btn primary" onClick={() => void store.makeShare()}>Make a link</button>}
+      {token === null && <button type="button" className="btn primary" onClick={() => void store.makeShare()}>Create link</button>}
       {token && (
         <>
           <input className="sharelink" readOnly value={url} aria-label="Share link" onFocus={(event) => event.target.select()} />

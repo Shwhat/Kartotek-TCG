@@ -49,7 +49,7 @@ Everything the server keeps about cards is on this page: what is downloading, th
 
 ### Downloads and updates
 
-Shows what the server is doing now, what is waiting, and how far along it is. An update the server began on its own says **Started by itself**.
+Shows what the server is doing now, what is waiting, and how far along it is. An update the server began on its own says **Automatic**.
 
 - Card data and price updates run one at a time, in the order they were asked for.
 - Pictures wait while an update runs, then go on from where they were. They also slow down while someone is browsing cards.
@@ -100,7 +100,7 @@ One table lists everything else that is saved, with its count and when it was la
 
 - **Scryfall**: sets, set symbols, symbols, rulings, art tags, oracle tags, printing changes, name and keyword lists, the card back and the price history with its number of days. Removed printings that collections or decks still hold are counted under the table.
 - **MTGJSON**: each part also shows its size on disk and the result of its last run (Updated, Kept previous copy, Failed, Skipped, or Not run yet). MTGJSON printings that match no card are counted under the table. **Update MTGJSON data now** downloads the weekly parts and today's prices; **Update prices now** downloads today's prices.
-- **90-day price history**: until it is downloaded or skipped, the page shows the download size of MTGJSON's last 90 days of prices, with **Download price history** and **Skip**. Skipping keeps each day's prices from then on. After the choice, **Download it now** is still offered.
+- **90-day price history**: until it is downloaded or skipped, the page shows the download size of MTGJSON's last 90 days of prices, with **Download price history** and **Skip**. If you skip it, price charts start from that day. After the choice, **Download it now** is still offered.
 
 ## Storage and backups
 
@@ -129,7 +129,7 @@ Every phone signed in with the Android app, on every account, with its account, 
 
 | Setting | Default | Range |
 |---|---|---|
-| Sign-ins last | 30 days | 1 to 365 days |
+| Stay signed in for | 30 days | 1 to 365 days |
 | Sign-in attempts | 30 per address in 15 minutes | 3 to 1000 |
 | Minimum password length | 8 characters | 8 to 64 |
 

@@ -6,7 +6,7 @@ import { activatePanel, clone, type Layout, openPanel, type PanelId, PRESETS, st
 import { type Counts, entryKey, useLibraryState, type WishChange } from "./library-state";
 import { useScanState } from "./scan-state";
 import { askWishlists, type WishAsk } from "./components/WishlistAsk";
-import { useTradeState } from "./trade-state";
+import { type TradeTab, useTradeState } from "./trade-state";
 import { useProxyState } from "./proxy-state";
 import { isApp } from "./android/platform";
 import { applyTheme, type Prefs, samePrefs, savePrefs } from "./prefs";
@@ -74,6 +74,8 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   const [filterSets, setFilterSets] = useState<Record<FilterScope, Filters>>(emptyScopes);
   const filters = filterSets.cards;
   const [tradeSide, setTradeSide] = useState<"tradeGive" | "tradeGet">("tradeGet");
+  // the phone's Trade view shows one tab at a time: a person's cards, or the summary
+  const [tradeTab, setTradeTab] = useState<TradeTab>("give");
   const [collection, setCollection] = useState<CollectionEntry[] | null>(null);
   const [collectionFilter, setCollectionFilter] = useState("");
   const [collections, setCollections] = useState<Collection[] | null>(null);
@@ -647,7 +649,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       const result = await request<{ update: CatalogStatus["update"] }>("/api/catalog/update", { method: "POST", body: "{}" });
       previousUpdate.current = result.update;
       setCatalog((current) => (current ? { ...current, update: result.update } : current));
-      flash(result.update.waiting ? "The card database update starts when the running update ends" : "Card database update started");
+      flash(result.update.waiting ? "The card database update starts after the current update" : "Card database update started");
       refreshDownloads();
       catalogPoll.current?.();
     } catch (reason) {
@@ -981,14 +983,14 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       await send(wanted?.id ?? null, finish);
       const was: [string | null, FinishCode] = [card.want_card_id ?? null, card.want_finish ?? 0];
       pushUndo({
-        label: wanted ? `Mark ${card.name} as upgrade wanted` : `Remove the upgrade wanted mark of ${card.name}`,
+        label: wanted ? `Mark ${card.name} for upgrade` : `Remove the upgrade mark of ${card.name}`,
         undo: async () => { await send(was[0], was[1]); }, redo: async () => { await send(wanted?.id ?? null, finish); },
       });
       const finishWord = finish === 2 ? " etched" : finish === 1 ? " foil" : "";
-      flash(wanted ? `${card.name} marked Upgrade wanted: (${wanted.set_code.toUpperCase()}) ${wanted.collector_number}${finishWord}` : `${card.name} is no longer marked Upgrade wanted`);
+      flash(wanted ? `${card.name} marked for upgrade: (${wanted.set_code.toUpperCase()}) ${wanted.collector_number}${finishWord}` : `${card.name} is no longer marked for upgrade`);
       await refreshAfterChange();
     } catch (reason) {
-      fail(reason, "Could not change the upgrade wanted mark.");
+      fail(reason, "Could not change the upgrade mark.");
     }
   }, [pushUndo, flash, fail, refreshAfterChange]);
 
@@ -1396,6 +1398,10 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   useEffect(() => {
     if (trading.openTradeId) recordItem("trade", trading.openTradeId, true);
   }, [trading.openTradeId, recordItem]);
+  // a trade to answer, or one that cannot change, opens on its summary
+  const openedTrade = trading.openTrade;
+  const reviewTrade = !!openedTrade && (!!openedTrade.with || openedTrade.status !== "open");
+  useEffect(() => { if (reviewTrade) setTradeTab("summary"); }, [openedTrade?.id, reviewTrade]);
   const proxies = useProxyState({ flash, fail });
 
   const scan = useScanState({ userId: user.id, live, flash, fail, pushUndo, setCounts, loadDeck, restoreDeck, restoreWishes, refreshAfterChange });
@@ -1495,7 +1501,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     user, prefs, setPrefs, adoptPrefs, searchVisibilityBypass, setSearchVisibilityBypass, dockLayout, setLayout, showPanel, focusPanel,
     view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, settingsTab, setSettingsTab, openSettings, closeSettings: closeAdmin, serverName, downloads, refreshDownloads,
     filters, setFilters, filtersActive, cards, loading, searchError, searchInput, search,
-    ownedHooks, filterSets, filterScope, scopeFilters, setScopeFilters, clearFilters, tradeSide, setTradeSide,
+    ownedHooks, filterSets, filterScope, scopeFilters, setScopeFilters, clearFilters, tradeSide, setTradeSide, tradeTab, setTradeTab,
     collection, visibleCollection, collectionFilter, setCollectionFilter, reloadCollection, facets, setFacet, binderPage, setBinderPage,
     collectionStats, deckTab, setDeckTab, deckStats, ownership, tradeList, reloadTradeList,
     ...trading,

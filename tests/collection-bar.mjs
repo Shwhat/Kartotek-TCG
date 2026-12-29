@@ -55,15 +55,15 @@ try {
   await list.getByText('Common').first().waitFor();
   await choose('Filter by deck', 'In a deck');
   await page.getByText('No rows match the filter tags').waitFor();
-  await choose('Filter by deck', 'In decks or not');
+  await choose('Filter by deck', 'Any');
   await bar.getByLabel('For trade only').check();
   await page.getByText('No rows match the filter tags').waitFor();
   await bar.getByLabel('For trade only').uncheck();
-  await bar.getByLabel('Select several cards').check();
-  await page.getByRole('toolbar', { name: 'Picked cards' }).waitFor();
+  await bar.getByLabel('Select cards').check();
+  await page.getByRole('toolbar', { name: 'Selected cards' }).waitFor();
   assert.equal(await list.locator('.rowcheck').count(), names.length);
   await shot('selecting');
-  await bar.getByLabel('Select several cards').uncheck();
+  await bar.getByLabel('Select cards').uncheck();
 
   // nothing on the bar runs past its edge at desktop widths
   for (const width of [1920, 1400, 1100, 900]) {

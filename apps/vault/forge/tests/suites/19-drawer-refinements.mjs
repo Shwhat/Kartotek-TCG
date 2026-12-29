@@ -178,12 +178,12 @@ export const tests = {
   },
   'work-area views stay independent of settings navigation': async t => {
     await t.open(); await t.act('newProject');
-    await t.page.click('[data-workview="label"]'); await t.built();
+    await t.act('workLabels');
     const camera=await t.eval(()=>{V3.camera.position.x+=10;V3.controls.update();V3.moved=true;return V3.camera.position.toArray();});
     await t.tab('drawers'); await t.built();
     t.eq(await t.eval(()=>[L.kind,workViewKind(),VIEW_DOC.kind]),['drawers','label','label'],'editing drawers does not leave the selected label view');
     t.eq(await t.eval(()=>V3.camera.position.toArray()),camera,'settings navigation does not reset the view camera');
-    await t.page.click('[data-workview="drawers"]'); await t.built();
+    await t.act('workDrawers');
     const r=await t.eval(()=>({view:workViewKind(),roles:VIEW_MESHES.map(m=>m.role),keys:VIEW_MESHES.map(m=>m.key)}));
     t.eq(r.view,'drawers');
     t.ok(r.roles.includes('tray')&&r.roles.includes('housing'),'drawer view includes bodies and housing');

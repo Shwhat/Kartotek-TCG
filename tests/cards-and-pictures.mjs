@@ -162,7 +162,7 @@ try {
   void work.add('prices', "Today's prices", () => new Promise((done) => { finish = done; }), true);
   await view.getByText('Downloading card data, 120 MB of 400 MB').waitFor();
   const rows = async () => (await view.locator('table.downloads tbody tr').allInnerTexts()).map((row) => row.replace(/\s+/g, ' ').trim());
-  assert.deepEqual(await rows(), ['Running Card database Downloading card data, 120 MB of 400 MB', "Waiting Today's prices Started by itself Starts after the updates above"]);
+  assert.deepEqual(await rows(), ['Running Card database Downloading card data, 120 MB of 400 MB', "Waiting Today's prices Automatic Starts after the updates above"]);
   await page.locator('#st-downloads').getByText('Card database: Downloading card data, 120 MB of 400 MB (1 waiting)').waitFor();
   await page.route('**/api/admin/downloads', async (route) => {
     const response = await route.fetch();
@@ -174,7 +174,7 @@ try {
   await capture('downloads');
   finish();
   await view.locator('table.downloads').getByText('Running').waitFor();
-  await until(async () => (await rows())[0].startsWith("Running Today's prices Started by itself"), 'the waiting update runs next');
+  await until(async () => (await rows())[0].startsWith("Running Today's prices Automatic"), 'the waiting update runs next');
   finish();
   await until(async () => (await rows())[0].startsWith('Running Art crop pictures'), 'the pictures go on');
   await page.unroute('**/api/admin/downloads');
@@ -185,6 +185,8 @@ try {
 
   // the phone layout
   await page.setViewportSize({ width: 390, height: 844 });
+  // the page chooser shows as soon as the window is narrow, a moment before the phone layout replaces the page
+  await page.locator('#app.phone').waitFor();
   await view.getByRole('button', { name: /^Administration page:/ }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page fits a phone');
   await capture('phone');
