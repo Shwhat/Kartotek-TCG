@@ -18,6 +18,8 @@ on:
       - 'tests/storage-integration.mjs'
       - 'tests/branding-integration.mjs'
       - 'scripts/android-debug.sh'
+      - 'scripts/android-sign.sh'
+      - 'tests/android-signing.sh'
       - 'scripts/app-version.py'
       - 'scripts/release-notes.py'
       - 'docs/android-build.md'
@@ -222,6 +224,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'build-tools;35.0.0'
           sh scripts/android-debug.sh
+          bash tests/android-signing.sh apps/vault/apps/android/native/build/outputs/apk/debug/Kartotek-debug.apk
       - name: Prepare verified debug APK test artifact
         if: ${{ success() && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
         working-directory: ${{ runner.temp }}/kartotek-candidate

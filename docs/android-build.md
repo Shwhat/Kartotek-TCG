@@ -1,6 +1,6 @@
 # Android debug build
 
-The application uses com.shwhat.kartotek, the approved product name and the existing Vault web build. This is a development/debug build. Local compilation, debug APK generation, installation on the owner's or an approved test device, and emulator or physical-device testing are routine development activities; no release sign-off or independent attribution review is required to perform them. Never install this build over an existing Vault app or import its accounts. No signed production channel exists. The server no longer downloads or serves older Vault APKs.
+The application uses com.shwhat.kartotek, the approved product name and the existing Vault web build. This is a development/debug build. Local compilation, debug APK generation, installation on the owner's or an approved test device, and emulator or physical-device testing are routine development activities; no release sign-off or independent attribution review is required to perform them. Never install this build over an existing Vault app or import its accounts. No stable release channel exists. The server no longer downloads or serves older Vault APKs.
 
 ## Native app
 
@@ -25,7 +25,7 @@ Use a clean LF checkout with Node 24, Python, JDK 21, Gradle 8.14.3 and Android 
 
 1. Open [Vault dependency candidate and compilation](https://github.com/Shwhat/Kartotek-TCG/actions/workflows/vault-dependency-compilation.yml). Run it manually on main, or open the successful run for a same-repository PR that triggers this workflow.
 2. Under **Artifacts**, download `kartotek-debug-apk-RUN_ID-ATTEMPT` within seven days and extract the archive. It contains `Kartotek-debug.apk`, the checksum, source commit, identity verification and retained third-party notices. Verify the APK with `sha256sum -c SHA256SUMS` (or compare `Get-FileHash Kartotek-debug.apk -Algorithm SHA256` on Windows).
-3. Sideload on an approved test device or emulator, e.g. `adb install Kartotek-debug.apk`. Do not overwrite a production or legacy installation, use production data, or distribute as a stable/preview release. Runner-generated debug signing keys may differ between runs; use a separate disposable test installation if update signing does not match.
+3. Sideload on an approved test device or emulator, e.g. `adb install Kartotek-debug.apk`. Do not overwrite a production or legacy installation, use production data, or distribute as a stable/preview release. These artifacts carry a temporary debug key that differs between runs, so they do not install over each other or over a published release. Only a published release gets the permanent key.
 
 The artifact is uploaded only when the existing build, security, integration and package verification checks succeed, for same-repository PRs or manual main runs; fork PRs still validate but do not upload an APK. GitHub Actions artifacts in this public repository are not private. No GitHub Release, tag, public update channel, registry upload, version bump, production key or deployment is involved. Retained notices are included in the editor and alongside the test APK; dependency/notice review and definitive native attribution and physical-device verification remain outstanding for general distribution or production release. Do not claim they are complete.
 
@@ -34,9 +34,25 @@ The artifact is uploaded only when the existing build, security, integration and
 A debug release is a public GitHub pre-release with the APK, for testing. The owner runs it by hand. Nothing starts it on a merge or a tag, and it is not a stable release.
 
 1. Describe what changed for testers in [android-debug-release.md](android-debug-release.md) and merge that to main. The workflow stops if this file has not changed since the last debug release.
-2. Open [Publish Android debug release](https://github.com/Shwhat/Kartotek-TCG/actions/workflows/android-debug-release.yml), choose **Run workflow** on main and confirm.
+2. Set up the signing key once, as described below.
+3. Open [Publish Android debug release](https://github.com/Shwhat/Kartotek-TCG/actions/workflows/android-debug-release.yml), choose **Run workflow** on main and confirm.
 
-It builds and checks main with the workflow above, then publishes `Kartotek-debug.apk`, `SHA256SUMS` and `third-party-notices.zip` under a `debug-VERSION` tag. If a check fails, nothing is published. A stable release still needs a production signing key and the release readiness work below.
+It builds and checks main with the workflow above, signs the APK with the permanent key, then publishes `Kartotek-debug.apk`, `SHA256SUMS` and `third-party-notices.zip` under a `debug-VERSION` tag. If a check fails, nothing is published. A stable release still needs the release readiness work below.
+
+### Signing key
+
+Android installs an update over the old app only when both carry the same signature, so every published APK is signed with one permanent key. `scripts/android-sign.sh` does this in the last job of the release workflow, after the build, so no dependency or build step can read the key. The workflow stops before the build when the key is missing, does not open, or is not the one in `scripts/android-signing-certificate.txt`. That file is the public SHA-256 fingerprint of the certificate, not a secret. Changing the key means everyone has to uninstall once.
+
+The owner keeps the key (`kartotek-signing.p12`) and its password, with a backup outside GitHub, because GitHub does not show a secret again. Never commit them, print them or attach them to a release.
+
+The workflow reads them from the [environment](https://github.com/Shwhat/Kartotek-TCG/settings/environments) `android-release`, which only main may use:
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_SIGNING_KEY` | `kartotek-signing.p12` as base64 on one line |
+| `ANDROID_SIGNING_PASSWORD` | The password of that file |
+
+`tests/android-signing.sh` checks the script with throwaway keys in the build workflow.
 
 ## Emulator observations
 
@@ -46,4 +62,4 @@ The Android 15 x86_64 system image with WebView 124 running without KVM showed a
 
 ## Release readiness (separate from development)
 
-Track native dependency and notice review, production signing, physical-device compatibility and release authorization before public distribution. These items may remain open while debug builds, local testing, fixes and source delivery continue. A successful debug build is not evidence of a production-ready release. The explicitly authorized expiring Actions debug test artifact is separate from general redistribution and production release; do not publish other APKs or enable a production channel as part of ordinary development.
+Track native dependency and notice review, physical-device compatibility and release authorization before public distribution. These items may remain open while debug builds, local testing, fixes and source delivery continue. A successful debug build is not evidence of a production-ready release. The explicitly authorized expiring Actions debug test artifact is separate from general redistribution and production release; do not publish other APKs or enable a production channel as part of ordinary development.

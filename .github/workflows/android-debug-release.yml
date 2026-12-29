@@ -18,6 +18,7 @@ jobs:
     if: ${{ inputs.confirm && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment: android-release
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,6 +26,11 @@ jobs:
           persist-credentials: false
       - name: Check the version and release notes before the long build
         run: bash scripts/android-debug-release.sh plan
+      - name: Check the permanent signing key before the long build
+        env:
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+        run: bash scripts/android-sign.sh check
   build:
     needs: check
     uses: ./.github/workflows/vault-dependency-compilation.yml
@@ -34,6 +40,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: android-release
     permissions:
       contents: write
     steps:
@@ -46,7 +53,13 @@ jobs:
           pattern: kartotek-debug-apk-*
           merge-multiple: true
           path: ${{ runner.temp }}/apk
-      - name: Verify the APK and publish the pre-release
+      - name: Install the signing tools
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+      - name: Verify the APK, sign it with the permanent key and publish the pre-release
         env:
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/android-debug-release.sh publish "$RUNNER_TEMP/apk"
