@@ -21,12 +21,14 @@
           <div class="seg" id="workviews" aria-label="Work area"><button data-workview="assembly">Assembly</button><button data-workview="drawers">Drawers</button><button data-workview="label">Labels</button><button data-workview="divider">Dividers</button></div>
           <div class="seg" id="viewtabs"><button data-view="2d" data-act="view2d">2D layout</button><button data-view="3d" data-act="view3d">3D preview</button><button data-view="both" data-act="viewBoth">Both</button><button id="open-drawings" data-view="drawings" data-act="viewDrawings">Drawings</button></div>
           <div class="seg hidden" id="sidetabs"><button data-side="front" data-act="side2dFront">Front</button><button data-side="back" data-act="side2dBack">Back</button></div>
+          <button class="btn small" type="button" id="preview-options-button" aria-expanded="false" aria-controls="preview-options">Preview options</button>
           <button class="btn small" data-act="fitView" title="Fit the label in the view (F)">Fit</button>
         </div>
         <div id="work" data-view="3d">
           <div id="pane2d" class="pane"><svg id="view2d" xmlns="http://www.w3.org/2000/svg"></svg></div>
           <div id="pane3d" class="pane"><div id="view3d"></div><button type="button" class="btn hidden" data-drawing-capture>Add to drawing page</button></div>
           <div id="panedrawings" class="pane"><div id="drawing-controls"></div><div id="drawing-status" role="status"></div><div id="drawing-viewport"><div id="drawing-sheet"></div></div></div>
+          <aside id="preview-options" class="hidden" aria-label="Preview options"><div class="pohead"><h3>Preview options</h3><button class="xbtn" type="button" id="preview-options-close" aria-label="Close preview options">&times;</button></div><div id="parttoggles"></div></aside>
           <div id="viewerror" class="hidden"></div>
         </div>
       </section>

@@ -5,7 +5,7 @@ async function position(t, key, value) {
   await t.eval(() => new Promise(requestAnimationFrame));
 }
 async function openPositions(t) {
-  await t.page.locator("details.visibility-group > summary").click();
+  await t.previewOptions();
   await t.page.waitForSelector("#preview-positions");
 }
 export const tests = {

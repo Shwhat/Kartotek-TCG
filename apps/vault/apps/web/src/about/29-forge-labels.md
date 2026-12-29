@@ -25,7 +25,7 @@ The rows of the label, their items and the margin, gap and symbol size. See [Lay
 
 ## Symbol
 
-The label's own symbol. Symbol items with another source (another set, an uploaded SVG) and symbol grids have their own style and colors in the Layout group.
+The label's own symbol. Symbol items with another source (another set, an uploaded SVG) and symbol grids have their own style and colors in Contents and layout.
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
@@ -58,7 +58,7 @@ A symbol without a separate border, such as every Scryfall icon, prints the same
 | Minimum (mm) | Number | 2.75 | Below this size the label shows a warning |
 | Line spacing | Number | 1.15 | Distance between baselines as a multiple of the size, 0.7 to 3 |
 | Alignment | List | Center | Center, Left or Right within each text item's space |
-| New text color | Slot | 2 | Filament slot new text items start with; each text item has its own Color in the Layout group |
+| New text color | Slot | 2 | Filament slot new text items start with; each text item has its own Color in Contents and layout |
 
 ### Line sources
 

@@ -15,7 +15,7 @@ export const tests = {
   'fixed project designs and fitted divider geometry': async t => {
     await t.open();
     const prefs=await t.eval(()=>JSON.stringify({palette:PREFS.palette,bed:PREFS.bed,colors3mf:PREFS.colors3mf,namePattern:PREFS.namePattern}));
-    await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.plainProject(); await t.tab('drawers'); await t.built();
     const r=await t.eval(()=>{
       const d=L.drawers, label=projectDesign('label'), divider=projectDesign('divider');
       const tray=meshBounds([MODEL.meshes.find(m=>m.role==='tray')]);
@@ -39,7 +39,7 @@ export const tests = {
     t.ok(!await t.eval(()=>MODEL.warnings.some(w=>w.includes('may not fit the slot'))),'fitted divider does not report a false fit warning');
   },
   'equal slot gaps follow depth and preserve explicit positions': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.act('newProject'); await t.tab('drawers'); await t.built();
     await t.prop('drawers.slotCount',3); await t.prop('drawers.housingDepth',250);
     const r=await t.eval(()=>{const d=L.drawers,p=drawerSlotPositions(d);return {p,depth:d.depth,width:d.slotWidth};});
     const gaps=[r.p[0]-r.width/2,r.p[1]-r.p[0]-r.width,r.p[2]-r.p[1]-r.width,r.depth-r.p[2]-r.width/2];
@@ -50,7 +50,7 @@ export const tests = {
     t.near(await t.eval(()=>drawerSlotPositions(L.drawers)[1]),r.p[1]+1,0.001,'individual positions remain editable');
   },
   'divider front faces the open drawer front': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.act('newProject'); await t.tab('drawers'); await t.built();
     const r=await t.eval(async()=>{
       const source=partMeshes(await buildLabel(normalizeLabel(clone(projectDesign('divider')))));
       const sb=meshBounds(source), placed=MODEL.meshes.filter(m=>m.role==='divider'), pb=meshBounds(placed);
@@ -67,7 +67,7 @@ export const tests = {
     t.ok(r.closed,'rotated divider remains a closed oriented mesh');
   },
   'clearance, exposed divider, bottom handle and lip thickness stay independent': async t => {
-    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.plainProject(); await t.tab('drawers'); await t.built();
     const prop=async (key,value)=>{ try { await t.prop(key,value); } catch(e) { throw new Error(`${key}: ${await t.eval(()=>BUILD_ERR)}; ${e.message}`); } };
     await prop('drawers.slotCount',3);
     t.near(await t.eval(()=>{
@@ -135,7 +135,7 @@ export const tests = {
     t.ok(r.slots.every(s=>s===1),'all new project filament slots exist in the unchanged palette');
   },
   'new project drawer remains a fused export after changing lip thickness': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.act('newProject'); await t.tab('drawers'); await t.built();
     await t.prop('drawers.holderLipThickness',3);
     const r=await t.eval(async()=>{
       const source=drawerExportGroups(MODEL).find(g=>g.key==='drawer-1'), group=await drawerFuseGroup(source);
@@ -147,7 +147,7 @@ export const tests = {
     t.eq(r,{status:'NoError',bodies:1,cavities:2,closed:true});
   },
   'built-in card image and component colors are available to new projects': async t => {
-    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.plainProject(); await t.tab('drawers'); await t.built();
     await t.page.waitForFunction(()=>!!CARD_TEXTURES.get('__builtin_wubrg'));
     t.ok((await t.page.request.get(t.url+'/card-back.png')).ok(),'bundled image is served');
     t.ok(await t.eval(()=>!!V3.group.children.find(m=>m.userData.key.startsWith('card-preview-')).material.map),'built-in image is shown');
@@ -159,28 +159,28 @@ export const tests = {
     t.ok(xml.includes('displaycolor="#C12E1FFF"') && xml.includes('displaycolor="#0078BFFF"'),'selected drawer and housing colors appear in 3MF');
   },
   'settings display limits and driven controls become editable': async t => {
-    await t.open(); await t.act('newProject'); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.open(); await t.act('newProject'); await t.tab('drawers'); await t.built();
     t.ok((await t.page.locator('[data-p="drawers.holderLipThickness"]').getAttribute('title')).includes('0.2 to 5'),'lip limits are shown');
     await t.prop('drawers.autoWallHeight',false);
     t.ok((await t.page.locator('[data-p="drawers.height"]').getAttribute('title')).includes('3 to 300'),'interior height limits are shown');
-    t.ok((await t.page.locator('output[data-p="drawers.holderBackThickness"]').textContent()).includes('Read-only'),'linked back is labeled read-only without an input');
+    t.eq(await t.page.locator('.calculated output[data-p="drawers.holderBackThickness"]').count(),1,'linked back is labeled read-only without an input');
     await t.prop('drawers.holderThicknessLinked',false);
-    t.ok(await t.page.locator('[data-p="drawers.holderBackThickness"]').isEditable(),'unlinked back is editable');
-    await t.page.click('[data-design-kind="divider"] > summary'); await t.built();
-    t.ok((await t.page.locator('output[data-p="size.w"]').textContent()).includes('Read-only'),'auto-fitted divider width is labeled read-only');
+    t.ok(await t.page.locator('input[data-p="drawers.holderBackThickness"]').isEnabled(),'unlinked back is editable');
+    await t.tab('divider'); await t.built();
+    t.eq(await t.page.locator('.calculated output[data-p="size.w"]').count(),1,'auto-fitted divider width is labeled read-only');
     await t.act('sizeDlg');
     t.eq(await t.page.locator('#dlg input[type="hidden"][name="w"], #dlg input[type="hidden"][name="scale"]').count(),2,'driven sizing has no visible inputs in the size dialog');
     t.ok((await t.page.locator('#dlg output').first().textContent()).includes('Read-only'),'dialog labels driven values read-only');
     await t.key('Escape');
-    await t.page.click('[data-design-kind="drawers"] > summary'); await t.built(); await t.prop('drawers.autoFit',false);
-    await t.page.click('[data-design-kind="divider"] > summary'); await t.built();
-    t.ok(await t.page.locator('[data-p="size.w"]').isEditable(),'manual divider width is editable');
+    await t.tab('drawers'); await t.built(); await t.prop('drawers.autoFit',false);
+    await t.tab('divider'); await t.built();
+    t.ok(await t.page.locator('#props input[data-p="size.w"]').isEnabled(),'manual divider width is editable');
   },
   'work-area views stay independent of settings navigation': async t => {
     await t.open(); await t.act('newProject');
     await t.page.click('[data-workview="label"]'); await t.built();
     const camera=await t.eval(()=>{V3.camera.position.x+=10;V3.controls.update();V3.moved=true;return V3.camera.position.toArray();});
-    await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.tab('drawers'); await t.built();
     t.eq(await t.eval(()=>[L.kind,workViewKind(),VIEW_DOC.kind]),['drawers','label','label'],'editing drawers does not leave the selected label view');
     t.eq(await t.eval(()=>V3.camera.position.toArray()),camera,'settings navigation does not reset the view camera');
     await t.page.click('[data-workview="drawers"]'); await t.built();
@@ -190,12 +190,13 @@ export const tests = {
     t.ok(!r.roles.includes('divider')&&!r.keys.some(k=>k.startsWith('label-')),'drawer view excludes labels and dividers');
     t.ok(r.roles.includes('card-preview'),'drawer view shows the preview card');
     const cards=()=>t.eval(()=>V3.group.children.filter(m=>m.userData.previewMesh.role==='card-preview').length);
+    await t.previewOptions();
     const toggle=t.page.locator('#parttoggles [data-layer="preview-cards"]');
     t.ok(await cards()>0,'the card is drawn');
     await toggle.evaluate(el=>el.click()); t.eq(await cards(),0,'model visibility hides the card');
     await toggle.evaluate(el=>el.click()); t.ok(await cards()>0,'model visibility shows the card again');
-    t.eq(await t.page.locator('.visibility-group').count(),1,'model visibility has one shared section');
-    await t.page.click('[data-design-kind="label"] > summary'); await t.built();
+    t.eq(await t.page.locator('#props [data-layer]').count(),0,'model visibility is only in Preview options');
+    await t.tab('label'); await t.built();
     t.eq(await t.eval(async()=>await exportLabel('png')),null,'PNG export does not capture an unrelated preview');
     t.ok((await t.page.locator('#st-msg').textContent()).includes('matching work-area view'),'PNG mismatch is explained');
   },

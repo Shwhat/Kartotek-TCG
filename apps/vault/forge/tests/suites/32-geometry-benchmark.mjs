@@ -1322,7 +1322,7 @@ export const tests = {
   },
   'assembly label color reports post-render frame opportunities': async t => {
     await t.open(); await t.plainProject();
-    await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.tab('drawers'); await t.built();
     await t.eval(() => {
       const label = projectDesign('label');
       label.set = clone(LIB.sets.find(set => set.code === 'NEO'));

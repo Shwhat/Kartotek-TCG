@@ -50,7 +50,7 @@ const ACTIONS = {
   saveDivider: () => { if (L.kind !== 'divider') { flash('Open a divider first'); return; } saveDividerDlg(); },
   saveProject: () => saveProject(),
   openProjectFile: () => openProjectFile(),
-  fitDrawer: () => { if (L.kind === 'drawers') { flash('Open Labels or Dividers in the Properties tree first.'); return; } fitDesignToDrawer(L.kind); },
+  fitDrawer: () => { if (L.kind === 'drawers') { flash('Open Labels or Dividers in Properties first.'); return; } fitDesignToDrawer(L.kind); },
   fitProjectLabel: () => { if (L.kind==='drawers' && L.drawers.labelMode!=='holder') { flash('Choose a removable label holder first.'); return; } switchDesign('label'); fitDesignToDrawer('label'); },
   fitProjectDivider: () => { switchDesign('divider'); fitDesignToDrawer('divider'); },
   openDlg: () => openDlg(), save: () => saveLabel(false), saveAs: () => saveLabel(true), renameLabel: () => renameLabel(), deleteLabel: () => deleteLabelDlg(),

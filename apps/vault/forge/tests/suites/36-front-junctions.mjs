@@ -61,7 +61,7 @@ export const tests={
   'new and reopened projects fit holders to the narrower front': async t=>{
     await t.open();await t.plainProject();
     t.ok(await t.eval(()=>!BUILD_ERR&&MODEL&&drawerHolderWidthLimit(projectDesign('drawers').drawers)>=projectDesign('drawers').drawers.labelWidth),'new project holder fits');
-    await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.tab('drawers'); await t.built();
     await t.prop('drawers.labelWidth',80);
     t.eq(await t.eval(()=>L.drawers.labelWidth),80,'the holder can use space on the face beyond the old tray-based limit');
     await t.prop('drawers.labelWidth',100);
@@ -72,7 +72,7 @@ export const tests={
   },
   'holder dimensions rotate with the drawer and the Top loader preset fits both orientations': async t => {
     await t.open(); await t.plainProject();
-    await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.tab('drawers'); await t.built();
     const dimensions = () => t.eval(() => [L.drawers.labelWidth,L.drawers.labelHeight].map(r2));
     await t.prop('drawers.labelWidth',55);
     await t.prop('drawers.labelHeight',70);
@@ -93,7 +93,7 @@ export const tests={
     t.eq(await dimensions(),[100.4,76.4]);
     t.eq(await labels(),[100,76,1.6,0,0]);
     t.ok(await t.eval(() => !BUILD_ERR && MODEL.meshes.some(mesh => mesh.role==='holder')));
-    await t.page.click('[data-design-kind="label"] > summary'); await t.built();
+    await t.tab('label'); await t.built();
     t.eq(await t.page.locator('output[data-p="size.w"], output[data-p="size.h"], output[data-p="size.t"]').count(),3);
   },
   'the Assembly Toploader preset applies the holder lock and preview together': async t => {
@@ -103,11 +103,13 @@ export const tests={
       return [d.preset,d.labelMode,d.holderSize,d.cardPreviewType,w,h,t];
     });
     const expected=['toploader','holder','toploader','toploader',76,100,1.6];
+    await t.eval(() => openProperties('assembly', 'layout'));
     await t.page.click('[data-apply-toploader]'); await t.built();
     t.eq(await state(),expected);
     await t.page.selectOption('[data-drawer-preset]','custom'); await t.built();
     await t.prop('drawers.labelMode','none');
     await t.prop('drawers.cardPreviewType','card');
+    await t.eval(() => openProperties('assembly', 'layout'));
     await t.page.selectOption('[data-drawer-preset]','toploader'); await t.built();
     t.eq(await state(),expected);
   }

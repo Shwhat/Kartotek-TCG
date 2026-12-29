@@ -313,7 +313,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 - Choose surface fronts, recessed fronts inside adjustable housing frames, or frameless recessed fronts that fit inside full-thickness housing walls; preview cards, magnet cavities and one half-open drawer.
 - Every drawer front is the same size and centered on its tray, so drawers are interchangeable between slots.
-- Collapse Properties groups and adjust preview visibility and opacity per part; show or hide every part at once.
+- Adjust preview visibility and opacity per part; show or hide every part at once.
 - Right-click a part in the visibility list or the 3D preview to show only it, hide it or change its color.
 - Size new drawers from the selected object and orientation, with a toploader-sized minimum, independent side and above-card clearances and automatic or manual interior wall height. Drive drawer depth from the outside housing or overall closed assembly including the handle.
 - Set row and column counts and choose individual stackable modules or one housing with repeated openings. The panel reports drawer usable space and calculated outside dimensions.
@@ -331,10 +331,11 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 ### Forge: Views
 
 - 2D layout with dimensions and layout guides, 3D preview with orbit, pan and zoom, or both side by side.
-- Choose Assembly, Drawers, Labels or Dividers independently of the settings tree; Drawers shows the bodies, housing and preview cards without labels or dividers.
+- Choose Assembly, Drawers, Labels or Dividers without changing the design being edited; Drawers shows the bodies, housing and preview cards without labels or dividers.
 - Parts can be hidden in the views one by one.
 - Light and dark theme, each with plain or Kartotek colors, and individually configurable preview background colors.
-- A hierarchical component settings tree, a shared visibility section, visibly read-only driven values and hover hints for numeric limits.
+- Settings in short sections for the housing, drawers, labels and dividers, each listed with its current values. Find a setting by name, or click a part of the model to open its settings.
+- Preview options for part visibility, opacity and positions, separate from the settings that change the print.
 - Sets, Properties and Saved labels are ordinary Kartotek panels: dock, stack, tab or float them together with the others, in an arrangement kept for the Forge tab. Workspaces can hold it.
 
 ### Forge: Export
@@ -357,11 +358,10 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 ### Forge: Saving
 
 - Projects saved under each account, with their designs and presets.
-- Labels, Dividers and Drawers in the Properties tree retain separate designs and undo histories. Saving the project stores all three together; individual designs can be saved inside it.
+- Labels, Dividers and Drawers in Properties retain separate designs and undo histories. Saving the project stores all three together; individual designs can be saved inside it.
 - New project creates all three designs with coordinated holder and divider defaults. Named project profiles are kept in the project, and current settings can be exported individually or together.
 - An open project stays open while you use other tabs, and leaving it with unsaved edits asks first. Label saves keep failed and newer edits unsaved; rejected project imports preserve the current project.
 
-- Expand or collapse the complete Properties settings tree or one main section without changing the active design, workspace view or model visibility. Expansion choices survive normal panel updates.
 
 ## Planned
 

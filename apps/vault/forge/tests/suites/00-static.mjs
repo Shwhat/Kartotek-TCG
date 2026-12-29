@@ -29,9 +29,9 @@ export const tests = {
     const pj = JSON.parse(fs.readFileSync(path.join(t.root, 'package.json'), 'utf8')), pl = JSON.parse(fs.readFileSync(path.join(t.root, 'package-lock.json'), 'utf8'));
     t.eq([pj.version, pl.version, pl.packages[''].version], [v, v, v]);
   },
-  'app starts with the design tree, panels and a built label': async t => {
+  'app starts with the settings tabs, panels and a built label': async t => {
     await t.open();
-    t.eq(await t.eval(() => [...document.querySelectorAll('[data-design-kind] > summary')].map(x => x.childNodes[0].textContent)), ['Assembly', 'Drawers', 'Labels', 'Dividers']);
+    t.eq(await t.eval(() => [...document.querySelectorAll('[data-property-tab]')].map(x => x.textContent)), ['Housing', 'Drawers', 'Labels', 'Dividers', 'Drawings']);
     t.ok(await t.eval(() => !document.querySelector('#toolbar')), 'no ribbon');
     t.ok(await t.eval(() => MODEL.parts.length && MESHES.length), 'parts built');
     t.ok(await t.eval(() => LIB.fonts.length === 33), 'fonts');

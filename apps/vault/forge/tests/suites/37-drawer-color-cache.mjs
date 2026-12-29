@@ -150,7 +150,7 @@ export const tests = {
   },
   'assembly part color actions retain model and preview geometry': async t => {
     await t.open(); await t.plainProject();
-    await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.tab('drawers'); await t.built();
     await t.eval(() => {
       const label = projectDesign('label'), divider = projectDesign('divider');
       label.set = clone(LIB.sets.find(set => set.code === 'NEO'));

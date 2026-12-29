@@ -73,122 +73,166 @@ function drivenProperty(path) {
   const depthDriven=thickness && thickness.factor<1-1e-8 && ['size.t','size.edgeR','depth.symbol.raise','depth.symbol.sink','depth.text.raise','depth.text.sink'].includes(path);
   return !!depthDriven || ['size.w','size.h','div.shape'].includes(path) || (drawer.slotCount>0 && ['div.tabH','div.tabInset'].includes(path));
 }
+// "Width (mm)" is shown as Width with mm beside the number; "Grip width (mm, 0 = auto)" keeps its hint in the name
+function labelUnit(label) {
+  const m = /^(.*?) \((mm|%)(?:, ([^)]*))?\)$/.exec(label);
+  return m ? { name: m[1] + (m[3] ? ` (${m[3]})` : ''), unit: m[2] } : { name: label, unit: '' };
+}
+const readOnlyRow = (label, value, attrs = '', hint = '') => {
+  const { name, unit } = labelUnit(label);
+  return `<div class="prow" ${hint ? `title="${esc(hint)}"` : ''}><label>${name}</label><output ${attrs} class="read-only-value">${esc(value)}${unit && Number.isFinite(Number(value)) ? ' ' + unit : ''}</output></div>`;
+};
 function pIn(label, path, type = 'num', extra = '', doc = L) {
   const v = getP(doc, path);
-  if (type === 'bool') return `<div class="prow" title="On or off"><label>${label}</label><input type="checkbox" data-p="${path}" data-t="bool" ${v ? 'checked' : ''} ${extra}></div>`;
+  if (type === 'bool') return `<div class="prow" title="On or off"><label>${label}</label><input type="checkbox" aria-label="${esc(label)}" data-p="${path}" data-t="bool" ${v ? 'checked' : ''} ${extra}></div>`;
   const numeric=type==='num'||type==='int', driven=drivenProperty(path)||extra.includes('readonly');
-  const hint=numeric ? propertyLimits(path)+(driven?'; read-only while driven':'') : '';
-  if(driven) return `<div class="prow" title="${esc(hint)}"><label>${label}</label><output data-p="${path}" class="read-only-value">${esc(v)} <small>Read-only</small></output></div>`;
-  return `<div class="prow" ${hint?`title="${esc(hint)}"`:''}><label>${label}</label><input ${numeric ? `type="number" step="${type === 'int' ? 1 : stepFor(path)}" title="${esc(hint)}"` : ''} data-p="${path}" data-t="${type}" value="${esc(v)}" ${drivenProperty(path) ? 'readonly' : ''} ${extra}></div>`;
+  const hint=numeric ? propertyLimits(path)+(driven?'; set automatically':'') : '';
+  if(driven) return readOnlyRow(label, v, `data-p="${path}"`, hint);
+  const { name, unit } = labelUnit(label);
+  const input = `<input ${numeric ? `type="number" step="${type === 'int' ? 1 : stepFor(path)}" title="${esc(hint)}"` : ''} aria-label="${esc(name)}" data-p="${path}" data-t="${type}" value="${esc(v)}" ${extra}>`;
+  return `<div class="prow" ${hint?`title="${esc(hint)}"`:''}><label>${name}</label>${unit ? `<div class="unit" data-unit="${unit}">${input}</div>` : input}</div>`;
 }
 function pSel(label, path, opts, type = 'str', after = '', doc = L) {
   const v = String(getP(doc, path));
-  const hint='Choices: '+opts.map(([,name])=>name).join(', ')+(drivenProperty(path)?'; read-only while driven':'');
+  const hint='Choices: '+opts.map(([,name])=>name).join(', ')+(drivenProperty(path)?'; set automatically':'');
   if(drivenProperty(path)) {
     const option=opts.find(([value])=>String(value)===v);
-    return `<div class="prow" title="${esc(hint)}"><label>${label}</label><output data-p="${path}" class="read-only-value">${esc(option?option[1]:v)} <small>Read-only</small></output></div>`;
+    return readOnlyRow(label, option?option[1]:v, `data-p="${path}"`, hint);
   }
-  return `<div class="prow" title="${esc(hint)}"><label>${label}</label><div class="pair"><select data-p="${path}" data-t="${type}" title="${esc(hint)}" ${drivenProperty(path) ? 'disabled' : ''}>${opts.map(([ov, ol, disabled]) => `<option value="${esc(ov)}" ${String(ov) === v ? 'selected' : ''} ${disabled ? 'disabled' : ''}>${esc(ol)}</option>`).join('')}</select>${after}</div></div>`;
+  return `<div class="prow" title="${esc(hint)}"><label>${label}</label><div class="pair"><select data-p="${path}" data-t="${type}" title="${esc(hint)}" aria-label="${esc(label)}">${opts.map(([ov, ol, disabled]) => `<option value="${esc(ov)}" ${String(ov) === v ? 'selected' : ''} ${disabled ? 'disabled' : ''}>${esc(ol)}</option>`).join('')}</select>${after}</div></div>`;
 }
 const slotSel = (label, path) => pSel(label, path, slotOpts(), 'int', `<span class="sw" style="background:${slotColor(getP(L, path))}"></span>`);
-const PROPERTY_OPEN = new Map();
-// Expansion is interface state and never changes a design or workspace view.
-const PROPERTY_DETAIL_OPEN = new Map(), PROPERTY_SCOPE_OPEN = new Map();
+// The panel has a tab for each thing being designed. A tab lists its sections with their current values, and one
+// section is open at a time. Every section of the tab is in the page, so a redraw keeps the field in use.
+const PROPERTY_TABS = [['assembly','Housing'],['drawers','Drawers'],['label','Labels'],['divider','Dividers'],['drawings','Drawings']];
+// Which tab and section are open is interface state and never changes a design.
+const PROPERTY = { drawerTab:'drawers', drawings:null, open:{}, query:'' };
+// until a tab or view is chosen, the Drawings view opens with its own tab
+const propertyTab = () => (PROPERTY.drawings ?? PREFS.view==='drawings') ? 'drawings' : L.kind === 'drawers' ? PROPERTY.drawerTab : L.kind;
+const tabKind = tab => tab === 'assembly' ? 'drawers' : tab;
+// opened and closed groups inside a section, and in Preview options, stay that way when they are redrawn
+const PROPERTY_DETAIL_OPEN = new Map();
 function rememberPropertyDetails(el) {
-  for(const detail of el.querySelectorAll('details[data-tree-key]')) {
-    if (detail.matches('.design-group') && !detail.querySelector(':scope > div') && !PROPERTY_DETAIL_OPEN.has(detail.dataset.treeKey)) continue;
-    PROPERTY_DETAIL_OPEN.set(detail.dataset.treeKey,detail.open);
-  }
+  for(const detail of el.querySelectorAll('details[data-tree-key]')) PROPERTY_DETAIL_OPEN.set(detail.dataset.treeKey,detail.open);
 }
 function syncPropertyTree(el) {
   if(!el) return;
   for(const detail of el.querySelectorAll('details')) {
     const summary=detail.querySelector(':scope > summary'); if(!summary) continue;
-    const parent=detail.parentElement.closest('details');
-    const name=detail.dataset.designKind||detail.dataset.group||detail.dataset.pos||summary.childNodes[0].textContent.trim();
-    const scope=parent?parent.dataset.treeScope:name;
-    const key=parent?parent.dataset.treeKey+'/'+name:name;
-    const initialized=detail.dataset.treeKey===key;
-    detail.dataset.treeScope=scope; detail.dataset.treeKey=key;
-    if(!initialized && PROPERTY_DETAIL_OPEN.has(key)) detail.open=PROPERTY_DETAIL_OPEN.get(key);
-    else if(!initialized && PROPERTY_SCOPE_OPEN.has(scope)) detail.open=PROPERTY_SCOPE_OPEN.get(scope);
-    else if(!initialized && PROPERTY_SCOPE_OPEN.has('*')) detail.open=PROPERTY_SCOPE_OPEN.get('*');
-    if(!parent && !summary.querySelector('[data-tree-action]')) {
-      const controls=document.createElement('span');controls.className='tree-section-actions';
-      controls.innerHTML=propertyTreeButtons(name);summary.appendChild(controls);
+    const parent=detail.parentElement.closest('details, [data-section]');
+    const name=detail.dataset.pos||summary.childNodes[0].textContent.trim();
+    const key=(parent?(parent.dataset.section||parent.dataset.treeKey)+'/':'')+name;
+    if(detail.dataset.treeKey===key) continue;
+    detail.dataset.treeKey=key;
+    if(PROPERTY_DETAIL_OPEN.has(key)) detail.open=PROPERTY_DETAIL_OPEN.get(key);
+  }
+}
+const propertySections = tab => tab === 'assembly' ? housingSections() : tab === 'drawers' ? drawerSections() : tab === 'divider' ? dividerSections() : labelSections();
+// the sections of a tab whose design is not the open one, for the search
+function sectionsOf(tab) {
+  const open = L;
+  try { L = projectDesign(tabKind(tab)); return propertySections(tab); } finally { L = open; }
+}
+// { key, name, sum, body, more, action }: more holds the settings that are rarely changed
+function sectionHTML(s, open) {
+  return `<section class="psection" data-section="${s.key}" ${open ? '' : 'hidden'}><h3 tabindex="-1">${esc(s.name)}${s.action || ''}</h3>${s.body}${s.more ? `<details data-pos="fine"><summary>Fine tuning</summary>${s.more}</details>` : ''}</section>`;
+}
+// values that follow from other settings, and the notes, go below the settings that can be changed
+function tidySection(section) {
+  const outputs=[...section.querySelectorAll('.prow')].filter(row=>row.querySelector('output'));
+  if(outputs.length) {
+    const box=document.createElement('div'); box.className='calculated';
+    box.innerHTML='<h4>Set automatically</h4>'; box.append(...outputs); section.appendChild(box);
+  }
+  const notes=[...section.querySelectorAll('.note')].filter(note=>!note.closest('#rows, .prow, [data-keep]'));
+  if(notes.length) {
+    const box=document.createElement('details'); box.className='section-notes'; box.dataset.pos='notes';
+    box.innerHTML='<summary>Notes</summary>'; box.append(...notes); section.appendChild(box);
+  }
+  const fine=section.querySelector(':scope > [data-pos="fine"]');
+  if(fine && !fine.querySelector('input, select, button')) fine.remove();
+}
+function propertyResults() {
+  const words=PROPERTY.query.trim().toLowerCase().split(/\s+/), found=[];
+  for(const [tab,tabName] of PROPERTY_TABS) {
+    if(tab==='drawings') continue;
+    for(const s of sectionsOf(tab)) {
+      const box=document.createElement('template'); box.innerHTML=s.body+(s.more||'');
+      const names=[...box.content.querySelectorAll('.prow')].filter(row=>row.querySelector('[data-p], [data-drawer-preset], [data-drawer-label]'))
+        .map(row=>[row.querySelector('label').textContent.trim(),row.querySelector('[data-p]')?.dataset.p||'']);
+      const hits=names.filter(([name])=>words.every(w=>`${name} ${s.name} ${tabName}`.toLowerCase().includes(w)));
+      if(!hits.length && words.every(w=>`${s.name} ${tabName}`.toLowerCase().includes(w))) hits.push([s.name,'']);
+      for(const [name,path] of hits) found.push({tab,section:s.key,path,name,where:`${tabName}, ${s.name}`});
     }
   }
+  if(!found.length) return '<p class="note">No setting matches. Settings of a feature that is off appear after you turn it on.</p>';
+  return `<p class="note">${found.length} setting${found.length===1?'':'s'}</p>`+found.map(f=>`<button type="button" class="srow2" data-open-tab="${f.tab}" data-open-section="${f.section}" data-open-path="${esc(f.path)}"><b>${esc(f.name)}</b><span>${esc(f.where)}</span></button>`).join('');
 }
-function propertyTreeButtons(name='') {
-  return ['expand','collapse'].map(action=>`<button class="btn small" type="button" data-tree-action="${action}" title="${action==='expand'?'Expand':'Collapse'} all${name?' in '+esc(name):' settings'}" aria-label="${action==='expand'?'Expand':'Collapse'} all${name?' in '+esc(name):' settings'}">${name?(action==='expand'?'+':'-'):(action==='expand'?'Expand all':'Collapse all')}</button>`).join('');
-}
-function setPropertyTreeOpen(button) {
-  const el=$('#props'), root=button.closest('details'), open=button.dataset.treeAction==='expand';
-  const scope=root?root.dataset.treeScope:'*';
-  if(!root) {PROPERTY_SCOPE_OPEN.clear();PROPERTY_DETAIL_OPEN.clear();}
-  else for(const key of PROPERTY_DETAIL_OPEN.keys()) if(key===root.dataset.treeKey||key.startsWith(root.dataset.treeKey+'/')) PROPERTY_DETAIL_OPEN.delete(key);
-  PROPERTY_SCOPE_OPEN.set(scope,open);
-  for(const detail of root?[root,...root.querySelectorAll('details')]:el.querySelectorAll('details')) detail.open=open;
-  rememberPropertyTree(el);
-}
-function rememberPropertyTree(el) {
-  rememberPropertyDetails(el);
-  for(const d of el.querySelectorAll('details.property-group')) PROPERTY_OPEN.set(d.dataset.group,d.open);
-  for (const d of el.querySelectorAll('details.design-group')) {
-    if (d.querySelector(':scope > div')) PROPERTY_OPEN.set('section:'+d.dataset.designKind,d.open);
-  }
-}
-function propertyTree(el) {
-  for(const group of [...el.querySelectorAll(':scope > .pgrp')]) {
-    const heading=group.querySelector(':scope > h4'); if(!heading) continue;
-    const key=L.kind+':'+heading.childNodes[0].textContent.trim(), details=document.createElement('details'), summary=document.createElement('summary');
-    details.className='pgrp property-group'; details.dataset.group=key;
-    details.open=PROPERTY_OPEN.has(key)?PROPERTY_OPEN.get(key):true;
-    summary.innerHTML=heading.innerHTML; heading.remove(); details.append(summary,...group.childNodes); group.replaceWith(details);
-  }
-  const contents={assembly:document.createElement('div'),drawers:document.createElement('div'),label:document.createElement('div'),divider:document.createElement('div')};
-  for(const child of [...el.childNodes]) {
-    let target=L.kind;
-    if(L.kind==='drawers' && child.dataset && ['drawers:Layout','drawers:Anti-tip guides','drawers:Housing construction','drawers:Drawer stops','drawers:Housing screw joints','drawers:Housing dowels','drawers:Printer and splitting'].includes(child.dataset.group)) target='assembly';
-    contents[target].appendChild(child);
-  }
-  for(const [kind,name] of [['assembly','Assembly'],['drawers','Drawers'],['label','Labels'],['divider','Dividers']]) {
-    const section=document.createElement('details'), summary=document.createElement('summary');
-    section.className='pgrp design-group'; section.dataset.designKind=kind;
-    const belongs=kind==='assembly'?L.kind==='drawers':L.kind===kind;
-    section.open=PROPERTY_OPEN.has('section:'+kind)?PROPERTY_OPEN.get('section:'+kind):belongs;
-    summary.textContent=name; section.appendChild(summary);
-    if(belongs && PROJECT && LISTED_KINDS.includes(kind)) section.appendChild(designListBlock(kind));
-    if (kind === 'divider' && PROJECT && (belongs || PROJECT.tabs.drawers)) {
-      const slots = drawerSlotProps(projectDesign('drawers'));
-      const shape = contents.divider.querySelector('[data-group="divider:Divider"]');
-      if (shape) shape.insertAdjacentHTML('afterend', slots);
-      else section.insertAdjacentHTML('beforeend', slots);
-    }
-    if(belongs) section.appendChild(contents[kind]);
-    el.appendChild(section);
-  }
-  renderDrawingProperties(el);
-  const visibility=document.createElement('details'); visibility.className='pgrp property-group visibility-group'; visibility.dataset.group='Model visibility';
-  visibility.open=PROPERTY_OPEN.get(visibility.dataset.group)||false;
-  visibility.innerHTML='<summary>Model visibility and opacity</summary><div id="parttoggles"></div>';
-  el.appendChild(visibility); renderPartToggles();
-  const controls=document.createElement('div');controls.className='btnrow tree-actions';controls.innerHTML=propertyTreeButtons();el.prepend(controls);
+function propertyPanel(el) {
+  const tab=propertyTab(), query=PROPERTY.query.trim();
+  const head=`<div class="phead"><div class="ptabs" role="group" aria-label="What to edit">${PROPERTY_TABS.map(([key,name])=>`<button type="button" data-property-tab="${key}" aria-pressed="${key===tab}">${name}</button>`).join('')}</div>
+    <input class="search" id="prop-search" type="search" placeholder="Find a setting" aria-label="Find a setting" value="${esc(PROPERTY.query)}"></div><div id="propwarn"></div>`;
+  if(tab==='drawings') { el.innerHTML=head+`<div id="prop-results" ${query?'':'hidden'}>${query?propertyResults():''}</div><div id="prop-body" ${query?'hidden':''}></div>`; renderDrawingProperties(); return; }
+  const sections=propertySections(tab);
+  let open=PROPERTY.open[tab]; if(!sections.some(s=>s.key===open)) open=PROPERTY.open[tab]='';
+  const name=PROPERTY_TABS.find(([key])=>key===tab)[1].toLowerCase();
+  el.innerHTML=head+`<div id="prop-results" ${query?'':'hidden'}>${query?propertyResults():''}</div><div id="prop-body" ${query?'hidden':''}>
+    <div class="plist" ${open?'hidden':''}>${PROJECT && LISTED_KINDS.includes(tab) ? designListHTML(tab) : ''}${sections.map(s=>`<button type="button" class="srow2" data-open-section="${s.key}"><b>${esc(s.name)}</b><span>${esc(s.sum)}</span></button>`).join('')}</div>
+    <button type="button" class="pback" data-property-back ${open?'':'hidden'}>All ${name} settings</button>
+    ${sections.map(s=>sectionHTML(s,s.key===open)).join('')}</div>`;
+  for(const section of el.querySelectorAll('[data-section]')) tidySection(section);
   syncPropertyTree(el);
   for(const input of el.querySelectorAll('#rows input[type=number]')) {
     const key=input.dataset.if;
     input.title=input.dataset.rf==='h'?'Auto or 1 to 100%':key==='scale'?'5 to 1000%':key==='cols'?'Auto or a positive whole number':key==='size'?'Greater than 0 mm':'Any finite number';
   }
 }
+// Opens a tab, and in it a section ('' for the list) and the field of a setting. The preview follows the tab unless keepView.
+function openProperties(tab, section = '', { path = '', keepView = false } = {}) {
+  const kind=tabKind(tab), changed=tab!=='drawings' && L.kind!==kind;
+  PROPERTY.query=''; PROPERTY.drawings=tab==='drawings';
+  if(tab!=='drawings') {
+    PROPERTY.open[tab]=section;
+    if(kind==='drawers') PROPERTY.drawerTab=tab;
+    if(!keepView && PREFS.view!=='drawings') {
+      const view=workViewKind(), shown=kind==='drawers'?['assembly','drawers'].includes(view):view===kind;
+      if(!shown) setWorkView(kind==='drawers'?'assembly':kind);
+    }
+  }
+  if(changed) switchDesign(kind); else renderProps();
+  propsEl.scrollTop=0;
+  paintOpenPart();
+  const field=path && propsEl.querySelector(`[data-p="${path}"]`);
+  if(!field) return;
+  const fine=field.closest('details'); if(fine) fine.open=true;
+  field.scrollIntoView({block:'center'}); field.focus();
+}
+// the tab and section with the settings behind a part of the preview
+function partSettings(key) {
+  if(!VIEW_MODEL || !VIEW_DOC) return null;
+  const inLabel=k=>/^base/.test(k)?'size':/^symbol/.test(k)?'symbol':/^text/.test(k)?'text':'layout';
+  if(VIEW_DOC.kind!=='drawers') return {tab:VIEW_DOC.kind,section:inLabel(key)};
+  if(['preview-magnets','preview-cavities'].includes(key)) return {tab:'drawers',section:'magnets'};
+  if(PREVIEW_LAYERS.includes(key)) return {tab:'drawers',section:'fit'};
+  let m=key.match(/^label-(\d+)-(.+)$/);
+  if(m) { const used=VIEW_DOC.drawers.labels[Number(m[1])-1]; return used && !used.label ? {tab:'label',section:inLabel(m[2]),pid:used.labelId} : {tab:'drawers',section:'holder'}; }
+  m=key.match(/^divider-(?:\d+-)?(.+)$/); if(m) return {tab:'divider',section:inLabel(m[1])};
+  const role=(VIEW_MODEL.parts.find(p=>p.key===key)||{}).role;
+  return {housing:{tab:'assembly',section:'layout'},'stop-peg':{tab:'assembly',section:'stops'},tray:{tab:'drawers',section:'walls'},front:{tab:'drawers',section:'front'},holder:{tab:'drawers',section:'holder'},handle:{tab:'drawers',section:'handle'}}[role]||null;
+}
+function openPartSettings(key) {
+  const target=key && partSettings(key); if(!target) return;
+  showPanel('properties',()=>{
+    if(target.pid && designById(target.tab,target.pid)) selectDesign(target.tab,target.pid);
+    openProperties(target.tab,target.section,{keepView:true});
+  });
+}
 // the project's labels or dividers, with the actions on them, at the top of the Labels and Dividers groups
-function designListBlock(kind) {
-  const block=document.createElement('div'), active=PROJECT.tabs[kind], label=kind==='label';
-  block.className='designlist'; block.dataset.listKind=kind;
-  block.innerHTML=`<div class="dlist">${designList(kind).map(t=>`<div class="drow${t===active?' on':''}" data-design-pick="${esc(t.pid)}"><span>${esc(t.name)}</span>${label?`<span class="n">${labelUses(t.pid)||''}</span>`:''}</div>`).join('')}</div>
+function designListHTML(kind) {
+  const active=PROJECT.tabs[kind], label=kind==='label';
+  return `<div class="designlist" data-list-kind="${kind}"><div class="dlist">${designList(kind).map(t=>`<button type="button" class="drow${t===active?' on':''}" data-design-pick="${esc(t.pid)}" aria-pressed="${t===active}"><span>${esc(t.name)}</span>${label&&labelUses(t.pid)?`<span class="n">in ${labelUses(t.pid)} drawer${labelUses(t.pid)===1?'':'s'}</span>`:''}</button>`).join('')}</div>
     <div class="btnrow"><button class="btn small" type="button" data-design-act="add">Add</button><button class="btn small" type="button" data-design-act="duplicate">Duplicate</button><button class="btn small" type="button" data-design-act="rename">Rename...</button><button class="btn small" type="button" data-design-act="delete">Delete</button></div>
-    <div class="btnrow"><button class="btn small" type="button" data-design-act="saved">Add saved ${label?'labels':'dividers'}...</button>${label?'<button class="btn small" type="button" data-design-act="sets">Create from sets...</button>':''}</div>
-    <div class="note">${label?'Drawers choose from these labels in Drawers, Label holder; the number shows how many drawers use each one.':'The assembly shows the selected divider in each drawer.'}</div>`;
-  return block;
+    <div class="btnrow"><button class="btn small" type="button" data-design-act="saved">Add saved ${label?'labels':'dividers'}...</button>${label?'<button class="btn small" type="button" data-design-act="sets">Create from sets...</button>':''}</div></div>`;
 }
 function fontOpts() {
   const cats = [...new Set(LIB.fonts.map(f => f.cat))];
@@ -196,63 +240,70 @@ function fontOpts() {
 }
 function renderProps() {
   const el = $('#props'); if (!el || !L) return;
-  rememberPropertyTree(el);
-  if (L.kind === 'drawers') {
-    const ae=document.activeElement,focus=ae&&el.contains(ae)?{p:ae.dataset.p,s:ae.selectionStart,e:ae.selectionEnd}:null;
-    el.innerHTML=drawerProps();propertyTree(el);renderWarnings();
-    const f=focus&&focus.p?el.querySelector(`[data-p="${focus.p}"]`):null;
-    if(f){f.focus();try{if(focus.s!=null)f.setSelectionRange(focus.s,focus.e);}catch(e){}}
-    return;
-  }
-  const ae = document.activeElement, focus = ae && el.contains(ae) ? { p: ae.dataset.p, ln: ae.dataset.ln, lf: ae.dataset.lf, s: ae.selectionStart, e: ae.selectionEnd } : null;
-  const st = L.set, sy = L.symbol, tx = L.text, isDiv = L.kind === 'divider', dp = L.depth;
-  const subtitle = st ? `${st.code}, ${st.date || ''}, ${typeName(st.type)}` : sy.src === 'wm' && sy.wm ? `Watermark: ${sy.wm}` : 'Pick a set in the Sets panel';
-  const sizeV = sizeById(L.size.preset) ? L.size.preset : 'custom';
-  const arrList = arrOpts(); if (!arrangementById(L.arr.id)) arrList.push([L.arr.id, L.arr.name || 'Custom']);
-  const rarities = st && st.src === 'vectors' && sy.src === 'set' ? st.rarities : [];
-  const symSrc = sy.src === 'wm' ? `Watermark: ${sy.wm || 'none'}` : !st ? 'No set chosen' : st.src === 'vectors' ? `mtg-vectors, folder ${st.folder}` : st.src === 'scryfall' ? 'Scryfall icon (no mtg-vectors symbol yet)' : 'No symbol for this set';
-  el.innerHTML = `<div class="ident">${esc(labelTitle(L))}</div><div class="sub">${esc(subtitle)}</div><div id="propwarn"></div>
-  ${isDiv ? dividerProps() : `<div class="pgrp"><h4>Label</h4>${pIn('Name', 'name', 'str', `placeholder="${esc(st ? fixDashes(st.name) : 'Label name')}"`)}
-    ${pSel('Size', 'size.preset', sizeOpts())}${pIn('Width (mm)', 'size.w')}${pIn('Height (mm)', 'size.h')}${pIn('Base (mm)', 'size.t')}${pIn('Corners (mm)', 'size.r')}${pSel('Top edge', 'size.edge', EDGE_OPTS)}${(L.size.edge || 'none') !== 'none' ? pIn('Edge size (mm)', 'size.edgeR') : ''}
-    <div class="btnrow"><button class="btn small" data-act="sizeDlg">Scale...</button><button class="btn small" data-act="fitDrawer">Size to drawer holder</button><button class="btn small" data-act="saveSize">Save size...</button></div></div>`}
-  <div class="pgrp"><h4>Layout <button class="lnk" data-act="saveArrangement">Save...</button></h4>${pSel('Preset', 'arr.id', arrList)}
-    ${pIn('Margin (mm)', 'arr.margin')}${pIn('Gap (mm)', 'arr.gap')}${pIn('Symbol size (%)', 'arr.symPct')}
-    ${rowsHTML()}
-    <div class="btnrow"><button class="btn small" data-act="setDefaultArr">Make default</button><button class="btn small" data-act="manageArrangements">Manage...</button></div></div>
-  <div class="pgrp"><h4>Symbol</h4><div class="prow"><label>Source</label><span class="note" style="margin:0">${esc(symSrc)}</span></div>
-    ${rarities.length ? pSel('Rarity', 'symbol.rarity', rarities.map(r => [r, rarityName(r)])) : ''}
-    ${pSel('Style', 'symbol.style', SYMBOL_STYLES)}
-    ${slotSel(sy.style === 'twotone' ? 'Outline color' : 'Color', 'symbol.slot')}${sy.style === 'twotone' ? slotSel('Fill color', 'symbol.slot2') : ''}</div>
-  <div class="pgrp"><h4>Text</h4>
-    <div class="prow"><label>Font</label><select data-p="text.font" data-t="str">${fontOpts()}</select></div>
-    ${pIn('Bold', 'text.bold', 'bool')}${pIn('Italic', 'text.italic', 'bool')}${pIn('All capitals', 'text.upper', 'bool')}
-    ${pIn('Size (mm)', 'text.size')}${pIn('Minimum (mm)', 'text.min')}${pIn('Line spacing', 'text.spacing')}
-    ${pSel('Alignment', 'text.align', [['center', 'Center'], ['left', 'Left'], ['right', 'Right']])}${slotSel('New text color', 'text.slot')}</div>
-  <div class="pgrp"><h4>${isDiv ? 'Depth (front)' : 'Depth'} <button class="lnk" data-act="saveDepth">Save...</button></h4>${pSel('Profile', 'depth.id', depthOpts())}
-    ${pIn('Same depth for symbol and text', 'depth.sync', 'bool')}
-    ${dp.sync ? `${pIn('Above (mm)', 'depth.symbol.raise')}${pIn('Sunk (mm)', 'depth.symbol.sink')}${pIn('Engrave', 'depth.symbol.engrave', 'bool')}`
-      : `${pIn('Symbol above (mm)', 'depth.symbol.raise')}${pIn('Symbol sunk (mm)', 'depth.symbol.sink')}${pIn('Engrave symbol', 'depth.symbol.engrave', 'bool')}
-    ${pIn('Text above (mm)', 'depth.text.raise')}${pIn('Text sunk (mm)', 'depth.text.sink')}${pIn('Engrave text', 'depth.text.engrave', 'bool')}`}</div>
-  ${isDiv ? `<div class="pgrp"><h4>Back face</h4>${pSel('Back', 'div.back.mode', [['off', 'Off (front only)'], ['flush', 'Flush inlay'], ['engrave', 'Engraved']])}
-    ${L.div.back.mode !== 'off' ? pIn('Sunk (mm)', 'div.back.sink') : ''}<div class="note">The back carries the same symbol and text, mirrored so they read from behind. It lies on the print bed, so it can be flush or engraved but not raised.</div></div>` : ''}
-  <div class="pgrp"><h4>Colors <button class="lnk" data-act="paletteDlg">Filament colors...</button></h4>${slotSel('Base', 'base.slot')}
-    <div class="note">Numbers are filament slots in the slicer.</div></div>`;
-  propertyTree(el); renderWarnings();
+  rememberPropertyDetails(el);
+  const ae = document.activeElement, focus = ae && el.contains(ae) ? { id: ae.id, p: ae.dataset.p, ln: ae.dataset.ln, lf: ae.dataset.lf, s: ae.selectionStart, e: ae.selectionEnd } : null;
+  propertyPanel(el); renderWarnings();
   if (focus) {
-    const q = focus.p ? `[data-p="${focus.p}"]` : focus.ln !== undefined ? `[data-ln="${focus.ln}"][data-lf="${focus.lf}"]` : '';
+    const q = focus.p ? `[data-p="${focus.p}"]` : focus.id ? '#' + CSS.escape(focus.id) : focus.ln !== undefined ? `[data-ln="${focus.ln}"][data-lf="${focus.lf}"]` : '';
     const f = q && el.querySelector(q); if (f) { f.focus(); try { if (focus.s != null) f.setSelectionRange(focus.s, focus.e); } catch (e) {} }
   }
 }
+const mm = v => `${r2(num(v))} mm`;
+const optName = (opts, v) => (opts.find(o => String(o[0]) === String(v)) || ['', ''])[1];
+const headAction = (act, text) => `<button class="lnk" data-act="${act}">${text}</button>`;
+const edgeFields = () => `${pSel('Top edge', 'size.edge', EDGE_OPTS)}${(L.size.edge || 'none') !== 'none' ? pIn('Edge size (mm)', 'size.edgeR') : ''}`;
+function layoutSection() {
+  const list = arrOpts(); if (!arrangementById(L.arr.id)) list.push([L.arr.id, L.arr.name || 'Custom']);
+  return { key: 'layout', name: 'Contents and layout', sum: optName(list, L.arr.id) || 'Custom', action: headAction('saveArrangement', 'Save...'),
+    body: `${pSel('Preset', 'arr.id', list)}${pIn('Margin (mm)', 'arr.margin')}${pIn('Gap (mm)', 'arr.gap')}${pIn('Symbol size (%)', 'arr.symPct')}${rowsHTML()}
+      <div class="btnrow"><button class="btn small" data-act="setDefaultArr">Make default</button><button class="btn small" data-act="manageArrangements">Manage...</button></div>` };
+}
+function symbolSection() {
+  const st = L.set, sy = L.symbol, rarities = st && st.src === 'vectors' && sy.src === 'set' ? st.rarities : [];
+  const source = sy.src === 'wm' ? `Watermark: ${sy.wm || 'none'}` : !st ? 'No set chosen' : st.src === 'vectors' ? `mtg-vectors, folder ${st.folder}` : st.src === 'scryfall' ? 'Scryfall icon (no mtg-vectors symbol yet)' : 'No symbol for this set';
+  return { key: 'symbol', name: 'Symbol', sum: `${optName(SYMBOL_STYLES, sy.style)}, ${st && sy.src !== 'wm' ? st.code : source}`,
+    body: `${rarities.length ? pSel('Rarity', 'symbol.rarity', rarities.map(r => [r, rarityName(r)])) : ''}${pSel('Style', 'symbol.style', SYMBOL_STYLES)}
+      ${slotSel(sy.style === 'twotone' ? 'Outline color' : 'Color', 'symbol.slot')}${sy.style === 'twotone' ? slotSel('Fill color', 'symbol.slot2') : ''}${readOnlyRow('Source', source)}` };
+}
+function textSection() {
+  const font = LIB.fonts.find(f => f.id === L.text.font);
+  return { key: 'text', name: 'Text', sum: `${font ? font.name : L.text.font.split('-').map(x => x[0].toUpperCase() + x.slice(1)).join(' ')}, ${mm(L.text.size)}`,
+    body: `<div class="prow"><label>Font</label><select data-p="text.font" data-t="str" aria-label="Font">${fontOpts()}</select></div>${pIn('Size (mm)', 'text.size')}${pIn('Bold', 'text.bold', 'bool')}${pIn('Italic', 'text.italic', 'bool')}${pIn('All capitals', 'text.upper', 'bool')}
+      ${pSel('Alignment', 'text.align', [['center', 'Center'], ['left', 'Left'], ['right', 'Right']])}${slotSel('New text color', 'text.slot')}`,
+    more: `${pIn('Minimum (mm)', 'text.min')}${pIn('Line spacing', 'text.spacing')}` };
+}
+function depthSection(name) {
+  const dp = L.depth, opts = depthOpts();
+  return { key: 'depth', name, sum: optName(opts, dp.id) || 'Custom', action: headAction('saveDepth', 'Save...'),
+    body: `${pSel('Profile', 'depth.id', opts)}${pIn('Same depth for symbol and text', 'depth.sync', 'bool')}
+    ${dp.sync ? `${pIn('Above (mm)', 'depth.symbol.raise')}${pIn('Sunk (mm)', 'depth.symbol.sink')}${pIn('Engrave', 'depth.symbol.engrave', 'bool')}`
+      : `${pIn('Symbol above (mm)', 'depth.symbol.raise')}${pIn('Symbol sunk (mm)', 'depth.symbol.sink')}${pIn('Engrave symbol', 'depth.symbol.engrave', 'bool')}
+    ${pIn('Text above (mm)', 'depth.text.raise')}${pIn('Text sunk (mm)', 'depth.text.sink')}${pIn('Engrave text', 'depth.text.engrave', 'bool')}`}` };
+}
+const colorsSection = () => ({ key: 'colors', name: 'Colors', sum: `Base ${optName(slotOpts(), L.base.slot)}`, action: headAction('paletteDlg', 'Filament colors...'),
+  body: `${slotSel('Base', 'base.slot')}<div class="note">Numbers are filament slots in the slicer.</div>` });
+const nameField = word => pIn('Name', 'name', 'str', `placeholder="${esc(L.set ? fixDashes(L.set.name) : word + ' name')}"`);
+function labelSections() {
+  return [{ key: 'size', name: 'Name and size', sum: `${mm(L.size.w).replace(' mm', '')} x ${mm(L.size.h)}, ${mm(L.size.t)} thick`, action: headAction('saveSize', 'Save size...'),
+    body: `${nameField('Label')}${pSel('Size', 'size.preset', sizeOpts())}${pIn('Width (mm)', 'size.w')}${pIn('Height (mm)', 'size.h')}${pIn('Base (mm)', 'size.t')}
+      <div class="btnrow"><button class="btn small" data-act="sizeDlg">Scale...</button><button class="btn small" data-act="fitDrawer">Size to drawer holder</button></div>`,
+    more: `${pIn('Corners (mm)', 'size.r')}${edgeFields()}` },
+  layoutSection(), symbolSection(), textSection(), depthSection('Depth'), colorsSection()];
+}
 function dividerShapeOpts() { return DIVIDER_SHAPES.concat(SAVED.presets.dividers || []).map(d => [d.id, d.name + ((SAVED.presets.dividers || []).includes(d) ? ' (saved)' : '')]).concat([['custom', 'Custom']]); }
-function dividerProps() {
-  const st = L.set, pt = L.div.pattern || {}, solid = !pt.kind || pt.kind === 'solid', info = (MODEL && MODEL.info && MODEL.info.pattern) || null;
-  return `<div class="pgrp"><h4>Divider <button class="lnk" data-act="saveDivider">Save shape...</button></h4>${pIn('Name', 'name', 'str', `placeholder="${esc(st ? fixDashes(st.name) : 'Divider name')}"`)}
-    ${pSel('Shape', 'div.shape', dividerShapeOpts())}${pIn('Width (mm)', 'size.w')}${pIn('Height (mm)', 'size.h')}${pIn('Thickness (mm)', 'size.t')}${pIn('Corners (mm)', 'size.r')}${pSel('Top edge', 'size.edge', EDGE_OPTS)}${(L.size.edge || 'none') !== 'none' ? pIn('Edge size (mm)', 'size.edgeR') : ''}
-    <div class="btnrow"><button class="btn small" data-act="fitDrawer">Size to drawer interior</button></div>
-    ${pIn('Top band (mm)', 'div.band')}${pIn('Tab height (mm)', 'div.tabH')}${pIn('Tab inset (mm)', 'div.tabInset')}</div>
-  <div class="pgrp"><h4>Pattern</h4>${pSel('Pattern', 'div.pattern.kind', PATTERN_OPTS)}
-    ${solid ? '' : `${pIn('Hole width (mm)', 'div.pattern.w')}${pIn('Hole height (mm)', 'div.pattern.h')}${pIn('Columns every (mm)', 'div.pattern.cx')}${pIn('Rows every (mm)', 'div.pattern.cy')}${pIn('Stagger rows', 'div.pattern.stagger', 'bool')}${pIn('Border (mm)', 'div.pattern.border')}
-    <div class="note">${info ? `${info.holes} holes. ` : ''}Holes cut off by the border are kept when at least a quarter remains.</div>`}</div>`;
+function dividerSections() {
+  const pt = L.div.pattern || {}, solid = !pt.kind || pt.kind === 'solid', info = (MODEL && MODEL.info && MODEL.info.pattern) || null, backs = [['off', 'Off (front only)'], ['flush', 'Flush inlay'], ['engrave', 'Engraved']];
+  return [{ key: 'size', name: 'Shape and size', sum: `${optName(dividerShapeOpts(), L.div.shape) || 'Custom'}, ${mm(L.size.t)} thick`, action: headAction('saveDivider', 'Save shape...'),
+    body: `${nameField('Divider')}${pSel('Shape', 'div.shape', dividerShapeOpts())}${pIn('Width (mm)', 'size.w')}${pIn('Height (mm)', 'size.h')}${pIn('Thickness (mm)', 'size.t')}${pIn('Tab height (mm)', 'div.tabH')}${pIn('Tab inset (mm)', 'div.tabInset')}
+      <div class="btnrow"><button class="btn small" data-act="fitDrawer">Size to drawer interior</button></div>`,
+    more: `${pIn('Top band (mm)', 'div.band')}${pIn('Corners (mm)', 'size.r')}${edgeFields()}` },
+  { key: 'pattern', name: 'Cut-out pattern', sum: optName(PATTERN_OPTS, pt.kind || 'solid'), body: pSel('Pattern', 'div.pattern.kind', PATTERN_OPTS) + (solid ? '' : `${pIn('Hole width (mm)', 'div.pattern.w')}${pIn('Hole height (mm)', 'div.pattern.h')}${pIn('Border (mm)', 'div.pattern.border')}
+    <div class="note">${info ? `${info.holes} holes. ` : ''}Holes cut off by the border are kept when at least a quarter remains.</div>`),
+    more: solid ? '' : `${pIn('Columns every (mm)', 'div.pattern.cx')}${pIn('Rows every (mm)', 'div.pattern.cy')}${pIn('Stagger rows', 'div.pattern.stagger', 'bool')}` },
+  layoutSection(), symbolSection(), textSection(), depthSection('Depth (front)'),
+  { key: 'back', name: 'Back face', sum: optName(backs, L.div.back.mode), body: `${pSel('Back', 'div.back.mode', backs)}${L.div.back.mode !== 'off' ? pIn('Sunk (mm)', 'div.back.sink') : ''}
+    <div class="note">The back carries the same symbol and text, mirrored so they read from behind. It lies on the print bed, so it can be flush or engraved but not raised.</div>` },
+  colorsSection()];
 }
 function renderWarnings() {
   const w = $('#propwarn'); if (!w) return;
@@ -268,9 +319,17 @@ function matchDepth() {
 function matchSize() { if (L.kind === 'divider') return; const m = SIZE_PRESETS.concat(SAVED.presets.sizes || []).find(q => q.w === L.size.w && q.h === L.size.h && q.t === L.size.t); L.size.preset = m ? m.id : 'custom'; }
 const EDGE_OPTS = [['none', 'Square'], ['round', 'Rounded'], ['chamfer', 'Chamfered']];
 const propsEl = $('#props');
-propsEl.addEventListener('toggle', e => {
-  if(e.target.matches('details[data-tree-key]') && propsEl.contains(e.target)) PROPERTY_DETAIL_OPEN.set(e.target.dataset.treeKey,e.target.open);
+const previewOptionsEl = $('#preview-options');
+for (const el of [propsEl, previewOptionsEl]) el.addEventListener('toggle', e => {
+  if(e.target.matches('details[data-tree-key]') && el.contains(e.target)) PROPERTY_DETAIL_OPEN.set(e.target.dataset.treeKey,e.target.open);
 },true);
+propsEl.addEventListener('input', e => {
+  if (e.target.id !== 'prop-search') return;
+  PROPERTY.query = e.target.value;
+  const on = !!PROPERTY.query.trim();
+  $('#prop-results').innerHTML = on ? propertyResults() : '';
+  $('#prop-results').hidden = !on; $('#prop-body').hidden = on;
+});
 propsEl.addEventListener('click', e => {
   if (e.target.closest('[data-stop-coupon]')) {
     exportDrawerStopCoupon().catch(error => { console.error(error); flash(error.message); });
@@ -280,24 +339,40 @@ propsEl.addEventListener('click', e => {
     $('[data-drawer-preset]').dispatchEvent(new Event('change', {bubbles:true}));
     return;
   }
-  const tree=e.target.closest('[data-tree-action]');
-  if(tree) {e.preventDefault();e.stopPropagation();setPropertyTreeOpen(tree);return;}
+  const tab=e.target.closest('[data-property-tab]');
+  if(tab) { openProperties(tab.dataset.propertyTab); $(`[data-property-tab="${tab.dataset.propertyTab}"]`).focus(); return; }
+  if(e.target.closest('[data-property-back]')) {
+    const from=PROPERTY.open[propertyTab()]; openProperties(propertyTab(),'',{keepView:true});
+    const row=propsEl.querySelector(`.plist [data-open-section="${from}"]`); if(row) { row.focus({preventScroll:true}); row.scrollIntoView({block:'nearest'}); }
+    return;
+  }
+  const section=e.target.closest('[data-open-section]');
+  if(section) {
+    const {openTab,openSection,openPath}=section.dataset;
+    openProperties(openTab||propertyTab(),openSection,{path:openPath,keepView:!openTab});
+    if(!openPath) propsEl.querySelector(`[data-section="${openSection}"] h3`)?.focus({preventScroll:true});
+    return;
+  }
   const pick=e.target.closest('[data-design-pick]'), act=e.target.closest('[data-design-act]');
   if(pick||act) {
     const kind=e.target.closest('[data-list-kind]').dataset.listKind;
     if(pick) { selectDesign(kind,pick.dataset.designPick); return; }
     ({add:()=>newProjectDesign(kind),duplicate:()=>duplicateProjectDesign(kind),rename:()=>renameProjectDesign(kind),delete:()=>deleteProjectDesign(kind),saved:()=>addSavedDesigns(kind),sets:()=>createLabelsDlg()})[act.dataset.designAct]();
-    return;
   }
-  const layers=e.target.closest('[data-layers]'); if(layers) { showLayers(layers.dataset.layers); return; }
-  const summary=e.target.closest('details.design-group > summary');
-  if(!summary) return;
-  const kind=summary.parentElement.dataset.designKind==='assembly'?'drawers':summary.parentElement.dataset.designKind;
-  if(PROJECT && PROJECT.active!==kind) { e.preventDefault(); summary.parentElement.open=true; switchDesign(kind); }
 });
-propsEl.addEventListener('change', e => {
+previewOptionsEl.addEventListener('click', e => {
+  const layers=e.target.closest('[data-layers]'); if(layers) showLayers(layers.dataset.layers);
+});
+function showPreviewOptions(open) {
+  previewOptionsEl.classList.toggle('hidden', !open);
+  $('#preview-options-button').setAttribute('aria-expanded', String(open)); $('#preview-options-button').classList.toggle('on', open);
+  if (open) renderPartToggles();
+}
+$('#preview-options-button').addEventListener('click', () => showPreviewOptions(previewOptionsEl.classList.contains('hidden')));
+$('#preview-options-close').addEventListener('click', () => { showPreviewOptions(false); $('#preview-options-button').focus(); });
+function propertyChange(e) {
   const t = e.target, p = t.dataset.p;
-  if (t.closest('#drawing-properties, #preview-positions')) return;
+  if (t.id === 'prop-search' || t.closest('#drawing-properties, #preview-positions')) return;
   if(t.dataset.layer) {
     const key=t.dataset.layer;
     setLayerVisible(key, t.checked);
@@ -437,10 +512,11 @@ propsEl.addEventListener('change', e => {
     });
     return;
   }
-});
+}
+for (const el of [propsEl, previewOptionsEl]) el.addEventListener('change', propertyChange);
 propsEl.addEventListener('click', e => {
   const focus = e.target.closest('[data-drawer-focus]');
   if (focus && L.kind === 'drawers') { focusDrawerLabel(Number(focus.dataset.drawerFocus)); return; }
   rowsClick(e.target);
 });
-propsEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
+propsEl.addEventListener('keydown', e => { if (e.target.id === 'prop-search') { if (e.key === 'Escape' && PROPERTY.query) { e.stopPropagation(); PROPERTY.query = ''; renderProps(); } else if (e.key === 'Enter') propsEl.querySelector('#prop-results [data-open-section]')?.click(); return; } if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });

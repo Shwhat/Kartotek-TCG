@@ -65,7 +65,7 @@ In grouped standard 3MF, each label is a named assembly with core colors. Additi
 Drawer systems with **Removable retention pegs** include two separate stop-peg
 objects per drawer. Choose an individual Stop peg in the export scope, Entire
 system, or Separate parts. Pegs are oriented top-down and are never fused to the
-drawer body. **Export peg fit coupon (STL)** under Assembly > Drawer stops
+drawer body. **Export peg fit coupon (STL)** under Housing, Stops and anti-tip guides
 downloads a separate three-bore coupon and test peg; the coupon is not included
 in the assembly export. See [Dividers](/about/forge-dividers-and-drawers) for fit and installation.
 

@@ -13,7 +13,7 @@ function symBody(it) {
   let h = `<div class="irow"><span>Source</span><select data-if="src">${SYMBOL_SOURCES.map(([k, n]) => opt(k, n, src)).join('')}</select></div>`;
   if (src === 'label') {
     const st=L.set, rs=st && st.src==='vectors' ? st.rarities || [] : [];
-    return h + (rs.length ? `<div class="irow"><span>Symbol variant</span><select data-if="variant">${opt('','Use design rarity',it.variant || '')}${rs.map(r=>opt(r,rarityName(r),it.variant)).join('')}</select></div>` : '') + '<div class="note">Style and color are in the Symbol group.</div>';
+    return h + (rs.length ? `<div class="irow"><span>Symbol variant</span><select data-if="variant">${opt('','Use design rarity',it.variant || '')}${rs.map(r=>opt(r,rarityName(r),it.variant)).join('')}</select></div>` : '') + '<div class="note">Style and color are in the Symbol section.</div>';
   }
   if (src === 'set') { const st = SETS_BY_CODE.get(it.set), variants=st && st.src==='vectors' && st.rarities && st.rarities.length ? st.rarities.map(r=>[r,rarityName(r)]) : RARITY_OPTS; h += `<div class="irow"><span>Set code</span><input data-if="set" value="${esc(it.set || '')}" placeholder="NEO" style="width:70px"><span class="note" style="margin:0">${esc(st ? fixDashes(st.name) : it.set ? 'Not in the library' : '')}</span></div><div class="irow"><span>Symbol variant</span><select data-if="rarity">${variants.map(([k, n]) => opt(k, n, it.rarity || 'C')).join('')}</select></div>`; }
   if (src === 'wm') h += `<div class="irow"><span>Symbol</span><select data-if="wm"><option value="">Choose...</option>${(LIB.watermarks || []).slice().sort(natCmp).map(n => opt(n, n.replace(/^./, c => c.toUpperCase()), it.wm)).join('')}</select></div>`;

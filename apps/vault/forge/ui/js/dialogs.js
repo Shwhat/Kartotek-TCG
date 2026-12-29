@@ -87,7 +87,7 @@ function arrangementDlg() {
       Object.assign(L.arr, { margin: Math.max(0, num(v.margin, 7)), gap: Math.max(0, num(v.gap, 3)), symPct: clamp(num(v.symPct, 90), 5, 100) });
     });
     flash('Layout: ' + L.arr.name);
-  }, 'OK', '<div class="note">Choosing a preset replaces the rows with its own. The rows themselves are edited in the Layout group of the Properties panel.</div>');
+  }, 'OK', '<div class="note">Choosing a preset replaces the rows with its own. The rows themselves are edited in Properties, Contents and layout.</div>');
 }
 const rowsSummary = rows => (rows || []).map(r => r.items.map(itemLabel).join(' + ')).join(' / ');
 function saveArrangementDlg() {

@@ -98,10 +98,6 @@ input,textarea{user-select:text}
 #parttoggles{display:flex;flex-direction:column;gap:5px;font-size:11.5px}
 #parttoggles label{display:flex;gap:4px;align-items:center;cursor:pointer}
 #parttoggles i{display:inline-block;width:10px;height:10px;border:1px solid rgba(0,0,0,.4);border-radius:2px}
-.property-group>summary{cursor:pointer;font-weight:600;list-style:revert}
-.design-group>summary{cursor:pointer;font-weight:600}
-.design-group>div,.design-group>.property-group,.visibility-group>div{margin-left:12px}
-.design-group .property-group> :not(summary){margin-left:12px}
 .part-control{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .part-control input[type=range]{width:75px}
 
@@ -131,11 +127,46 @@ input,textarea{user-select:text}
 .grouphead{padding:8px 10px 4px;font-weight:600;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
 
 /* properties */
-#props{padding:8px 10px 24px}
+#props{padding:0 10px 24px;scroll-padding-top:80px}
+.phead{position:sticky;top:0;z-index:1;margin:0 -10px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line2)}
+.ptabs{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:7px;padding:2px;border-radius:6px;background:var(--bg)}
+.ptabs button{flex:1 1 auto;padding:5px 4px;border:0;border-radius:4px;background:none;color:var(--muted);font-size:12px;cursor:pointer}
+.ptabs button:hover{color:var(--text)}
+.ptabs button[aria-pressed=true]{background:var(--panel2);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.srow2{display:block;position:relative;width:100%;padding:8px 22px 8px 2px;border:0;border-bottom:1px solid var(--line2);background:none;text-align:left;cursor:pointer}
+.srow2 b{display:block;font-size:13px;font-weight:600}
+.srow2 span{display:block;margin-top:1px;color:var(--muted);overflow-wrap:anywhere}
+.srow2::after{content:"";position:absolute;right:6px;top:50%;width:6px;height:6px;border:solid var(--muted);border-width:1.5px 1.5px 0 0;transform:translateY(-50%) rotate(45deg)}
+.srow2:hover b{color:var(--accent)}
+.pback{display:block;margin:8px 0 0;padding:3px 0;border:0;background:none;color:var(--accent);cursor:pointer}
+.pback::before{content:"";display:inline-block;width:6px;height:6px;margin:0 7px 1px 2px;border:solid;border-width:0 0 1.5px 1.5px;transform:rotate(45deg)}
+.pback[hidden]{display:none}
+.psection h3{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 0 8px;font-size:15px;outline:none}
+.psection h3 .lnk{font-weight:400}
+.psection summary,#preview-options summary{cursor:pointer;font-weight:600}
+.psection>details,.psection>.calculated{margin-top:14px;padding-top:10px;border-top:1px solid var(--line2)}
+.psection>details[data-pos^=off-]{margin:2px 0 10px 6px;padding:2px 0 0 10px;border:0;border-left:1px solid var(--line)}
+.psection>details[data-pos^=off-]>summary{font-weight:400;color:var(--muted)}
+.psection .under{margin:2px 0 10px 6px;padding-left:10px;border-left:1px solid var(--line)}
+.calculated h4{margin:0 0 4px;font-size:12px;color:var(--muted)}
+.calculated .read-only-value{text-align:right}
+.unit{position:relative}
+.unit input{padding-right:46px}
+.unit::after{content:attr(data-unit);position:absolute;right:24px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:11.5px;pointer-events:none}
+:is(.ptabs button,.srow2,.pback,.drow,.psection summary,#preview-options summary):focus-visible{outline:2px solid var(--sel);outline-offset:-2px}
+.designlist{margin:8px 0}
+.designlist .dlist{border:1px solid var(--line);border-radius:4px;background:var(--panel2);max-height:180px;overflow:auto;margin-bottom:4px}
+.designlist .drow{display:flex;justify-content:space-between;gap:8px;width:100%;padding:5px 10px;border:0;background:none;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.designlist .drow:hover{background:#e8edf4}
+.designlist .drow.on{background:var(--accent-soft);color:#0f3f86}
+.designlist .drow .n{color:var(--muted);font-variant-numeric:tabular-nums}
+#preview-options{position:absolute;top:0;right:0;bottom:0;z-index:3;width:320px;max-width:100%;overflow:auto;padding:8px 10px 20px;background:var(--panel);border-left:1px solid var(--line)}
+.pohead{display:flex;align-items:center;justify-content:space-between}
+.pohead h3{margin:0 0 6px;font-size:14px}
 .pgrp{margin:4px 0 12px}
 .pgrp h4{margin:8px 0 6px;font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:6px}
 .pgrp h4 .lnk{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
-.prow{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;margin:4px 0}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,132px);gap:8px;align-items:center;margin:5px 0}
 .prow label{color:#47515f}
 .prow input,.prow select,.prow textarea{width:100%;padding:3px 6px;border:1px solid var(--line);border-radius:3px;background:#fff;min-width:0}
 .prow input[type=checkbox]{justify-self:start;width:auto}
@@ -169,11 +200,6 @@ input,textarea{user-select:text}
 
 /* drop-down menus */
 .designlist{margin:2px 0 6px}
-.designlist .dlist{border:1px solid var(--line);border-radius:4px;background:var(--panel2);max-height:180px;overflow:auto;margin-bottom:4px}
-.designlist .drow{display:flex;justify-content:space-between;gap:8px;padding:3px 10px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.designlist .drow:hover{background:#e8edf4}
-.designlist .drow.on{background:var(--accent-soft);color:#0f3f86}
-.designlist .drow .n{color:var(--muted);font-variant-numeric:tabular-nums}
 :root[data-theme=dark] .designlist .drow:hover{background:#2f3640}
 :root[data-theme=dark] .designlist .drow.on{color:#cfe0ff}
 #dropdown .ddhead{padding:4px 14px 2px;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
@@ -233,7 +259,6 @@ dialog::backdrop{background:rgba(20,28,40,.35)}
 :root[data-theme=dark] #status{background:#1b1f25;color:#aab4c0}
 :root[data-theme=dark] #dropdown{background:#262c34;border-color:#46505c}
 :root[data-theme=dark] dialog{background:var(--panel);border-color:#46505c}
-:root[data-theme=dark] #parttoggles{background:rgba(34,39,46,.88)}
 
 /* ---------- dark work surface (screen only; exports never change) ---------- */
 :root[data-surface=dark] #work{background:var(--work-color)}
@@ -301,9 +326,6 @@ details.ipos summary{cursor:pointer;color:var(--muted);font-size:11.5px}
 .preview-position input[type=number],.preview-position select{padding:3px 6px;border:1px solid var(--line);border-radius:3px;background:var(--panel)}
 .preview-position select{flex:none}
 
-.tree-actions{position:sticky;top:0;background:var(--panel);z-index:1;padding:4px 0}
-.tree-section-actions{float:right;display:inline-flex;gap:4px;flex-wrap:wrap;margin-left:8px;vertical-align:middle}
-.tree-section-actions .btn{font-size:10px;padding:1px 4px;font-weight:normal}
 .part-group{margin:4px 0}.part-group > details{margin-inline-start:12px}.part-group summary{cursor:pointer}
 .drawer-part-row{position:relative}
 .drawer-part-group > summary{width:max-content;max-width:calc(100% - 130px);min-height:20px}

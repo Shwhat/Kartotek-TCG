@@ -1,13 +1,10 @@
 export const tests = {
-  'divider slot settings live under Dividers and refit the open divider': async t => {
+  'divider slot settings live under Drawers and refit the open divider': async t => {
     await t.open(); await t.plainProject();
-    await t.page.click('[data-design-kind="divider"] > summary');
+    await t.tab('divider');
     await t.built();
-    const group = t.page.locator('[data-design-kind="divider"] [data-group="divider:Divider slots"]');
-    t.ok(await group.isVisible());
-    t.eq(await group.evaluate(el => [el.previousElementSibling.dataset.group, el.nextElementSibling.dataset.group]),
-      ['divider:Divider','divider:Pattern']);
-    t.eq(await t.page.locator('[data-design-kind="drawers"] [data-p="drawers.slotCount"]').count(),0);
+    t.ok(!(await t.eval(() => sectionsOf('divider').some(s => s.key === 'slots'))));
+    t.ok(await t.eval(() => sectionsOf('drawers').some(s => s.key === 'slots')));
     const initialWidth = await t.eval(() => L.size.w);
     await t.prop('drawers.slotCount',5);
     await t.prop('drawers.slotDepth',1.6);
@@ -18,7 +15,7 @@ export const tests = {
   },
   'purchased knob cuts an adjustable through hole and countersink in the exported drawer': async t => {
     await t.open(); await t.act('newProject');
-    await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
+    await t.tab('drawers'); await t.built();
     await t.prop('drawers.handle','purchased');
     await t.prop('drawers.knobHoleDiameter',5);
     await t.prop('drawers.knobSinkDiameter',9);
@@ -61,7 +58,7 @@ export const tests = {
     await t.plainProject();
     await t.eval(() => { applyLand(projectDesign('divider'), LANDS[0]); scheduleBuild(); });
     await t.built();
-    await t.page.click('.visibility-group > summary');
+    await t.previewOptions();
     const drawer = t.page.locator('.drawer-part-group[data-pos="drawer-parts-1"]');
     const group = drawer.locator('div.part-group').filter({has: t.page.locator('[data-layer="divider-1"]')});
     await drawer.locator(':scope > summary').click();
@@ -88,7 +85,7 @@ export const tests = {
   'example card defaults ahead of the divider and can snap across slots': async t => {
     await t.open();
     await t.plainProject();
-    await t.page.click('.visibility-group > summary');
+    await t.previewOptions();
     const limits = () => t.eval(() => {
       const card = meshBounds(VIEW_MESHES.filter(mesh => mesh.role === 'card-preview'));
       const divider = meshBounds(VIEW_MESHES.filter(mesh => mesh.role === 'divider'));

@@ -400,6 +400,11 @@ function draw2D() {
   svg.innerHTML = g.join('');
   const st = $('#sidetabs'); if (st) { st.classList.toggle('hidden', VIEW_DOC.kind !== 'divider'); $$('#sidetabs [data-side]').forEach(b => b.classList.toggle('on', b.dataset.side === (back ? 'back' : 'front'))); }
 }
+// the item picked in the 2D layout is shown in the Contents and layout section
+function showPickedItem() {
+  if (propertyTab() !== L.kind || PROPERTY.open[L.kind] !== 'layout' || PROPERTY.query) openProperties(L.kind, 'layout', { keepView: true });
+  propsEl.querySelector(`#rows [data-ri="${SEL2D.ri}"] [data-ii="${SEL2D.ii}"]`)?.scrollIntoView({ block: 'nearest' });
+}
 const selItem = () => SEL2D && L.arr.rows[SEL2D.ri] ? L.arr.rows[SEL2D.ri].items[SEL2D.ii] || null : null;
 function svgPoint(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return { x: q.x, y: -q.y }; }
 function setItemPos(ri, ii, o) {
@@ -410,7 +415,7 @@ $('#view2d').addEventListener('pointerdown', e => {
   if (!gEl || e.button !== 0) { if (SEL2D) { SEL2D = null; draw2D(); } return; }
   const ri = +gEl.dataset.ri, ii = +gEl.dataset.ii, gi = MODEL.guides.items.find(x => x.ri === ri && x.ii === ii); if (!gi) return;
   e.preventDefault(); svg.setPointerCapture(e.pointerId);
-  const was = SEL2D && SEL2D.ri === ri && SEL2D.ii === ii; SEL2D = { ri, ii };
+  const was = SEL2D && SEL2D.ri === ri && SEL2D.ii === ii; SEL2D = { ri, ii }; showPickedItem();
   const mode = e.target.dataset.h || 'move', p0 = svgPoint(svg, e), c = { x: gi.rect.cx + gi.x, y: gi.rect.cy + gi.y };
   const ang = p => Math.atan2(p.y - c.y, p.x - c.x) * 180 / Math.PI, d0 = Math.hypot(p0.x - c.x, p0.y - c.y) || 1, a0 = ang(p0);
   let cur = null;
@@ -666,6 +671,7 @@ function draw3D() {
     if (!geometries.has(mesh)) geometry.dispose();
   }
   previewGeometries = geometries;
+  tintOpenPart();
   const key = workViewKind();
   if (V3.fitted !== key) { fit3D(); V3.fitted = key; }
   paint3D();
@@ -702,7 +708,10 @@ async function focusDrawerLabel(index) {
 // a PNG of the 3D view, for previews in exports
 function snapshotPNG(size = 512) {
   if (!V3.renderer || !VIEW_DOC || VIEW_DOC.kind!==L.kind) return null;
-  return new Promise(res => V3.renderer.domElement.toBlob(b => res(b), 'image/png'));
+  tintOpenPart(false); paint3D();
+  const picture = new Promise(res => V3.renderer.domElement.toBlob(b => res(b), 'image/png'));
+  paintOpenPart();
+  return picture;
 }
 // the entries of the Model visibility list: printed parts, then preview-only items
 function partToggleItems() {
@@ -724,7 +733,9 @@ function partToggleItems() {
 function renderPartToggles() {
   const el = $('#parttoggles'); if (!el) return;
   if(!VIEW_MODEL) { el.innerHTML=''; return; }
-  rememberPropertyDetails(el);
+  if($('#preview-options').classList.contains('hidden')) return;
+  rememberPropertyDetails($('#preview-options'));
+  const active=document.activeElement, focus=active&&el.contains(active)?active.dataset.p||active.id:'';
   const items=partToggleItems();
   const opacityControl = (key, name) => `<label>Opacity <input type="range" min="0" max="100" step="1" data-opacity="${esc(key)}" value="${Math.round((LAYER_OPACITY.get(key) ?? 1)*100)}" aria-label="${esc(name)} opacity"></label>`;
   const groups = new Map(), drawers = new Map(), rows = [];
@@ -762,8 +773,9 @@ function renderPartToggles() {
     return `<div class="part-group"><div class="part-control"><label><input type="checkbox" data-layer="${esc(key)}" ${layerVisible(key) ? 'checked' : ''}>${esc(row.name)}</label>${opacityControl(key, row.name)}</div><details data-pos="parts:${esc(key)}"><summary>${esc(row.name)} parts</summary>${row.children.join('')}</details></div>`;
   };
   const list = rows.map(renderRow).join('');
-  el.innerHTML = previewPositionControls() + '<div class="btnrow"><button class="btn small" type="button" data-layers="show">Show all</button><button class="btn small" type="button" data-layers="hide">Hide all</button></div>' + list;
-  syncPropertyTree($('#props'));
+  el.innerHTML = previewPositionControls() + cardPreviewFields() + '<details open data-tree-key="preview:visibility"><summary>Model visibility</summary><div class="btnrow"><button class="btn small" type="button" data-layers="show">Show all</button><button class="btn small" type="button" data-layers="hide">Hide all</button></div>' + list + '</details>';
+  syncPropertyTree($('#preview-options'));
+  if(focus) [...el.querySelectorAll('[data-p], [id]')].find(x=>(x.dataset.p||x.id)===focus)?.focus();
 }
 // show or hide entries of the Model visibility list; hiding never changes opacity
 function setLayerVisible(key,on) {
@@ -851,6 +863,30 @@ function pickPart3D(x,y) {
 // right-click a part (a click, not a right-drag that pans the camera) or a row of the visibility list
 let RIGHT_DOWN=null;
 $('#view3d').addEventListener('pointerdown',e=>{ if(e.button===2) RIGHT_DOWN=[e.clientX,e.clientY]; },true);
+// click a part (without dragging the view) to open its settings
+let LEFT_DOWN=null;
+$('#view3d').addEventListener('pointerdown',e=>{ LEFT_DOWN=e.button===0&&e.target===V3.renderer?.domElement&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey?[e.clientX,e.clientY]:null; },true);
+document.addEventListener('pointerup',e=>{
+  const from=LEFT_DOWN; LEFT_DOWN=null;
+  if(!from||e.button!==0||Math.hypot(e.clientX-from[0],e.clientY-from[1])>4) return;
+  openPartSettings(pickPart3D(e.clientX,e.clientY));
+},true);
+document.addEventListener('pointercancel',()=>{ LEFT_DOWN=null; },true);
+// the parts of the drawer system that the open section changes are tinted, on screen only
+function partInSection(mesh) {
+  const tab=propertyTab(), section=PROPERTY.open[tab], key=mesh.key, role=mesh.role;
+  if(!section || VIEW_DOC?.kind!=='drawers') return false;
+  if(tab==='assembly') return section!=='printer' && (role==='housing' || (section==='stops' && role==='stop-peg'));
+  if(tab==='divider') return key.startsWith('divider-');
+  if(tab==='label') { const m=key.match(/^label-(\d+)-/), used=m&&VIEW_DOC.drawers.labels[Number(m[1])-1]; return !!used && used.labelId===PROJECT.tabs.label?.pid; }
+  if(section==='magnets') return role==='magnet-preview';
+  return ({front:['front'],handle:['handle'],holder:['holder'],walls:['tray'],pattern:['tray'],slots:['tray']}[section]||[]).includes(role);
+}
+function tintOpenPart(on=true) {
+  if(!V3.group) return;
+  for(const child of V3.group.children) child.material.emissive.setHex(on && partInSection(child.userData.previewMesh) ? 0x123f80 : 0);
+}
+function paintOpenPart() { tintOpenPart(); paint3D(); }
 $('#view3d').addEventListener('contextmenu',e=>{
   e.preventDefault();
   if(RIGHT_DOWN&&Math.hypot(e.clientX-RIGHT_DOWN[0],e.clientY-RIGHT_DOWN[1])>4) return;
@@ -860,10 +896,16 @@ document.addEventListener('contextmenu',e=>{
   const row=e.target.closest('#parttoggles .part-control'); if(!row) return;
   e.preventDefault(); openPartMenu(row.querySelector('[data-layer]').dataset.layer,e.clientX,e.clientY);
 });
-function setView(v) { PREFS.view = v; savePrefs(); applyView(); }
+function setView(v) {
+  const was = PREFS.view; PREFS.view = v; savePrefs();
+  if ((v === 'drawings') !== (was === 'drawings')) { PROPERTY.drawings = v === 'drawings'; PROPERTY.query = ''; renderProps(); }
+  applyView();
+}
 function applyView() {
   const v = PREFS.view || '3d';
   $('#work').dataset.view = v;
+  $('#preview-options-button').classList.toggle('hidden', v === 'drawings');
+  if (v === 'drawings') showPreviewOptions(false);
   $$('#viewtabs [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   if (v === 'drawings') {
     if (pendingBuild || building) $('#drawing-status').textContent = 'Preparing model...';

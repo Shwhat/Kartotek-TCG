@@ -1,6 +1,6 @@
 # Engineering drawings
 
-Use the **Drawings** workspace tab to open the sheet view. Expand **Drawings** in the Properties tree to adjust drawing settings from any workspace. Use the page selector or the **Pages** group to choose a generated sheet. **Fit page** fits the selected sheet and **Zoom (%)** changes its display size.
+Use the **Drawings** workspace tab to open the sheet view. Open the **Drawings** tab in Properties to adjust drawing settings from any workspace. Use the page selector or the **Pages** group to choose a generated sheet. **Fit page** fits the selected sheet and **Zoom (%)** changes its display size.
 
 ## Paper and layout
 

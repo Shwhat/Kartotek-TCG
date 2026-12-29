@@ -25,7 +25,7 @@ Warnings appear in amber boxes at the top of the Properties panel, and their num
 Invalid stop settings leave the previous design unchanged. Build errors block
 printable export until the configuration is corrected.
 Retained drawer depth and Peg hole diameter remain editable under
-Assembly > Drawer stops even when an attempted enable is refused.
+Housing, Stops and anti-tip guides, Peg settings, even when an attempted enable is refused.
 
 | Message | Action |
 |---|---|
