@@ -1,5 +1,10 @@
 # Release notes
 
+## A full-screen tab for each person in a trade
+
+- On a phone and in the Android app, the **Trade** view has a tab for what you give and a tab for what the other person gives. Each fills the screen with cards to browse and pick, and shows how many cards are picked and their value.
+- The **Summary** tab holds the picked cards of both sides, the balance, and the buttons to complete, send or share the trade.
+
 ## Forge settings that are easier to find
 
 - Forge's Properties panel now has tabs for **Housing**, **Drawers**, **Labels**, **Dividers** and **Drawings**, and the preview follows the tab you choose.

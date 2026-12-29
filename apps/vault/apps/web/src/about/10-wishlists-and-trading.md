@@ -66,9 +66,21 @@ Press **4**, click the **Trade** tab, or tap **Trade** in the phone's bottom bar
 | Group, layout, card size, Show every printing | For the two searches, the same as card search. On a phone, or when the bar is narrow, they are behind an **Options** button |
 | Count | The cards in the trade and its status |
 
+### On a phone
+
+On a phone and in the Android app, each person has a tab that fills the screen with cards to browse and pick:
+
+| Tab | Holds |
+|---|---|
+| You give | The search of your cards, with **+ Give** |
+| They give | The search for the cards you get, with **+ Get**. For a trade with another account the tab has that account's name |
+| Summary | The cards picked on both sides with their counts and prices, the balance, New..., Rename..., Cancel and Delete..., completing, sending and sharing, wishlist matches and trade binders |
+
+The first two tabs show the number of cards and their value. Each tab keeps its search and its place in the cards while you switch. A trade with another account, and a done or cancelled trade, opens on **Summary**.
+
 ## Building a trade
 
-The trade has two columns, **You give** and **You get**. Each column lists its lines, then a search for cards to add:
+The trade has two sides, **You give** and **You get**. On a wide screen they are two columns, and each column lists its lines, then a search for cards to add (on a phone, see [On a phone](#on-a-phone)):
 
 | Column | Search | Adds with |
 |---|---|---|

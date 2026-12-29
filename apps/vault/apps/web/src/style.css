@@ -1049,6 +1049,23 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .sharelink{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);font-family:Consolas,monospace}
 .phone .tradecols,.phone .tmatchcols{grid-template-columns:minmax(0,1fr)}
 .phone .tradebody{padding:6px}
+/* on a phone each person has a tab: only the results scroll, so they fill the screen */
+.tradetabs{display:flex;flex:none;border-bottom:1px solid var(--line);background:var(--panel)}
+.tradetabs button{flex:1 1 0;min-width:0;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 6px;border:0;background:none;color:var(--muted);cursor:pointer}
+.tradetabs button+button{border-left:1px solid var(--line2)}
+.tradetabs button.on{color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+.tradetabs b,.tradetabs span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tradetabs span{font-size:11.5px;font-variant-numeric:tabular-nums}
+.tradeperson{flex:1;min-height:0;display:flex;flex-direction:column}
+.tradeperson[hidden],.tradebody[hidden]{display:none}
+.phone .tradecols{flex:none;min-height:0}
+.phone .tlines{flex:none;max-height:none;overflow:visible}
+.phone .tsearchbar{flex-wrap:wrap;gap:4px 8px;padding:6px 8px 2px}
+.phone .tsearchbar .searchbox{flex:1 1 150px;min-width:0}
+.phone .tsearchbar .picker{flex:none;max-width:45%}
+.phone .tsearchbar .optcheck{flex:1 1 auto;margin:0}
+.phone .tsearchbar .sub{margin-left:auto}
+.phone .tradetop .switcher{flex:1;min-width:0}
 .phone .tprice input{min-height:36px;width:84px}
 :root[data-theme=dark] .tprice input,:root[data-theme=dark] .sharelink{background:#1d2228}
 :root[data-theme=dark] .badge.edited{background:#4a3a16;color:#f0d08a}
