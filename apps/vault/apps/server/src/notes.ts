@@ -5,6 +5,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { access } from "./library.js";
 import { logDeck } from "./decks.js";
+import { type DocumentInfo, documentInfo, dropLooseDocuments, findInDocument, initializeDocuments, readableDocuments, registerDocumentRoutes } from "./note-documents.js";
 
 export type NoteKind = "deck" | "collection";
 type Row = Record<string, unknown>;
@@ -121,6 +122,7 @@ export function initializeNotes(database: DatabaseSync): void {
   if (!columns.has("builtin")) database.exec("ALTER TABLE note_pages ADD COLUMN builtin TEXT");
   // pages deleted more than a day ago are gone for good (undo works for an hour)
   database.prepare("DELETE FROM note_pages WHERE deleted_at IS NOT NULL AND deleted_at < strftime('%Y-%m-%d %H:%M:%f', 'now', '-1 day')").run();
+  initializeDocuments(database);
   descriptionPages(database);
 }
 
@@ -162,6 +164,7 @@ function displayBody(row: Row) {
 type Page = {
   id: string; owner_id: number; kind: NoteKind | null; item_id: string | null; parent_id: string | null; title: string; body: string;
   position: number; version: number; created_at: string; updated_at: string; updated_by: number | null; builtin: string | null;
+  document_id: string | null;
 };
 
 function pageOf(database: DatabaseSync, id: string, userId: number): Page | null {
@@ -173,7 +176,7 @@ const toPage = (row: Row): Page => ({
   id: String(row.id), owner_id: Number(row.owner_id), kind: (row.kind as NoteKind | null) ?? null, item_id: (row.item_id as string | null) ?? null,
   parent_id: (row.parent_id as string | null) ?? null, title: String(row.title), body: String(row.body), position: Number(row.position),
   version: Number(row.version), created_at: String(row.created_at), updated_at: String(row.updated_at), updated_by: row.updated_by === null ? null : Number(row.updated_by),
-  builtin: typeof row.builtin === "string" ? row.builtin : null,
+  builtin: typeof row.builtin === "string" ? row.builtin : null, document_id: typeof row.document_id === "string" ? row.document_id : null,
 });
 
 function itemName(database: DatabaseSync, kind: NoteKind, id: string): string | null {
@@ -334,6 +337,7 @@ function snippet(text: string, words: string[]): string {
 type PageMeta = {
   id: string; title: string; kind: NoteKind | null; itemId: string | null; parentId: string | null; position: number;
   updatedAt: string; updatedBy: string; version: number; pinned: boolean; empty: boolean; top: boolean; builtin: string | null;
+  document: DocumentInfo | null;
 };
 
 export function notesTree(database: DatabaseSync, userId: number) {
@@ -344,8 +348,9 @@ export function notesTree(database: DatabaseSync, userId: number) {
   }
   const rows = database.prepare(
     `SELECT p.id, p.title, p.kind, p.item_id, p.parent_id, p.position, p.updated_at, p.version, p.builtin, p.body = '' AS empty, u.name AS by_name,
+            d.name AS document_name, d.type AS document_type, d.size AS document_size,
             EXISTS(SELECT 1 FROM note_pins n WHERE n.user_id = :me AND n.page_id = p.id) AS pinned
-     FROM note_pages p LEFT JOIN users u ON u.id = p.updated_by WHERE ${READABLE} ORDER BY p.position, p.created_at`,
+     FROM note_pages p LEFT JOIN users u ON u.id = p.updated_by LEFT JOIN note_documents d ON d.id = p.document_id WHERE ${READABLE} ORDER BY p.position, p.created_at`,
   ).all({ me: userId });
   const names = new Map<string, string | null>();
   const nameOf = (kind: NoteKind, id: string) => {
@@ -362,6 +367,7 @@ export function notesTree(database: DatabaseSync, userId: number) {
       id: String(row.id), title: top && kind && itemId ? nameOf(kind, itemId) ?? displayTitle(row) : displayTitle(row), kind, itemId, parentId,
       position: Number(row.position), updatedAt: String(row.updated_at), updatedBy: String(row.by_name ?? ""), version: Number(row.version),
       pinned: Number(row.pinned) === 1, empty: Number(row.empty) === 1, top, builtin: typeof row.builtin === "string" ? row.builtin : null,
+      document: row.document_name === null ? null : { name: String(row.document_name), type: String(row.document_type), size: Number(row.document_size) },
     };
   });
   const items = [...new Set(pages.filter((page) => page.kind && page.itemId).map((page) => `${page.kind}:${page.itemId}`))].map((key) => {
@@ -392,23 +398,31 @@ function pageDetail(database: DatabaseSync, page: Page, userId: number) {
     id: page.id, title, body: displayBody(page), kind: page.kind, itemId: page.item_id, parentId: page.parent_id, position: page.position, version: page.version,
     updatedAt: page.updated_at, updatedBy: userName(database, page.updated_by), createdAt: page.created_at, top, backlinks,
     pinned: !!database.prepare("SELECT 1 FROM note_pins WHERE user_id = ? AND page_id = ?").get(userId, page.id), builtin: page.builtin,
+    document: documentInfo(database, page.document_id),
   };
 }
 
 export function searchNotes(database: DatabaseSync, userId: number, query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
   if (!words.length) return [];
-  const rows = database.prepare(`SELECT p.id, p.title, p.body, p.kind, p.item_id, p.parent_id, p.builtin FROM note_pages p WHERE ${READABLE}`).all({ me: userId });
-  const found: Array<{ id: string; title: string; snippet: string; score: number }> = [];
+  const rows = database.prepare(`SELECT p.id, p.title, p.body, p.kind, p.item_id, p.parent_id, p.builtin, d.name AS document_name, d.text AS document_text
+    FROM note_pages p LEFT JOIN note_documents d ON d.id = p.document_id WHERE ${READABLE}`).all({ me: userId });
+  const found: Array<{ id: string; title: string; snippet: string; page?: number; score: number }> = [];
   for (const row of rows) {
     const top = row.item_id !== null && row.parent_id === null;
     const title = top ? itemName(database, row.kind as NoteKind, String(row.item_id)) ?? displayTitle(row) : displayTitle(row);
     const text = plainText(displayBody(row));
     const legacyTitle = row.builtin === "about" && displayTitle(row) === ABOUT_TITLE ? LEGACY_ABOUT_TITLES.join(" ") : "";
-    const hay = `${title} ${text} ${legacyTitle}`.toLowerCase();
-    if (!words.every((word) => hay.includes(word))) continue;
+    const hay = `${title} ${text} ${legacyTitle} ${row.document_name ?? ""}`.toLowerCase();
+    const documentText = typeof row.document_text === "string" ? row.document_text : "";
+    let place: { page: number; text: string } | null = null;
+    if (!words.every((word) => hay.includes(word))) {
+      const lower = documentText && documentText.toLowerCase();
+      if (!lower || !words.every((word) => hay.includes(word) || lower.includes(word))) continue;
+      place = findInDocument(documentText, words);
+    }
     const inTitle = words.filter((word) => title.toLowerCase().includes(word)).length;
-    found.push({ id: String(row.id), title, snippet: snippet(text, words), score: inTitle * 10 + (title.toLowerCase() === query.toLowerCase() ? 100 : 0) });
+    found.push({ id: String(row.id), title, snippet: place ? `Page ${place.page}: ${snippet(place.text, words)}` : snippet(text, words), ...(place ? { page: place.page } : {}), score: inTitle * 10 + (title.toLowerCase() === query.toLowerCase() ? 100 : 0) });
   }
   return found.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, 100).map(({ score: _score, ...rest }) => rest);
 }
@@ -456,7 +470,7 @@ function claimPictures(database: DatabaseSync, pageId: string, body: string, use
 // ---------- backups ----------
 
 export type NotesBackup = {
-  pages: Array<{ id: string; kind: NoteKind | null; item_id: string | null; parent_id: string | null; title: string; body: string; position: number; created_at: string; updated_at: string; builtin?: string | null }>;
+  pages: Array<{ id: string; kind: NoteKind | null; item_id: string | null; parent_id: string | null; title: string; body: string; position: number; created_at: string; updated_at: string; builtin?: string | null; document_id?: string | null }>;
   versions: Array<{ page_id: string; title: string; body: string; at: string }>;
   files: Array<{ id: string; page_id: string | null; name: string; type: string; bytes: string }>;
   pins: string[];
@@ -466,13 +480,15 @@ export type NotesBackup = {
 /** The account's pages: those on its own decks and collections and those not attached to anything, with their versions and pictures. */
 export function notesBackup(database: DatabaseSync, userId: number): NotesBackup {
   const pages = database.prepare(
-    `SELECT id, kind, item_id, parent_id, title, body, position, created_at, updated_at, builtin FROM note_pages p WHERE deleted_at IS NULL AND (
+    `SELECT id, kind, item_id, parent_id, title, body, position, created_at, updated_at, builtin, document_id FROM note_pages p WHERE deleted_at IS NULL AND (
        (item_id IS NULL AND owner_id = :me) OR (kind = 'deck' AND item_id IN (SELECT id FROM decks WHERE owner_id = :me))
        OR (kind = 'collection' AND item_id IN (SELECT id FROM collections WHERE owner_id = :me))) ORDER BY created_at`,
   ).all({ me: userId }).map((row) => ({
     id: String(row.id), kind: (row.kind as NoteKind | null) ?? null, item_id: (row.item_id as string | null) ?? null, parent_id: (row.parent_id as string | null) ?? null,
     title: String(row.title), body: String(row.body), position: Number(row.position), created_at: String(row.created_at), updated_at: String(row.updated_at),
     builtin: typeof row.builtin === "string" ? row.builtin : null,
+    // the file itself stays on the server: a backup names it, and a restore here puts it back on its page
+    ...(typeof row.document_id === "string" ? { document_id: row.document_id } : {}),
   }));
   const ids = new Set(pages.map((page) => page.id));
   const versions = database.prepare("SELECT page_id, title, body, at FROM note_versions ORDER BY at, id").all()
@@ -486,13 +502,17 @@ export function notesBackup(database: DatabaseSync, userId: number): NotesBackup
   };
 }
 
+/** The documents an account can read, taken before a restore replaces its pages. */
+export const documentsBeforeRestore = (database: DatabaseSync, userId: number) => readableDocuments(database, READABLE, userId);
+
 /**
  * Replaces the account's unattached pages and templates with the backup's, and puts back the pages of the restored
  * decks and collections (whose ids are new). Picture addresses keep their codes, so links in page bodies keep working.
  */
-export function restoreNotes(database: DatabaseSync, userId: number, backup: NotesBackup | undefined, mapItem: (kind: NoteKind, id: string) => string | null): void {
+export function restoreNotes(database: DatabaseSync, userId: number, backup: NotesBackup | undefined, mapItem: (kind: NoteKind, id: string) => string | null, documents: Set<string> = new Set()): void {
   if (!backup || !Array.isArray(backup.pages)) {
     descriptionPages(database);
+    dropLooseDocuments(database);
     return;
   }
   database.prepare("DELETE FROM note_pages WHERE item_id IS NULL AND owner_id = ?").run(userId);
@@ -500,7 +520,7 @@ export function restoreNotes(database: DatabaseSync, userId: number, backup: Not
   const pageIds = new Map<string, string>();
   for (const page of backup.pages) pageIds.set(page.id, randomUUID());
   const insert = database.prepare(
-    "INSERT INTO note_pages (id, owner_id, kind, item_id, parent_id, title, body, position, created_at, updated_at, updated_by, builtin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO note_pages (id, owner_id, kind, item_id, parent_id, title, body, position, created_at, updated_at, updated_by, builtin, document_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   for (const page of backup.pages) {
     const itemId = page.kind && page.item_id ? mapItem(page.kind, page.item_id) : null;
@@ -509,7 +529,7 @@ export function restoreNotes(database: DatabaseSync, userId: number, backup: Not
     if (page.kind && itemId && !page.parent_id) database.prepare("DELETE FROM note_pages WHERE kind = ? AND item_id = ? AND parent_id IS NULL").run(page.kind, itemId);
     insert.run(pageIds.get(page.id)!, userId, itemId ? page.kind : null, itemId, page.parent_id ? pageIds.get(page.parent_id) ?? null : null,
       String(page.title).slice(0, TITLE_LIMIT), String(page.body).slice(0, BODY_LIMIT), Number(page.position) || 0, page.created_at, page.updated_at, userId,
-      page.builtin === "about" ? "about" : null);
+      page.builtin === "about" ? "about" : null, typeof page.document_id === "string" && documents.has(page.document_id) ? page.document_id : null);
   }
   const exists = (id: string) => !!database.prepare("SELECT 1 FROM note_pages WHERE id = ?").get(id);
   for (const version of backup.versions ?? []) {
@@ -531,6 +551,7 @@ export function restoreNotes(database: DatabaseSync, userId: number, backup: Not
     database.prepare("INSERT INTO note_templates (id, owner_id, name, body) VALUES (?, ?, ?, ?)").run(randomUUID(), userId, String(template.name).slice(0, 100), String(template.body).slice(0, BODY_LIMIT));
   }
   descriptionPages(database);
+  dropLooseDocuments(database);
   // the deck descriptions follow the restored top pages
   for (const row of database.prepare("SELECT item_id, body FROM note_pages WHERE kind = 'deck' AND parent_id IS NULL AND owner_id = ?").all(userId)) {
     database.prepare("UPDATE decks SET description = ? WHERE id = ?").run(String(row.body).slice(0, 20000), String(row.item_id));
@@ -549,6 +570,7 @@ export function registerNoteRoutes(app: FastifyInstance, database: DatabaseSync)
     return typeof client === "string" && client ? client.slice(0, 64) : request.deviceId ?? null;
   };
   const me = (request: { user: { id: number } | null }) => request.user!.id;
+  registerDocumentRoutes(app, database, (id, userId) => pageOf(database, id, userId));
   const missing = (reply: FastifyReply) => reply.code(404).send({ error: "Page not found" });
   const readKind = (value: unknown): NoteKind | null | undefined => (value === "deck" || value === "collection" ? value : value === null || value === undefined || value === "" ? null : undefined);
 
@@ -865,7 +887,7 @@ export function registerNoteRoutes(app: FastifyInstance, database: DatabaseSync)
     } else ids = tree.pages.map((page) => page.id);
     const pages = ids.map((id) => pageOf(database, id, userId)).filter((page): page is Page => !!page).map((page) => {
       const meta = tree.pages.find((item) => item.id === page.id);
-      return { id: page.id, title: meta?.title ?? page.title, parentId: page.parent_id, kind: page.kind, itemId: page.item_id, position: page.position, body: displayBody(page) };
+      return { id: page.id, title: meta?.title ?? page.title, parentId: page.parent_id, kind: page.kind, itemId: page.item_id, position: page.position, body: displayBody(page), document: meta?.document ?? null };
     });
     return { pages, items: tree.items };
   });

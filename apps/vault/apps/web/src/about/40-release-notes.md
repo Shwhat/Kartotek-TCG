@@ -5,6 +5,15 @@
 - On a phone and in the Android app, the **Trade** view has a tab for what you give and a tab for what the other person gives. Each fills the screen with cards to browse and select, and shows how many cards are in the trade and their value.
 - The **Summary** tab holds the selected cards of both sides, the balance, and the buttons to complete, send or share the trade.
 
+## Documents in the Wiki
+
+- **Upload document...** in the Wiki adds PDFs, Word files and any other files, up to 100 MB each. You can also drag files onto the list of pages.
+- PDFs open right on their page, on the desktop, on a phone and in the Android app, with room for your own notes beside them.
+- The Wiki's search finds words inside PDFs and opens them at the right page.
+- Word files become pages you can change, with the original attached for download.
+- Only signed-in people who can read the page can open its document. A deck's or collection's documents are shared with it.
+- Account backups leave documents out. Server backups and the Wiki's **Export...** include them.
+
 ## Clearer wording
 
 - Buttons, menus, filters and messages across Kartotek, Forge and the Android app use plainer words. For example, **Select several cards** is now **Select cards**, **Unmark for trade** is **Mark as not for trade**, and **Reduce to 1** is **Keep only 1**.

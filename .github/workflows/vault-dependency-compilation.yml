@@ -38,6 +38,8 @@ on:
       - 'tests/personal-settings.mjs'
       - 'tests/wiki-rules.mjs'
       - 'tests/wiki-formats.mjs'
+      - 'tests/wiki-documents.mjs'
+      - 'tests/android-documents.mjs'
       - 'tests/android-rules.mjs'
       - 'tests/android-speed.mjs'
       - 'tests/cards-and-pictures.mjs'
@@ -71,7 +73,7 @@ jobs:
           set -euo pipefail
           BASE="$GITHUB_WORKSPACE/apps/vault/dependencies"
           (cd "$BASE" && sha256sum --strict --check SHA256SUMS)
-          (cd "$BASE" && echo 'a67f9da9a30df562d708195aadae8e78d4a8116fd306f5e78addeb89ac3a38c1  package-lock.json' | sha256sum --check)
+          (cd "$BASE" && echo 'a411a7883e0fdb3ca3ae0378165e7c0619db26beffc19f4369a12c2a7e48156b  package-lock.json' | sha256sum --check)
           npm install --prefix "$RUNNER_TEMP/kartotek-npm" --ignore-scripts --no-audit --no-fund --save-exact npm@11.6.2
           mkdir -p "$RUNNER_TEMP/kartotek-candidate/apps/vault" "$RUNNER_TEMP/vault-evidence"
           cp -R apps/vault/. "$RUNNER_TEMP/kartotek-candidate/apps/vault/"
@@ -113,7 +115,7 @@ jobs:
         shell: bash
         run: |
           set -eo pipefail
-          node node_modules/vitest/vitest.mjs run apps/server/src/catalog-updater.test.ts apps/server/src/deck-builder.test.ts apps/server/src/import-bulk.test.ts apps/server/src/import-cards.test.ts apps/server/src/library.test.ts apps/server/src/release-090.test.ts apps/server/src/search-visibility.test.ts apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/storage.test.ts apps/server/src/assignments.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/hosted-identity.test.ts apps/server/src/forge.test.ts apps/server/src/forge-assets.test.ts apps/server/src/rules.test.ts apps/server/src/pictures.test.ts apps/server/src/background.test.ts apps/server/src/compression.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
+          node node_modules/vitest/vitest.mjs run apps/server/src/catalog-updater.test.ts apps/server/src/deck-builder.test.ts apps/server/src/import-bulk.test.ts apps/server/src/import-cards.test.ts apps/server/src/library.test.ts apps/server/src/release-090.test.ts apps/server/src/search-visibility.test.ts apps/server/src/insights.test.ts apps/server/src/physical-library.test.ts apps/server/src/storage.test.ts apps/server/src/assignments.test.ts apps/server/src/scan.test.ts apps/server/src/scryfall-search.test.ts apps/server/src/sealed-inventory.test.ts apps/server/src/auth.test.ts apps/server/src/hosted-identity.test.ts apps/server/src/forge.test.ts apps/server/src/forge-assets.test.ts apps/server/src/rules.test.ts apps/server/src/note-documents.test.ts apps/server/src/pictures.test.ts apps/server/src/background.test.ts apps/server/src/compression.test.ts apps/web/src/live-stream.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/backend-regressions.log"
       - name: Run isolated notes HTML security regression in Chromium
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
@@ -185,7 +187,7 @@ jobs:
           set -euo pipefail
           cp -R apps/vault/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs tests/wiki-formats.mjs tests/android-rules.mjs tests/android-speed.mjs tests/deck-bracket.mjs tests/collection-bar.mjs tests/trade-tabs.mjs tests/owned-copies.mjs tests/cards-and-pictures.mjs apps/vault/
+          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs tests/wiki-formats.mjs tests/android-rules.mjs tests/android-speed.mjs tests/deck-bracket.mjs tests/collection-bar.mjs tests/trade-tabs.mjs tests/owned-copies.mjs tests/cards-and-pictures.mjs tests/wiki-documents.mjs tests/android-documents.mjs apps/vault/
           cd apps/vault
           node --import tsx catalog-integration.mjs
           node --import tsx hosted-forge.mjs
@@ -211,6 +213,8 @@ jobs:
           node --import tsx personal-settings.mjs
           node --import tsx wiki-rules.mjs
           node --import tsx wiki-formats.mjs
+          node --import tsx wiki-documents.mjs
+          node --import tsx android-documents.mjs
           node --import tsx android-rules.mjs
           node --import tsx android-speed.mjs
           node --import tsx cards-and-pictures.mjs

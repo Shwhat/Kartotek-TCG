@@ -1728,6 +1728,32 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .deckinfo.inline .prow{grid-template-columns:auto minmax(180px,260px);margin:0}
 .coverimg.small{width:42px;border-radius:3px}
 .wikihead .btnrow{margin-left:auto}
+.ntree.filesover{box-shadow:inset 0 0 0 2px var(--accent)}
+.docmark{flex:none;font-size:10px;font-weight:600;line-height:1;padding:2px 4px;border:1px solid var(--line);border-radius:3px;color:var(--muted);background:var(--panel2)}
+.docline{display:flex;align-items:center;gap:8px;margin:0 6px 6px;min-width:0;flex:none}
+.docline>.btn,.docline>.seg{flex:none;white-space:nowrap}
+.docline .docname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.docline .sub{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.seg.doctabs{margin-left:auto}
+/* a phone gives a PDF the room: the commands left out are in More... */
+.phone .reader .nsub,.phone .reader .nhead .btn:not([aria-label=More]),.phone .reader .docname,.phone .reader .docline .sub,.phone .reader .nstatus.saved{display:none}
+.phone .reader .docline{margin:6px 0}
+.phone .pdfbar{padding:6px 0;gap:6px;flex-wrap:nowrap;overflow-x:auto}
+.phone .pdfbar>*{flex:none;white-space:nowrap}
+.phone .pdfzoom{margin-left:0}
+.pdfview{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;border-top:1px solid var(--line2)}
+.pdfbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px;flex:none;font-size:12px;color:var(--muted)}
+.pdfnumber{width:44px;padding:2px 4px;border:1px solid var(--line);border-radius:3px;background:var(--panel2);color:var(--text);font:inherit;text-align:right}
+.pdfzoom{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-variant-numeric:tabular-nums}
+.pdfscroll{flex:1;overflow:auto;min-height:0;position:relative;background:var(--panel);padding:8px 0 24px}
+.pdfpage{position:relative;margin:0 auto 10px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pdfpage canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+.pdftext{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;line-height:1;letter-spacing:normal;word-spacing:normal;text-align:initial;user-select:text;transform-origin:0 0;--min-font-size:1;--text-scale-factor:calc(var(--total-scale-factor)*var(--min-font-size));--min-font-size-inv:calc(1/var(--min-font-size))}
+.pdftext span,.pdftext br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0;user-select:text}
+.pdftext>:not(.markedContent),.pdftext .markedContent span:not(.markedContent){--font-height:0;--scale-x:1;--rotate:0deg;font-size:calc(var(--text-scale-factor)*var(--font-height));transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv))}
+.pdftext .markedContent{display:contents}
+.pdftext .found{background:rgba(255,196,0,.4)}
+.pdftext ::selection{background:rgba(0,80,255,.28);color:transparent}
 .rulesbody{flex:1;overflow:auto;min-height:0;padding:4px 6px 24px;user-select:text}
 .rulerow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:0 10px;max-width:860px;padding:5px 6px;border-radius:4px;scroll-margin-top:8px}
 .rulerow.sub{margin-left:24px}
