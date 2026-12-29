@@ -19,6 +19,11 @@
 
 - **Play**, **Trade** and **Proxies** moved from the bottom bar to buttons at the top of the Home screen, next to **Purchases** and **Wiki**. The bottom bar now has Home, Search, Collection, Library, Decks and Scan.
 - Tap **Home** in the bottom bar to go back from any of them.
+## Bigger cards on the phone
+
+- Opening a card on the phone shows its picture across the full width of the screen, with sharper text.
+- The art banner and the second copy of the name are gone. A slim bar with **Back** and the card's name stays at the top while you scroll.
+- Turned sideways, the picture is on the left and the details are beside it.
 
 ## Sign-in needed for every link
 

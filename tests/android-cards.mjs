@@ -73,7 +73,19 @@ try {
   await page.locator('#pmain img[src*="/pictures/"]').first().click();
   await loaded('#view-card .cardimg');
   assert(native.includes(picture), native.join());
-  assert(native.some(path => path.includes('/art_crop/')), native.join());
+  // the sharper picture takes over, and the picture fills the width without being cut off
+  await page.waitForFunction(() => document.querySelector('#view-card .cardimg')?.src.includes('/large/'));
+  assert(!native.some(path => path.includes('/art_crop/')), native.join());
+  const fits = async () => page.locator('#view-card').evaluate(view => {
+    const box = view.querySelector('.cardimg').getBoundingClientRect(), list = view.querySelector('.cpbody').getBoundingClientRect();
+    return {width:box.width, share:box.width / list.width, inside:box.top >= list.top && box.bottom <= list.bottom, details:view.querySelector('.cptype').getBoundingClientRect().left >= box.right};
+  });
+  const upright = await fits();
+  assert(upright.share > 0.94 && upright.inside, JSON.stringify(upright));
+  await page.setViewportSize({width:1000, height:700});
+  const sideways = await fits();
+  assert(sideways.inside && sideways.details && sideways.width > 300, JSON.stringify(sideways));
+  await page.setViewportSize({width:390, height:844});
   const sections = await page.locator('#view-card summary').allTextContents();
   assert.deepEqual(sections, ['Card','Format legality','Printed text and leadership','Rulings','Versions','Printing','Store prices','Price history','Found in','Prices','Owned']);
   for (const name of sections) {

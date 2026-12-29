@@ -670,6 +670,18 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .cpback{position:relative;z-index:1;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:22px;cursor:pointer}
 .cpartname{position:relative;z-index:1;margin:8px 10px;font-size:20px;font-weight:600;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cpbody{padding:12px 12px 90px}
+/* the phone's card page: one slim bar, then the picture as wide as the screen while all of it still fits */
+.cptop{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:2px 12px 2px 4px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.cptop h2{margin:0;min-width:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cptop .cpback{flex:none;width:44px;height:44px;background:none;color:inherit}
+.cpfit{container-type:size;padding:0}
+.cpfit .cardpanel{padding:8px 8px 90px}
+.cpfit .cardimg{width:min(100%,max(250px,calc((100cqh - 16px)*488/680)));max-width:none;aspect-ratio:488/680;border-radius:4.75%/3.41%}
+.cpfit .cptype{padding:0 4px 6px;font-size:15px}
+@container (min-width:600px) and (orientation:landscape){
+  .cpfit .cardpanel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+  .cpfit .cardimg{width:max(250px,min(50cqw,calc((100cqh - 16px)*488/680)));margin:0}
+}
 .cphead{display:flex;justify-content:space-between;gap:10px}
 .cphead h2{margin:0;font-size:20px}
 .cptype{font-weight:600;margin-top:2px}
