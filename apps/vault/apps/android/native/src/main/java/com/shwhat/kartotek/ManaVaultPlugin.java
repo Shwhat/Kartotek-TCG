@@ -1,6 +1,7 @@
 package com.shwhat.kartotek;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -16,6 +17,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
 
 import com.getcapacitor.BridgeWebViewClient;
@@ -25,6 +27,7 @@ import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
@@ -36,8 +39,10 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 
 /**
  * The app's native features for the web interface: saved sign-in, text recognition on the phone,
@@ -376,6 +381,17 @@ public class ManaVaultPlugin extends Plugin {
             try (FileOutputStream out = new FileOutputStream(file)) {
                 out.write(Base64.decode(data, Base64.DEFAULT));
             }
+            if (Boolean.TRUE.equals(call.getBoolean("choose", false))) {
+                // Android keeps a waiting call while the other window is open, and has no room for the file's data in it
+                call.getData().remove("data");
+                call.getData().put("file", file.getName());
+                Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                create.addCategory(Intent.CATEGORY_OPENABLE);
+                create.setType(mime);
+                create.putExtra(Intent.EXTRA_TITLE, name);
+                startActivityForResult(call, create, "placeChosen");
+                return;
+            }
             Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType(mime);
@@ -383,6 +399,29 @@ public class ManaVaultPlugin extends Plugin {
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             getActivity().startActivity(Intent.createChooser(send, name));
             call.resolve();
+        } catch (Exception error) {
+            call.reject("The file could not be saved: " + error.getMessage());
+        }
+    }
+
+    /** Copies the waiting file to the place chosen for it. */
+    @ActivityCallback
+    private void placeChosen(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject answer = new JSObject();
+        Uri target = result.getData() == null ? null : result.getData().getData();
+        if (result.getResultCode() != Activity.RESULT_OK || target == null) {
+            answer.put("saved", false);
+            call.resolve(answer);
+            return;
+        }
+        File file = new File(new File(getContext().getCacheDir(), "exports"), new File(call.getString("file", "")).getName());
+        try (InputStream in = new FileInputStream(file); OutputStream out = getContext().getContentResolver().openOutputStream(target)) {
+            if (out == null) throw new IllegalStateException("The place cannot be written to.");
+            byte[] part = new byte[16384];
+            for (int count = in.read(part); count > 0; count = in.read(part)) out.write(part, 0, count);
+            answer.put("saved", true);
+            call.resolve(answer);
         } catch (Exception error) {
             call.reject("The file could not be saved: " + error.getMessage());
         }

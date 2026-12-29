@@ -14,8 +14,8 @@ The browser asks for camera access the first time. The camera turns off when the
 ## Scanning
 
 1. Hold a card inside the outline in good light, so that it fills most of the outline. It may be a little tilted or off center.
-2. The scanner reads the card about twice a second. When it recognizes a card it adds one copy to the top of the scanned list with the finish, condition and language on the strip, plays a short tone and vibrates (when those settings are on), and the message shows **Added** and the card name.
-3. Move to the next card. A card that stays in view is counted once. To count another copy of the same card, lay it over the first, take the card out of view and bring it back, or choose **+1**. The scanner notices the hand that passes in front of the card, so covering a counted card and uncovering it counts it again.
+2. The scanner reads the card about twice a second. When it recognizes a card it adds one copy to the top of the scanned list with the finish, condition and language on the strip, plays a short tone and vibrates (when those settings are on), and the message shows **Added** and the card name. A card is added as soon as its name was read. While it stays in view, the scanner reads its set and number and changes the row to the right printing.
+3. Move to the next card. You do not have to wait for the set and number. When the card is taken away before they were read, its picture decides; when that is not clear either, the row shows **Check printing**. With a set filter, a card is added only once its printing is known. A card that stays in view is counted once. To count another copy of the same card, lay it over the first, take the card out of view and bring it back, or choose **+1**. The scanner notices the hand that passes in front of the card, so covering a counted card and uncovering it counts it again.
 
 Tapping or clicking the camera picture focuses on that point where the camera allows it; otherwise the camera keeps focusing automatically.
 
@@ -35,7 +35,7 @@ When the printing stays uncertain, the scanner compares the card in view with th
 
 A card whose name, set code and collector number were all read well is added at once. Any other card known by its number is compared with its own picture first. When the artwork is clearly another card's, the message says that it does not look like the card, and the scanner reads again. If the same card comes out once more, you are asked. Without a connection this check is left out.
 
-**Foil**: newer foils print a star between the set code and the language, other cards a dot. A card with a star is added as foil. Older foils have no star, so choose **Foil** on the strip for them.
+**Foil**: newer foils print a star between the set code and the language, other cards a dot. A card with a star is added as foil. When the mark is too blurred to tell, the choice on the strip counts. Older foils have no star, so choose **Foil** on the strip for them.
 
 **Language**: the language read beside the set code, or the language of the name, is used for the copy instead of the one on the strip.
 
@@ -70,7 +70,7 @@ With **Display total value** on, the value of the scanned list (proxies have non
 
 Under the camera, the most recently scanned card shows its picture, quantity, name, set name, set code, collector number, Foil and Proxy when they apply, and with **Display copies in collection** on, how many copies of the card your collections already hold. Tapping it opens the card's page; the pencil opens the edit window.
 
-**Wrong card?** corrects the last scan. It shows what the camera saw and the printings of the card, those that look most like it first. Tap the right one, or type another name to find another card. **Remove this scan** takes one copy out of the list.
+**Wrong card?** corrects the last scan. It shows what the camera saw and the printings of the card, those that look most like it first. Tap the right one, or type another name to find another card. **Change to foil** or **Change to regular** corrects the finish. **Remove this scan** takes one copy out of the list. **Save scan as file** saves what the camera saw of this scan, together with the other wrong scans, without changing the list.
 
 Below it, the strip sets the next cards:
 
@@ -83,7 +83,7 @@ Below it, the strip sets the next cards:
 
 ## Scanned list
 
-The header shows how many cards are scanned (copies, not rows). Each row shows the quantity and name, the set name, set code, collector number, the finish (**Regular** or **Foil**), the condition and language when not NM and EN, PROXY, and when it was scanned (for example "A moment ago" or "5 minutes ago"). The newest card is at the top. Scanning the same printing with the same details again raises that row's quantity and moves it to the top. Tapping a row opens the card's page.
+The header shows how many cards are scanned (copies, not rows). Each row shows the quantity and name, the set name, set code, collector number, the finish (**Regular** or **Foil**), the condition and language when not NM and EN, PROXY, **Check printing** when the printing is a guess, and when it was scanned (for example "A moment ago" or "5 minutes ago"). The newest card is at the top. Scanning the same printing with the same details again raises that row's quantity and moves it to the top. Tapping a row opens the card's page.
 
 | Control | What it does |
 |---|---|
@@ -141,7 +141,7 @@ The settings sheet opens over the camera. **Done** closes it. Settings are saved
 | Prefer foil if possible | On or off | Off |
 | On screen: Display total value | On or off | Off |
 | On screen: Display copies in collection | On or off | Off |
-| Wrong scans | **Save as file**, **Delete** | The last 40 scans corrected with **Wrong card?**, with the camera picture and the text read. They stay on this device until you save or delete them, or sign out of the Android app |
+| Wrong scans | **Save as file**, **Delete** | The last 40 scans corrected with **Wrong card?**, with the camera picture and the text read, and how long the latest scans took. The Android app asks where to save the file. They stay on this device until you save or delete them, or sign out of the Android app |
 
 The set filter stays on until it is changed.
 
