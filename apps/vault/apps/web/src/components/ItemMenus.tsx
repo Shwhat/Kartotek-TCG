@@ -91,7 +91,7 @@ export function collectionMenu(store: Store, item: Collection) {
     owner && { label: "Rename...", run: () => renameCollectionDialog(store, item) },
     owner && { label: "Collection settings...", run: () => collectionDialog(store, item) },
     owner && { label: "Send...", run: () => void sendDialog(store, "collection", item) },
-    owner && { label: "Sharing...", run: () => { if (store.prefs.openCollection !== item.id) store.openCollection(item.id); sharingDialog(store, "collection"); } },
+    owner && { label: "Sharing...", run: () => { if (store.prefs.openCollection !== item.id) store.setPrefs({ openCollection: item.id }); sharingDialog(store, "collection"); } },
     { label: "Export...", run: () => exportWindow(store, "collection", item.id) },
     { label: owner ? "Delete" : "Leave", run: () => void store.deleteCollection(item) },
   ]);

@@ -174,7 +174,8 @@ export function PhoneShell({ actions, forge }: { actions: Record<string, Action>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.view]);
 
-  const title = store.cardPage ? "Card" : store.scannerOpen ? "Scan" : store.view === "deck" && store.deck ? store.deck.name : forge?.bar?.project || APP_NAME;
+  const itemHome = (store.view === "collection" || store.view === "deck") && store.itemHomes[store.view];
+  const title = store.cardPage ? "Card" : store.scannerOpen ? "Scan" : itemHome ? (store.view === "deck" ? "Decks" : "Collections") : store.view === "deck" && store.deck ? store.deck.name : forge?.bar?.project || APP_NAME;
   return (
     <div id="app" className="phone">
       <div id="pbar">
@@ -182,7 +183,7 @@ export function PhoneShell({ actions, forge }: { actions: Record<string, Action>
         <span className="ptitle">{title}</span>
         {isApp() && <SyncChip />}
         <UndoButtons bar={bar} phone />
-        {(store.view === "collection" || store.view === "deck" || store.view === "trade") && !store.cardPage && !store.scannerOpen && (
+        {(store.view === "collection" || store.view === "deck" || store.view === "trade") && !itemHome && !store.cardPage && !store.scannerOpen && (
           <button type="button" className={store.filtersActive ? "pbtn on" : "pbtn"} onClick={() => setSheet(sheet === "filters" ? null : "filters")}>Filters</button>
         )}
         {store.waitingTrades > 0 && <button type="button" className="pbtn" onClick={() => { leave(); store.setView("trade"); }}>Trades <span className="cbadge">{store.waitingTrades}</span></button>}

@@ -159,6 +159,14 @@ Press **2** (or the **Collection** tab) to open it. The header holds:
 
 The switcher lists every collection, including those shared with you, with a Wishlist or Shared badge. Type to find a collection by name; Up and Down move through the list, Enter opens the highlighted collection and Esc closes the list. One click on a collection makes it where new cards go and keeps the list open (it is marked Adding here); a double click opens it. All collections opens with one click. **Sort** orders the list by Recently opened, Name, Date created, Card count or Value, and is kept for your account. **New collection...** is at the bottom of the list. On a phone the list opens as a full sheet. Opening a collection closes the About guide.
 
+### The home screen on a phone
+
+On a phone and in the Android app, the Collection tab opens on a home screen with the cover card, name, card count and value of every collection. **All collections** is first and shows several covers together. A tap opens a collection and makes it where new cards go; a long press opens its menu.
+
+- **Grid** shows large covers and **List** shows one collection in each row. The choice is kept for your account.
+- The find box and **Sort** work as in the switcher, and both use the same order. **New...** makes a collection.
+- The button beside the collection switcher goes back to the home screen. So do Back and a tap on **Collection** in the bottom bar while a collection is open. Coming back from another tab shows the collection you left open.
+
 ### All collections
 
 **All collections** is always the first entry of the switcher. It lists every row of every collection you own or that is shared with you, each with a badge naming its collection, and its count line adds up every collection. Wishlists are left out unless **Include wishlists** is on (kept for your account). It has the Cards tab only.

@@ -1,5 +1,11 @@
 # Release notes
 
+## Home screens for Decks and Collections on the phone
+
+- On a phone and in the Android app, **Decks** and **Collection** now open on a home screen with the cover and name of every deck or collection. Scroll through them and tap one to open it.
+- Choose **Grid** or **List** at the top. Decks and Collections each keep their own choice.
+- The button beside the name of an open deck or collection goes back to the home screen. So do the phone's Back button and a second tap on the tab.
+
 ## Cover cards in the Collections and Decks panels
 
 - **Covers** at the top of the Collections panel and the Decks panel shows each collection's or deck's cover card beside its name. Each panel has its own switch, and both start turned off.

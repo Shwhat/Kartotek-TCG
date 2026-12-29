@@ -100,7 +100,7 @@ try {
   await phone.addInitScript(settings => {
     window.__manaVaultApp = {
       getSettings:async()=>settings, setSettings:async()=>{}, clearSettings:async()=>{}, setPendingSync:async()=>{},
-      appInfo:async()=>({version:'test', android:'15', device:'Test phone'}), addListener:async()=>({remove:async()=>{}}),
+      appInfo:async()=>({version:'test', android:'15', device:'Test phone'}), addListener:async(name, run)=>{ if (name === 'backButton') window.pressBack = run; return {remove:async()=>{}}; },
       takeLaunchOffer:async()=>({offer:null}), takeSharedFile:async()=>({file:null}), minimize:async()=>{}
     };
   }, {server, token:device.token, user:account.name, userId:device.id, notifications:false, wifiOnly:false});
@@ -114,11 +114,16 @@ try {
     }
   };
   await tab('Collection');
+  await phone.locator('.ihitem').nth(1).click();
   await twice('Collection', phone.locator('#pmain [data-key^="c0"]').first());
   await tab('Decks');
-  await phone.getByRole('button', {name:'Open deck...'}).click();
-  await phone.getByRole('button', {name:'Open', exact:true}).click();
+  await phone.locator('.ihitem').first().click();
   await twice('Decks', phone.locator('#view-deck [role=option]', {hasText:'Sample 001'}).locator('.rowtitle'));
+  // the phone's Back leaves the deck for the covers, then the covers for Home
+  await phone.evaluate(() => window.pressBack());
+  await phone.locator('#view-deck-home').waitFor();
+  await phone.evaluate(() => window.pressBack());
+  await phone.locator('.ptab.on', {hasText:'Home'}).waitFor();
   await tab('Search');
   const search = phone.locator('#pmain input').first();
   await search.fill('sample 001');

@@ -14,6 +14,7 @@ import { CardFrame, chooseKind, useCardLayout } from "../components/CardFrame";
 import { isPlaced } from "../card-layout";
 import { InDeckMarks, CountPip, FinishBadge, FinishPip, finishName, OwnedMarks, PricePip, RemovedPip, ownedVersions, removeCard, switchVersionDialog, linkExact, UpgradeBadge, wantedLabel } from "../components/CardMarks";
 import { Switcher } from "../components/Switcher";
+import { HomeButton, ItemHome } from "../components/ItemHome";
 import { Suggest } from "../components/Suggest";
 import { cardPrice, checkDeck, type Legality, MANA_COLORS, manaBalance, sections, shuffle, ZONE_ORDER } from "../deck-rules";
 import { Icon } from "../icons";
@@ -641,10 +642,11 @@ export function DeckView({ actions }: { actions: Record<string, Action> }) {
   const { ids: match } = useServerMatch(filters, store.prefs.currency);
   const shown = useMemo(() => (deck?.cards ?? []).filter((card) => matchesFilters(card, filters, match)), [deck?.cards, filters, match]);
   const search = useViewSearch(store.filterSets.deckAdd, !!deck && store.deckTab === "add", "deckAdd");
+  if (store.phone && store.itemHomes.deck) return <ItemHome kind="deck" actions={actions} />;
   if (!deck) {
     return (
       <div className="view" id="view-deck">
-        <div id="pagetabs" className="colhead"><Switcher kind="deck" actions={actions} /></div>
+        <div id="pagetabs" className="colhead"><HomeButton kind="deck" /><Switcher kind="deck" actions={actions} /></div>
         <NoDeck actions={actions} />
       </div>
     );
@@ -660,6 +662,7 @@ export function DeckView({ actions }: { actions: Record<string, Action> }) {
   return (
     <div className="view" id="view-deck">
       <div id="pagetabs" className="colhead deckhead">
+        <HomeButton kind="deck" />
         <Switcher kind="deck" actions={actions} />
         <div className="seg tabscroll" role="tablist" aria-label="Deck view">
           {tabs.map(([id, label]) => (
