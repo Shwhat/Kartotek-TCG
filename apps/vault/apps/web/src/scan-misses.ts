@@ -11,7 +11,8 @@ export type ScanTime = { card: string; by: ScanMatch["by"]; added: number; settl
 export type ScanEvidence = {
   /** How long the last read took, in milliseconds: until the text was read, and until the card was found. */
   time?: ReadTime | null;
-  picture: Blob | null;
+  /** The JPEG's bytes. Scans kept by older versions hold a Blob, which some phones cannot read back. */
+  picture: ArrayBuffer | Blob | null;
   lines: string[];
   info: string;
   by: ScanMatch["by"];
@@ -49,11 +50,14 @@ export async function listMisses(user: number): Promise<ScanMiss[]> {
   return (await withStore("readonly", (store) => store.getAll() as IDBRequest<ScanMiss[]>)).filter((miss) => miss.user === user);
 }
 
+/** A wrong scan as it is kept and saved. */
+export const missOf = (user: number, evidence: ScanEvidence, added: CardName, correct: CardName | null, correctFoil?: boolean): ScanMiss =>
+  ({ ...evidence, at: Date.now(), user, added: nameOf(added), correct: correct && nameOf(correct), ...(correctFoil === undefined ? {} : { correctFoil }) });
+
 /** Keeps a wrong scan; the oldest goes when there are too many. */
-export async function keepMiss(user: number, evidence: ScanEvidence, added: CardName, correct: CardName | null, correctFoil?: boolean): Promise<void> {
-  const miss: ScanMiss = { ...evidence, at: Date.now(), user, added: nameOf(added), correct: correct && nameOf(correct), ...(correctFoil === undefined ? {} : { correctFoil }) };
+export async function keepMiss(miss: ScanMiss): Promise<void> {
   await withStore("readwrite", (store) => store.put(miss));
-  const all = await listMisses(user);
+  const all = await listMisses(miss.user);
   for (const old of all.slice(0, Math.max(0, all.length - KEEP))) await withStore("readwrite", (store) => store.delete(old.at));
 }
 
@@ -64,13 +68,23 @@ export async function clearMisses(user: number): Promise<void> {
 /** Removes the wrong scans of every account (used when signing out of the app). */
 export const wipeMisses = () => withStore("readwrite", (store) => store.clear());
 
+/** A kept picture, or null when it cannot be read any more: the rest of the scan is still worth sending. */
+async function bytesOf(picture: ArrayBuffer | Blob | null): Promise<Uint8Array | null> {
+  try {
+    return picture && new Uint8Array(picture instanceof Blob ? await picture.arrayBuffer() : picture);
+  } catch {
+    return null;
+  }
+}
+
 /** One file with the camera pictures, a list of what was read, added and right, and how long the latest scans took. */
 export async function missesFile(misses: ScanMiss[], version: string, times: ScanTime[] = []): Promise<Blob> {
   const files: Record<string, Uint8Array> = {};
   const list = [];
   for (const [index, { picture, user: _user, at, ...miss }] of misses.entries()) {
-    const name = picture ? `scan-${String(index + 1).padStart(2, "0")}.jpg` : null;
-    if (picture && name) files[name] = new Uint8Array(await picture.arrayBuffer());
+    const bytes = await bytesOf(picture);
+    const name = bytes ? `scan-${String(index + 1).padStart(2, "0")}.jpg` : null;
+    if (bytes && name) files[name] = bytes;
     list.push({ picture: name, at: new Date(at).toISOString(), ...miss });
   }
   files["scans.json"] = strToU8(JSON.stringify({ version, scans: list, times }, null, 2));

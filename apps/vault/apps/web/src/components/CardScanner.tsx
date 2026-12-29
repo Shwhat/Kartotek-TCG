@@ -9,7 +9,7 @@ import { isApp, native, saveBlobAs } from "../android/platform";
 import { Icon } from "../icons";
 import { clearWinner, compareArt, fetchAhead, grayView, likenessOf, type Likeness, looksDifferent, rankPrintings, type Thumb, tiltedCard, viewThumb } from "../art-match";
 import { type Box, guideBox, guideInVideo, loadRecognizer, readCard, type ReadText } from "../recognize";
-import { clearMisses, keepMiss, listMisses, missesFile, type ReadTime, type ScanEvidence, type ScanMiss, type ScanTime } from "../scan-misses";
+import { clearMisses, keepMiss, listMisses, missesFile, missOf, type ReadTime, type ScanEvidence, type ScanMiss, type ScanTime } from "../scan-misses";
 import { drawPart, type Quad, quadOf } from "../straighten";
 import { finishCode, finishFor, hasFinish, matchText, scanCount, type ScanCard, type ScanDestination, type ScanItem, type ScanMatch, type ScanRow } from "../scan-state";
 import { holdCard, likeness, newTracker, releaseCard, SAME_VIEW, SwapWatch, track } from "../scan-tracker";
@@ -543,12 +543,11 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
 
   /** Keeps what the scanner saw of a scan on this device. */
   const keepScan = useCallback(async (scan: LastScan, added: ScanCard, right: ScanCard | null, foil?: boolean) => {
-    try {
-      const picture = scan.seen?.still ? await new Promise<Blob | null>((done) => scan.seen!.still!.toBlob(done, "image/jpeg", 0.85)) : null;
-      await keepMiss(live.current.store.user.id, { ...scan.evidence, picture }, added, right, foil);
-    } catch {
-      // storage can be full or blocked; the correction itself is done
-    }
+    const blob = scan.seen?.still ? await new Promise<Blob | null>((done) => scan.seen!.still!.toBlob(done, "image/jpeg", 0.85)) : null;
+    const miss = missOf(live.current.store.user.id, { ...scan.evidence, picture: blob && await blob.arrayBuffer() }, added, right, foil);
+    // storage can be full or blocked; the correction itself is done, and the scan can still be saved as a file
+    await keepMiss(miss).catch(() => undefined);
+    return miss;
   }, []);
 
   /** Puts the right card in place of one copy of a wrong scan (or takes that copy out), and keeps what the scanner saw. */
@@ -571,10 +570,11 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
     const { store: current } = live.current;
     try {
       const scan = lastScan.current?.card.id === item.card.id ? lastScan.current : null;
-      if (scan) await keepScan(scan, item.card, null);
-      await saveScans(current);
+      const miss = scan && await keepScan(scan, item.card, null);
+      setWarning("");
+      setHint(await saveScans(current, miss) ? "Scan saved" : "The scan was not saved: no place was chosen");
     } catch (reason) {
-      current.fail(reason, "Could not save the scan.");
+      setWarning(`Could not save the scan: ${message(reason)}`);
     }
   }, [keepScan]);
 
@@ -913,11 +913,15 @@ function WrongCard({ item, seen, onPick, onSave, onClose }: {
 }
 
 /** Saves the wrong scans kept on this device as one file. The app asks where to put it. */
-async function saveScans(store: Store) {
-  const file = await missesFile(await listMisses(store.user.id), APP_VERSION, times);
+async function saveScans(store: Store, latest: ScanMiss | null = null): Promise<boolean> {
+  const kept = await listMisses(store.user.id).catch((): ScanMiss[] => []);
+  // the latest one is saved also when this device could not keep it
+  if (latest && !kept.some((miss) => miss.at === latest.at)) kept.push(latest);
+  const file = await missesFile(kept, APP_VERSION, times);
   const name = `kartotek-wrong-scans-${new Date().toISOString().slice(0, 10)}.zip`;
-  if (!isApp()) downloadBlob(name, file);
-  else if (await saveBlobAs(name, file)) store.flash("Scans saved");
+  if (isApp()) return saveBlobAs(name, file);
+  downloadBlob(name, file);
+  return true;
 }
 
 /** The wrong scans kept on this device: how many, saving them as one file, and deleting them. */
@@ -925,12 +929,13 @@ function WrongScans() {
   const store = useApp();
   const user = store.user.id;
   const [misses, setMisses] = useState<ScanMiss[]>([]);
+  const [saved, setSaved] = useState("");
   useEffect(() => { listMisses(user).then(setMisses).catch(() => undefined); }, [user]);
   const save = async () => {
     try {
-      await saveScans(store);
+      setSaved(await saveScans(store) ? "Saved." : "Not saved: no place was chosen.");
     } catch (reason) {
-      store.fail(reason, "Could not save the wrong scans.");
+      setSaved(`Could not save the file: ${message(reason)}`);
     }
   };
   const remove = async () => {
@@ -949,6 +954,7 @@ function WrongScans() {
         <button type="button" className="btn small" disabled={!misses.length && !times.length} onClick={() => void save()}>Save as file</button>
         <button type="button" className="btn small" disabled={!misses.length} onClick={() => void remove()}>Delete</button>
       </div>
+      {saved && <p className="note" role="status">{saved}</p>}
     </>
   );
 }
