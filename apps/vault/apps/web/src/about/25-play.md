@@ -1,6 +1,6 @@
 # Play
 
-The **Play** mode is for goldfishing: trying out a saved deck alone, with no opponent. Open it from the desktop or phone mode tabs, or choose **Open Play workspace** in a deck's Playtest tab.
+The **Play** mode is for goldfishing: trying out a saved deck alone, with no opponent. Open it with the **Play** tab on the desktop or the **Play** button on the phone's Home screen, or choose **Open Play workspace** in a deck's Playtest tab.
 
 The Playtest tab in [Decks](/about/decks) is the quick version, for sample hands and first turns. Play adds the other zones, counters, tokens and totals.
 

@@ -33,6 +33,7 @@ on:
       - 'tests/deck-bracket.mjs'
       - 'tests/collection-bar.mjs'
       - 'tests/trade-tabs.mjs'
+      - 'tests/phone-home.mjs'
       - 'tests/owned-copies.mjs'
       - 'tests/custom-set-import.mjs'
       - 'tests/personal-settings.mjs'
@@ -188,7 +189,7 @@ jobs:
           set -euo pipefail
           cp -R apps/vault/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs tests/wiki-formats.mjs tests/android-rules.mjs tests/android-speed.mjs tests/deck-bracket.mjs tests/collection-bar.mjs tests/trade-tabs.mjs tests/owned-copies.mjs tests/cards-and-pictures.mjs tests/wiki-documents.mjs tests/android-documents.mjs tests/reopen-cards.mjs apps/vault/
+          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs tests/wiki-formats.mjs tests/android-rules.mjs tests/android-speed.mjs tests/deck-bracket.mjs tests/collection-bar.mjs tests/trade-tabs.mjs tests/phone-home.mjs tests/owned-copies.mjs tests/cards-and-pictures.mjs tests/wiki-documents.mjs tests/android-documents.mjs tests/reopen-cards.mjs apps/vault/
           cd apps/vault
           node --import tsx catalog-integration.mjs
           node --import tsx hosted-forge.mjs
@@ -209,6 +210,7 @@ jobs:
           node --import tsx deck-bracket.mjs
           node --import tsx collection-bar.mjs
           node --import tsx trade-tabs.mjs
+          node --import tsx phone-home.mjs
           node --import tsx owned-copies.mjs
           node --import tsx custom-set-import.mjs
           node --import tsx personal-settings.mjs

@@ -1,5 +1,10 @@
 # Release notes
 
+## Fewer tabs at the bottom on phones
+
+- **Play**, **Trade** and **Proxies** moved from the bottom bar to buttons at the top of the Home screen, next to **Purchases** and **Wiki**. The bottom bar now has Home, Search, Collection, Library, Decks and Scan.
+- Tap **Home** in the bottom bar to go back from any of them.
+
 ## Sign-in needed for every link
 
 - Pictures in the Wiki, custom card pictures, card pictures and set symbols now open only for people who are signed in. Before, anyone with a picture's address could open it.
