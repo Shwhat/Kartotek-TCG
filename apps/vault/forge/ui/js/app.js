@@ -1,7 +1,7 @@
 // ---------- startup, panels and the status bar (this file is loaded last) ----------
 // Vault draws the panels around these parts and says where each one goes (see bridge.js). Without that, on a phone
 // and on the bare test page, the parts keep the places the page gives them.
-const PARTS = { work: '#center', sets: '#setspanel', properties: '#props', saved: '#labelspanel' };
+const PARTS = { work: '#center', sets: '#setspanel', properties: '#props', saved: '#labelspanel', preview: '#preview-options' };
 function arrange(parts) {
   document.documentElement.classList.toggle('placed', !!parts);
   for (const [name, selector] of Object.entries(PARTS)) {
@@ -11,12 +11,18 @@ function arrange(parts) {
     el.style.zIndex = box ? 1 + Object.keys(parts).indexOf(name) : '';
     for (const side of ['left', 'top', 'width', 'height']) el.style[side] = box ? box[side] + 'px' : '';
   }
+  const shown = parts ? !!parts.preview : previewOpen;
+  if (previewOptionsEl.classList.contains('hidden') === shown) markPreviewOptions(shown);
   if (whenShown && !$(PARTS[whenShown.name]).classList.contains('away')) { whenShown.then(); whenShown = null; }
   requestAnimationFrame(() => { size3D(); paint3D(); });
 }
-// Vault opens the panel instead when it draws them, a moment later
+// Vault opens or closes the panel instead when it draws them, a moment later
 let whenShown = null;
-let showPanel = (name, then = () => {}) => { $(PARTS[name]).scrollIntoView({ block: 'nearest' }); then(); };
+let showPanel = (name, then = () => {}) => {
+  if (name === 'preview') { previewOpen = true; markPreviewOptions(true); }
+  $(PARTS[name]).scrollIntoView({ block: 'nearest' }); then();
+};
+let closePanel = name => { if (name === 'preview') { previewOpen = false; markPreviewOptions(false); } };
 $('#st-warn').addEventListener('click', () => ACTIONS.showWarnings());
 
 function renderStatus() {

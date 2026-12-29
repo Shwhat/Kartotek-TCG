@@ -633,9 +633,9 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .homesec h4{margin:0 0 6px}
 .homecolumns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
 /* forge */
-#view-forge #pagetabs .search{flex:0 1 260px;min-width:0}
 .phone #view-forge #pagetabs{gap:6px}
-.phone #view-forge #pagetabs .search{flex:1 1 120px}
+.phone #view-forge .forgeacts{flex:1 1 100%;justify-content:space-between}
+.phone #view-forge .phpos:empty{display:none}
 .phone #view-forge #pagetabs .btn{min-height:36px;padding:4px 9px}
 #view-forge #pagetabs a.btn{text-decoration:none}
 #view-forge .phpos{overflow:hidden;text-overflow:ellipsis}
@@ -645,7 +645,7 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 #view-forge .wsrow>span{min-width:0;overflow-wrap:anywhere}
 #view-forge .wsrow a{color:var(--accent);font-weight:600}
 .forgeslot,.forgework{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-.forgemenus{display:flex;flex-wrap:wrap;gap:6px}
+.forgemenus,.forgeacts{display:flex;flex-wrap:wrap;gap:6px}
 /* The editor covers the page and is cut to the places where its work area and panels show. It is above the floating
    panels, which can hold its panels too, and under the drop-down lists and windows. */
 .forgeframe{position:fixed;z-index:41}

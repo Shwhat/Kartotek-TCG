@@ -7,10 +7,8 @@ function setWorkView(kind) {
   PREFS.workView=kind; savePrefs(); V3.fitted=''; scheduleBuild(); applyWorkView();
 }
 function applyWorkView() {
-  $$('#workviews [data-workview]').forEach(b=>b.classList.toggle('on',b.dataset.workview===workViewKind()));
   $('[data-drawing-capture]').classList.toggle('hidden',workViewKind()!=='assembly');
 }
-$('#workviews').addEventListener('click',e=>{ const button=e.target.closest('[data-workview]'); if(button) setWorkView(button.dataset.workview); });
 // The Drawers view leaves out labels and dividers; the Assembly view adds the chosen shelf.
 const shelfMeshCache = new WeakMap();
 function shownDrawerMeshes(meshes, model, d) {
@@ -744,13 +742,15 @@ function shelfPreviewControl() {
   const shelf = drawerShelf(VIEW_DOC.drawers);
   return `<details open data-tree-key="preview:shelf"><summary>Shelf</summary>${shelf ? `<div class="part-control"><label><input type="checkbox" data-layer="preview-shelf" ${layerVisible('preview-shelf') ? 'checked' : ''}>Show on shelf</label>${`<label>Opacity <input type="range" min="0" max="100" step="1" data-opacity="preview-shelf" value="${Math.round((LAYER_OPACITY.get('preview-shelf') ?? 0.35)*100)}" aria-label="Shelf opacity"></label>`}</div><div class="note">${esc(shelf.name)}. The shelf is not exported.</div>` : '<div class="note">Choose a shelf under Assembly, Size and layout, to see your drawers on it.</div>'}</details>`;
 }
+function previewViewControls() {
+  return `<details open data-tree-key="preview:view"><summary>View</summary><div class="part-control"><label title="G"><input type="checkbox" id="preview-guides" ${PREFS.guides ? 'checked' : ''}>Layout guides in the 2D layout</label></div><div class="btnrow"><button class="btn small" type="button" data-act="surfaceColors">Background colors...</button></div></details>`;
+}
 function renderPartToggles() {
   const el = $('#parttoggles'); if (!el) return;
-  if(!VIEW_MODEL) { el.innerHTML=''; return; }
   if($('#preview-options').classList.contains('hidden')) return;
   rememberPropertyDetails($('#preview-options'));
   const active=document.activeElement, focus=active&&el.contains(active)?active.dataset.p||active.id:'';
-  const items=partToggleItems();
+  const items=VIEW_MODEL ? partToggleItems() : new Map();
   const opacityControl = (key, name) => `<label>Opacity <input type="range" min="0" max="100" step="1" data-opacity="${esc(key)}" value="${Math.round((LAYER_OPACITY.get(key) ?? 1)*100)}" aria-label="${esc(name)} opacity"></label>`;
   const groups = new Map(), drawers = new Map(), rows = [];
   for (const [key, part] of items) {
@@ -787,7 +787,7 @@ function renderPartToggles() {
     return `<div class="part-group"><div class="part-control"><label><input type="checkbox" data-layer="${esc(key)}" ${layerVisible(key) ? 'checked' : ''}>${esc(row.name)}</label>${opacityControl(key, row.name)}</div><details data-pos="parts:${esc(key)}"><summary>${esc(row.name)} parts</summary>${row.children.join('')}</details></div>`;
   };
   const list = rows.map(renderRow).join('');
-  el.innerHTML = shelfPreviewControl() + previewPositionControls() + cardPreviewFields() + '<details open data-tree-key="preview:visibility"><summary>Model visibility</summary><div class="btnrow"><button class="btn small" type="button" data-layers="show">Show all</button><button class="btn small" type="button" data-layers="hide">Hide all</button></div>' + list + '</details>';
+  el.innerHTML = previewViewControls() + (!VIEW_MODEL ? '' : shelfPreviewControl() + previewPositionControls() + cardPreviewFields() + '<details open data-tree-key="preview:visibility"><summary>Model visibility</summary><div class="btnrow"><button class="btn small" type="button" data-layers="show">Show all</button><button class="btn small" type="button" data-layers="hide">Hide all</button></div>' + list + '</details>');
   syncPropertyTree($('#preview-options'));
   if(focus) [...el.querySelectorAll('[data-p], [id]')].find(x=>(x.dataset.p||x.id)===focus)?.focus();
 }
@@ -919,8 +919,6 @@ function setView(v) {
 function applyView() {
   const v = PREFS.view || '3d';
   $('#work').dataset.view = v;
-  $('#preview-options-button').classList.toggle('hidden', v === 'drawings');
-  if (v === 'drawings') showPreviewOptions(false);
   $$('#viewtabs [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   if (v === 'drawings') {
     if (pendingBuild || building) $('#drawing-status').textContent = 'Preparing model...';

@@ -63,7 +63,7 @@ export function DesktopShell({ actions, forge }: { actions: Record<string, Actio
       case "decklist": return <DeckListPanel actions={actions} />;
       case "review": return <ReviewPanel />;
       // the editor shows its panel over this space
-      case "sets": case "properties": case "saved": return forge?.bar?.docname
+      case "sets": case "properties": case "saved": case "preview": return forge?.bar?.docname
         ? <div className="forgehole" data-forge={panel} />
         : <p className="note forgenote">Open a Forge project to use this panel.</p>;
     }

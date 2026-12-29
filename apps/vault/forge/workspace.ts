@@ -160,7 +160,7 @@ function parseInterface(value:any):EditorInterface {
   };
 }
 
-const PANELS = ['sets','properties','saved'] as const;
+const PANELS = ['sets','properties','saved','preview'] as const;
 type Box = {left:number;top:number;width:number;height:number};
 
 type EditorContext = c.MountContext & {
@@ -168,7 +168,8 @@ type EditorContext = c.MountContext & {
   onInterface?:(state:EditorInterface)=>void;
   /** Vault has one list of shortcuts, opened here when F1 is pressed in the editor. */
   onShortcuts?:()=>void;
-  onPanel?:(panel:typeof PANELS[number])=>void;
+  /** The editor wants one of its panels shown, or closed. */
+  onPanel?:(panel:typeof PANELS[number],close:boolean)=>void;
   designId?:string|null; name?:string; theme?:c.DisplayTheme;
   onSave?:(doc:c.DesignDocument)=>void;
   editorHTML?:string;
@@ -241,7 +242,7 @@ export async function mountForge(ctx:EditorContext) {
     else if (data.shortcuts) ctx.onShortcuts?.();
     else if (data.panel) {
       const panel = PANELS.find(name=>name===data.panel);
-      if (panel) ctx.onPanel?.(panel);
+      if (panel) ctx.onPanel?.(panel,data.close===true);
     }
     else if (data.changed) { dirty = true; changes++; }
     else pending.get(data.id)?.(data.value);

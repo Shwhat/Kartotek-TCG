@@ -50,8 +50,8 @@ input,textarea{user-select:text}
 
 /* work area */
 #workhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);min-height:32px;padding:2px 10px;flex:none}
-.whname{font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis}
-.whsub{color:var(--muted);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.whtext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.whsub:not(:empty)::before{content:", "}
 .whsp{flex:1}
 #work{flex:1;display:flex;min-height:0;position:relative;background:var(--canvas)}
 #viewerror{position:absolute;top:10px;left:10px;right:10px;padding:8px;background:var(--panel);color:var(--text);border:1px solid var(--line);z-index:2}
@@ -160,7 +160,8 @@ input,textarea{user-select:text}
 .designlist .drow:hover{background:#e8edf4}
 .designlist .drow.on{background:var(--accent-soft);color:#0f3f86}
 .designlist .drow .n{color:var(--muted);font-variant-numeric:tabular-nums}
-#preview-options{position:absolute;top:0;right:0;bottom:0;z-index:3;width:320px;max-width:100%;overflow:auto;padding:8px 10px 20px;background:var(--panel);border-left:1px solid var(--line)}
+#preview-options{width:320px;padding:8px 10px 20px;border-left:1px solid var(--line)}
+.placed .pohead{display:none}
 .pohead{display:flex;align-items:center;justify-content:space-between}
 .pohead h3{margin:0 0 6px;font-size:14px}
 .pgrp{margin:4px 0 12px}

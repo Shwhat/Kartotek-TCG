@@ -363,7 +363,11 @@ propsEl.addEventListener('click', e => {
 previewOptionsEl.addEventListener('click', e => {
   const layers=e.target.closest('[data-layers]'); if(layers) showLayers(layers.dataset.layers);
 });
-function showPreviewOptions(open) {
+previewOptionsEl.addEventListener('change', e => { if (e.target.id === 'preview-guides') ACTIONS.toggleGuides(); });
+// whether the panel is open while the page places the panels itself (see arrange in app.js)
+let previewOpen = false;
+const showPreviewOptions = open => open ? showPanel('preview') : closePanel('preview');
+function markPreviewOptions(open) {
   previewOptionsEl.classList.toggle('hidden', !open);
   $('#preview-options-button').setAttribute('aria-expanded', String(open)); $('#preview-options-button').classList.toggle('on', open);
   if (open) renderPartToggles();
