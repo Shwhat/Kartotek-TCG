@@ -26,6 +26,15 @@
 - Forge asks for a name the first time you save a new project.
 - Drawer systems with angled handles are rebuilt faster after a change.
 
+## Documents in the Wiki
+
+- **Upload document...** in the Wiki adds PDFs, Word files and any other files, up to 100 MB each. You can also drag files onto the list of pages.
+- PDFs open right on their page, on the desktop, on a phone and in the Android app, with room for your own notes beside them.
+- The Wiki's search finds words inside PDFs and opens them at the right page.
+- Word files become pages you can change, with the original attached for download.
+- Only signed-in people who can read the page can open its document. A deck's or collection's documents are shared with it.
+- Account backups leave documents out. Server backups and the Wiki's **Export...** include them.
+
 ## Clearer wording
 
 - Buttons, menus, filters and messages across Kartotek, Forge and the Android app use plainer words. For example, **Select several cards** is now **Select cards**, **Unmark for trade** is **Mark as not for trade**, and **Reduce to 1** is **Keep only 1**.

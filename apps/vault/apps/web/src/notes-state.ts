@@ -1,7 +1,7 @@
 import { APP_NAME, LEGACY_ABOUT_TITLES } from "./brand.js";
 // ---------- notes (0.22.0): the page tree shared by the Wiki tab and the Notes tabs, and the calls to the server ----------
 import { useEffect, useSyncExternalStore } from "react";
-import { request } from "./api";
+import { request, sendFile } from "./api";
 import { setFileResolver, setTitleCheck } from "./notes-md";
 import { serverFile } from "./android/platform";
 import { localFile } from "./note-files";
@@ -12,19 +12,23 @@ import { newUuid } from "./uuid";
 setFileResolver((src) => localFile(src) ?? serverFile(src));
 
 export type NoteKind = "deck" | "collection";
+/** The original file kept with a page. */
+export type DocumentInfo = { name: string; type: string; size: number };
 export type PageMeta = {
   id: string; title: string; kind: NoteKind | null; itemId: string | null; parentId: string | null; position: number;
   updatedAt: string; updatedBy: string; version: number; pinned: boolean; empty: boolean; top: boolean; builtin?: string | null;
+  document?: DocumentInfo | null;
 };
 export type Template = { id: string; name: string; body: string; builtIn: boolean };
 export type NotesTree = { pages: PageMeta[]; items: Array<{ kind: NoteKind; id: string; name: string }>; recent: string[]; templates: Template[] };
 export type PageDetail = {
   id: string; title: string; body: string; kind: NoteKind | null; itemId: string | null; parentId: string | null; position: number; version: number;
   updatedAt: string; updatedBy: string; createdAt: string; top: boolean; backlinks: Array<{ id: string; title: string }>; pinned: boolean; builtin?: string | null;
+  document?: DocumentInfo | null;
 };
 export type Conflict = { title: string; body: string; version: number; updatedBy: string; updatedAt: string };
 export type Version = { id: number; title: string; at: string; by: string; body: string };
-export type Found = { id: string; title: string; snippet: string };
+export type Found = { id: string; title: string; snippet: string; /** The page of a PDF that holds the words. */ page?: number };
 
 /** Sent by live updates when another page or device changed notes. */
 export const NOTES_CHANGED = "mana-vault-notes-changed";
@@ -192,6 +196,16 @@ export async function deleteTemplate(id: string): Promise<Template> {
   await reloadNotes();
   return result.template;
 }
+
+// ---------- documents ----------
+
+export const documentUrl = (id: string) => `/api/notes/documents/${enc(id)}`;
+export async function saveDocument(id: string, file: File): Promise<DocumentInfo> {
+  const info = await sendFile<DocumentInfo>(`${documentUrl(id)}?name=${enc(file.name.replace(/[\ud800-\udfff]/gu, ""))}`, "PUT", new Blob([file], { type: "application/octet-stream" }));
+  await reloadNotes();
+  return info;
+}
+export const saveDocumentText = (id: string, pages: string[]) => request(`${documentUrl(id)}/text`, { method: "PUT", body: JSON.stringify({ pages }) });
 
 /** Reads a picture file and sends it to the server. Large pictures are made smaller first (2,000 pixels at most). */
 export async function uploadPicture(file: Blob, name: string, pageId: string | null): Promise<string> {
