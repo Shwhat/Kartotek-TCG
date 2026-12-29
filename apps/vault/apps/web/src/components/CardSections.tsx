@@ -192,7 +192,7 @@ export function VersionList({ cardId, versions, currency, onSelect }: {
           <span className="sub">#{version.collector_number} {capitalize(version.rarity)}{version.released_at ? `, ${version.released_at.slice(0, 4)}` : ""}</span>
         </span>
         <span className="cpprices">
-          {finishes.includes("nonfoil") && <span><span className="sub">Normal</span> {money(version.price_usd, currency)}</span>}
+          {finishes.includes("nonfoil") && <span><span className="sub">Regular</span> {money(version.price_usd, currency)}</span>}
           {finishes.includes("foil") && <span><span className="sub">Foil</span> {money(version.price_usd_foil, currency)}</span>}
           {finishes.includes("etched") && <span><span className="sub">Etched</span> {money(version.price_usd_etched ?? version.price_usd_foil, currency)}</span>}
         </span>

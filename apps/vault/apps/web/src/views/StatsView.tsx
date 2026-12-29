@@ -80,7 +80,7 @@ function Curve({ buckets, measure, currency, onPick }: { buckets: Bucket[]; meas
 export function StatsPanel({ stats, kind, onFacet, extra }: { stats: Stats | null; kind: "collection" | "deck"; onFacet?: (facet: Facets) => void; extra?: ReactNode }) {
   const store = useApp();
   const [measure, setMeasure] = useState<Measure>("count");
-  if (!stats) return <div className="emptynote">Working out the statistics</div>;
+  if (!stats) return <div className="emptynote">Calculating the statistics</div>;
   const currency = stats.currency;
   if (stats.cards === 0) {
     return <div className="empty"><Icon name="stats" /><b>No cards yet</b><span>Statistics appear once this {kind} has cards.</span></div>;

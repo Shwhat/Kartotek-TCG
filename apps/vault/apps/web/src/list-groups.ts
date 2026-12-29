@@ -7,12 +7,12 @@ export type ListSort = "name" | "mana" | "price" | "rarity" | "color";
 /** The list views with their own Group by choice (decks keep theirs in deckGroup). */
 export type ListScope = "collection" | "search" | "print";
 
-/** Group by choices; Type and Tag and Tag only where cards have tags (decks). */
+/** Group by choices; Type and tag and Tag only where cards have tags (decks). */
 export const LIST_GROUPS: Array<[ListGroup, string]> = [
-  ["type", "Type"], ["subtype", "SubType"], ["typetag", "Type and Tag"], ["rarity", "Rarity"], ["color", "Color"], ["identity", "Color Identity"],
-  ["mana", "Mana Value"], ["set", "Set"], ["artist", "Artist"], ["tag", "Tag"], ["none", "No grouping"],
+  ["type", "Type"], ["subtype", "Subtype"], ["typetag", "Type and tag"], ["rarity", "Rarity"], ["color", "Color"], ["identity", "Color identity"],
+  ["mana", "Mana value"], ["set", "Set"], ["artist", "Artist"], ["tag", "Tag"], ["none", "No grouping"],
 ];
-export const LIST_SORTS: Array<[ListSort, string]> = [["name", "Name"], ["mana", "Mana Value"], ["price", "Price"], ["rarity", "Rarity"], ["color", "Color"]];
+export const LIST_SORTS: Array<[ListSort, string]> = [["name", "Name"], ["mana", "Mana value"], ["price", "Price"], ["rarity", "Rarity"], ["color", "Color"]];
 export const groupChoices = (tags: boolean) => LIST_GROUPS.filter(([id]) => tags || (id !== "tag" && id !== "typetag"));
 export const readGroup = (value: unknown, fallback: ListGroup = "type"): ListGroup => LIST_GROUPS.find(([id]) => id === value)?.[0] ?? fallback;
 export const readSort = (value: unknown, fallback: ListSort = "name"): ListSort => LIST_SORTS.find(([id]) => id === value)?.[0] ?? fallback;

@@ -60,16 +60,16 @@ try {
     assert.deepEqual(await held(to.id), [], `${what}, undone`);
     assert.deepEqual(await held(from.id), all, `${what}, undone`);
   };
-  const menu = page.getByRole('menu', { name: '2 picked' });
+  const menu = page.getByRole('menu', { name: '2 selected' });
   const fromMenu = async () => {
     await card('Carol').click({ button: 'right' });
     await menu.getByRole('menuitem', { name: 'Move selected...', exact: true }).click();
   };
-  await check('picked bar', () => page.getByRole('toolbar', { name: 'Picked cards' }).getByRole('button', { name: 'Move...', exact: true }).click());
+  await check('picked bar', () => page.getByRole('toolbar', { name: 'Selected cards' }).getByRole('button', { name: 'Move...', exact: true }).click());
   await check('right-click menu', fromMenu);
   await page.getByRole('group', { name: 'Collection options' }).getByRole('button', { name: 'List', exact: true }).click();
   await check('right-click menu in the list', fromMenu);
-  await check('move button', () => card('Alpha').getByRole('button', { name: 'Move 2 picked to another collection' }).click());
+  await check('move button', () => card('Alpha').getByRole('button', { name: 'Move 2 selected to another collection' }).click());
 
   // Add to deck: the cards stay in the collection and the deck is linked to the copies picked
   const dialog = page.locator('dialog#dlg[open]');
@@ -96,7 +96,7 @@ try {
   // copies that already fill a deck are not taken from it
   await card('Alpha').click();
   await card('Bravo').click({ modifiers: ['Control'] });
-  await page.getByRole('toolbar', { name: 'Picked cards' }).getByRole('button', { name: 'Add to deck...' }).click();
+  await page.getByRole('toolbar', { name: 'Selected cards' }).getByRole('button', { name: 'Add to deck...' }).click();
   await choose('Deck', 'Second');
   await choose('Zone', 'Sideboard');
   await dialog.getByRole('button', { name: 'Add to deck', exact: true }).click();

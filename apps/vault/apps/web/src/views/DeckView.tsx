@@ -51,14 +51,14 @@ export function cardMenu(store: Store, card: DeckCard) {
       (printing, finish, count) => void store.changeDeckPrinting(card, printing, finish, undefined, count)) },
     card.zone !== "maybeboard" && { label: "Link copies...", run: () => void linkDialog(store, card) },
     missing > 0 && exact.length > 0 && { label: "Link owned copies", run: () => linkExact(store, card) },
-    missing > 0 && other.length > 0 && { label: "Switch to the version owned...", run: () => switchVersionDialog(store, card) },
+    missing > 0 && other.length > 0 && { label: "Switch to a version you own...", run: () => switchVersionDialog(store, card) },
     {
-      label: card.want_card_id ? "Change upgrade wanted..." : "Mark as upgrade wanted...",
+      label: card.want_card_id ? "Change upgrade..." : "Mark for upgrade...",
       run: () => choosePrinting(card.name, card.card_id, card.want_card_id ?? card.card_id, {
         finish: card.want_card_id ? card.want_finish ?? 0 : card.finish ?? 0, currency: store.prefs.currency, title: `Version wanted for ${card.name}`, allowCurrent: true,
       }, (printing, finish) => void store.markUpgrade(card, printing, finish)),
     },
-    !!card.want_card_id && { label: "Remove upgrade wanted mark", run: () => void store.markUpgrade(card, null) },
+    !!card.want_card_id && { label: "Remove upgrade mark", run: () => void store.markUpgrade(card, null) },
     { label: "Tags...", run: () => tagsDialog(store, card) },
     ...ZONES.filter((zone) => zone.id !== card.zone).map((zone) => ({ label: `Move to ${zone.label}`, run: () => void store.moveDeckCard(card, zone.id) })),
     store.deck?.cover_card_id !== card.card_id && { label: "Use as cover card", run: () => void store.updateDeckInfo({ coverCardId: card.card_id }, `${card.name} is the cover card`) },
@@ -67,7 +67,7 @@ export function cardMenu(store: Store, card: DeckCard) {
       run: () => void addCardToWishlist(store, { id: card.card_id, name: card.name }, missing, (card.finish ?? 0) as FinishCode),
     },
     { label: "Add to print list", run: () => void store.addToPrintList([{ card: { ...card, id: card.card_id }, count: card.quantity }], card.name) },
-    card.quantity > 1 && { label: "Reduce to 1", run: () => remove(1) },
+    card.quantity > 1 && { label: "Keep only 1", run: () => remove(1) },
     { label: "Remove from deck", run: () => removeCard(store, card.name, card.quantity, remove) },
   ]);
 }
@@ -507,7 +507,7 @@ function ManaBalance({ cards }: { cards: DeckCard[] }) {
     <section className="chartcard wide" aria-label="Mana symbols and sources">
       <h4>Mana symbols and sources</h4>
       <div className="manatable" role="table" aria-label="Mana symbols and sources">
-        <div className="mtrow mthead" role="row"><span role="columnheader">Color</span><span role="columnheader">Symbols in costs</span><span role="columnheader">Cards that make it</span></div>
+        <div className="mtrow mthead" role="row"><span role="columnheader">Color</span><span role="columnheader">Symbols in costs</span><span role="columnheader">Mana sources</span></div>
         {colors.map((color) => (
           <div className="mtrow" role="row" key={color}>
             <span role="cell">{COLOR_NAMES[color] ?? color}</span>

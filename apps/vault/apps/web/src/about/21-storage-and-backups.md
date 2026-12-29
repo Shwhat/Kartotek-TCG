@@ -26,7 +26,7 @@ Card pictures downloaded to the server are kept in the picture folder: by defaul
 |---|---|
 | Collections | Every collection you own, with its name, description, completion rule, finish rule, whether it is a wishlist, linked sets and dates |
 | Copies | Every row in those collections with its finish, condition, language, proxy, count, number for trade, purchase price, date added, and misprint, altered and signed marks |
-| Physical Library | Owned collections' customized taxonomy, sharing setting, classifications, primary roles, staple marks and recorded physical allocations; collection references are remapped on restore |
+| Physical Library | Changed codes, the sharing setting, roles, chosen dividers, staple marks and locations of the collections you own; collection references are remapped on restore |
 | Decks | Every deck you own, with its name, format, the collection remembered for it, its description and cover card, and dates |
 | Deck cards | Every card in those decks, with zone, count, printing and tags |
 | Deck links | Which copies in your own collections fill each deck card |
@@ -34,7 +34,7 @@ Card pictures downloaded to the server are kept in the picture folder: by defaul
 | Custom sets and custom cards | The custom sets and custom cards you made or use, with their card maker designs, pictures, art and set symbols (SVG symbols included) |
 | Art library | Every picture you added to the art library, with its name (backups made with 0.15.0 and later). A restore keeps pictures other accounts added |
 | Card back | The card back you uploaded for printing, if any (backups made with 0.15.0 and later) |
-| Purchase history | Every entry with its lines, openings, tied cards, sales, sealed values, place, who paid shipping and receipt (backups made with 0.16.0 and later). On restore each place is matched to the server's places by name, and added when it is new |
+| Purchase history | Every entry with its lines, openings, their cards, sales, sealed values, place, who paid shipping and receipt (backups made with 0.16.0 and later). On restore each place is matched to the server's places by name, and added when it is new |
 | Notes | The notes pages of your own decks and collections and your pages in My pages, with their versions and pictures, your pins and your templates (backups made with 0.22.0 and later). Uploaded documents are not included. A restore replaces your pages in My pages and your templates, and puts the pages back on the restored decks and collections. Restoring an older backup makes each deck's top page from its description |
 
 A backup does not contain documents uploaded to the Wiki, collections or decks shared with you by others, accounts, preferences, prices, deck history, trades, the trade binder link, the print list or the full card database. Prices return with the next card database update.

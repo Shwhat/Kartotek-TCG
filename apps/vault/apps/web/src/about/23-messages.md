@@ -44,7 +44,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Backup downloaded | Download backup |
 | Backup restored | Restore backup |
 | Card database update started | Update card database |
-| The card database update starts when the running update ends, or This update starts when the running update ends | Starting an update while another one runs |
+| The card database update starts after the current update, or This update starts after the current update | Starting an update while another one runs |
 | Settings saved, Server name saved, Backup folder saved, Picture sizes saved | Saving a setting in Administration |
 | Sign-up is open, Sign-up is invite codes, or Sign-up is closed | Changing Sign-up in Administration |
 | Card database updates every N hours, or Scheduled updates turned off | Changing Update every in Administration |
@@ -65,7 +65,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Workspace name, Workspace name saved, Workspace name deleted | Using, saving or deleting a workspace |
 | Card name changed | Copy details |
 | Card name marked for trade, or N entries marked for trade | Mark for trade |
-| Card name no longer for trade | Unmark for trade |
+| Card name no longer for trade | Mark as not for trade |
 | N cards added to wishlist name | Adding to the wishlist |
 | Missing cards exported (N cards) | Export missing deck cards |
 | Card name added to what you give, or to what you get | Adding to a trade |
@@ -74,7 +74,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Trade name sent | Send trade |
 | Trade name accepted and completed | Accept trade |
 | Trade list copied, Trade list exported | Copy list, Export |
-| New share link made, Link copied, Share link turned off | Share trade binder |
+| New share link created, Link copied, Share link turned off | Share trade binder |
 | Trade summary copied | Copy trade summary |
 | Trade cleared | Clear trade |
 | Binder layout, or List layout | Switching the collection layout |
@@ -92,23 +92,23 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Card database updated with N printings, N skipped | An update that skipped cards whose record failed a check |
 | Deck name updated: N added, N changed, N removed, N linked to owned copies | Edit as text, with the copies linked to lines that name a printing |
 | N owned copies linked to deck name | Link owned copies |
-| Card name marked Upgrade wanted: (SET) number | Mark as upgrade wanted |
-| Card name is no longer marked Upgrade wanted | Remove upgrade wanted mark |
+| Card name marked for upgrade: (SET) number | Mark for upgrade |
+| Card name is no longer marked for upgrade | Remove upgrade mark |
 | N of M Card name changed to (SET) number | Change printing for some of a card's copies |
 | Card name is now (SET) number, decks kept their version | Change printing of copies in a deck, answered No, show it as missing |
-| Card name reduced to 1 copy, N entries reduced to 1 copy each | Reduce to 1 |
+| Kept only 1 copy of card name, Kept only 1 copy of each of N entries | Keep only 1 |
 | Adding to name | Clicking ADDING TO in the status bar, or one click on a collection or deck in a panel outside the Collection and Decks tabs |
-| N entries deleted | Delete picked... in History |
-| N cards removed from the pack, N cards removed from the pack and deleted | Remove picked from pack... |
+| N entries deleted | Delete selected... in History |
+| N cards removed from the pack, N cards removed from the pack and deleted | Remove selected from pack... |
 | Card name moved to pack name, N cards moved to pack name | Move to pack... |
 | Now opening pack name, or pack name done | Next pack |
-| N cards tied to the opening | Tie to the opening in Add existing copies... |
+| N cards added to this opening | Add to this opening in Add existing copies... |
 | Scanning into name | Scan on an opening, Start scanning, or a tapped Opening started notification |
 | Card name removed from the pack, Card name removed from the entry | Remove from pack..., Remove from pack, keep the card |
 | Card name removed from the pack and deleted | Remove from pack..., Remove from pack and delete the card |
 | N cards added to name, N linked to the deck | Add deck to collection |
 | The deck is not missing any cards | Add deck to collection with Missing cards only when nothing is missing |
-| Page title made | New page..., New child page..., or clicking a link to a missing page |
+| Page title created | New page..., New child page..., or clicking a link to a missing page |
 | Renamed to title, or Renamed to title, N links changed | Rename... on a notes page |
 | title moved | Move to... or dragging a page |
 | title deleted | Delete... on a page |
@@ -117,7 +117,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Version of time restored | Restore in History... |
 | Imported N pages, Exported N pages | Import pages..., Export notes... |
 | Fetching the page | New page from web address..., while the server fetches the page |
-| N pictures could not be copied and stay as links (also after Page title made and Imported N pages) | Pictures from the web that the server could not fetch, or that are not pictures |
+| N pictures could not be copied and stay as links (also after Page title created and Imported N pages) | Pictures from the web that the server could not fetch, or that are not pictures |
 
 ## Questions
 
@@ -149,7 +149,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Collection name is empty, so there is nothing to export | Export collection with no entries | Add cards first |
 | Create a collection first | Adding, importing or exporting with no collection | Create a collection |
 | Enter a collection name | New collection or Collection settings with an empty name | Type a name |
-| Pick one or more cards first | Remove selected or Move selected with no cards picked | Pick cards |
+| Select one or more cards first | Remove selected or Move selected with no cards selected | Select cards |
 | Create another collection to move cards into | Move with only one collection | Create a second collection |
 | Enter a whole number from 1 to N | Move with a copy count outside the entry's copies | Enter a valid count |
 | Nothing was moved | The copies were already gone, for example removed by someone sharing the collection | Check the collection |
@@ -160,7 +160,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | The decklist file must be 5 MB or smaller | Decklist file too large | Split the file |
 | Select a row in the collection first | Copy details with no collection row selected | Click a row |
 | Enter a number for trade from 0 to N | Copy details with For trade outside the row's count | Enter a valid number |
-| Those copies are already for trade, or None of those copies are for trade | Mark or Unmark for trade with nothing to change | |
+| Those copies are already for trade, or None of those copies are for trade | Mark for trade or Mark as not for trade with nothing to change | |
 | There is nothing to add to the wishlist | Adding nothing to the wishlist | |
 | You own every card in deck name | Add missing to wishlist or Export missing with nothing missing | |
 | Add cards to the trade first | Copy list or Export with an empty trade | Add cards to the trade |
@@ -177,7 +177,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | There are no cards to add | Adding nothing to the print list | |
 | Add cards to the print list first | Export or Add tokens with an empty print list | Add cards |
 | The listed cards make no tokens that are not already listed | Add tokens with nothing new to add | |
-| Pick cards in a collection first (Select several cards, or Ctrl+click) | Selected cards with no rows picked | Pick rows in a collection |
+| Select cards in a collection first (Select cards, or Ctrl+click) | Selected cards with no rows selected | Select rows in a collection |
 | Name has no missing cards, or Name has no cards | From deck... or Missing cards... with nothing to add | |
 | Create a custom set first (Custom sets tab) | Saving a custom card with no custom set | Create a set |
 | Give the card a name, Give the card a type line, Give the back face a name | Saving a custom card without them | Fill them in |
@@ -185,10 +185,10 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | A set symbol can be up to 512 KB | Choosing a larger set symbol | Use a smaller picture |
 | The art of that card could not be downloaded | Art of a card... when the server cannot reach Scryfall | Try again later, or upload art |
 | Other accounts have this card in a collection, deck or trade, so it cannot be deleted | Deleting a custom card others use | Ask them to remove it first |
-| Each picked card has one copy already | Reduce to 1 when no picked entry has more than one copy | Pick entries with more copies |
+| Each selected card has one copy already | Keep only 1 when no selected entry has more than one copy | Select entries with more copies |
 | Enter a number from 1 to N | How many to remove, or Link copies, with a number outside the copies there are | Enter a number in range |
 | No free copies of the missing cards' exact printings are in your collections | Link owned copies with nothing to link | Add the copies, or use Other version owned |
-| No other version of card is free in your collections | Switch to the version owned with no free copy of another version | Add a copy first |
+| No other version of card is free in your collections | Switch to a version you own with no free copy of another version | Add a copy first |
 | No opening is active | Start scanning or a tapped Opening started notification after the opening was ended | Start a new opening from its purchase |
 | Remove Card name again from the pack page | Redo of Remove from pack... | Use Remove from pack... on the entry page again |
 | Could not remove the card. | Remove from pack... failed | Check the connection and try again |
@@ -298,7 +298,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Decklist can contain at most 5,000 rows per import | The decklist is too long |
 | Deck not found, Deck card not found, Collection entry not found, Card printing not found | The item was removed, for example by another person or a restore; reload the page |
 | Deck name must be between 1 and 100 characters | The deck name is empty or too long |
-| The deck already has this version. Choose the version you want instead. | Mark as upgrade wanted with the version already in the deck |
+| The deck already has this version. Choose the version you want instead. | Mark for upgrade with the version already in the deck |
 | Linked copies must be of the new version | Change printing with copies of another printing or finish |
 | Quantity must be a whole number of at least 1 | How many to change is not a whole number |
 | Collection names must be 1 to 100 characters, Descriptions can be up to 500 characters | A collection field is too long or empty |
@@ -320,7 +320,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Cards move only between packs of the same product | Move to pack... to a pack of another product; reload the page |
 | Choose one of your collections | Add existing copies... with a collection that is not yours; reload the page |
 | Send the card to put back | An undo of Remove from pack... sent an incomplete card; reload the page |
-| That card is not tied to your purchases | Remove from pack... on a card already removed on another device; the page reloads with the change |
+| That card is not in your purchases | Remove from pack... on a card already removed on another device; the page reloads with the change |
 | Each card needs a cardId, a finish, a known condition and language, and a quantity from 0 (or 1) to 10,000 | A collection change was sent with a value ManaWorks Vault does not know; reload the page |
 | The number for trade must be a whole number from 0 to the quantity | A number for trade above the count; reload the page |
 | A collection is either a collection or a wishlist | The collection kind was not recognized; reload the page |
@@ -361,9 +361,9 @@ These reasons appear in the import preview and the Import review panel.
 | Plain http addresses work only on a home network. Use the https address of the server. | An http:// address outside a home network | Use the https:// address |
 | No ManaWorks Vault server answered at that address. | Nothing answered, or something other than ManaWorks Vault answered | Check the address and that the phone can reach the server |
 | This address is not encrypted. Use it only on your home network. | An http:// address on a home network | None |
-| This phone is signed out. Sign in again to continue. | The phone was removed in Devices, signed out by a password change, or its account is gone | Sign in again |
+| This phone is signed out. Sign in again to continue. | The phone was removed in Devices or Your phones, signed out by a password change, or its account is gone | Sign in again |
 | You are offline. This needs a connection to the server. | A command that needs the server was used while offline | Try again when the connection returns |
-| The server cannot be reached. | A window that always needs the server (such as Devices) was opened offline | Try again when the connection returns |
+| The server cannot be reached. | A window that always needs the server (such as Your phones) was opened offline | Try again when the connection returns |
 | The server cannot be reached. Changes wait on this phone. | Sync now found no connection | None; changes are sent when the connection returns |
 | Syncing, Synced, N changes still waiting | Sync now | None |
 | Changes not applied | The server refused changes made offline (see [Android app](/about/android-app)) | Check the listed items |

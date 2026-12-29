@@ -104,7 +104,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     setReady(false);
     setStatus("");
     setName("New project");
-    setError("Access was lost. Forge closed the workspace and cleared private data.");
+    setError("You no longer have access, so this project was closed.");
     return true;
   }
 
@@ -192,9 +192,9 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   async function updateSymbol(file?:File,id?:string) {
     const active = session.current;
     if (!active || busy) return;
-    if (id && !await confirmDialog("Delete symbol", "Delete this private symbol? Projects using it will lose its geometry.", "Delete")) return;
+    if (id && !await confirmDialog("Delete symbol", "Delete this symbol? Projects that use it will lose the symbol.", "Delete")) return;
     if (file && (!file.size || file.size>2097152 || !file.name.toLowerCase().endsWith(".svg"))) {
-      setError("Choose a geometric SVG file up to 2 MiB.");
+      setError("Choose an SVG with shapes only, up to 2 MB.");
       return;
     }
     if (file && !await confirmDialog("Upload symbol", "Do you have permission to store and use this SVG?", "Upload")) return;
@@ -341,7 +341,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     void load().catch(() => {
       if (!signal.aborted) setError(navigator.onLine
         ? "Forge is unavailable or you no longer have access to this project."
-        : "Hosted projects require a connection. Reconnect and retry.");
+        : "Forge needs a connection to the server. Reconnect and try again.");
     });
     return () => { stop(); window.removeEventListener("pageshow", restore); };
   }, [route, cursor, attempt, store.user.name, recordForge]);
@@ -430,7 +430,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
             </div>
           </section>
           {ready && <section className="homesec">
-            <h4>Private symbols</h4>
+            <h4>Your symbols</h4>
             {!uploads.length && <p className="note">No symbols yet</p>}
             {uploads.map(asset=><div className="wsrow" key={asset.id}>
               <span>{asset.name}</span>
@@ -438,8 +438,8 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
             </div>)}
             <div className="btnrow">
               <button type="button" className="btn" disabled={busy} onClick={() => symbolInput.current?.click()}>Upload symbol...</button>
-              <span className="note">Geometric SVG, 2 MiB maximum</span>
-              <input ref={symbolInput} className="hidden" aria-label="Upload geometric SVG" type="file" accept=".svg" disabled={busy}
+              <span className="note">SVG with shapes only, up to 2 MB</span>
+              <input ref={symbolInput} className="hidden" aria-label="Upload SVG symbol" type="file" accept=".svg" disabled={busy}
                 onChange={event=>{const file=event.target.files?.[0]; event.target.value=""; if(file) void updateSymbol(file);}} />
             </div>
           </section>}

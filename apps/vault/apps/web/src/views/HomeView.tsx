@@ -31,7 +31,7 @@ export function HomeView({ actions }: { actions: Record<string, Action> }) {
           {tile("Collections", String(owned.length), () => store.setView("collection"))}
           {tile("Decks", String(store.decks.length), () => store.setView("deck"))}
           {tile("Cards for trade", owned.reduce((sum, item) => sum + item.tradeCount, 0).toLocaleString(), () => store.setView("trade"))}
-          {tile("Trades awaiting you", String(waiting.length), () => store.setView("trade"))}
+          {tile("Trades to answer", String(waiting.length), () => store.setView("trade"))}
         </div>
         <div className="btnrow homeacts">
           <button type="button" className="btn primary" onClick={actions.scan?.run}><Icon name="scan" /> Scan cards</button>
@@ -52,7 +52,7 @@ export function HomeView({ actions }: { actions: Record<string, Action> }) {
             ))}
           </section>
         )}
-        {waiting.length > 0 && <section className="homesec"><h4>Trades awaiting your answer</h4>
+        {waiting.length > 0 && <section className="homesec"><h4>Trades to answer</h4>
           {waiting.map((trade) => <div className="wsrow" key={trade.id}><span><b>{trade.name}</b> <span className="sub">with {trade.with?.name}</span></span>
             <button type="button" className="btn small" onClick={() => { store.chooseTrade(trade.id); store.setView("trade"); }}>Open trade</button></div>)}
         </section>}
