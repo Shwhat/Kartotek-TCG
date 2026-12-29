@@ -14,7 +14,13 @@ export type ScanMatch = { card: ScanCard | null; score: number; by: "printing" |
 /** One row of the scanned list: a printing in one finish, condition and language, real or a proxy. */
 export type ScanItem = {
   key: string; card: ScanCard; foil: boolean; quantity: number; at: number; condition?: string; language?: string; proxy?: boolean;
+  /** The printing is only a guess, because the card was gone before its set and number were read. */
+  check?: boolean;
+  /** Added by its name while the scanner still reads its set and number; such a copy has a row of its own. */
+  open?: boolean;
 };
+/** A scanned card as it goes into the list. */
+export type ScanRow = Pick<ScanItem, "card" | "foil" | "condition" | "language" | "proxy" | "check" | "open">;
 export type ScanTarget = { kind: "collection" | "deck"; id: string; name: string; label: string };
 /** Where scanned cards go: a collection, or a deck together with the collection that receives the copies. */
 export type ScanDestination = { kind: "collection"; id: string; name: string } | { kind: "deck"; id: string; name: string; collectionId: string; collectionName: string };
@@ -41,6 +47,8 @@ function readStored(userId: number): ScanItem[] {
     const value = JSON.parse(window.localStorage.getItem(storageKey(userId)) ?? "[]") as unknown;
     return Array.isArray(value)
       ? value.filter((item): item is ScanItem => !!item && typeof item === "object" && typeof (item as ScanItem).key === "string" && !!(item as ScanItem).card?.id)
+        // the app was closed before this one was settled
+        .map(({ open, ...item }) => (open ? { ...item, check: true } : item))
       : [];
   } catch {
     return [];
@@ -67,8 +75,27 @@ export function finishFor(card: ScanCard, wantFoil: boolean): boolean {
 }
 
 export const scanCount = (items: ScanItem[]) => items.reduce((sum, item) => sum + item.quantity, 0);
-const sameRow = (a: Pick<ScanItem, "card" | "foil" | "condition" | "language" | "proxy">, b: typeof a) =>
-  a.card.id === b.card.id && a.foil === b.foil && (a.condition ?? "NM") === (b.condition ?? "NM") && (a.language ?? "en") === (b.language ?? "en") && !!a.proxy === !!b.proxy;
+/** The list with copies of a card put on top. The same printing and copy details raise the existing row. */
+function putRow(items: ScanItem[], row: ScanRow, quantity: number): ScanItem[] {
+  const existing = items.find((item) => sameRow(item, row));
+  const next: ScanItem = existing
+    ? { ...existing, quantity: Math.min(999, existing.quantity + quantity), at: Date.now() }
+    : { key: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, ...row, quantity, at: Date.now() };
+  return [next, ...items.filter((item) => item !== existing)];
+}
+
+/** The list with one copy of a row changed into another card, or taken out. A list without that row stays as it is. */
+export function changeRow(items: ScanItem[], from: ScanRow, to: ScanRow | null): ScanItem[] {
+  const found = items.find((item) => sameRow(item, from));
+  if (!found) return items;
+  // copies added to a card that is still being settled go with it
+  const copies = from.open ? found.quantity : 1;
+  const rest = found.quantity > copies ? items.map((item) => (item === found ? { ...item, quantity: item.quantity - copies } : item)) : items.filter((item) => item !== found);
+  return to ? putRow(rest, to, copies) : rest;
+}
+
+const sameRow = (a: ScanRow, b: ScanRow) =>
+  a.card.id === b.card.id && a.foil === b.foil && (a.condition ?? "NM") === (b.condition ?? "NM") && (a.language ?? "en") === (b.language ?? "en") && !!a.proxy === !!b.proxy && !!a.check === !!b.check && !!a.open === !!b.open;
 
 export async function matchText(lines: string[], info: string): Promise<ScanMatch> {
   return request<ScanMatch>("/api/scan/match", { method: "POST", body: JSON.stringify({ lines, info }) });
@@ -87,20 +114,12 @@ export function useScanState(deps: ScanDeps) {
   }, [userId, scanItems]);
 
   /** Adds copies of a printing to the top of the list. The same printing and copy details raise the existing row. */
-  const addScanned = useCallback((card: ScanCard, foil: boolean, quantity = 1, details: Pick<ScanItem, "condition" | "language" | "proxy"> = {}) => {
-    setScanItems((items) => {
-      const row = { card, foil, ...details };
-      const existing = items.find((item) => sameRow(item, row));
-      const rest = items.filter((item) => item !== existing);
-      const next: ScanItem = existing
-        ? { ...existing, quantity: Math.min(999, existing.quantity + quantity), at: Date.now() }
-        : { key: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, ...row, quantity, at: Date.now() };
-      return [next, ...rest];
-    });
+  const addScanned = useCallback((card: ScanCard, foil: boolean, quantity = 1, details: Pick<ScanItem, "condition" | "language" | "proxy" | "open"> = {}) => {
+    setScanItems((items) => putRow(items, { card, foil, ...details }, quantity));
   }, []);
 
   /** Changes a row. Rows that end up alike are combined. */
-  const updateScanItem = useCallback((key: string, change: Partial<Pick<ScanItem, "card" | "foil" | "quantity" | "condition" | "language" | "proxy">>) => {
+  const updateScanItem = useCallback((key: string, change: Partial<Pick<ScanItem, "card" | "foil" | "quantity" | "condition" | "language" | "proxy" | "check" | "open">>) => {
     setScanItems((items) => {
       const index = items.findIndex((item) => item.key === key);
       if (index < 0) return items;
@@ -114,14 +133,7 @@ export function useScanState(deps: ScanDeps) {
   }, []);
 
   /** Puts another card in place of one copy of a row, or takes that copy out. */
-  const replaceScanned = useCallback((key: string, card: ScanCard | null) => {
-    const item = scanItems.find((row) => row.key === key);
-    if (!item) return;
-    if (item.quantity > 1) updateScanItem(key, { quantity: item.quantity - 1 });
-    else setScanItems((items) => items.filter((row) => row.key !== key));
-    // a printing without the row's finish gets the one it has
-    if (card) addScanned(card, finishFor(card, item.foil), 1, { condition: item.condition, language: item.language, proxy: item.proxy });
-  }, [scanItems, updateScanItem, addScanned]);
+  const replaceScanned = useCallback((from: ScanRow, to: ScanRow | null) => setScanItems((items) => changeRow(items, from, to)), []);
 
   const removeScanItem = useCallback((key: string) => setScanItems((items) => items.filter((item) => item.key !== key)), []);
   const clearScanItems = useCallback(() => setScanItems([]), []);

@@ -33,6 +33,9 @@ export const MODE_TABS: Array<{ action: string; name: string; view: string }> = 
   { action: "view.forge", name: "Forge", view: "forge" },
 ];
 
+/** The parts a phone opens from its Home screen instead of its bottom bar. */
+export const PHONE_HOME = MODE_TABS.filter((tab) => ["play", "trade", "proxies", "purchases", "wiki", "forge"].includes(tab.view));
+
 /**
  * The account menu at the top right (desktop and phone). Settings holds what belongs to the account; Administration, for
  * admins only, holds what applies to the whole server, so the two are kept apart. Workspaces live here since 0.18.0: switching (the list of

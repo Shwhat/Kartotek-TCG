@@ -5,7 +5,7 @@ import type { Action } from "../actions";
 import { type PanelId } from "../dock";
 import { Icon } from "../icons";
 import { CardPanel, CollectionsPanel, DeckListPanel, DecksPanel, FiltersPanel, ReviewPanel } from "../panels/Panels";
-import { APP_MENU, DESKTOP_ONLY } from "../menus";
+import { APP_MENU, DESKTOP_ONLY, PHONE_HOME } from "../menus";
 import { useApp } from "../store";
 import { CardPage } from "../views/CardPage";
 import { CollectionView } from "../views/CollectionView";
@@ -130,9 +130,11 @@ export function PhoneMenu({ bar, close }: { bar: Bar; close: () => void }) {
   );
 }
 
-const PHONE_TABS = [["home", "Home", "home"], ["cards", "Search", "find"], ["collection", "Collection", "collection"], ["library", "Library", "collection"], ["deck", "Decks", "deck"],
-  ["play", "Play", "playtest"], ["trade", "Trade", "trade"], ["proxies", "Proxies", "print"]] as const;
+const PHONE_TABS = [["home", "Home", "home"], ["cards", "Search", "find"], ["collection", "Collection", "collection"], ["library", "Library", "collection"], ["deck", "Decks", "deck"]] as const;
 export type PhoneTab = (typeof PHONE_TABS)[number][0];
+
+/** The tab a view belongs to: the parts opened from Home keep Home highlighted. */
+const phoneTabOf = (view: string) => (PHONE_HOME.some((part) => part.view === view) ? "home" : view);
 
 /** The phone's bottom bar. `current` is null when none of its tabs is shown. */
 export function PhoneTabs({ current, onOpen, scanning, onScan }: {
@@ -174,7 +176,8 @@ export function PhoneShell({ actions, forge }: { actions: Record<string, Action>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.view]);
 
-  const title = store.cardPage ? "Card" : store.scannerOpen ? "Scan" : store.view === "deck" && store.deck ? store.deck.name : forge?.bar?.project || APP_NAME;
+  const itemHome = (store.view === "collection" || store.view === "deck") && store.itemHomes[store.view];
+  const title = store.cardPage ? "Card" : store.scannerOpen ? "Scan" : itemHome ? (store.view === "deck" ? "Decks" : "Collections") : store.view === "deck" && store.deck ? store.deck.name : forge?.bar?.project || APP_NAME;
   return (
     <div id="app" className="phone">
       <div id="pbar">
@@ -182,7 +185,7 @@ export function PhoneShell({ actions, forge }: { actions: Record<string, Action>
         <span className="ptitle">{title}</span>
         {isApp() && <SyncChip />}
         <UndoButtons bar={bar} phone />
-        {(store.view === "collection" || store.view === "deck" || store.view === "trade") && !store.cardPage && !store.scannerOpen && (
+        {(store.view === "collection" || store.view === "deck" || store.view === "trade") && !itemHome && !store.cardPage && !store.scannerOpen && (
           <button type="button" className={store.filtersActive ? "pbtn on" : "pbtn"} onClick={() => setSheet(sheet === "filters" ? null : "filters")}>Filters</button>
         )}
         {store.waitingTrades > 0 && <button type="button" className="pbtn" onClick={() => { leave(); store.setView("trade"); }}>Trades <span className="cbadge">{store.waitingTrades}</span></button>}
@@ -196,7 +199,7 @@ export function PhoneShell({ actions, forge }: { actions: Record<string, Action>
           : <CenterView actions={actions} onFilters={() => setSheet("filters")} />}
       </div>
       {store.flashMsg && <div className={store.flashMsg.kind === "err" ? "ptoast err" : "ptoast"} role="status" key={store.flashMsg.id}>{store.flashMsg.text}</div>}
-      <PhoneTabs current={sheet || store.scannerOpen ? null : store.view} onOpen={(id) => { setSheet(null); store.setScannerOpen(false); store.pressTab(id); }}
+      <PhoneTabs current={sheet || store.scannerOpen ? null : phoneTabOf(store.view)} onOpen={(id) => { setSheet(null); store.setScannerOpen(false); store.pressTab(id); }}
         scanning={store.scannerOpen && !sheet && !store.cardPage} onScan={() => { setSheet(null); store.setCardPage(null); store.setScannerOpen(true); }} />
       {sheet === "filters" && <Sheet title="Filters" onClose={close}><FiltersPanel actions={actions} /></Sheet>}
       {sheet === "menu" && <Sheet title="Menu" onClose={close}><PhoneMenu bar={bar} close={close} /></Sheet>}

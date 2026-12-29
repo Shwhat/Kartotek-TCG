@@ -317,6 +317,52 @@ describe("sending and decks", () => {
   });
 });
 
+describe("cover cards", () => {
+  it("shows the most valuable card until one is chosen, and keeps the choice through a backup", async () => {
+    const { app, database, signUp, call, users } = await server();
+    await signUp("ann");
+    await signUp("bob");
+    const picture = database.prepare("UPDATE cards SET image_url = ?, price_usd = ? WHERE id = ?");
+    picture.run("https://img/t1.jpg", 1, "t1");
+    picture.run("https://img/t2.jpg", 9, "t2");
+    picture.run("https://img/t4.jpg", 50, "t4");
+    const col = (await call("ann", "POST", "/api/collections", { name: "Binder" })).json().id;
+    const first = async () => (await call("ann", "GET", "/api/collections")).json()[0];
+    expect(await first()).toMatchObject({ coverCardId: null, coverImage: null });
+    for (const cardId of ["t1", "t2"]) await call("ann", "POST", `/api/collections/${col}/cards`, { cardId, quantity: 1 });
+    await call("ann", "POST", `/api/collections/${col}/cards/add`, { items: [{ cardId: "t4", foil: 0, quantity: 1, proxy: true }] });
+    expect(await first()).toMatchObject({ coverCardId: null, coverImage: "https://img/t2.jpg" });
+    const choose = (user: string, cardId: unknown) => call(user, "PUT", `/api/collections/${col}/cover`, { cardId });
+    expect((await choose("ann", "t3")).statusCode).toBe(404);
+    expect((await call("ann", "PUT", `/api/collections/${col}/cover`, {})).statusCode).toBe(404);
+    expect((await choose("bob", "t1")).statusCode).toBe(404);
+    expect((await choose("ann", "t1")).json()).toMatchObject({ coverCardId: "t1", coverImage: "https://img/t1.jpg" });
+
+    const backup = (await call("ann", "GET", "/api/backup")).body;
+    const restored = await app.inject({ method: "POST", url: "/api/backup/restore", payload: backup,
+      headers: { "content-type": "application/vnd.mana-vault.backup+json", "x-mana-vault": "1", cookie: users.ann!.cookie } });
+    expect(restored.statusCode).toBe(200);
+    const again = await first();
+    expect(again).toMatchObject({ coverCardId: "t1", coverImage: "https://img/t1.jpg" });
+
+    // a cover card that left the collection no longer stands for it
+    database.prepare("DELETE FROM collection_cards WHERE card_id = 't1'").run();
+    expect(await first()).toMatchObject({ coverCardId: null, coverImage: "https://img/t2.jpg" });
+    expect((await call("ann", "PUT", `/api/collections/${again.id}/cover`, { cardId: null })).json()).toMatchObject({ coverCardId: null });
+  });
+
+  it("gives a deck without a commander its most valuable card", async () => {
+    const { database, signUp, call } = await server();
+    await signUp("ann");
+    database.prepare("UPDATE cards SET image_url = 'https://img/' || id, price_usd = CASE id WHEN 't2' THEN 9 ELSE 1 END").run();
+    const deck = (await call("ann", "POST", "/api/decks", { name: "Burn", format: "modern" })).json().id;
+    for (const cardId of ["t1", "t2"]) await call("ann", "POST", `/api/decks/${deck}/cards`, { cardId, quantity: 1, zone: "main" });
+    expect((await call("ann", "GET", "/api/decks")).json()[0].image_url).toBe("https://img/t2");
+    await call("ann", "POST", `/api/decks/${deck}/cards`, { cardId: "t1", quantity: 1, zone: "commander" });
+    expect((await call("ann", "GET", "/api/decks")).json()[0].image_url).toBe("https://img/t1");
+  });
+});
+
 describe("backups per account", () => {
   it("backs up and restores only the signed-in account's items", async () => {
     const { app, signUp, call, users } = await server();

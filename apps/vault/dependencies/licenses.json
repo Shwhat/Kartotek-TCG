@@ -2325,10 +2325,10 @@
   },
   {
     "path": "node_modules/tar",
-    "version": "8.0.2",
+    "version": "8.2.3",
     "license": "BlueOak-1.0.0",
-    "resolved": "https://registry.npmjs.org/tar/-/tar-8.0.2.tgz",
-    "integrity": "sha512-1keL/dBVXwzliTinVjILeV/qZ2K3NNVFpg4JM1h3REOUJFamSLZmzVbCJXS6mF91//NwSaCbQ0gqmNwzE+ExCA=="
+    "resolved": "https://registry.npmjs.org/tar/-/tar-8.2.3.tgz",
+    "integrity": "sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ=="
   },
   {
     "path": "node_modules/tesseract.js",

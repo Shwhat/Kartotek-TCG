@@ -176,14 +176,28 @@ function TagInput({ id, kind, value, placeholder, onChange }: { id: string; kind
 /** In the Collection and Deck tabs one click opens a collection or deck; elsewhere one click picks it and a double click opens it. */
 const opensOnClick = (store: Store) => !store.cardPage && (store.view === "collection" || store.view === "deck");
 
+/** Turns the cover pictures of a panel's rows on and off. */
+function CoversSwitch({ pref }: { pref: "collectionCovers" | "deckCovers" }) {
+  const store = useApp();
+  const on = store.prefs[pref];
+  return <button type="button" className={on ? "btn small on" : "btn small"} aria-pressed={on} title={on ? "Hide cover cards" : "Show cover cards"}
+    onClick={() => store.setPrefs({ [pref]: !on })}>Covers</button>;
+}
+
+/** A row's cover card at its left; an empty card shape when there is no picture. */
+const Cover = ({ image }: { image?: string | null }) => image
+  ? <img className="navcover" src={image} alt="" loading="lazy" /> : <span className="navcover none" aria-hidden="true" />;
+
 export function CollectionsPanel({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
   const oneClick = opensOnClick(store);
   const list = store.collections ?? [];
+  const covers = store.prefs.collectionCovers;
   return (
     <div className="pbody flush">
       <div className="navbar">
         <span className="sub grow">{list.length} {list.length === 1 ? "collection" : "collections"}</span>
+        <CoversSwitch pref="collectionCovers" />
         <button type="button" className="btn small" onClick={actions["collection.new"]?.run}>New...</button>
       </div>
       {store.collections !== null && list.length === 0 && <p className="note pad">No collections yet</p>}
@@ -191,8 +205,9 @@ export function CollectionsPanel({ actions }: { actions: Record<string, Action> 
         // the collection selected last is where new cards go; with a deck selected last no collection is highlighted
         const selected = store.prefs.addTo === "collection" && store.prefs.targetCollection === item.id;
         return (
-          <div key={item.id} className={selected ? "navitem colitem active" : "navitem colitem"} role="button" aria-current={selected || undefined}
+          <div key={item.id} className={`navitem colitem${selected ? " active" : ""}${covers ? " covers" : ""}`} role="button" aria-current={selected || undefined}
             {...pickOrOpen(`c:${item.id}`, () => store.targetCollection(item.id), () => { store.openCollection(item.id); store.setView("collection"); }, oneClick)} {...collectionMenu(store, item)}>
+            {covers && <Cover image={item.coverImage} />}
             <span className="colline">
               <span className="nl">{item.name}</span>
               {selected && store.prefs.targetCollection === item.id && <span className="target-mark strong" title="New cards are added here">Adding here</span>}
@@ -224,6 +239,7 @@ export function deckGroups(decks: Deck[]): Array<[string, Deck[]]> {
 export function DecksPanel({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
   const oneClick = opensOnClick(store);
+  const covers = store.prefs.deckCovers;
   const [term, setTerm] = useState("");
   const words = term.trim().toLowerCase();
   const shown = store.decks.filter((deck) => `${deck.name} ${deck.commander ?? ""} ${(deck.themes ?? []).join(" ")} ${deckBracket(deck)?.label ?? ""}`.toLowerCase().includes(words));
@@ -231,6 +247,7 @@ export function DecksPanel({ actions }: { actions: Record<string, Action> }) {
     <div className="pbody flush">
       <div className="navbar">
         <input className="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Find a deck" aria-label="Find a deck" />
+        <CoversSwitch pref="deckCovers" />
         <button type="button" className="btn small" onClick={actions.newDeck?.run}>New...</button>
       </div>
       {store.decks.length === 0 && <p className="note pad">No decks yet</p>}
@@ -241,9 +258,10 @@ export function DecksPanel({ actions }: { actions: Record<string, Action> }) {
             // the deck selected last is where new cards go; with a collection selected last no deck is highlighted
             const selected = store.prefs.addTo === "deck" && store.deck?.id === deck.id;
             return (
-              <div key={deck.id} className={selected ? "navitem colitem active" : "navitem colitem"} role="button" aria-current={selected || undefined}
+              <div key={deck.id} className={`navitem colitem${selected ? " active" : ""}${covers ? " covers" : ""}`} role="button" aria-current={selected || undefined}
                 title={[deck.commander, formatName(deck.format)].filter(Boolean).join(", ")}
                 {...pickOrOpen(`d:${deck.id}`, () => void store.targetDeck(deck.id), () => void store.openDeck(deck.id).then((opened) => { if (opened) store.setView("deck"); }), oneClick)} {...deckMenu(store, deck)}>
+                {covers && <Cover image={deck.image_url} />}
                 <span className="colline">
                   <span className="nl">{deck.name}</span>
                   {selected && store.deck?.id === deck.id && <span className="target-mark strong" title="New cards are added here">Adding here</span>}

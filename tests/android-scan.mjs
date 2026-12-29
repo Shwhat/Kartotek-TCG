@@ -142,9 +142,10 @@ try {
   const show = (card, hand) => page.evaluate(([card, hand]) => window.table(card, hand), [card, hand]);
   const list = () => page.evaluate(() => {
     const key = Object.keys(localStorage).find(item => item.startsWith('mana-vault.scan.'));
-    return JSON.parse(localStorage.getItem(key) ?? '[]').map(item => `${item.quantity} ${item.card.set_code}${item.foil ? ' foil' : ''}${item.language === 'en' ? '' : ` ${item.language}`}`);
+    return JSON.parse(localStorage.getItem(key) ?? '[]').map(item => `${item.quantity} ${item.card.set_code}${item.foil ? ' foil' : ''}${item.language === 'en' ? '' : ` ${item.language}`}${item.check ? ' check' : ''}`).sort();
   });
   const until = async (expected, what) => {
+    expected = [...expected].sort();
     for (let tries = 0; tries < 60; tries++) {
       if (JSON.stringify(await list()) === JSON.stringify(expected)) return;
       await page.waitForTimeout(250);
@@ -216,8 +217,30 @@ try {
   await page.getByLabel('Name of the card').fill('Harvest Lantern');
   await page.locator('.scanpick', {hasText:'#188'}).click();
   await until(['1 xyz de', '1 xyz foil', '1 abc', '1 old', '1 qrs', '2 xyz'], 'the right card');
+
+  // a card taken away as soon as it was added, with two printings that look the same: its row asks for a look
+  await clear();
+  await show(cards.other);
+  await page.waitForFunction(() => document.querySelector('.scanstatus').textContent.includes('Reading its set and number'), null, {polling:20});
+  await show(null);
+  const before = ['1 xyz de', '1 xyz foil', '1 abc', '1 old', '1 qrs', '2 xyz'];
+  for (let tries = 0; tries < 40 && !(await list()).some(item => item.endsWith('check')); tries++) await page.waitForTimeout(100);
+  assert.equal((await list()).filter(item => item.endsWith('check')).length, 1, `a guessed printing is marked: ${await list()}`);
+  await evidence('check');
+  // the wrong finish is changed in the same window, and the scan can be saved from it
+  await page.getByRole('button', {name:'Wrong card?'}).click();
+  await page.getByRole('button', {name:'Save scan as file'}).click();
+  await page.waitForFunction(() => window.saved);
+  assert.equal(await page.evaluate(() => window.saved.choose), true);
+  await status('Scan saved');
+  await page.evaluate(() => { window.saved = undefined; });
+  await page.getByRole('button', {name:'Change to foil'}).click();
+  await until(before.map(item => item === '1 xyz foil' ? '2 xyz foil' : item), 'the guessed card as a foil');
+  await page.getByRole('button', {name:'Wrong card?'}).click();
+  await page.getByRole('button', {name:'Remove this scan'}).click();
+  await until(before, 'the list without the guessed card');
   await page.getByRole('button', {name:'Scanner settings'}).click();
-  await page.getByText('1 kept on this device').waitFor();
+  await page.getByText('3 kept on this device').waitFor();
   await page.locator('.scanmisses').scrollIntoViewIfNeeded();
   await evidence('settings');
   await page.getByRole('button', {name:'Save as file'}).click();
@@ -226,7 +249,8 @@ try {
   assert.match(name, /^kartotek-wrong-scans-.*\.zip$/);
   const files = unzipSync(Buffer.from(data, 'base64'));
   assert(files['scan-01.jpg'].length > 10000);
-  const [miss] = JSON.parse(Buffer.from(files['scans.json']).toString()).scans;
+  const {scans:[miss], times} = JSON.parse(Buffer.from(files['scans.json']).toString());
+  assert(times.length > 5 && times.every(item => item.settled >= item.added && item.reads.length), 'how long each scan took');
   assert.equal(miss.added.set_code, 'qrs');
   assert.equal(miss.correct.name, 'Harvest Lantern');
   assert.match(miss.lines.join(), /Hafenlaterne/);

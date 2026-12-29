@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.js";
 import { cardExtrasStatement, cardInsertStatement, initializeDatabase } from "./database.js";
 import { matchScan, NameMatcher, normalize, readInfoLine, similarity } from "./scan.js";
+import { bestName, buildNameIndex } from "./scan-core.js";
 
 const legal = JSON.stringify({ commander: "legal" });
 
@@ -38,6 +39,14 @@ function database() {
 }
 
 describe("scan text helpers", () => {
+  it("does not take a misread name for a card with a shorter name", () => {
+    const index = buildNameIndex("test", ["Fog", "Fog Bank", "Harbor Lantern"].map((name) => ({ name, flavor_name: null })));
+    expect(bestName(index, ["Fog Bamk"])).toMatchObject({ name: "Fog Bank" });
+    expect(bestName(index, ["Fog"])).toMatchObject({ name: "Fog", score: 1 });
+    // mana symbols read as text beside the name
+    expect(bestName(index, ["Harbor Lantern 2"])!.score).toBeGreaterThan(0.9);
+  });
+
   it("normalizes names and scores near misses", () => {
     expect(normalize("Atraxa, Praetors' Voice")).toBe("atraxa praetors voice");
     expect(similarity("lightning bo1t", "lightning bolt")).toBeGreaterThan(0.9);

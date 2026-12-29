@@ -1,6 +1,7 @@
 // ---------- home: totals, recent scans and the Inbox ----------
 import type { Action } from "../actions";
 import { Icon } from "../icons";
+import { PHONE_HOME } from "../menus";
 import { useApp } from "../store";
 import { money } from "../types";
 import { Thumb } from "./Views";
@@ -25,6 +26,14 @@ export function HomeView({ actions }: { actions: Record<string, Action> }) {
     <div className="view" id="view-home">
       <div id="pagetabs" className="homehead"><span className="phname">Home</span></div>
       <div className="list homewrap">
+        {store.phone && (
+          <nav className="homeparts" aria-label="More">
+            {PHONE_HOME.map(({ action: id, name }) => {
+              const action = actions[id];
+              return action && <button key={id} type="button" className="btn homepart" onClick={action.run}><Icon name={action.icon} /><span>{name}</span></button>;
+            })}
+          </nav>
+        )}
         <div className="hometiles">
           {tile("Cards owned", cards.toLocaleString(), () => store.setView("collection"))}
           {tile("Value", money(value, currency), () => store.setView("collection"))}
@@ -37,9 +46,11 @@ export function HomeView({ actions }: { actions: Record<string, Action> }) {
           <button type="button" className="btn primary" onClick={actions.scan?.run}><Icon name="scan" /> Scan cards</button>
           <button type="button" className="btn" onClick={actions.find?.run}><Icon name="find" /> Search</button>
           <button type="button" className="btn" onClick={actions["io.import"]?.run}><Icon name="csvin" /> Import</button>
+          {!store.phone && <>
           <button type="button" className="btn" onClick={actions["view.purchases"]?.run}><Icon name="usd" /> Purchases</button>
           <button type="button" className="btn" onClick={actions["view.wiki"]?.run}><Icon name="notes" /> Wiki</button>
           {actions["view.forge"] && <button type="button" className="btn" onClick={actions["view.forge"].run}><Icon name="binder" /> Forge</button>}
+          </>}
         </div>
         {offers.length > 0 && (
           <section className="homesec">

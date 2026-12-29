@@ -91,6 +91,7 @@ function AppearanceTab({ actions }: { actions: Actions }) {
           <Picker id="set-theme" label="Theme" value={THEMES.find((id) => actions[id]?.on) ?? ""} onChange={(id) => actions[id]?.run()}
             options={choices(THEMES.map((id): [string, string] => [id, actions[id]?.label ?? id]))} /></div>
         <Check label="Kartotek colors" checked={!!actions["theme.kartotek"]?.on} onChange={() => actions["theme.kartotek"]?.run()} />
+        <p className="note">Theme and colors are kept on this device. Your other devices keep their own.</p>
       </Section>
       <Section title="Card pictures">
         <Check label="Prices on pictures" checked={store.prefs.pricesOnPictures} onChange={(pricesOnPictures) => store.setPrefs({ pricesOnPictures })} />

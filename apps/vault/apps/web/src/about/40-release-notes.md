@@ -1,5 +1,42 @@
 # Release notes
 
+## Quicker scans and more room on the phone
+
+### Quicker scans and fewer wrong foils
+
+- A card is added to the scanned list as soon as its name is read, so you can move on to the next one. Its set and number are read while it stays in view, and the row changes to the right printing by itself. When the card was gone too soon, the row shows **Check printing**.
+- Foil and regular cards are told apart more reliably, also when the camera picture is a little blurred.
+- **Wrong card?** can change a card to foil or regular, and has **Save scan as file**. The Android app now asks where to save the file, and says so when it could not be saved.
+- A card whose name was read with a mistake in it is no longer taken for a card with a shorter name.
+
+### Home screens for Decks and Collections on the phone
+
+- On a phone and in the Android app, **Decks** and **Collection** now open on a home screen with the cover and name of every deck or collection. Scroll through them and tap one to open it.
+- Choose **Grid** or **List** at the top. Decks and Collections each keep their own choice.
+- The button beside the name of an open deck or collection goes back to the home screen. So do the phone's Back button and a second tap on the tab.
+
+### Bigger cards on the phone
+
+- Opening a card on the phone shows its picture across the full width of the screen, with sharper text.
+- The art banner and the second copy of the name are gone. A slim bar with **Back** and the card's name stays at the top while you scroll.
+- Turned sideways, the picture is on the left and the details are beside it.
+
+### Fewer tabs at the bottom on phones
+
+- **Play**, **Trade** and **Proxies** moved from the bottom bar to buttons at the top of the Home screen, next to **Purchases** and **Wiki**. The bottom bar now has Home, Search, Collection, Library, Decks and Scan.
+- Tap **Home** in the bottom bar to go back from any of them.
+
+### Cover cards in the Collections and Decks panels
+
+- **Covers** at the top of the Collections panel and the Decks panel shows each collection's or deck's cover card beside its name. Each panel has its own switch, and both start turned off.
+- Collections can now have a cover card. Right-click a card in a collection and choose **Use as cover card**. Until you choose one, a collection shows its most valuable card.
+- A deck without a cover card or a commander now shows its most valuable card, in the Decks panel, in the deck switcher and on the Notes tab.
+
+### A theme for each device
+
+- **Light**, **Dark** or **System**, and **Kartotek colors**, are now kept on each device instead of following your account. Your phone can be dark while your computer is light.
+- Each device starts with the theme your account had. Change it in the **View** menu, or in **Settings**, **Appearance**.
+
 ## Sign-in needed for every link
 
 - Pictures in the Wiki, custom card pictures, card pictures and set symbols now open only for people who are signed in. Before, anyone with a picture's address could open it.

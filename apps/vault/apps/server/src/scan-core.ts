@@ -87,22 +87,27 @@ export function buildNameIndex(key: string, rows: Iterable<{ name: unknown; flav
 
 /** The closest card name to any of the lines, with a score from 0 to 1. */
 export function bestName(index: NameIndex, lines: string[]): NameMatch | null {
-  const read = lines.flatMap((line) => variants(normalize(line)).filter((text) => text.length >= 3).map((text) => ({ line, text })));
+  // a line with words left out counts for less, so that "Fog Bamk" is Fog Bank and not Fog
+  const read = lines.flatMap((line) => {
+    const whole = normalize(line);
+    return variants(whole).filter((text) => text.length >= 3).map((text) => ({ line, text, share: 0.7 + (0.3 * text.length) / whole.length }));
+  });
   const found = (at: number, score: number, line: string): NameMatch =>
     ({ name: index.full[at]!, score, read: line.trim(), flavor: index.flavor[at] ?? null, language: index.language[at] ?? null });
   // most lines are read without a mistake, and then nothing needs to be compared
-  for (const { line, text } of read) {
-    const at = index.places.get(text);
+  for (const { line, text, share } of read) {
+    const at = share === 1 ? index.places.get(text) : undefined;
     if (at !== undefined) return found(at, 1, line);
   }
   let best: NameMatch | null = null;
   const counts = new Uint16Array(index.normal.length);
-  for (const { line, text } of read) {
+  for (const { line, text, share } of read) {
+    if (best && share <= best.score) continue;
     for (const at of mostShared(index, text, counts, 60)) {
       const name = index.normal[at]!;
       // the difference in length alone already rules many names out
-      if (best && 1 - Math.abs(name.length - text.length) / Math.max(name.length, text.length) <= best.score) continue;
-      const score = similarity(text, name);
+      if (best && share * (1 - Math.abs(name.length - text.length) / Math.max(name.length, text.length)) <= best.score) continue;
+      const score = share * similarity(text, name);
       if (!best || score > best.score) best = found(at, score, line);
     }
   }

@@ -107,6 +107,8 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Mark a deck card Upgrade wanted with the version you want; it stays owned and is listed in the Ownership tab.
 - Right-click or long press a deck (panel or switcher) to open, rename, change the format, send it to the print list (whole deck, missing cards or chosen zones), send, export, delete or leave it, and a card in the Deck list panel for the deck card menu.
 - The Decks panel groups decks by format with each deck's card count and value.
+- On a phone, browse the covers of your decks and collections on a home screen, as a grid or a list.
+- Show cover cards in the Collections and Decks panels, and choose the cover card of any deck or collection.
 - Add cards by typing them (Quick add, such as 2 Sol Ring), from the Add tab's card search with + Main, + Side, + Maybe and + Commander (each showing how many are already in the deck), from card search or from the scanner.
 - Filter the deck's cards with a filter box and the Filters panel.
 - Edit the whole deck as text, checked before it is applied, as one step that can be undone.
@@ -234,7 +236,8 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Admins: first-run setup, and Administration with Accounts, Sign-up, Cards and pictures, Storage and backups, Devices, Security, Server and Activity. Settings set by environment variables are locked and say which variable sets them.
 - Change your password, which signs out your other devices and phones.
 - See the phones signed in to your account in Settings, and remove any of them.
-- Keep theme, panel layout, workspace, card layout, where new cards go, open collection and proxy sheet choices per account. Theme, card layout, list groupings, sorts, scanner settings, the proxy sheet and saved workspaces follow the account to other devices at once.
+- Keep the theme on each device, so a phone can be dark while a computer is light.
+- Keep panel layout, workspace, card layout, where new cards go, open collection and proxy sheet choices per account. Card layout, list groupings, sorts, scanner settings, the proxy sheet and saved workspaces follow the account to other devices at once.
 
 ### Interface
 

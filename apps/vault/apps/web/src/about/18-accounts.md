@@ -22,7 +22,7 @@ The Create account tab is hidden when sign-up is closed. An admin sets sign-up t
 
 ## What accounts share
 
-All accounts on one server share the card database. Each account has its own collections and decks; another account sees them only after you send or share them (see [Sending and sharing](/about/sending-and-sharing)). Each account also keeps its own preferences: theme, Add as foil, target zone, target collection, open collection, panel layout, saved workspaces and the last open deck.
+All accounts on one server share the card database. Each account has its own collections and decks; another account sees them only after you send or share them (see [Sending and sharing](/about/sending-and-sharing)). Each account also keeps its own preferences: Add as foil, target zone, target collection, open collection, panel layout, saved workspaces and the last open deck. The theme belongs to the device, not the account.
 
 Every new account starts with an empty Main collection.
 

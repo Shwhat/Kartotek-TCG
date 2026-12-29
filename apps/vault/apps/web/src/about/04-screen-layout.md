@@ -55,7 +55,7 @@ Commands for one collection, deck, card or trade are where that thing is shown: 
 |---|---|
 | Collection settings..., Rename..., Send..., Sharing..., Export..., Delete or Leave | Right-click menu of a collection in the Collections panel or the collection switcher. Delete collection... and Leave shared collection... ask first. Send collection... and Collection sharing... are the same commands for the open collection |
 | Rename..., Deck settings..., Add deck to collection..., Send..., Sharing..., Export..., Delete or Leave | Right-click menu of a deck in the Decks panel or the deck switcher. Rename deck..., Delete deck..., Leave shared deck..., Send deck... and Deck sharing... are the same commands for the open deck |
-| Copy details..., Change printing..., Move..., Mark for trade or Mark as not for trade, Add to print list, Sell..., Keep only 1, Remove | Right-click menu of a collection card; Move selected..., Remove selected... and Keep only 1 also act on the selected cards (see [Collections](/about/collections)) |
+| Copy details..., Change printing..., Move..., Mark for trade or Mark as not for trade, Add to print list, Sell..., Use as cover card or Stop using as cover card, Keep only 1, Remove | Right-click menu of a collection card; Move selected..., Remove selected... and Keep only 1 also act on the selected cards (see [Collections](/about/collections)) |
 | Link copies..., Link owned copies, Tags..., Move to a zone, Remove from deck | Right-click menu of a deck card |
 | All zones, Commander, Main deck, Sideboard, Maybeboard (Switch zone for new cards) | The zone buttons above the deck's cards and in the Deck list panel, Z, ZONE in the status bar |
 | Grid layout, Binder layout, List layout (Grid, Binder, List) | The collection header, B |
@@ -112,7 +112,7 @@ Click a row to select it; its details appear in the Card panel. Up and Down sele
 
 Each mode tab opens where it was left: Search keeps its search, filters, sort, view and scroll position; Collection its collection, view, filters, sort, selected cards and scroll position; Decks its deck, zone, view and scroll position; Trade the trade being built; Proxies Print, Card maker or Custom sets and the card or set chosen; Purchases the part shown (Summary, History or an entry), History's find box, filters, sort and selected rows, and the scroll position; Wiki its open page, search and folded pages, and each Notes tab its open page; Administration its section. A card page opened from a tab belongs to that tab, so another tab never shows it and Back returns to the tab's list where it was.
 
-Pressing a tab's button while that tab is already shown goes back to its first screen: its card page closes and what it was showing is cleared. On a phone, the bottom bar, the Home buttons and the Menu work the same way. What each tab shows is kept while ManaWorks Vault is open (and while the app is in the background on a phone); signing out clears it. A purchase entry deleted on another device while Purchases was closed opens History in its place.
+Pressing a tab's button while that tab is already shown goes back to its first screen: its card page closes and what it was showing is cleared. On a phone, the bottom bar, the Home buttons and the Menu work the same way, and the first screen of Collection and Decks is the home screen with every cover. What each tab shows is kept while ManaWorks Vault is open (and while the app is in the background on a phone); signing out clears it. A purchase entry deleted on another device while Purchases was closed opens History in its place.
 
 ## Card page
 
@@ -130,7 +130,7 @@ The card page shows one card in full. It opens from **Card page** in a right-cli
 - **Found in**: every sealed product and precon the printing can come from, grouped by product type, with the finishes it comes in. A precon makes a new deck from its decklist; another product searches for the cards it holds (`in:`).
 - A round actions button at the bottom right: **Add to name...** (where cards go, opening the printing chooser), Add as proxy, Add to wishlist and Scan cards.
 
-On a phone and in the Android app, the card page shows the card's full image and the same sections as the Card panel in place of the tabs: Card, Format legality, Printed text and leadership, Rulings, Versions, Printing, Store prices, Price history, Found in, Prices and Owned. Tap a heading to open or close it. Choosing a printing under Versions opens that printing's page.
+On a phone and in the Android app, the card page has a slim bar with **Back** and the card's name in place of the banner, then the card's picture as large as the screen allows. Turned sideways, the picture is on the left and the details are beside it. Below the picture are the type line and the same sections as the Card panel in place of the tabs: Card, Format legality, Printed text and leadership, Rulings, Versions, Printing, Store prices, Price history, Found in, Prices and Owned. Tap a heading to open or close it. Choosing a printing under Versions opens that printing's page.
 
 ## Panels
 
@@ -198,7 +198,8 @@ Below 900 pixels wide, and always in the Android app, the title bar, menus, mode
 
 - A top bar with the deck name, "Card", "Scan" or "ManaWorks Vault", in the Android app the sync button (see [Android app](/about/android-app)), **Filters** in the collection, deck and trade views, **Trades** with a count when trades wait for your answer, an **Inbox** button with a count when offers are waiting, and the **Menu** button at the top right.
 - The current view, filling the screen. Phones open on Home. The card search adds a **Filters** button under the search box.
-- A bottom tab bar: **Home**, **Search**, **Collection**, **Decks**, **Play**, **Trade**, **Proxies** and **Scan**. Search is card search. Decks shows the open deck, with the deck switcher at the top. Play opens the [solo game](/about/play). Scan opens the camera scanner in place of the view (see [Scanning cards](/about/scanning-cards)). Purchases and Wiki open from their buttons on Home and from the View section of the Menu.
+- A bottom tab bar: **Home**, **Search**, **Collection**, **Library**, **Decks** and **Scan**. Search is card search. Decks shows the open deck, with the deck switcher at the top. Scan opens the camera scanner in place of the view (see [Scanning cards](/about/scanning-cards)).
+- Buttons at the top of **Home** open the other parts: **Play** (the [solo game](/about/play)), **Trade**, **Proxies**, **Purchases**, **Wiki** and, in a browser, **Forge**. The Home tab stays highlighted while one of them is open, and tapping it goes back to Home.
 - Tapping a card opens its card page (except while picking rows).
 - **Menu** opens a sheet with one section per menu (File, View, Help). Tapping a section opens it. The last section, **Account**, is open and holds Inbox, Settings, Administration (admins only) and Sign out; the Android app adds Sync now, Notifications and Check for updates. Commands that cannot be used right now are grayed out.
 - Sheets that slide up from the bottom: **Filters**, **Menu** and the scanned list in the scanner. Close a sheet with **Close**, by tapping outside it, or with Esc.

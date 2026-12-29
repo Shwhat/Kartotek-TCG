@@ -105,6 +105,10 @@ export type Collection = Sharing & {
   tradeCount: number;
   value: { usd: number; eur: number; unpricedUsd: number; unpricedEur: number };
   progress: { owned: number; total: number } | null;
+  /** The chosen cover card, while the collection holds it. */
+  coverCardId?: string | null;
+  /** The cover card's picture, or else the most valuable card's. */
+  coverImage?: string | null;
   /** When anything in the collection last changed. */
   updatedAt?: string;
   createdAt?: string;
@@ -179,7 +183,7 @@ export type Deck = Partial<Sharing> & {
   cover_card_id?: string | null;
   /** The commander names, joined with " + ". */
   commander?: string | null;
-  /** The cover card's picture, or else the first commander's. */
+  /** The cover card's picture, or else the first commander's, or else the most valuable card's. */
   image_url?: string | null;
 };
 

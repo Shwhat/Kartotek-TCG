@@ -1,6 +1,6 @@
 # Proxies and the card maker
 
-The Proxies view prints proxies of any card and makes custom cards. Open it with the **Proxies** tab (key 5), or the Proxies tab on a phone. It has three tabs: **Print**, **Card maker** and **Custom sets**.
+The Proxies view prints proxies of any card and makes custom cards. Open it with the **Proxies** tab (key 5), or the **Proxies** button on the Home screen of a phone. It has three tabs: **Print**, **Card maker** and **Custom sets**.
 
 ## The print list
 

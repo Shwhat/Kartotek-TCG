@@ -32,7 +32,7 @@ A phone that is signed out shows the first-run screen again.
 
 The Physical Library tab is also available on Android. Its reads and edits require a server connection and completed inventory sync; your own roles, changed codes and locations are not cached for offline access. Sealed inventory also requires a connection and completed inventory sync. Other existing offline collection and deck features remain available.
 
-The app always uses the phone layout described in [Screen layout](/about/screen-layout): the Home, Search, Collection, Library, Decks, Trade and Scan tabs, the Menu at the top right, card pages, sheets and large touch targets. A long press on a card opens its menu.
+The app always uses the phone layout described in [Screen layout](/about/screen-layout): the Home, Search, Collection, Library, Decks and Scan tabs, buttons on Home for Play, Trade, Proxies, Purchases and Wiki, the Menu at the top right, card pages, sheets and large touch targets. A long press on a card opens its menu.
 
 | Phone feature | What it does |
 |---|---|
@@ -42,7 +42,7 @@ The app always uses the phone layout described in [Screen layout](/about/screen-
 | Trades | Work online only: trades are saved on the server |
 | Card images | Load from the server (its saved pictures, or Scryfall's through it) and are kept by the phone as they are viewed. With a plain http server the app reads them itself, because Android's web view refuses them, and keeps up to 200 MB until you sign out |
 | Card page | Shows the card's image and the same sections as the desktop Card panel, from Format legality to Owned; see [Screen layout](/about/screen-layout) |
-| Opening a collection or deck | In a switcher one tap opens it. In the Collection and Decks screens one tap in a list opens it; in the Search screen and elsewhere one tap picks it as where new cards go and a double tap opens it |
+| Opening a collection or deck | The Collection and Decks tabs start on a home screen of covers, where one tap opens one. In a switcher one tap opens it. In the Collection and Decks screens one tap in a list opens it; in the Search screen and elsewhere one tap picks it as where new cards go and a double tap opens it |
 | Suggestions | Card names come from the card list on the phone and the other lists from the copy kept the first time suggestions are used online, so they also work without a connection |
 | Symbols window | Opens as a sheet at the bottom of the screen in the card maker |
 | Purchases | A Purchases button on Home and Purchases view in the Menu. Without a connection the history and summary show from the last copy; changes need a connection |

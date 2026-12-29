@@ -169,6 +169,7 @@ function useAppFeatures(store: Store, actions: Record<string, Action>) {
         else if (current.scannerOpen) current.setScannerOpen(false);
         else if (current.view === "about") current.closeAbout();
         else if (current.view === "settings") current.closeSettings();
+        else if ((current.view === "collection" || current.view === "deck") && !current.itemHomes[current.view]) current.showItemHome(current.view);
         else if (current.view !== "home") current.setView("home");
         else return false;
         return true;

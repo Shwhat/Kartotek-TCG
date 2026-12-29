@@ -36,7 +36,8 @@ try {
     const page = await who.newPage();
     page.setDefaultTimeout(10_000);
     await page.goto('/');
-    await page.locator('#ptabs').getByRole('button', { name: 'Trade', exact: true }).click();
+    await page.locator('#ptabs').getByRole('button', { name: 'Home', exact: true }).click();
+    await page.locator('.homeparts').getByRole('button', { name: 'Trade', exact: true }).click();
     return page;
   };
   const shot = async (page, name) => { if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/${name}.png` }); };

@@ -452,6 +452,10 @@ dialog::backdrop{background:rgba(20,28,40,.35)}
 .colline .meter{flex:1}
 .colline.sub{margin:0}
 .colline .cnt{margin-left:0}
+/* with covers on, a panel row has its cover card at the left and its lines beside it */
+.colitem.covers{position:relative;min-height:71px;padding-left:62px;justify-content:center}
+.navcover{position:absolute;left:10px;top:5px;width:44px;height:61px;border-radius:3px;object-fit:cover;border:1px solid var(--line2)}
+.navcover.none{background:var(--panel)}
 .deckprofile{display:flex;align-items:center;flex-wrap:wrap;gap:3px;white-space:normal}
 .deckcolors{display:inline-flex;align-items:center;gap:2px}
 .decktheme,.deckbracket{font-size:10px}
@@ -629,6 +633,9 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .hometile:disabled{cursor:default}
 .homeacts{margin:12px 0;flex-wrap:wrap}
 .homeacts .btn{display:inline-flex;align-items:center;gap:6px}
+.homeparts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.homeparts .homepart{flex:1 1 30%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:68px;font-size:13px}
+.homepart .ico{width:26px;height:26px}
 .homesec{margin-top:14px}
 .homesec h4{margin:0 0 6px}
 .homecolumns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
@@ -663,6 +670,18 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .cpback{position:relative;z-index:1;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:22px;cursor:pointer}
 .cpartname{position:relative;z-index:1;margin:8px 10px;font-size:20px;font-weight:600;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cpbody{padding:12px 12px 90px}
+/* the phone's card page: one slim bar, then the picture as wide as the screen while all of it still fits */
+.cptop{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:2px 12px 2px 4px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.cptop h2{margin:0;min-width:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cptop .cpback{flex:none;width:44px;height:44px;background:none;color:inherit}
+.cpfit{container-type:size;padding:0}
+.cpfit .cardpanel{padding:8px 8px 90px}
+.cpfit .cardimg{width:min(100%,max(250px,calc((100cqh - 16px)*488/680)));max-width:none;aspect-ratio:488/680;border-radius:4.75%/3.41%}
+.cpfit .cptype{padding:0 4px 6px;font-size:15px}
+@container (min-width:600px) and (orientation:landscape){
+  .cpfit .cardpanel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+  .cpfit .cardimg{width:max(250px,min(50cqw,calc((100cqh - 16px)*488/680)));margin:0}
+}
 .cphead{display:flex;justify-content:space-between;gap:10px}
 .cphead h2{margin:0;font-size:20px}
 .cptype{font-weight:600;margin-top:2px}
@@ -1837,8 +1856,34 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .scandoubt{margin:0;padding:0 12px 10px;color:#e8ecf2}
 .scanpicker>.scandoubt:first-child{padding-top:12px}
 .scanphoto{flex:none;height:56px;border-radius:4px}
-.scanpickfoot{display:flex;justify-content:flex-end;padding:0 10px 12px}
+.scanpickfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 10px 12px}
 .scanmisses{margin:0;color:#c3cbd6}
 .scanmissrow{display:flex;gap:8px}
 .scanpicker .btn,.scansettings .btn{background:#22272e;border-color:#3a424d;color:#e8ecf2}
 .scanpickhead .btn{flex:none}
+
+/* phone home screens of Collections and Decks */
+.itemhome{display:flex;flex-direction:column;min-height:0}
+.ihbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--line2);flex:none}
+.phone .ihbar .seg{flex:none}
+.ihbar .seg button{min-height:38px;padding:3px 12px}
+.ihbar .picker{flex:1;min-width:0}
+.ihitems{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.ihitems.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 12px;padding:12px;align-content:start}
+.ihitems.grid>.empty,.ihitems.grid>.emptynote{grid-column:1 / -1}
+.ihitem{display:flex;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-touch-callout:none;user-select:none}
+.grid>.ihitem{flex-direction:column;gap:6px}
+.ihitems.list>.ihitem{width:100%;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line2)}
+.ihcover{display:block;width:100%;aspect-ratio:488/680;object-fit:cover;border-radius:5%/3.6%;background:var(--panel)}
+.ihitems.list .ihcover{width:58px;flex:none}
+.ihcover.none{display:flex;align-items:center;justify-content:center;border:1px solid var(--line2)}
+.ihcover.none .ico{width:36px;height:36px;opacity:.6}
+.ihitems.list .ihcover.none .ico{width:24px;height:24px}
+.ihcover.several{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:3px;overflow:hidden;background:none}
+.ihcover.several img{width:100%;height:100%;object-fit:cover;border-radius:5%/3.6%}
+.ihtext{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.grid>.ihitem .ihtext{flex:none}
+.ihtext b{font-size:14px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ihmarks{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.homeback{flex:none;display:inline-flex;align-items:center}
+.phone .colhead .homeback+.switcher{flex:1 1 0;min-width:0}

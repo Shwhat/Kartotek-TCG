@@ -52,7 +52,7 @@ The cards marked for trade are what the **You give** search of a trade shows, wh
 
 ## The trade view
 
-Press **4**, click the **Trade** tab, or tap **Trade** in the phone's bottom bar. The header holds:
+Press **4**, click the **Trade** tab, or tap **Trade** on the phone's Home screen. The header holds:
 
 | Item | Use |
 |---|---|
