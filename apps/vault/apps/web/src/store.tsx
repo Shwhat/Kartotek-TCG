@@ -9,7 +9,7 @@ import { askWishlists, type WishAsk } from "./components/WishlistAsk";
 import { type TradeTab, useTradeState } from "./trade-state";
 import { useProxyState } from "./proxy-state";
 import { isApp } from "./android/platform";
-import { applyTheme, type Prefs, samePrefs, savePrefs } from "./prefs";
+import { applyTheme, type Prefs, samePrefs, saveDeviceTheme, savePrefs, watchDeviceTheme } from "./prefs";
 import { startPolling } from "./polling";
 import type { Downloads } from "./downloads";
 import { forcePasswordChange } from "./views/AdminView";
@@ -162,12 +162,14 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       const delta = typeof change === "function" ? change(current) : change;
       if (Object.entries(delta).every(([key, value]) => samePrefs(current[key as keyof Prefs], value))) return current;
       const next = { ...current, ...delta };
+      if (delta.theme) saveDeviceTheme(delta.theme);
       savePrefs(next, "lastDeckId" in delta || "openCollection" in delta || "targetCollection" in delta || "addTo" in delta || "recent" in delta);
       return next;
     });
   }, []);
 
   useEffect(() => applyTheme(prefs.theme), [prefs.theme]);
+  useEffect(() => watchDeviceTheme((theme) => adoptPrefs({ theme })), [adoptPrefs]);
 
   // ---------- server: its name, first-run setup and picture downloads ----------
   const [serverName, setServerName] = useState("");

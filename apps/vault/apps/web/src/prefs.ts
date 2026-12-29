@@ -1,4 +1,4 @@
-// ---------- preferences: saved per user on the server ----------
+// ---------- preferences: saved per user on the server, except the theme, which each device keeps for itself ----------
 import { type CardLayoutPrefs, defaultCardLayout, readCardLayout, readPricesOnPictures } from "./card-layout";
 import { request, APP_VERSION } from "./api";
 import { isApp } from "./android/platform";
@@ -16,11 +16,31 @@ export type ThemeMode = "light" | "dark" | "system";
 export const themeParts = (theme: Theme) => ({ mode: theme.replace("plain-", "") as ThemeMode, kartotek: !theme.startsWith("plain-") });
 export const themeOf = (mode: ThemeMode, kartotek: boolean): Theme => kartotek ? mode : `plain-${mode}`;
 
+const DEVICE_THEME = "kartotek.theme";
+const readTheme = (value: unknown) => THEMES.find((item) => item === value) ?? null;
+/** The theme chosen on this device, or null before there is one. */
+export function deviceTheme(): Theme | null {
+  try { return readTheme(window.localStorage.getItem(DEVICE_THEME)); } catch { return null; }
+}
+export function saveDeviceTheme(theme: Theme) {
+  try { window.localStorage.setItem(DEVICE_THEME, theme); } catch { /* storage blocked: kept for this visit only */ }
+}
+/** Tells other pages open in the same browser about a new theme. */
+export function watchDeviceTheme(change: (theme: Theme) => void) {
+  const listener = (event: StorageEvent) => {
+    const theme = event.key === DEVICE_THEME ? readTheme(event.newValue) : null;
+    if (theme) change(theme);
+  };
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}
+
 export type Prefs = {
   libraryTracking: boolean;
   libraryLayout: CollectionLayout;
   libraryLayoutPhone: CollectionLayout;
   librarySize: GridSize;
+  /** Kept on each device. The account still holds the theme from before that, as the start for a device without one. */
   theme: Theme;
   /** The store every price comes from (0.21.0); a store with no price falls back to TCGplayer, Scryfall, Card Kingdom and CardSphere. */
   mainPriceSource: "tcgplayer" | "cardkingdom" | "cardsphere" | "scryfall";
@@ -147,7 +167,7 @@ export function mergePrefs(saved: unknown): Prefs {
     libraryLayout: layoutOf(value.libraryLayout, "grid"),
     libraryLayoutPhone: layoutOf(value.libraryLayoutPhone, layoutOf(value.libraryLayout, "grid")),
     librarySize: value.librarySize === "s" || value.librarySize === "l" ? value.librarySize : "m",
-    theme: THEMES.find((item) => item === value.theme) ?? "light",
+    theme: readTheme(value.theme) ?? "light",
     mainPriceSource: (["tcgplayer", "cardkingdom", "cardsphere", "scryfall"] as const).find((item) => item === value.mainPriceSource) ?? "tcgplayer",
     showBuylist: value.showBuylist === true,
     foil: value.foil === true,
@@ -228,10 +248,20 @@ const layoutOf = (value: unknown, fallback: CollectionLayout): CollectionLayout 
 const switchSortOf = (value: unknown, allowed: SwitchSort[]): SwitchSort => allowed.find((item) => item === value) ?? "recent";
 
 export async function loadPrefs(): Promise<Prefs> {
-  const prefs = mergePrefs(await request<unknown>("/api/prefs"));
-  if (!prefsPending()) saved = JSON.stringify(prefs);
+  const answer = await request<unknown>("/api/prefs");
+  const prefs = mergePrefs(answer);
+  accountTheme = prefs.theme;
+  if (!prefsPending()) saved = accountBody(prefs);
+  const chosen = deviceTheme();
+  if (chosen) return { ...prefs, theme: chosen };
+  // the first visit on this device starts with the account's theme and keeps it from then on
+  if (readTheme((answer as Partial<Prefs> | null)?.theme)) saveDeviceTheme(prefs.theme);
   return prefs;
 }
+
+/** The account's own theme, sent back unchanged so a choice on this device stays on this device. */
+let accountTheme: Theme = "light";
+const accountBody = (prefs: Prefs) => JSON.stringify({ ...prefs, theme: accountTheme });
 
 let timer: number | undefined;
 let pending: Prefs | null = null;
@@ -256,7 +286,7 @@ export async function flushPrefs(): Promise<void> {
   writing = (async () => {
     while (pending) {
       const prefs = pending;
-      const body = JSON.stringify(prefs);
+      const body = accountBody(prefs);
       pending = null;
       if (body === saved) continue;
       try {
@@ -287,11 +317,11 @@ export async function savePrefsNow(prefs: Prefs): Promise<void> {
 // a change still waiting when the page is left or reloaded is sent at once
 if (typeof window !== "undefined") {
   window.addEventListener("pagehide", () => {
-    if (!pending || isApp() || JSON.stringify(pending) === saved) return;
+    if (!pending || isApp() || accountBody(pending) === saved) return;
     window.clearTimeout(timer);
     void fetch("/api/prefs", {
       method: "PUT", keepalive: true, credentials: "same-origin",
-      headers: { "content-type": "application/json", "x-mana-vault": "1" }, body: JSON.stringify(pending),
+      headers: { "content-type": "application/json", "x-mana-vault": "1" }, body: accountBody(pending),
     }).catch((reason) => console.error("Could not save preferences before leaving", reason));
     pending = null;
   });

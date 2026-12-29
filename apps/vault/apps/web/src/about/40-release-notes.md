@@ -1,5 +1,10 @@
 # Release notes
 
+## A theme for each device
+
+- **Light**, **Dark** or **System**, and **Kartotek colors**, are now kept on each device instead of following your account. Your phone can be dark while your computer is light.
+- Each device starts with the theme your account had. Change it in the **View** menu, or in **Settings**, **Appearance**.
+
 ## Sign-in needed for every link
 
 - Pictures in the Wiki, custom card pictures, card pictures and set symbols now open only for people who are signed in. Before, anyone with a picture's address could open it.

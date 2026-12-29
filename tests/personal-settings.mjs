@@ -102,8 +102,54 @@ try {
   await tab('Library');
   await page.getByLabel('Show where cards are stored').check();
   await capture(page, 'library-bar');
-  const kept = (value) => value.pricesOnPictures && value.mainPriceSource === 'cardkingdom' && value.searchAllPrintings && value.proxySheet?.paper === 'a4' && value.libraryTracking && value.theme === 'plain-light';
+  const kept = (value) => value.pricesOnPictures && value.mainPriceSource === 'cardkingdom' && value.searchAllPrintings && value.proxySheet?.paper === 'a4' && value.libraryTracking;
   await until(async () => kept(await prefs(admin)), 'the choices are saved');
+
+  // the theme stays on this device: a second page here follows it, another device of the same account does not
+  const look = (on) => on.evaluate(() => `${document.documentElement.dataset.style ?? 'kartotek'} ${document.documentElement.dataset.theme}`);
+  const choose = async (on, id) => { await on.locator('[data-menu=View]').click(); await inMenu(on, id).click(); };
+  assert.equal(await look(page), 'plain light');
+  assert.notEqual((await prefs(admin)).theme, 'plain-light');
+  const device = await browser.newContext({ baseURL, viewport: { width: 1400, height: 900 } });
+  const signin = await device.request.post('/api/login', { headers: { 'x-mana-vault': '1' }, data: { name: 'keeper', password: 'synthetic test' } });
+  assert.ok(signin.ok(), await signin.text());
+  // an account that already had a theme starts a new device with it
+  const before = await prefs(admin);
+  const old = await device.request.put('/api/prefs', { headers: { 'x-mana-vault': '1' }, data: { ...before, theme: 'dark' } });
+  assert.ok(old.ok(), await old.text());
+  const second = await device.newPage();
+  second.on('pageerror', (error) => failures.push(error.message));
+  await second.goto('/app/collection');
+  await second.locator('#acct').waitFor();
+  assert.equal(await look(second), 'kartotek dark');
+  assert.equal(await look(page), 'plain light', 'the first device keeps its theme');
+  await choose(second, 'theme.kartotek');
+  await until(async () => await look(second) === 'plain dark', 'the second device changes');
+  // a setting that does follow the account makes the first device load the preferences again
+  const refreshed = page.waitForResponse((response) => response.url().endsWith('/api/prefs') && response.request().method() === 'GET');
+  await choose(second, 'prices.pictures');
+  await until(async () => !(await prefs(admin)).pricesOnPictures, 'the shared setting is saved');
+  assert.equal((await prefs(admin)).theme, 'dark', 'the account theme is not overwritten');
+  await (await refreshed).finished();
+  await page.waitForTimeout(300);
+  assert.equal(await look(page), 'plain light', 'a live update leaves the theme alone');
+  const twin = await admin.context.newPage();
+  await twin.goto('/app/collection');
+  await twin.locator('#acct').waitFor();
+  assert.equal(await look(twin), 'plain light');
+  await choose(twin, 'theme.dark');
+  await until(async () => await look(page) === 'plain dark', 'pages in the same browser follow each other');
+  await twin.reload();
+  await twin.locator('#acct').waitFor();
+  assert.equal(await look(twin), 'plain dark', 'the theme is there after a reload');
+  assert.equal(await look(second), 'plain dark');
+  await choose(twin, 'theme.light');
+  await until(async () => await look(page) === 'plain light', 'back to light');
+  assert.equal(await look(second), 'plain dark', 'the second device stays dark');
+  await twin.close();
+  await device.close();
+  await choose(page, 'prices.pictures');
+  await until(async () => (await prefs(admin)).pricesOnPictures, 'prices on pictures are back on');
 
   // the View menu changes the same setting
   await tab('Collection');

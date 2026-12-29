@@ -234,7 +234,8 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Admins: first-run setup, and Administration with Accounts, Sign-up, Cards and pictures, Storage and backups, Devices, Security, Server and Activity. Settings set by environment variables are locked and say which variable sets them.
 - Change your password, which signs out your other devices and phones.
 - See the phones signed in to your account in Settings, and remove any of them.
-- Keep theme, panel layout, workspace, card layout, where new cards go, open collection and proxy sheet choices per account. Theme, card layout, list groupings, sorts, scanner settings, the proxy sheet and saved workspaces follow the account to other devices at once.
+- Keep the theme on each device, so a phone can be dark while a computer is light.
+- Keep panel layout, workspace, card layout, where new cards go, open collection and proxy sheet choices per account. Card layout, list groupings, sorts, scanner settings, the proxy sheet and saved workspaces follow the account to other devices at once.
 
 ### Interface
 

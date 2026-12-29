@@ -16,10 +16,10 @@ type ChangeEvent = { areas: ChangeArea[]; by: number; at: number; opening?: Open
 /** Sent on the window when purchases changed elsewhere, so the Purchases view loads its list and entry again. */
 export const PURCHASES_CHANGED = "mana-vault:purchases-changed";
 
-/** Preferences that follow the account from device to device; where each device is working (open deck, target) does not. */
+/** Preferences that follow the account from device to device; the theme and where each device is working (open deck, target) do not. */
 const SHARED_PREFS: Array<keyof Prefs> = [
   "libraryTracking", "libraryLayout", "libraryLayoutPhone", "librarySize",
-  "theme", "cardLayout", "pricesOnPictures", "listGroups", "searchSort", "searchAllPrintings", "searchVisibility", "proxySheet", "workspaces",
+  "cardLayout", "pricesOnPictures", "listGroups", "searchSort", "searchAllPrintings", "searchVisibility", "proxySheet", "workspaces",
   "scanVibrate", "scanFoil", "scanQuick", "scanSounds", "scanSets", "scanIgnorePromos", "scanProxy", "scanCondition", "scanLanguage", "scanShowTotal", "scanShowOwned",
 ];
 

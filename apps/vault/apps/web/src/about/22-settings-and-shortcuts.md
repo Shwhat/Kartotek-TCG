@@ -2,7 +2,7 @@
 
 ## The Settings page
 
-**Settings...** in the account menu (your user name at the top right, or Menu on the phone) holds your own settings. They apply to your account only. Settings for the whole server are in [Administration](/about/administration), which only admins see.
+**Settings...** in the account menu (your user name at the top right, or Menu on the phone) holds your own settings. They apply to your account only, and the theme only to the device you are on. Settings for the whole server are in [Administration](/about/administration), which only admins see.
 
 | Page | What is on it |
 |---|---|
@@ -14,12 +14,12 @@ The View menu changes the same theme, price and card layout settings. What only 
 
 ## Preferences
 
-Preferences are saved for your account on the server and follow you to every browser and device. Theme, card layout, list groupings, sorts, Show every printing, scanner settings, the proxy sheet and saved workspaces also change at once on the other pages and devices open for your account; where each device is working (the open collection or deck and where new cards go) stays its own until it is reloaded. The scanned list is kept on each device (see [Scanning cards](/about/scanning-cards)).
+Preferences are saved for your account on the server and follow you to every browser and device, except the theme. Light, Dark or System and Kartotek colors are kept on each device, so your phone can be dark while your computer is light. Card layout, list groupings, sorts, Show every printing, scanner settings, the proxy sheet and saved workspaces also change at once on the other pages and devices open for your account; where each device is working (the open collection or deck and where new cards go) stays its own until it is reloaded. The scanned list is kept on each device (see [Scanning cards](/about/scanning-cards)).
 
 | Setting | Choices | Default | Where to change it |
 |---|---|---|---|
-| Theme | Light, Dark, System. System follows your device between light and dark. | Light | View menu, phone Menu, Settings, Appearance |
-| Kartotek colors | On: brown and brass. Off: white, gray and blue. Works with every theme. | On | View menu, phone Menu, Settings, Appearance |
+| Theme | Light, Dark, System. System follows your device between light and dark. Kept on each device. | Light | View menu, phone Menu, Settings, Appearance |
+| Kartotek colors | On: brown and brass. Off: white, gray and blue. Works with every theme. Kept on each device. | On | View menu, phone Menu, Settings, Appearance |
 | Show where cards are stored | On, Off | Off | The bar on the Library tab. Turning it off keeps the saved places |
 | Order and filing codes of roles | Category/role display order and independently editable filing codes | Initial 50-node taxonomy | Sharing and filing codes on the Library tab; saved per collection |
 | Library sharing | On, Off | Off | Sharing and filing codes on the Library tab; only the collection owner can change sharing |
