@@ -9,6 +9,8 @@ import {
 } from "./types";
 
 export type TradeSide = "give" | "get";
+/** The tabs of the Trade view on a phone. */
+export type TradeTab = TradeSide | "summary";
 export type TradeStatus = "open" | "done" | "cancelled";
 /** One line of a trade: a printing in a finish, condition and language, a count, and a price when it was changed by hand. */
 export type TradeLine = PriceFields & {

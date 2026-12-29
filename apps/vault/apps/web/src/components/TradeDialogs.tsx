@@ -14,7 +14,7 @@ const defaultReceiver = (store: Store) => {
 export function newTradeDialog(store: Store) {
   dialog("New trade", [["name", "Name", `Trade ${new Date().toLocaleDateString()}`]], async (values) => {
     if (!String(values.name).trim()) { store.flash("Give the trade a name", "err"); return false; }
-    await store.newTrade(String(values.name).trim());
+    if (await store.newTrade(String(values.name).trim())) store.setTradeTab("give");
   }, "Start trade");
 }
 

@@ -185,6 +185,8 @@ try {
 
   // the phone layout
   await page.setViewportSize({ width: 390, height: 844 });
+  // the page chooser shows as soon as the window is narrow, a moment before the phone layout replaces the page
+  await page.locator('#app.phone').waitFor();
   await view.getByRole('button', { name: /^Administration page:/ }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page fits a phone');
   await capture('phone');
