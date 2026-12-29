@@ -7,6 +7,7 @@ Everything ManaWorks Vault stores is in one SQLite database file, mana-vault.sql
 - the card database, including custom cards and custom sets with their pictures, and the mana symbols downloaded for the card maker
 - every account's print list
 - every account's collections, decks, shares and offers
+- the notes pages, with their pictures and uploaded documents
 - accounts (with passwords stored only as salted hashes), sessions, phone device sign-ins (stored only as hashes) and per-account preferences
 - the ids of changes already received from phones, for 30 days, so a change sent twice is applied once
 - server settings, invite codes, the activity list, the full Scryfall record of every card, Art and Oracle tags and price history
@@ -34,9 +35,9 @@ Card pictures downloaded to the server are kept in the picture folder: by defaul
 | Art library | Every picture you added to the art library, with its name (backups made with 0.15.0 and later). A restore keeps pictures other accounts added |
 | Card back | The card back you uploaded for printing, if any (backups made with 0.15.0 and later) |
 | Purchase history | Every entry with its lines, openings, their cards, sales, sealed values, place, who paid shipping and receipt (backups made with 0.16.0 and later). On restore each place is matched to the server's places by name, and added when it is new |
-| Notes | The notes pages of your own decks and collections and your pages in My pages, with their versions and pictures, your pins and your templates (backups made with 0.22.0 and later). A restore replaces your pages in My pages and your templates, and puts the pages back on the restored decks and collections. Restoring an older backup makes each deck's top page from its description |
+| Notes | The notes pages of your own decks and collections and your pages in My pages, with their versions and pictures, your pins and your templates (backups made with 0.22.0 and later). Uploaded documents are not included. A restore replaces your pages in My pages and your templates, and puts the pages back on the restored decks and collections. Restoring an older backup makes each deck's top page from its description |
 
-A backup does not contain collections or decks shared with you by others, accounts, preferences, prices, deck history, trades, the trade binder link, the print list or the full card database. Prices return with the next card database update.
+A backup does not contain documents uploaded to the Wiki, collections or decks shared with you by others, accounts, preferences, prices, deck history, trades, the trade binder link, the print list or the full card database. Prices return with the next card database update.
 
 ## Restoring a backup
 
