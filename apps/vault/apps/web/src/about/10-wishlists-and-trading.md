@@ -68,13 +68,13 @@ Press **4**, click the **Trade** tab, or tap **Trade** in the phone's bottom bar
 
 ### On a phone
 
-On a phone and in the Android app, each person has a tab that fills the screen with cards to browse and pick:
+On a phone and in the Android app, each person has a tab that fills the screen with cards to browse and select:
 
 | Tab | Holds |
 |---|---|
 | You give | The search of your cards, with **+ Give** |
 | They give | The search for the cards you get, with **+ Get**. For a trade with another account the tab has that account's name |
-| Summary | The cards picked on both sides with their counts and prices, the balance, New..., Rename..., Cancel and Delete..., completing, sending and sharing, wishlist matches and trade binders |
+| Summary | The cards selected on both sides with their counts and prices, the balance, New..., Rename..., Cancel and Delete..., completing, sending and sharing, wishlist matches and trade binders |
 
 The first two tabs show the number of cards and their value. Each tab keeps its search and its place in the cards while you switch. A trade with another account, and a done or cancelled trade, opens on **Summary**.
 
