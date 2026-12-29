@@ -16,6 +16,20 @@ type Ruling = { date: string; text: string };
 /** Scryfall's art crop sits beside the normal image under the same address. */
 const artOf = (url: string | null) => (url && url.includes("/normal/") ? url.replace("/normal/", "/art_crop/") : url);
 
+/** The card's picture on a phone, as large as the screen allows. The sharper size takes over once it has loaded; without it the first one stays. */
+function CardPicture({ url, name }: { url: string; name: string }) {
+  const [src, setSrc] = useState(url);
+  useEffect(() => {
+    setSrc(url);
+    if (!url.includes("/normal/")) return;
+    const large = new Image();
+    large.onload = () => setSrc(large.src);
+    large.src = url.replace("/normal/", "/large/");
+    return () => { large.onload = null; };
+  }, [url]);
+  return <img className="cardimg" src={src} alt={name} />;
+}
+
 export function CardPage({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
   const phone = usePhone();
@@ -44,20 +58,33 @@ export function CardPage({ actions }: { actions: Record<string, Action> }) {
   ];
   return (
     <div className="view cardpage" id="view-card">
-      <div className="cpart" style={artOf(card.image_url) ? { backgroundImage: `url("${artOf(card.image_url)}")` } : undefined}>
-        <button type="button" className="cpback" aria-label="Back" onClick={close}>←</button>
-        <span className="cpartname">{card.name}</span>
-      </div>
-      <div className="list cpbody">
-        <div className="cphead">
-          <div><h2>{card.name}</h2><div className="cptype">{card.type_line}</div></div>
-          <div className="cpright"><span className="mana">{card.mana_cost ? <SymbolText text={card.mana_cost} /> : null}</span>{card.power != null && <b className="cppt">{card.power}/{card.toughness}</b>}</div>
+      {phone ? <>
+        <div className="cptop">
+          <button type="button" className="cpback" aria-label="Back" onClick={close}>←</button>
+          <h2>{card.name}</h2>
         </div>
-        {phone ? <div className="cardpanel">
-          {card.image_url && <img className="cardimg" src={card.image_url} alt={card.name} />}
-          <CardSections key={card.id} card={card} onVersion={store.setCardPage} />
-        </div> : <CardTabs key={card.id} card={card} />}
-      </div>
+        <div className="list cpbody cpfit">
+          <div className="cardpanel">
+            {card.image_url && <CardPicture key={card.id} url={card.image_url} name={card.name} />}
+            <div>
+              <div className="cptype">{card.type_line}</div>
+              <CardSections key={card.id} card={card} onVersion={store.setCardPage} />
+            </div>
+          </div>
+        </div>
+      </> : <>
+        <div className="cpart" style={artOf(card.image_url) ? { backgroundImage: `url("${artOf(card.image_url)}")` } : undefined}>
+          <button type="button" className="cpback" aria-label="Back" onClick={close}>←</button>
+          <span className="cpartname">{card.name}</span>
+        </div>
+        <div className="list cpbody">
+          <div className="cphead">
+            <div><h2>{card.name}</h2><div className="cptype">{card.type_line}</div></div>
+            <div className="cpright"><span className="mana">{card.mana_cost ? <SymbolText text={card.mana_cost} /> : null}</span>{card.power != null && <b className="cppt">{card.power}/{card.toughness}</b>}</div>
+          </div>
+          <CardTabs key={card.id} card={card} />
+        </div>
+      </>}
       <button type="button" className="fab" aria-label="Card actions" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="menu" /></button>
       {menu && (
         <div className="fabmenu" role="menu">

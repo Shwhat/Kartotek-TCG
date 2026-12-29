@@ -1,5 +1,11 @@
 # Release notes
 
+## Bigger cards on the phone
+
+- Opening a card on the phone shows its picture across the full width of the screen, with sharper text.
+- The art banner and the second copy of the name are gone. A slim bar with **Back** and the card's name stays at the top while you scroll.
+- Turned sideways, the picture is on the left and the details are beside it.
+
 ## Sign-in needed for every link
 
 - Pictures in the Wiki, custom card pictures, card pictures and set symbols now open only for people who are signed in. Before, anyone with a picture's address could open it.
