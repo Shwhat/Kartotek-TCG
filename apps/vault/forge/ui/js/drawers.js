@@ -44,6 +44,7 @@ function drawerDefaults(source = null) {
       preset: 'toploader', width: 76.7, depth: 220, height: 75,
       objectWidth: 76, objectHeight: 100, objectClearance: 0.35, aboveCardClearance: 5, clearanceSizing: true, orientation: 'vertical', autoWallHeight: true, wallHeightRatio: 0.65, objectSizing: true,
       columns: 2, rows: 1, housing: 'single',
+      shelf: 'none', shelfHandles: 'out', shelfWidth: 400, shelfHeight: 300, shelfDepth: 300, shelfWall: 0,
       wall: 3.5, housingWall: 3, gridfinityTop: false, gridfinityBottom: false, drawerRearWall: 3.5, housingRearWall: 3.5, housingRearWallBase: 3.5, drawerSlot: 1, housingSlot: palette().length >= 8 ? 8 : Math.min(2,palette().length), floor: 2, clearance: 0.35, connectorClearance: 0.3,
       frontExtraWidth: 10, frontExtraHeight: 41.62, frontThickness: 4, frontOverlap: true, alignFront: true, frontGap: 0.2, recessFront: true, recessFrame: false, frameWidth: 1,
       perforation: { floor: 'hex', sides: 'solid', w: 8.28, h: 6.35, cx: 9.1, cy: 8.06, stagger: true, border: 2 },
@@ -66,6 +67,7 @@ function drawerDefaults(source = null) {
       jointEnabled: false, jointLeft: 'slot', jointRight: 'insert', jointBottom: 'slot', jointTop: 'insert',
       jointInsertDiameter: 5.6, jointInsertLength: 3.75, jointPilotDiameter: 5, jointPilotExtra: 0.3,
       jointScrewClearance: 3.4, jointHeadDiameter: 5.8, jointGrip: 2, jointSkin: 1.2,
+      jointPocket: 'corner', jointCornerSize: 36, magnetRaise: 0,
       jointPocketLength: 14, jointPocketWidth: 8, jointOffsetX: 20, jointOffsetZ: 20, jointBlend: 'off',
       dowelEnabled: false, dowelLeft: 'slip', dowelRight: 'press', dowelBottom: 'slip', dowelTop: 'press',
       dowelDiameter: 6.35, dowelLength: 15.875, dowelPressUndersize: 0.2, dowelSlipOversize: 0.2,
@@ -81,10 +83,14 @@ function drawerDefaults(source = null) {
 }
 function newDrawerSystem(source = null) { return drawerDefaults(source); }
 function drawerJointRearMinimum(d) {
-  const skin = Number(d.jointSkin);
+  const skin = Number(d.jointSkin), pocketSkin = drawerPocketSkin(d);
   const edge = d.frontEdge==='square' ? 0 : Math.min(Number(d.frontEdgeSize),Number(d.housingWall)/2);
-  return Math.ceil(Math.max(Number(d.jointHeadDiameter)+skin, Number(d.jointInsertDiameter)+3*skin+2*edge) * 100) / 100;
+  return Math.ceil(Math.max(Number(d.jointHeadDiameter)+pocketSkin, Number(d.jointInsertDiameter)+2*skin+pocketSkin+2*edge) * 100) / 100;
 }
+// Material left between a screw pocket and the drawer opening. A large pocket needs more to stay stiff.
+function drawerPocketSkin(d) { return d.jointPocket==='corner' ? Math.max(2,Number(d.jointSkin)) : Number(d.jointSkin); }
+// The height of the rear magnets above the bottom of the tray. Corner pockets push them up.
+function drawerMagnetZ(d) { return d.floor+d.height/2+(Number(d.magnetRaise)||0); }
 function drawerDowelDiameter(d, kind) {
   return kind==='press' ? Number(d.dowelDiameter)-Number(d.dowelPressUndersize) : Number(d.dowelDiameter)+Number(d.dowelSlipOversize);
 }
@@ -114,6 +120,8 @@ function validateDrawerJoints(d) {
   if (d.housingRearWall + 1e-6 < drawerHardwareRearMinimum(d))
     throw new Error(`Housing joints need a rear wall of at least ${r2(drawerHardwareRearMinimum(d))} mm.`);
   if (!d.jointEnabled) return;
+  if (!['corner','narrow'].includes(d.jointPocket)) throw new Error('Choose large corner pockets or narrow pockets.');
+  if (!Number.isFinite(Number(d.jointCornerSize)) || d.jointCornerSize<DRAWER_CORNER_MIN || d.jointCornerSize>80) throw new Error(`Corner pocket size must be between ${DRAWER_CORNER_MIN} and 80 mm.`);
   if (!['off','round','chamfer'].includes(d.jointBlend)) throw new Error('Choose off, rounded, or chamfered pocket blending.');
   for (const key of ['jointLeft','jointRight','jointBottom','jointTop']) {
     if (!['none','insert','slot'].includes(d[key])) throw new Error('Choose none, an insert, or a screw pocket for each joint side.');
@@ -135,12 +143,80 @@ function drawerJointMagnetBoxes(d, dims) {
   const size = (d.magnetDiameter + 2*d.magnetTolerance) / 2, boxes = [];
   for (let c=0;c<cols;c++) for (let r=0;r<rows;r++) {
     const ox=d.housingWall+c*(dims.openW+d.housingWall)+d.clearance+(d.frontOverlap?0:d.frontExtraWidth/2);
-    const z=d.housingWall+r*(dims.openH+d.housingWall)+d.clearance+d.floor+d.height/2;
+    const z=d.housingWall+r*(dims.openH+d.housingWall)+d.clearance+drawerMagnetZ(d);
     for (const mx of drawerMagnetXs(d)) boxes.push({x0:ox+mx-size,x1:ox+mx+size,z0:z-size,z1:z+size});
   }
   return boxes;
 }
+const DRAWER_CORNER_MIN = 20;
+// One large pocket in each back corner that has a screw. It covers both screws where two sides meet.
+// Pockets start as large as chosen and shrink until the magnets, dowels and inserts fit beside them.
+function drawerCornerLayout(d, dims, only = 0) {
+  const width=d.housing==='single'?dims.housingW:dims.moduleW, height=d.housing==='single'?dims.housingH:dims.moduleH;
+  const skin=Number(d.jointSkin), grip=Number(d.jointGrip), depth=Number(d.jointInsertLength)+Number(d.jointPilotExtra), head=Number(d.jointHeadDiameter);
+  const magnets=drawerJointMagnetBoxes(d,dims), kind=side=>d['joint'+side];
+  const start=side=>kind(side)==='slot'?grip:kind(side)==='insert'?depth+skin:Math.max(2,skin);
+  const overlaps=(a,b)=>a.x0 < b.x1+skin-1e-6 && a.x1+skin-1e-6 > b.x0 && a.z0 < b.z1+skin-1e-6 && a.z1+skin-1e-6 > b.z0;
+  const clear=(boxes,others)=>!boxes.some(a=>others.some(b=>overlaps(a,b)));
+  const at=(side,position,reach,radius)=>side==='Left'?{x0:0,x1:reach,z0:position-radius,z1:position+radius}:
+    side==='Right'?{x0:width-reach,x1:width,z0:position-radius,z1:position+radius}:
+    side==='Bottom'?{x0:position-radius,x1:position+radius,z0:0,z1:reach}:{x0:position-radius,x1:position+radius,z0:height-reach,z1:height};
+  const dowels=(sides,limit)=>{
+    const used=d.dowelEnabled?sides.filter(side=>d['dowel'+side]!=='none'):[];
+    if(!used.length) return [{offset:0,features:[]}];
+    const out=[];
+    for(let offset=Number(d.dowelOffsetX);offset<limit/2;offset+=0.5) {
+      const features=used.flatMap(side=>[offset,limit-offset].map(position=>{
+        const fit=d['dowel'+side], reach=Number(d.dowelLength)/2+(fit==='slip'?Number(d.dowelSlipExtra):0);
+        return {side,kind:fit,position,box:at(side,position,reach,Math.max(Number(d.dowelDiameter),drawerDowelDiameter(d,fit))/2)};
+      }));
+      if(!features.some((f,i)=>features.slice(i+1).some(g=>overlaps(f.box,g.box)))) out.push({offset,features});
+    }
+    return out;
+  };
+  const alongX=dowels(['Bottom','Top'],width), alongZ=dowels(['Left','Right'],height);
+  const sizes=only?[only]:Array.from({length:Math.floor(d.jointCornerSize-DRAWER_CORNER_MIN)+1},(_,i)=>d.jointCornerSize-i);
+  for(const size of sizes) {
+    const end=grip+size, offsetX=(Math.max(start('Left'),start('Right'))+end)/2, offsetZ=(Math.max(start('Bottom'),start('Top'))+end)/2;
+    if(end-offsetX<head/2+1 || end-offsetZ<head/2+1) break;
+    const pockets=[];
+    for(const h of ['Left','Right']) for(const v of ['Bottom','Top']) {
+      if(kind(h)!=='slot' && kind(v)!=='slot') continue;
+      pockets.push({side:h+v,kind:'pocket',box:{x0:h==='Left'?start(h):width-end,x1:h==='Left'?end:width-start(h),z0:v==='Bottom'?start(v):height-end,z1:v==='Bottom'?end:height-start(v)}});
+    }
+    const screws=['Left','Right','Bottom','Top'].filter(side=>kind(side)!=='none').flatMap(side=>{
+      const limit=side==='Left'||side==='Right'?height:width, offset=side==='Left'||side==='Right'?offsetZ:offsetX, slot=kind(side)==='slot';
+      return [offset,limit-offset].map(position=>({side,kind:kind(side),position,box:at(side,position,slot?grip:depth,(slot?Number(d.jointScrewClearance):Number(d.jointInsertDiameter))/2)}));
+    });
+    const boxes=pockets.map(p=>p.box), inserts=screws.filter(f=>f.kind==='insert').map(f=>f.box), solid=[...boxes,...inserts];
+    if(boxes.some((b,i)=>!clear([b],boxes.slice(i+1))) || !clear(boxes,inserts) || !clear(solid,magnets) || inserts.some((b,i)=>!clear([b],inserts.slice(i+1)))) continue;
+    const beside=[...solid,...screws.filter(f=>f.kind==='slot').map(f=>f.box),...magnets];
+    for(const dx of alongX) {
+      if(!clear(dx.features.map(f=>f.box),beside)) continue;
+      for(const dz of alongZ) if(clear(dz.features.map(f=>f.box),[...beside,...dx.features.map(f=>f.box)]))
+        return {features:screws.concat(dx.features,dz.features),pockets,size,offsetX,offsetZ,dowelOffsetX:dx.offset,dowelOffsetZ:dz.offset};
+    }
+  }
+  return null;
+}
+// Raises the rear magnets just enough to make room for the largest corner pockets.
+function placeDrawerMagnets(d) {
+  d.magnetRaise=0;
+  if(!d.magnetCount || !d.jointEnabled || d.jointPocket!=='corner') return;
+  const highest=d.height/2-(d.magnetDiameter+2*d.magnetTolerance)/2-d.magnetSkin-Math.max(d.insideRadius,d.outsideRadius);
+  const dims=drawerDimensions(d);
+  for(let size=Number(d.jointCornerSize);size>=DRAWER_CORNER_MIN;size--) for(let raise=0;raise<=highest;raise+=0.5) {
+    d.magnetRaise=raise;
+    if(drawerCornerLayout(d,dims,size)) return;
+  }
+  d.magnetRaise=0;
+}
 function drawerJointLayout(d, dims) {
+  if (d.jointEnabled && d.jointPocket==='corner') {
+    const layout=drawerCornerLayout(d,dims);
+    if(layout) return layout;
+    throw new Error('Large corner pockets do not fit this housing. Choose narrow pockets, or make the housing larger.');
+  }
   const width=d.housing==='single'?dims.housingW:dims.moduleW, height=d.housing==='single'?dims.housingH:dims.moduleH;
   const magnets=drawerJointMagnetBoxes(d,dims), skin=Number(d.jointSkin);
   const overlaps=(a,b)=>a.x0 < b.x1+skin && a.x1+skin > b.x0 && a.z0 < b.z1+skin && a.z1+skin > b.z0;
@@ -195,7 +271,7 @@ function drawerJointLayout(d, dims) {
 }
 function drawerJointBlendSize(d,dims,layout) {
   const slots=layout.features.filter(f=>f.kind==='slot');
-  if (!d.jointEnabled || d.jointBlend==='off' || !slots.length) return 0;
+  if (layout.pockets || !d.jointEnabled || d.jointBlend==='off' || !slots.length) return 0;
   const width=d.housing==='single'?dims.housingW:dims.moduleW, height=d.housing==='single'?dims.housingH:dims.moduleH;
   const skin=Number(d.jointSkin), magnets=drawerJointMagnetBoxes(d,dims);
   const bottom=d.jointSkin;
@@ -285,6 +361,13 @@ function normalizeDrawerSystem(doc) {
   if (!doc.drawers || !Object.prototype.hasOwnProperty.call(doc.drawers, 'housingRearWallBase')) {
     out.drawers.housingRearWallBase=out.drawers.housingRearWall;
   }
+  if (doc.drawers && !Object.prototype.hasOwnProperty.call(doc.drawers, 'jointPocket')) {
+    const d=out.drawers;
+    if (d.jointEnabled) {
+      placeDrawerMagnets(d);
+      if (!drawerCornerLayout(d,drawerDimensions(d))) d.jointPocket='narrow';
+    }
+  }
   if (out.drawers.magnetCount) {
     const d=out.drawers, thickness=d.magnetThickness+2*d.magnetTolerance+2*d.magnetSkin;
     const housingThickness = Math.max(thickness, drawerHardwareRearMinimum(d));
@@ -296,7 +379,7 @@ function normalizeDrawerSystem(doc) {
     out.drawers.housingRearWall = drawerHardwareRearMinimum(out.drawers);
     syncDrawerDepth(out.drawers);
   }
-  const count = Math.max(1, Math.min(36, Math.floor(Number(out.drawers.columns) * Number(out.drawers.rows)) || 1));
+  const count = Math.max(1, Math.min(DRAWER_COUNT_MAX, Math.floor(Number(out.drawers.columns) * Number(out.drawers.rows)) || 1));
   out.drawers.labels = Array.from({ length: count }, (_, i) => {
     const item = out.drawers.labels && out.drawers.labels[i];
     if (!item || typeof item !== 'object') return null;
@@ -403,10 +486,12 @@ function validateDrawerSystem(d) {
   }
   if (d.width < 5 || d.depth < 5 || d.height < 3) throw new Error('Interior width and depth must be at least 5 mm and interior height at least 3 mm.');
   if (d.wall > 10 || d.drawerRearWall > 30 || d.housingRearWall > 30 || d.housingRearWallBase > 30 || d.floor > 10 || d.clearance > 5) throw new Error('Wall, floor, or clearance is outside the supported range.');
-  if (!Number.isInteger(Number(d.columns)) || d.columns < 1 || d.columns > 6 ||
-      !Number.isInteger(Number(d.rows)) || d.rows < 1 || d.rows > 6) {
-    throw new Error('Rows and columns must be whole numbers from 1 to 6.');
+  if (!Number.isInteger(Number(d.columns)) || d.columns < 1 || d.columns > DRAWER_GRID_MAX ||
+      !Number.isInteger(Number(d.rows)) || d.rows < 1 || d.rows > DRAWER_GRID_MAX) {
+    throw new Error(`Rows and columns must be whole numbers from 1 to ${DRAWER_GRID_MAX}.`);
   }
+  if (d.columns*d.rows > DRAWER_COUNT_MAX) throw new Error(`One project holds at most ${DRAWER_COUNT_MAX} drawers.`);
+  validateDrawerShelf(d);
   if (!['modular', 'single'].includes(d.housing) || !DRAWER_HANDLES.some(x => x[0] === d.handle) ||
       !DRAWER_LABEL_MODES.some(x => x[0] === d.labelMode) || !DRAWER_FIT_MODES.some(x => x[0] === d.labelFit)) {
     throw new Error('Choose a supported housing, handle, label, and label-fit option.');
@@ -490,15 +575,19 @@ const EDGE_STYLES = [['round','Rounded'],['chamfer','Chamfered']];
 function housingSections() {
   const d = L.drawers, dims = drawerDimensions(d), { field, select } = drawerFields(d);
   const applyToploader = d.preset === 'toploader' && (!drawerToploaderLocked(d) || drawerCardPreview(d) !== 'toploader');
-  const preset = `<div class="prow"><label>Starting preset</label><div class="pair"><select data-drawer-preset aria-label="Starting preset">${DRAWER_PRESETS.map(x => `<option value="${x[0]}" ${d.preset === x[0] ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>${applyToploader?'<button type="button" class="btn small" data-apply-toploader>Apply</button>':''}</div></div>`;
+  const preset = `<div class="prow"><label>Drawer size</label><div class="pair"><select data-drawer-preset aria-label="Drawer size">${DRAWER_PRESETS.map(x => `<option value="${x[0]}" ${d.preset === x[0] ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>${applyToploader?'<button type="button" class="btn small" data-apply-toploader>Apply</button>':''}</div></div>`;
+  const shelf = drawerShelf(d);
+  const shelfFields = `${select('Shelf', 'shelf', SHELVES.map(s => [s.id, s.name]))}${d.shelf==='custom' ? `${field('Shelf inside width (mm)', 'shelfWidth')}${field('Shelf inside height (mm)', 'shelfHeight')}${field('Shelf inside depth (mm)', 'shelfDepth')}` : ''}
+        ${shelf ? `${select('Handles on the shelf', 'shelfHandles', [['out','Stick out'],['in','Recessed']])}<div class="note" id="shelf-note">${esc(drawerShelfNote(d))}</div><div class="note">Measure your shelf before printing. Inside sizes can differ by a few millimetres.</div>` : ''}`;
+  const corner = d.jointPocket==='corner', cornerLayout = corner && d.jointEnabled ? drawerCornerLayout(d, dims) : null;
   const sides = (key, options) => ['Left','Right','Bottom','Top'].map(side => select(side+' side', key+side, options)).join('');
   const stops = `${field('Retained drawer depth (mm)', 'stopRetainedDepth')}${field('Square pegs', 'stopPegSquare', 'bool')}${field('Peg flange', 'stopPegFlange', 'bool')}${field('Peg hole size (mm)', 'stopHoleDiameter')}${field('Peg fit adjustment (mm)', 'stopPegFit')}`;
   return [
-    { key: 'layout', name: 'Size and layout', sum: `${d.columns} across, ${d.rows} high, ${r2(dims.housingD)} mm deep`,
-      body: `${preset}${field('Columns', 'columns', 'int')}${field('Rows', 'rows', 'int')}${select('Orientation', 'orientation', [['vertical','Vertical'],['horizontal','Horizontal']])}
-        ${d.depthDriver==='housing'?field('Outside housing depth (mm)', 'housingDepth')+readOnlyRow('Overall closed depth (mm)', r2(d.assemblyDepth)):field('Overall closed depth (mm)', 'assemblyDepth')+readOnlyRow('Outside housing depth (mm)', r2(d.housingDepth))}
+    { key: 'layout', name: 'Size and layout', sum: `${shelf ? shelf.name+', ' : ''}${d.columns} across, ${d.rows} high, ${r2(dims.housingD)} mm deep`,
+      body: `${preset}${shelfFields}${field('Columns', 'columns', 'int')}${field('Rows', 'rows', 'int')}${select('Orientation', 'orientation', [['vertical','Vertical'],['horizontal','Horizontal']])}
+        ${shelf?readOnlyRow('Outside housing depth (mm)', r2(d.housingDepth))+readOnlyRow('Overall closed depth (mm)', r2(d.assemblyDepth)):d.depthDriver==='housing'?field('Outside housing depth (mm)', 'housingDepth')+readOnlyRow('Overall closed depth (mm)', r2(d.assemblyDepth)):field('Overall closed depth (mm)', 'assemblyDepth')+readOnlyRow('Outside housing depth (mm)', r2(d.housingDepth))}
         ${readOnlyRow('Outside size', `${r2(dims.housingW)} x ${r2(dims.housingD)} x ${r2(dims.outsideH)} mm`)}`,
-      more: `${select('Construction', 'housing', DRAWER_HOUSINGS)}${select('Depth driver', 'depthDriver', [['housing','Outside housing'],['assembly','Overall closed assembly']])}` },
+      more: `${select('Construction', 'housing', DRAWER_HOUSINGS)}${shelf?'':select('Depth driver', 'depthDriver', [['housing','Outside housing'],['assembly','Overall closed assembly']])}` },
     { key: 'walls', name: 'Walls and fit', sum: `${r2(d.housingWall)} mm walls, ${r2(d.clearance)} mm around the drawers`,
       body: `${field('Housing wall thickness (mm)', 'housingWall')}${field('Tray fit clearance (mm)', 'clearance')}${slotSel('Housing color', 'drawers.housingSlot')}
         ${!d.magnetCount && (d.jointEnabled || d.dowelEnabled)?field('Minimum housing rear wall (mm)', 'housingRearWallBase'):''}${field('Housing rear wall (mm)', 'housingRearWall')}
@@ -516,9 +605,9 @@ function housingSections() {
       body: `${field('Enable screw joints', 'jointEnabled', 'bool')}${whenOn(d.jointEnabled, 'Screw joint', `${sides('joint', [['none','None'],['insert','Heat-set inserts'],['slot','Screw pockets']])}
         ${field('Insert outside diameter (mm)','jointInsertDiameter')}${field('Insert length (mm)','jointInsertLength')}${field('Insert pilot diameter (mm)','jointPilotDiameter')}${field('Extra pilot depth (mm)','jointPilotExtra')}
         ${field('Screw clearance diameter (mm)','jointScrewClearance')}${field('Screw head clearance diameter (mm)','jointHeadDiameter')}${field('Material beneath screw head (mm)','jointGrip')}${d.jointEnabled||!d.dowelEnabled?field('Minimum surrounding material (mm)','jointSkin'):''}
-        ${field('Tool pocket length (mm)','jointPocketLength')}${field('Tool pocket width (mm)','jointPocketWidth')}${select('Pocket edge blend','jointBlend',[['off','Off'],...EDGE_STYLES])}${field('Horizontal corner offset (mm)','jointOffsetX')}${field('Vertical corner offset (mm)','jointOffsetZ')}`)}
+        ${select('Pocket style','jointPocket',[['corner','Large corner pockets'],['narrow','Narrow pockets']])}${corner?`${field('Largest pocket size (mm)','jointCornerSize')}${cornerLayout?readOnlyRow('Pocket size (mm)', r2(cornerLayout.size)):''}`:`${field('Tool pocket length (mm)','jointPocketLength')}${field('Tool pocket width (mm)','jointPocketWidth')}${select('Pocket edge blend','jointBlend',[['off','Off'],...EDGE_STYLES])}${field('Horizontal corner offset (mm)','jointOffsetX')}${field('Vertical corner offset (mm)','jointOffsetZ')}`}`)}
         ${d.jointEnabled ? `        <div class="note">Screw length: ${r2(d.jointGrip+3)}–${r2(d.jointGrip+d.jointInsertLength+d.jointPilotExtra)} mm, measured under the head, for touching housings. Allow at least 3 mm engagement and avoid bottoming in the pilot. Verify with your hardware.</div>
-        <div class="note">Two joints per enabled side. Rear-open pockets require a compact right-angle driver. Offsets may increase automatically to avoid magnets and other joints. Use matching settings for identical housings; test-print the insert and tool pocket before production. Screw or dowel holes may not align with jointed housings printed before version 0.38.1.</div>` : ''}
+        <div class="note">Two joints per enabled side. ${corner?'Each back corner with a screw has one large pocket. Turn the screws with a short hex key or a right-angle driver. Pockets shrink, and the rear magnets move up, when they need room. The back prints face down, so the pocket ceilings may need supports.':'Rear-open pockets require a compact right-angle driver. Offsets may increase automatically to avoid magnets and other joints.'} Use matching settings for identical housings; test-print the insert and tool pocket before production. Screw or dowel holes may not align with jointed housings printed before version 0.38.1.</div>` : ''}
         ${field('Enable dowels','dowelEnabled','bool')}${whenOn(d.dowelEnabled, 'Dowel', `${sides('dowel', [['none','None'],['press','Press fit'],['slip','Slip fit']])}
         ${field('Pin diameter (mm)','dowelDiameter')}${field('Pin length (mm)','dowelLength')}${field('Press fit undersize (mm)','dowelPressUndersize')}${field('Slip fit oversize (mm)','dowelSlipOversize')}${field('Extra slip depth (mm)','dowelSlipExtra')}${d.dowelEnabled&&!d.jointEnabled?field('Minimum surrounding material (mm)','jointSkin'):''}${field('Horizontal corner offset (mm)','dowelOffsetX')}${field('Vertical corner offset (mm)','dowelOffsetZ')}`)}
         ${d.dowelEnabled ? `        <div class="note">Two pins per enabled side. Press and slip holes are ${r2(drawerDowelDiameter(d,'press'))} and ${r2(drawerDowelDiameter(d,'slip'))} mm. Opposite sides must use complementary fits. Dowels align housings but do not provide positive retention. Dowel holes may not align with housings printed before version 0.38.2. Test-print and adjust fits for your printer and pins.</div>` : ''}
@@ -1253,7 +1342,7 @@ function drawerDetailedTray(key,name,slot,w,dep,h,wall,floor,pattern,d,preparedH
     prevOuter=nextOuter;prevInner=nextInner;prevZ=z;
   }
   drawerFaceWithHoles(W,prevOuter,[prevInner],(x,y)=>p(x,y,h),[0,0,1]);
-  for(const x of drawerMagnetXs(d)) drawerMagnetCavity(W,x,dep-d.magnetSkin-(d.magnetThickness+2*d.magnetTolerance)/2,floor+d.height/2,d);
+  for(const x of drawerMagnetXs(d)) drawerMagnetCavity(W,x,dep-d.magnetSkin-(d.magnetThickness+2*d.magnetTolerance)/2,floor+d.height/2+(d.magnetRaise||0),d);
   return Object.assign(W.mesh(),{perforations:{floor:floorHoles.length,sides:sideHoles.length},skippedSideHoles:allSideHoles.length-sideHoles.length});
 }
 // Every front has the same size and the same place relative to its own opening, so any drawer fits any slot.
@@ -1341,7 +1430,7 @@ function drawerHousing(key, name, x, z, width, depth, height, wall, columns, row
   if(d && d.magnetCount) for(let c=0;c<columns;c++) for(let r=0;r<rows;r++){
     const ox=x+wall+c*(openingW+wall)+d.clearance+(d.frontOverlap?0:d.frontExtraWidth/2);
     const oz=z+wall+r*(openingH+wall)+d.clearance;
-    for(const mx of drawerMagnetXs(d)) drawerMagnetCavity(W,ox+mx,back+d.magnetSkin+(d.magnetThickness+2*d.magnetTolerance)/2,oz+d.floor+d.height/2,d);
+    for(const mx of drawerMagnetXs(d)) drawerMagnetCavity(W,ox+mx,back+d.magnetSkin+(d.magnetThickness+2*d.magnetTolerance)/2,oz+drawerMagnetZ(d),d);
   }
   return W.mesh();
 }
@@ -1439,6 +1528,18 @@ async function blendAngularGrip(mesh, radius) {
     resources.reverse().forEach(solid => solid.delete());
   }
 }
+// Every drawer has the same grip and rounding it is slow, so it is made once and moved into place.
+let drawerGripCache = null;
+async function drawerBlendedGrip(key, name, x, y, z, ...shape) {
+  const [w, h, depth, grip, angled, bottom, blend] = shape, id = JSON.stringify(shape);
+  if (drawerGripCache?.id !== id) {
+    const made = drawerAngularPull(key, name, 1, 0, 0, 0, w, h, depth, grip, angled, bottom, blend);
+    await blendAngularGrip(made, blend);
+    drawerGripCache = { id, mesh: made };
+  }
+  const { mesh } = drawerGripCache, offset = [x, y, z];
+  return { ...mesh, key, name, pos: mesh.pos.map((v, i) => v + offset[i % 3]), idx: mesh.idx.slice() };
+}
 function drawerAddPart(model, mesh, quantity = 1, role = 'part') {
   if (role === 'part') {
     if (/connector/i.test(mesh.name)) role='connector';
@@ -1459,7 +1560,7 @@ function drawerAddPart(model, mesh, quantity = 1, role = 'part') {
 }
 let drawerTrayCache = null, drawerLabelCache = null, drawerDividerCache = null;
 const DRAWER_PREVIEW_TEMPLATES = new WeakMap();
-const DRAWER_MAGNET_FIELDS = ['magnetDiameter','magnetThickness','magnetTolerance','magnetSkin'];
+const DRAWER_MAGNET_FIELDS = ['magnetDiameter','magnetThickness','magnetTolerance','magnetSkin','magnetRaise'];
 // Keep these dependencies aligned with drawerTray, drawerDetailedHoles and drawerDetailedTray.
 const DRAWER_TRAY_FIELDS = ['width','height','depth','wall','floor','perforation','drawerRearWall',
   'insideRadius','outsideRadius','insideCorner','outsideCorner','insideRim',
@@ -1615,9 +1716,9 @@ async function buildDrawerSystem(doc, projectLabels = {}, projectDivider = null,
       if(d.handle==='loop') drawerAddPart(model,drawerCurvedPull(`handle-${i+1}`,`Curved pull handle ${suffix}`,1,hx,frontY,hz,hw,hh,hd,d.handleCurve,d.handleGrip,frontZ0));
       else if(d.handle==='square'||d.handle==='angled') {
         const angled = d.handle === 'angled', blend = angled ? d.handleEdgeBlend : 0;
-        const handle = drawerAngularPull(`handle-${i+1}`,`${angled?'Angled':'Square'} pull handle ${suffix}`,1,hx,frontY,hz,hw,hh,hd,d.handleGrip,angled,frontZ0,blend);
-        if (blend > 0) await blendAngularGrip(handle, blend);
-        drawerAddPart(model,handle);
+        const key = `handle-${i+1}`, name = `${angled?'Angled':'Square'} pull handle ${suffix}`;
+        drawerAddPart(model, blend > 0 ? await drawerBlendedGrip(key,name,hx,frontY,hz,hw,hh,hd,d.handleGrip,angled,frontZ0-hz,blend)
+          : drawerAngularPull(key,name,1,hx,frontY,hz,hw,hh,hd,d.handleGrip,angled,frontZ0,blend));
       }
       else if(d.handle==='knob') drawerAddPart(model,drawerCylinder(`handle-${i+1}`,`Knob ${suffix}`,1,hx,frontY,hz,Math.min(hw,hh)/2,hd,frontZ0));
       else if(d.handle==='recessed'){
@@ -1639,10 +1740,10 @@ async function buildDrawerSystem(doc, projectLabels = {}, projectDivider = null,
       const back=dims.moduleD-d.housingRearWall;
       const drawerY=oy-dims.frontShift+trayD-d.magnetSkin-depth/2, housingY=back+d.magnetSkin+depth/2;
       for(const [j,mx] of drawerMagnetXs(d).entries()) for(const [side,y] of [['drawer',drawerY],['housing',housingY]]) {
-        const m=drawerCylinder(`magnet-preview-${i+1}-${side}-${j+1}`,`Preview magnet ${side} ${suffix}`,1,ox+mx,y+d.magnetThickness/2,oz+d.floor+d.height/2,d.magnetDiameter/2,d.magnetThickness,-Infinity);
+        const m=drawerCylinder(`magnet-preview-${i+1}-${side}-${j+1}`,`Preview magnet ${side} ${suffix}`,1,ox+mx,y+d.magnetThickness/2,oz+drawerMagnetZ(d),d.magnetDiameter/2,d.magnetThickness,-Infinity);
         m.role='magnet-preview'; model.previewMeshes.push(m);
         const half=(d.magnetDiameter+2*d.magnetTolerance)/2;
-        const cavity=drawerBox(`cavity-preview-${i+1}-${side}-${j+1}`,`Magnet cavity ${side} ${suffix}`,1,ox+mx-half,y-depth/2,oz+d.floor+d.height/2-half,ox+mx+half,y+depth/2,oz+d.floor+d.height/2+half);
+        const cavity=drawerBox(`cavity-preview-${i+1}-${side}-${j+1}`,`Magnet cavity ${side} ${suffix}`,1,ox+mx-half,y-depth/2,oz+drawerMagnetZ(d)-half,ox+mx+half,y+depth/2,oz+drawerMagnetZ(d)+half);
         cavity.role='cavity-preview'; model.previewMeshes.push(cavity);
       }
     }
@@ -1742,13 +1843,13 @@ async function buildDrawerSystem(doc, projectLabels = {}, projectDivider = null,
   if (jointLayout) {
     const blendSize=drawerJointBlendSize(d,dims,jointLayout);
     for (const mesh of model.meshes.filter(mesh=>mesh.role==='housing')) await cutDrawerJoints(mesh,d,jointLayout,blendSize);
-    if (d.jointEnabled) model.info.assembly+=` Heat-set inserts into the side pilots and use a compact right-angle driver in the rear pockets. Screw length under the head: ${r2(d.jointGrip+3)} to ${r2(d.jointGrip+d.jointInsertLength+d.jointPilotExtra)} mm for touching housings; test fit before use. Screw or dowel holes may not align with jointed housings printed before version 0.38.1.`;
-    if (d.jointEnabled && d.jointBlend!=='off' && jointLayout.features.some(f=>f.kind==='slot') && !blendSize)
+    if (d.jointEnabled) model.info.assembly+=` Heat-set inserts into the side pilots and ${jointLayout.pockets?'turn the screws from the corner pockets with a short hex key or a right-angle driver':'use a compact right-angle driver in the rear pockets'}. Screw length under the head: ${r2(d.jointGrip+3)} to ${r2(d.jointGrip+d.jointInsertLength+d.jointPilotExtra)} mm for touching housings; test fit before use. Screw or dowel holes may not align with jointed housings printed before version 0.38.1.`;
+    if (d.jointEnabled && !jointLayout.pockets && d.jointBlend!=='off' && jointLayout.features.some(f=>f.kind==='slot') && !blendSize)
       model.warnings.push('No common pocket blend fits the conservative clearance limits; all screw pockets remain unblended.');
     if (d.dowelEnabled) model.info.assembly+=' Press pins halfway into the press-fit holes and insert the other halves into the slip-fit holes. Dowels provide alignment, not positive retention; test the fits before use. Dowel holes may not align with housings printed before version 0.38.2.';
-    if (d.jointEnabled && (jointLayout.offsetX > d.jointOffsetX || jointLayout.offsetZ > d.jointOffsetZ))
+    if (d.jointEnabled && !jointLayout.pockets && (jointLayout.offsetX > d.jointOffsetX || jointLayout.offsetZ > d.jointOffsetZ))
       model.warnings.push(`Screw-joint corner offsets adjusted to ${r2(jointLayout.offsetX)} mm horizontally and ${r2(jointLayout.offsetZ)} mm vertically to avoid collisions.`);
-    if (d.dowelEnabled && (jointLayout.dowelOffsetX > d.dowelOffsetX || jointLayout.dowelOffsetZ > d.dowelOffsetZ))
+    if (d.dowelEnabled && !jointLayout.pockets && (jointLayout.dowelOffsetX > d.dowelOffsetX || jointLayout.dowelOffsetZ > d.dowelOffsetZ))
       model.warnings.push(`Dowel corner offsets adjusted to ${r2(jointLayout.dowelOffsetX)} mm horizontally and ${r2(jointLayout.dowelOffsetZ)} mm vertically to avoid collisions.`);
   }
   if (d.stopEnabled) {
@@ -1762,7 +1863,7 @@ async function buildDrawerSystem(doc, projectLabels = {}, projectDivider = null,
   }
   if (d.gridfinityTop || d.gridfinityBottom) await addDrawerGridfinity(model, d);
   if(d.magnetCount) {
-    const drawerPause=d.floor+d.height/2+(d.magnetDiameter+2*d.magnetTolerance)/2;
+    const drawerPause=drawerMagnetZ(d)+(d.magnetDiameter+2*d.magnetTolerance)/2;
     const housingPause=d.housingRearWall-d.magnetSkin;
     model.info.assembly+=` Insert drawer magnets before the roof at ${r2(drawerPause)} mm and housing magnets before the roof at ${r2(housingPause)} mm above their build plates. Check the slicer layer and magnet polarity.`;
   }
@@ -1834,7 +1935,7 @@ async function cutDrawerJoints(mesh, d, layout, blendSize=0) {
     for (const feature of layout.features) {
       const {side,kind,position}=feature;
       const dowel=kind==='press'||kind==='slip';
-      const bottom=b.y1-d.housingRearWall+d.jointSkin;
+      const bottom=b.y1-d.housingRearWall+drawerPocketSkin(d);
       const y=dowel?b.y1-d.housingRearWall/2:(bottom+b.y1)/2;
       const length=dowel?d.dowelLength/2+(kind==='slip'?d.dowelSlipExtra:0):kind==='insert'?d.jointInsertLength+d.jointPilotExtra:d.jointGrip;
       const radius=(dowel?drawerDowelDiameter(d,kind):kind==='insert'?d.jointPilotDiameter:d.jointScrewClearance)/2;
@@ -1845,7 +1946,7 @@ async function cutDrawerJoints(mesh, d, layout, blendSize=0) {
       const point=vertical?[positive?b.x0-eps:b.x1+eps,y,b.z0+position]:
         [b.x0+position,y,positive?b.z0-eps:b.z1+eps];
       tools.push(keep(rotated.translate(point)));
-      if (kind==='slot') {
+      if (kind==='slot' && !layout.pockets) {
         const half=d.jointPocketWidth/2;
         const start=d.jointGrip, end=start+d.jointPocketLength;
         if (blendSize>0) {
@@ -1879,6 +1980,12 @@ async function cutDrawerJoints(mesh, d, layout, blendSize=0) {
         const box=keep(M.cube([x1-x0,b.y1-bottom+eps,z1-z0]));
         tools.push(keep(box.translate([x0,bottom,z0])));
       }
+    }
+    for (const {box} of layout.pockets||[]) {
+      const y0=b.y1-d.housingRearWall+drawerPocketSkin(d), r=2, posts=[];
+      for (const x of [b.x0+box.x0+r,b.x0+box.x1-r]) for (const z of [b.z0+box.z0+r,b.z0+box.z1-r])
+        posts.push(keep(keep(M.cylinder(b.y1-y0+eps,r,r,32).rotate([-90,0,0])).translate([x,y0,z])));
+      tools.push(keep(M.hull(posts)));
     }
     if (!tools.length) return;
     const solid=keep(drawerMeshToSolid(engine,mesh)), cutter=keep(M.union(tools)), cut=keep(solid.subtract(cutter));

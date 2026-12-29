@@ -55,7 +55,7 @@ function validateDrawerStops(d) {
   if (bottomGap < 0.15 - 1e-6)
     throw new Error(`Drawer stop peg tips have ${r2(bottomGap)} mm bottom clearance; need at least 0.15 mm. Increase Tray fit clearance.`);
   const padTop = s.mount + s.head;
-  if (d.magnetCount && d.floor + d.height / 2 - (d.magnetDiameter + 2 * d.magnetTolerance) / 2 < padTop + d.magnetSkin)
+  if (d.magnetCount && d.floor + d.height / 2 + (d.magnetRaise || 0) - (d.magnetDiameter + 2 * d.magnetTolerance) / 2 < padTop + d.magnetSkin)
     throw new Error('Drawer stop pads and peg heads need more height below the rear magnets.');
   if (d.slotCount && dims.trayH - d.slotHeight < padTop + 0.4 &&
       drawerSlotPositions(d).some(y => d.wall + y + d.slotWidth / 2 > s.pads[0].y0))
