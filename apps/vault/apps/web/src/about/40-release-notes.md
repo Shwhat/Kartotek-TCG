@@ -1,5 +1,11 @@
 # Release notes
 
+## Reopening cards and a steadier Library
+
+- In the Android app and on a narrow screen, you can open the same card again right after closing it. This works in Collection, Decks and Search.
+- Closing a card in the Library brings you back to the same place, with your filters and the cards you had loaded. The Library no longer loads again each time.
+- Press **Library** while you are already in it to clear its filters.
+
 ## Forge settings that are easier to find
 
 - Forge's Properties panel now has tabs for **Housing**, **Drawers**, **Labels**, **Dividers** and **Drawings**, and the preview follows the tab you choose.
