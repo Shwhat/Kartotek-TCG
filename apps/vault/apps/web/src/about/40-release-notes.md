@@ -4,7 +4,7 @@
 
 - A card is added to the scanned list as soon as its name is read, so you can move on to the next one. Its set and number are read while it stays in view, and the row changes to the right printing by itself. When the card was gone too soon, the row shows **Check printing**.
 - Foil and regular cards are told apart more reliably, also when the camera picture is a little blurred.
-- **Wrong card?** can change a card to foil or regular, and has **Save scan as file**. The Android app asks where to save the file.
+- **Wrong card?** can change a card to foil or regular, and has **Save scan as file**. The Android app now asks where to save the file, and says so when it could not be saved.
 - A card whose name was read with a mistake in it is no longer taken for a card with a shorter name.
 
 ## Sign-in needed for every link

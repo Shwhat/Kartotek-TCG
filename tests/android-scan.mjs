@@ -232,6 +232,7 @@ try {
   await page.getByRole('button', {name:'Save scan as file'}).click();
   await page.waitForFunction(() => window.saved);
   assert.equal(await page.evaluate(() => window.saved.choose), true);
+  await status('Scan saved');
   await page.evaluate(() => { window.saved = undefined; });
   await page.getByRole('button', {name:'Change to foil'}).click();
   await until(before.map(item => item === '1 xyz foil' ? '2 xyz foil' : item), 'the guessed card as a foil');

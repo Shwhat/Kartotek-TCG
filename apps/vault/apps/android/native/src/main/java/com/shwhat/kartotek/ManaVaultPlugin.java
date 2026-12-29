@@ -2,6 +2,7 @@ package com.shwhat.kartotek;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -389,8 +390,13 @@ public class ManaVaultPlugin extends Plugin {
                 create.addCategory(Intent.CATEGORY_OPENABLE);
                 create.setType(mime);
                 create.putExtra(Intent.EXTRA_TITLE, name);
-                startActivityForResult(call, create, "placeChosen");
-                return;
+                // a phone without a window for choosing a place still has the share sheet
+                try {
+                    startActivityForResult(call, create, "placeChosen");
+                    return;
+                } catch (ActivityNotFoundException missing) {
+                    call.getData().remove("file");
+                }
             }
             Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
             Intent send = new Intent(Intent.ACTION_SEND);
