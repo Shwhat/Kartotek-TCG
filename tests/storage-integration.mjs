@@ -57,7 +57,7 @@ try {
   await get('To').selectOption({label:'Box A'});
   await get('Quantity').fill('4');
   await button('Preview move').click();
-  await button('Confirm assignment').waitFor();
+  await button('Move cards').waitFor();
   assert.equal(assigned(),0);
   await photo('storage-preview');
   await page.setViewportSize({width:390,height:844});
@@ -67,10 +67,10 @@ try {
   await get('To').selectOption({label:'Box A'});
   await get('Quantity').fill('4');
   await button('Preview move').click();
-  await button('Confirm assignment').waitFor();
+  await button('Move cards').waitFor();
   await photo('storage-phone');
   assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-  await button('Confirm assignment').click();
+  await button('Move cards').click();
   await dialog.getByText(/Assignment recorded/).waitFor();
   assert.equal(assigned(),4);
   await get('From').selectOption({label:'Box A'});
@@ -90,7 +90,7 @@ try {
   await button('Collection labels').click();
   for(const format of ['3mf','stl']){
     await get('Saved design').selectOption(format);
-    const [download]=await Promise.all([page.waitForEvent('download'),button('Export saved revision').click()]);
+    const [download]=await Promise.all([page.waitForEvent('download'),button('Export saved design').click()]);
     const bytes=readFileSync(await download.path());
     const hash=createHash('sha256').update(bytes).digest('hex');
     await dialog.getByRole('status').filter({hasText:hash}).waitFor();

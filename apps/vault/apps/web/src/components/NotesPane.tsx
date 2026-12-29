@@ -48,13 +48,13 @@ export function newPageDialog(store: Store, where: { parentId?: string | null; k
         undo: async () => { await deletePage(page.id, "delete"); },
         redo: async () => { await createPage({ title, body: template?.body ?? "", ...where }); },
       });
-      store.flash(`Page ${title} made`);
+      store.flash(`Page ${title} created`);
       opened(page);
     } catch (reason) {
-      store.fail(reason, "Could not make the page.");
+      store.fail(reason, "Could not create the page.");
       return false;
     }
-  }, "Make page");
+  }, "Create page");
 }
 
 function ClashView({ mine, theirs, close, choose }: { mine: { title: string; body: string }; theirs: Conflict; close: () => void; choose: (answer: "mine" | "theirs" | "both") => void }) {
@@ -360,14 +360,14 @@ export function newPageFromWeb(store: Store, where: { parentId?: string | null; 
         redo: async () => undefined,
       });
       store.flash(copied.failed.length
-        ? `Page ${page.title} made; ${copied.failed.length} ${copied.failed.length === 1 ? "picture" : "pictures"} could not be copied and stay as links`
-        : `Page ${page.title} made`);
+        ? `Page ${page.title} created; ${copied.failed.length} ${copied.failed.length === 1 ? "picture" : "pictures"} could not be copied and stay as links`
+        : `Page ${page.title} created`);
       opened(page);
     } catch (reason) {
       store.fail(reason, "Could not fetch the page.");
       return false;
     }
-  }, "Make page");
+  }, "Create page");
 }
 
 async function restorePagesGone(ids: string[]) {
@@ -743,10 +743,10 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
     // a link to a missing page makes the page, beside the page it is on
     try {
       const made = await createPage({ title: linked, parentId: page.top ? page.id : page.parentId, kind: page.kind, itemId: page.itemId });
-      store.flash(`Page ${linked} made`);
+      store.flash(`Page ${linked} created`);
       open(made.id);
     } catch (reason) {
-      store.fail(reason, "Could not make the page.");
+      store.fail(reason, "Could not create the page.");
     }
   };
   const statusText = status === "saving" ? "Saving" : status === "waiting" ? "Not saved yet" : status === "error" ? "Not saved" : "Saved";
@@ -858,7 +858,7 @@ export function NotesPane({ scope, view }: { scope: NotesScope; view: string }) 
           {rulesId ? <RulesPage id={rulesId} open={open} /> : formatId ? <FormatPage key={formatId} id={formatId} open={open} /> : bracketId ? <BracketPage key={bracketId} id={bracketId} open={open} /> : openId && selected?.builtin === "about" ? <GuidePage key={openId} page={selected} open={open} /> : openId ? <PageView key={openId} id={openId} open={open} onGone={() => setOpenId(null)} /> : (
             <div className="empty">
               <Icon name="notes" />
-              <b>{scope ? "Loading the notes" : "Open a page from the list, or make one"}</b>
+              <b>{scope ? "Loading the notes" : "Open a page from the list, or create one"}</b>
               {!scope && (
                 <span className="btnrow">
                   <button type="button" className="btn primary" onClick={() => newPageDialog(store, where, (page) => open(page.id))}>New page...</button>

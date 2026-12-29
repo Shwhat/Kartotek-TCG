@@ -5,13 +5,13 @@ const MENUS = {
   new: () => [['Label', 'newLabel', 'Ctrl+N'], ['Divider', 'newDivider', 'Ctrl+Shift+N'], ['Drawer system', 'newDrawers']],
   open: () => [['Saved design...', 'openDlg', 'Ctrl+O'], ['Project or settings file...', 'openProjectFile']],
   export: () => [
-    ['Export...', 'exportDlg', 'Ctrl+E'], ['Export many...', 'batchDlg', 'Ctrl+Shift+E'], '-',
+    ['Export...', 'exportDlg', 'Ctrl+E'], ['Batch export...', 'batchDlg', 'Ctrl+Shift+E'], '-',
     ['Save project file...', 'saveProject'], ['Export current settings', 'exportSettings'], ['Export all settings', 'exportAllSettings']],
   work: () => [['Assembly', 'workAssembly', 'assembly'], ['Drawers', 'workDrawers', 'drawers'], ['Labels', 'workLabels', 'label'], ['Dividers', 'workDividers', 'divider']]
     .map(([name, act, kind]) => [name, act, '', kind === workViewKind()]),
   options: () => [
     ['Save design', 'save', 'Ctrl+S'], ['Save design as...', 'saveAs', 'Ctrl+Shift+S'], ['Rename label...', 'renameLabel'], ['Delete saved label...', 'deleteLabel'], '-',
-    ['Manage presets...', 'managePresets'], ['Save project profile...', 'saveProjectProfile'], ['Manage project profiles...', 'manageProjectProfiles'], '-',
+    ['Manage presets...', 'managePresets'], ['Save as project template...', 'saveProjectProfile'], ['Manage project templates...', 'manageProjectProfiles'], '-',
     ['Reset label to defaults', 'resetLabel'], ['Reset project to defaults', 'newProject'], '-',
     ['Open demo labels', 'demo'], ['Fonts and notices...', 'fontsDlg']],
 };

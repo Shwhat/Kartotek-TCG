@@ -279,7 +279,7 @@ function newProject(profile = null) {
   if (!confirmDiscard()) return;
   if (profile) {
     try { initProject(clone(profile.project)); }
-    catch(e) { flash('Could not open project profile: ' + e.message); return; }
+    catch(e) { flash('Could not open project template: ' + e.message); return; }
     PROJECT.id=''; PROJECT.fileSaved=false; PROJECT.dirty=false;
     for (const kind of DESIGN_KINDS) {
       const tab=PROJECT.tabs[kind]; if(tab) { tab.id=''; tab.dirty=false; }
@@ -294,8 +294,8 @@ function newProject(profile = null) {
 }
 function saveProjectProfile() {
   rememberDesign(); for(const kind of DESIGN_KINDS) projectDesign(kind);
-  dialog('Save project profile', [['name','Profile name','','text'],['default','Use for new projects',true,'check']], v=>{
-    if(!v.name) { alert('Enter a profile name.'); return false; }
+  dialog('Save as project template', [['name','Template name','','text'],['default','Use for new projects',true,'check']], v=>{
+    if(!v.name) { alert('Enter a template name.'); return false; }
     const snapshot=projectAutosave();
     snapshot.id=''; snapshot.fileSaved=false; snapshot.dirty=false;
     for(const tab of Object.values(snapshot.tabs)) { tab.id=''; tab.dirty=false; }
@@ -303,20 +303,20 @@ function saveProjectProfile() {
     const profiles=(SAVED.presets.projectProfiles||[]).filter(p=>p.name!==v.name);
     profiles.push({name:v.name,project:snapshot});
     const presets=Object.assign({},SAVED.presets,{projectProfiles:profiles,defaultProjectProfile:v.default?v.name:SAVED.presets.defaultProjectProfile});
-    host.write('presets.json',presets).then(()=>{SAVED.presets=presets;flash('Project profile saved.');}).catch(e=>flash('Could not save project profile: '+e.message));
-  },'Save','<div class="note">Profiles are kept in this project and include all three designs.</div>');
+    host.write('presets.json',presets).then(()=>{SAVED.presets=presets;flash('Project template saved.');}).catch(e=>flash('Could not save project template: '+e.message));
+  },'Save','<div class="note">Templates are kept in this project and include all three designs.</div>');
 }
 function manageProjectProfiles() {
   const profiles=SAVED.presets.projectProfiles||[];
-  if(!profiles.length) { flash('Save a project profile first.'); return; }
-  dialog('Project profiles', [['profile','Profile',profiles[0].name,'select',profiles.map(p=>[p.name,p.name])],
-    ['action','Action','new','select',[['new','Start a new project from this profile'],['default','Make this the default'],['delete','Delete this profile']]]], v=>{
-    const profile=profiles.find(p=>p.name===v.profile); if(!profile) { flash('Project profile not found.'); return; }
+  if(!profiles.length) { flash('Save a project template first.'); return; }
+  dialog('Project templates', [['profile','Template',profiles[0].name,'select',profiles.map(p=>[p.name,p.name])],
+    ['action','Action','new','select',[['new','Start a new project from this template'],['default','Make this the default'],['delete','Delete this template']]]], v=>{
+    const profile=profiles.find(p=>p.name===v.profile); if(!profile) { flash('Project template not found.'); return; }
     if(v.action==='new') { newProject(profile); return; }
     const presets=Object.assign({},SAVED.presets);
     if(v.action==='default') presets.defaultProjectProfile=profile.name;
     else { presets.projectProfiles=profiles.filter(p=>p!==profile); if(presets.defaultProjectProfile===profile.name) presets.defaultProjectProfile=''; }
-    host.write('presets.json',presets).then(()=>{SAVED.presets=presets;flash('Project profiles updated.');}).catch(e=>flash('Could not update project profiles: '+e.message));
+    host.write('presets.json',presets).then(()=>{SAVED.presets=presets;flash('Project templates updated.');}).catch(e=>flash('Could not update project templates: '+e.message));
   },'Apply');
 }
 async function exportProjectSettings(kind) {

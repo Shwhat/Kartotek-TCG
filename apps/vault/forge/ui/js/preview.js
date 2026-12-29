@@ -146,7 +146,7 @@ function previewPositionControls() {
     <details open data-tree-key="preview:divider"><summary>Divider</summary>${placement.defaults.dividerHeight ? slots + control("Divider lift", "dividerLift") : '<div class="note">Enable divider slots to position a divider.</div>'}</details>
     <details open data-tree-key="preview:card"><summary>Example card</summary>${placement.defaults.cardHeight ? cardSnap + (fields.cardSnap && cardSnap ? "" : control("Card depth from front", "cardDepth")) + control("Card lift", "cardLift") : ""}</details>
     <button type="button" class="btn small" data-preview-reset>Reset this drawer</button>
-    <div class="note">${d.stopEnabled?'Opening is limited by the retention stops.':'Opening uses the full tray length.'} Card depth uses the usable interior length. Slots are numbered from the front. Lift uses the displayed object's height.</div></details>`;
+    <div class="note">${d.stopEnabled?'Opening is limited by the stop pegs.':'Opening uses the full tray length.'} Card depth uses the usable interior length. Slots are numbered from the front. Lift uses the displayed object's height.</div></details>`;
 }
 function refreshPreviewPlacement() {
   if (!PROJECT) return;
@@ -220,7 +220,7 @@ function changePreviewPosition(input) {
     if (!PREVIEW_FIELDS.includes(field)) return;
     if (input.dataset.previewField && (!input.value.trim() || !Number.isFinite(Number(input.value)))) {
       renderPartToggles();
-      flash("Enter a finite preview position.");
+      flash("Enter a number.");
       return;
     }
     const fields = settings.drawers[key] || (settings.drawers[key] = {});

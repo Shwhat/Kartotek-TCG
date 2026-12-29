@@ -29,7 +29,7 @@ const fromOf = (period: Period): string | null => {
   if (period === "30d") return new Date(now.getTime() - 30 * 86_400_000).toISOString().slice(0, 10);
   return null;
 };
-const SORTS: Array<[string, string]> = [["new", "Newest first"], ["old", "Oldest first"], ["gain", "Gain first"], ["loss", "Loss first"], ["out", "Most money out"]];
+const SORTS: Array<[string, string]> = [["new", "Newest first"], ["old", "Oldest first"], ["gain", "Biggest gain first"], ["loss", "Biggest loss first"], ["out", "Most spent first"]];
 const signed = (value: number, currency: Currency) => (value > 0 ? `+${money(value, currency)}` : value < 0 ? `-${money(-value, currency)}` : money(0, currency));
 const gainClass = (value: number) => (value > 0 ? "gain up" : value < 0 ? "gain down" : "gain");
 
@@ -99,7 +99,7 @@ function SpendChart({ currency }: { currency: Currency }) {
     <div className="pricehist spendchart">
       <div className="phbar">
         <span className="legend"><span className="key spent" /> Spent</span>
-        <span className="legend"><span className="key value" /> Value of what it bought</span>
+        <span className="legend"><span className="key value" /> Value of purchases</span>
         <span className="sub grow">{currency.toUpperCase()}</span>
         <button type="button" className="btn small" onClick={() => setTable(!table)}>{table ? "Show chart" : "Show table"}</button>
       </div>
@@ -178,7 +178,7 @@ function History({ list, currency, onOpen, onChanged }: { list: PurchaseList; cu
   }, [list, term, kind, product, setCode, from, to, sort]);
   const menu = (entry: EntrySummary) => rowMenu(store, `${entry.kindLabel} of ${entry.date}`, () => [{ label: "Open", run: () => onOpen(entry.id) }]);
   const picks = usePicks(shown.map((entry) => entry.id));
-  // Delete picked... (0.19.0): one question and one undo step for every picked entry
+  // Delete selected... (0.19.0): one question and one undo step for every picked entry
   const deletePicked = async () => {
     const entries = shown.filter((entry) => picks.picked.has(entry.id));
     if (!entries.length) return;
@@ -214,16 +214,16 @@ function History({ list, currency, onOpen, onChanged }: { list: PurchaseList; cu
     <div className="purchasehistory">
       <div className="btnrow phfilters">
         <input aria-label="Find entries" placeholder="Find by product, place or note" value={term} onChange={(event) => setTerm(event.target.value)} />
-        <Picker label="Kind" value={kind} options={choices([["", "Every kind"], ...Object.entries(KIND_LABELS)])} onChange={setKind} />
-        <Picker label="Product" value={product} options={[{ value: "", label: "Every product" }, ...products]} onChange={setProduct} />
+        <Picker label="Kind" value={kind} options={choices([["", "All kinds"], ...Object.entries(KIND_LABELS)])} onChange={setKind} />
+        <Picker label="Product" value={product} options={[{ value: "", label: "All products" }, ...products]} onChange={setProduct} />
         <input aria-label="Set code" className="setcode" placeholder="Set" value={setCode} maxLength={8} onChange={(event) => setSetCode(event.target.value)} />
         <input aria-label="From date" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
         <input aria-label="To date" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         <Picker label="Sort" value={sort} options={choices(SORTS)} onChange={setSort} />
       </div>
-      <PickBar picks={picks}><button type="button" className="btn small" onClick={() => void deletePicked()}>Delete picked...</button></PickBar>
+      <PickBar picks={picks}><button type="button" className="btn small" onClick={() => void deletePicked()}>Delete selected...</button></PickBar>
       <div className="gridwrapper"><table className="dtable ptable grid">
-        <thead><tr><th className="pickcell">{picks.allBox("Pick every entry shown")}</th><th>Date</th><th>Kind</th><th>Description</th><th>Place</th><th className="numcell">Money out</th><th className="numcell">Money in</th><th className="numcell">Value now</th><th className="numcell">Gain or loss</th></tr></thead>
+        <thead><tr><th className="pickcell">{picks.allBox("Select all shown")}</th><th>Date</th><th>Kind</th><th>Description</th><th>Place</th><th className="numcell">Money out</th><th className="numcell">Money in</th><th className="numcell">Value now</th><th className="numcell">Gain or loss</th></tr></thead>
         <tbody>
           {!shown.length && <tr><td colSpan={9} className="sub">{list.entries.length ? "No entries match" : "No entries yet. Use New entry to record a purchase, a sale or a trade."}</td></tr>}
           {shown.map((entry) => (
@@ -403,9 +403,9 @@ function EntryPage({ id, list, onClose, onChanged, onMissing }: { id: string; li
     try {
       await keepReceipt(store, entry.id, file, changed);
       changed();
-      store.flash(`Receipt kept with the ${entry.kindLabel.toLowerCase()} of ${entry.date}`);
+      store.flash(`Receipt saved with the ${entry.kindLabel.toLowerCase()} of ${entry.date}`);
     } catch (reason) {
-      store.fail(reason, "Could not keep the receipt.");
+      store.fail(reason, "Could not save the receipt.");
     }
   };
   const goAdd = (opening: Entry["openings"][number], scan: boolean) => {
@@ -428,8 +428,8 @@ function EntryPage({ id, list, onClose, onChanged, onMissing }: { id: string; li
       </div>
       {entry.trade && (
         <div className="pfigs">
-          {figure("Gave", money(entry.trade.gave, currency))}
-          {figure("Got", money(entry.trade.got, currency))}
+          {figure("Given", money(entry.trade.gave, currency))}
+          {figure("Received", money(entry.trade.got, currency))}
           {figure("Net", signed(entry.trade.net, currency), gainClass(entry.trade.net))}
           {figure("Original cost of cards given", money(entry.trade.originalCost, currency))}
           {figure("Value now", money(entry.value, currency))}
@@ -461,7 +461,7 @@ function EntryPage({ id, list, onClose, onChanged, onMissing }: { id: string; li
             <button type="button" className="btn small" onClick={() => void removeReceipt(store, entry.id, changed).then(changed).catch((reason: unknown) => store.fail(reason, "Could not remove the receipt."))}>Remove</button>
           </div>
         ) : (
-          <div className="btnrow"><span className="sub">No receipt kept</span><button type="button" className="btn small" onClick={() => void addReceipt()}>Add receipt...</button></div>
+          <div className="btnrow"><span className="sub">No receipt</span><button type="button" className="btn small" onClick={() => void addReceipt()}>Add receipt...</button></div>
         )}
       </section>
       {entry.lines.length > 0 && (
@@ -511,7 +511,7 @@ function EntryPage({ id, list, onClose, onChanged, onMissing }: { id: string; li
                     <span>Cost <b>{money(sum((opening) => opening.packCost), currency)}</b></span>
                     {packs.some((opening) => opening.ev !== null && opening.ev !== undefined) && <span title="Each pack's chance of each card times its price on the day it was opened">Expected value <b>{money(sum((opening) => opening.ev ?? 0), currency)}</b></span>}
                     <span>Value when pulled <b>{money(sum((opening) => opening.valueWhenPulled), currency)}</b></span>
-                    <span>Pulled value <b>{money(sum((opening) => opening.valuePulled), currency)}</b></span>
+                    <span>Value of all pulls today <b>{money(sum((opening) => opening.valuePulled), currency)}</b></span>
                     <span>Value now <b>{money(sum((opening) => opening.valueNow), currency)}</b></span>
                     <span>Gain or loss <b className={gainClass(sum((opening) => opening.gain))}>{signed(sum((opening) => opening.gain), currency)}</b></span>
                   </span>
@@ -525,14 +525,14 @@ function EntryPage({ id, list, onClose, onChanged, onMissing }: { id: string; li
                       !opening.waiting && line.product === "commander_deck" && line.packs === 0 && { label: "Add decklist...", run: () => preconOpeningDialog(store, opening, changed) },
                     ])}>
                     <span className="openinghead"><b>{opening.name}</b>
-                      <span className="sub packcoll">Goes to {opening.collectionId ? store.collectionName(opening.collectionId) : "no collection"}</span>
-                      <span className="sub">{opening.waiting ? "Waiting" : `${opening.cards} cards${opening.gone ? `, ${opening.gone} gone` : ""}`}{opening.packNumber === null ? `, ${money(opening.perPack, currency)} per pack` : ""}</span>
+                      <span className="sub packcoll">{opening.collectionId ? `Goes to ${store.collectionName(opening.collectionId)}` : "No collection chosen"}</span>
+                      <span className="sub">{opening.waiting ? "Waiting" : `${opening.cards} cards${opening.gone ? `, ${opening.gone} removed` : ""}`}{opening.packNumber === null ? `, ${money(opening.perPack, currency)} per pack` : ""}</span>
                       {!opening.waiting && (
                         <span className="openfigs">
                           <span title={line.packs > 0 ? "The product's full cost divided by its packs" : "The product's full cost for what was opened"}>{line.packs > 0 ? "Pack cost" : "Cost"} <b>{money(opening.packCost, currency)}</b></span>
                           {opening.ev !== null && opening.ev !== undefined && <span title="Each pack's chance of each card times its price on the day it was opened. This figure does not change.">Expected value <b>{money(opening.ev, currency)}</b></span>}
                           <span title="Every pull at its price on the day it was added. This figure does not change.">Value when pulled <b>{money(opening.valueWhenPulled, currency)}</b></span>
-                          <span title="Every pull at today's price, owned or not">Pulled value <b>{money(opening.valuePulled, currency)}</b></span>
+                          <span title="Every pull at today's price, owned or not">Value of all pulls today <b>{money(opening.valuePulled, currency)}</b></span>
                           <span title="The pulls you still have, at today's price">Value now <b>{money(opening.valueNow, currency)}</b></span>
                           <span title="Value now + what its cards sold for - cost">Gain or loss <b className={gainClass(opening.gain)}>{signed(opening.gain, currency)}</b></span>
                         </span>
@@ -570,15 +570,15 @@ function EntryPage({ id, list, onClose, onChanged, onMissing }: { id: string; li
       )}
       {entry.ties.length > 0 && (
         <section>
-          <h4>{entry.kind === "trade" ? "Cards got" : "Cards from this purchase"}</h4>
+          <h4>{entry.kind === "trade" ? "Cards received" : "Cards from this purchase"}</h4>
           <PickBar picks={tiePicks}>
             <button type="button" className="btn small" onClick={() => void removeFromPack(entry.ties.filter((tie) => tiePicks.picked.has(String(tie.id))))}>
-              {entry.ties.some((tie) => tie.openingId) ? "Remove picked from pack..." : "Remove picked from purchase..."}
+              {entry.ties.some((tie) => tie.openingId) ? "Remove selected from pack..." : "Remove selected from purchase..."}
             </button>
             {entry.openings.length > 1 && <button type="button" className="btn small" onClick={() => void moveToPack(entry.ties.filter((tie) => tiePicks.picked.has(String(tie.id))))}>Move to pack...</button>}
           </PickBar>
           <div className="gridwrapper"><table className="dtable grid">
-            <thead><tr><th className="pickcell">{tiePicks.allBox("Pick every card")}</th><th>Card</th>{entry.openings.length > 0 && <th>Pack</th>}<th>Finish</th><th>Set</th><th className="numcell">Count</th><th className="numcell">Still held</th>
+            <thead><tr><th className="pickcell">{tiePicks.allBox("Select all shown")}</th><th>Card</th>{entry.openings.length > 0 && <th>Pack</th>}<th>Finish</th><th>Set</th><th className="numcell">Count</th><th className="numcell">Still held</th>
               <th className="numcell">{entry.kind === "purchase" ? (entry.ties.some((tie) => tie.openingId) ? "Value when pulled" : "Value when added") : "Value when added"}</th>
               {entry.kind === "trade" && <th className="numcell">Trade price</th>}<th className="numcell">Price now</th><th>State</th><th /></tr></thead>
             <tbody>
@@ -633,10 +633,10 @@ function EntryPage({ id, list, onClose, onChanged, onMissing }: { id: string; li
   );
 }
 
-/** Where the cards of a line or tie are now (0.18.0): In collection, Sold, Traded, Gone, or a mix such as "1 in collection, 1 gone". */
+/** Where the cards of a line or tie are now (0.18.0): In collection, Sold, Traded, Removed, or a mix such as "1 in collection, 1 removed". */
 function stateOf(ties: EntryTie[]): string {
   const total = (pick: (tie: EntryTie) => number) => ties.reduce((sum, tie) => sum + pick(tie), 0);
-  const parts: Array<[number, string]> = [[total((tie) => tie.held), "in collection"], [total((tie) => tie.sold), "sold"], [total((tie) => tie.traded), "traded"], [total((tie) => tie.gone), "gone"]];
+  const parts: Array<[number, string]> = [[total((tie) => tie.held), "in collection"], [total((tie) => tie.sold), "sold"], [total((tie) => tie.traded), "traded"], [total((tie) => tie.gone), "removed"]];
   const shown = parts.filter(([count]) => count > 0);
   if (!shown.length) return "";
   if (shown.length === 1) return shown[0]![1].charAt(0).toUpperCase() + shown[0]![1].slice(1);
@@ -729,13 +729,13 @@ export function PurchasesView({ actions: _actions }: { actions: Record<string, A
         </div>
         <button type="button" className="btn small primary" disabled={!list}
           onClick={() => void choiceDialog("New entry", "What do you want to record?", kinds).then((kind) => { if (list && kind) entryDialog(store, list, kind, null, saved); })}>New entry...</button>
-        <button type="button" className="btn small" onClick={() => fromPricesDialog(store, () => void load())}>Make purchases from imported prices...</button>
+        <button type="button" className="btn small" onClick={() => fromPricesDialog(store, () => void load())}>Create purchases from imported prices...</button>
         <button type="button" className="btn small" onClick={() => void pickReceipt().then((file) => { if (file) void purchaseFromReceipt(store, file, saved); })}>Read receipt...</button>
         <button type="button" className="btn small" onClick={() => barcodeDialog(store, saved)}>Scan barcode...</button>
         <button type="button" className="btn small" onClick={() => virtualPacksDialog(store)}>Open virtual packs...</button>
         <button type="button" className="btn small" onClick={() => placesDialog(store)}>Places...</button>
         <button type="button" className="btn small" onClick={() => void exportPurchases(store, "entries")}>Export...</button>
-        {opening && <button type="button" className="badge opening openingchip" title="Cards added to its collection are tied to this opening. Click to open its purchase" onClick={() => showEntry(opening.entryId)}>Opening: {opening.name}{packLabel(opening) ? ` (${packLabel(opening)})` : ""}</button>}
+        {opening && <button type="button" className="badge opening openingchip" title="Cards added to its collection are also added to this opening. Click to open its purchase" onClick={() => showEntry(opening.entryId)}>Opening: {opening.name}{packLabel(opening) ? ` (${packLabel(opening)})` : ""}</button>}
         {opening?.hasNext && <button type="button" className="btn small" onClick={() => void goNextPack(store)}>Next pack</button>}
       </div>
       <div className="list purchasewrap" ref={wrap}>

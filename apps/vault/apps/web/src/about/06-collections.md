@@ -6,13 +6,13 @@ A collection holds the cards you own, such as a binder, a box or a set you are c
 
 Open a collection's **Sealed** tab to record unopened products separately from its cards. **Add product...** accepts a name, quantity and packs per product, with an optional catalog match, or links one of your purchase lines in a collection you own instead. Linked quantities come from Purchases and are not counted twice. Remove the inventory link before deleting its purchase or purchase line.
 
-**Open...** lets you confirm how many independent products to open, choose the destination collection and enter the actual cards. A catalog product can preview known fixed cards for review and adjustment; unknown, random and unavailable contents are not guessed. **Copy scanned list** copies its cards into the opening without clearing the list. Confirming adds only the listed cards and reduces sealed stock together. For products containing packs, choose whether to retain those packs as unopened inventory.
+**Open...** lets you confirm how many independent products to open, choose the destination collection and enter the actual cards. A catalog product can preview known cards for review and adjustment; unknown, random and unavailable contents are not guessed. **Copy scanned list** copies its cards into the opening without clearing the list. Confirming adds only the listed cards and reduces sealed stock together. For products containing packs, choose whether to retain those packs as unopened inventory.
 
 For purchase-linked products, **Separate packs...** records packs taken from containers without opening or duplicating them. Open the packs and record their pulls in Purchases. Once packs have been separated, their purchase line's pack count cannot be changed. Sealed inventory is included in backups. On Android it requires a server connection and completed inventory sync.
 
 ## Physical Library
 
-The **Library** tab browses inventory rows from every accessible owned-card collection, excluding wishlists and marking proxies. Search by card, rules text, set or recorded location; filter by collection, decimal role or category, color, creature/noncreature, mana value and cards within a color identity. Colorless cards are included in a chosen color identity. The color filter uses card colors; color identity is a separate deck-building filter.
+The **Library** tab browses the entries of every accessible owned-card collection, excluding wishlists and marking proxies. Search by card, rules text, set or location; filter by collection, role or category, color, card type (creatures or noncreatures), mana value and cards within a color identity. Colorless cards are included in a chosen color identity. The color filter uses card colors; color identity is a separate deck-building filter.
 
 The buttons at the top select the same **Grid**, **Binder** and **List** card designs used elsewhere. Grid uses the shared Small/Medium/Large card sizes; Binder has nine pockets per page; List shows the usual thumbnail, name and mana row. Desktop and phone remember their layouts separately. Card pictures show standard count, finish and price bubbles, with compact collection and filing metadata. Click a picture to open its Card page.
 
@@ -24,13 +24,13 @@ The Library is always in call number order, like a library shelf: by class, then
 
 **Suggest text** in Forge's **Collection labels** starts a label with the full call number. A card without a class starts with its name and set instead.
 
-**Edit catalog entry** opens the standard editing dialog and lets you keep the automatic roles or choose your own, including none. Automatic roles come from the card's type and rules text, are used right away and can be wrong. To change them, untick **Use automatic role suggestions**, tick the roles you want and choose **Save classifications**. The roles apply to every printing of the card in that collection. **Decimal home selection** can be automatic or manual. **Home divider** chooses an effective role. The home divider is the class in the call number.
+**Edit library details** opens the standard editing dialog and lets you keep the automatic roles or choose your own, including none. Automatic roles come from the card's type and rules text, are used right away and can be wrong. To change them, untick **Choose roles automatically**, tick the roles you want and choose **Save roles**. The roles apply to every printing of the card in that collection. **File under** is **Automatic** or **Choose a divider**; then **Divider** chooses one of the roles of the card. That divider is the class in the call number.
 
-**Sharing and filing codes** opens the codes of the chosen **Collection**. Up and Down move categories or roles in taxonomy controls and role badges without renumbering them. Changing a code changes the call numbers that use it. A category code is a full hundred, such as 500, and its roles use codes in that hundred, such as 530. Changing a category code changes its roles' codes too. You can swap two codes in one save, but two entries cannot share a code. You see the changes and confirm them before they are saved. **Restore default codes and order** brings back the first order and codes for you to review and save. The cards keep their roles, and recorded places are not renamed or moved.
+**Sharing and filing codes** opens the codes of the chosen **Collection**. Up and Down move categories or roles in taxonomy controls and role badges without renumbering them. Changing a code changes the call numbers that use it. A category code is a full hundred, such as 500, and its roles use codes in that hundred, such as 530. Changing a category code changes its roles' codes too. You can swap two codes in one save, but two entries cannot share a code. You see the changes and confirm them before they are saved. **Restore default codes and order** brings back the first order and codes for you to review and save. The cards keep their roles, and locations are not renamed or moved.
 
-**Show where cards are stored**, on the bar of the Library tab, is off by default. Turning it on displays saved places and unallocated copies; **Add location** and **Save locations** record positive whole quantities, never exceeding owned copies. Turning it off retains the saved allocations. A call number is not a recorded fact, and adding or linking a deck card does not physically move a copy. Clear or reconcile allocations before lowering, moving, changing or removing those copies; conflicting edits report an error rather than silently losing locations.
+**Show where cards are stored**, on the bar of the Library tab, is off by default. Turning it on shows where copies are stored (**Stored in**) and how many have **No location**; under **Where the copies are**, **Add location** and **Save locations** give each location a name and a number of copies, never more than you own. Turning it off keeps the saved locations. A call number does not say where a copy is, and adding or linking a deck card does not physically move a copy. Remove a copy's location before you change, sell, move or remove it; otherwise an error is shown and the locations are kept.
 
-Only the collection owner can turn **Share this collection's roles, codes and recorded places with its collaborators** (in **Sharing and filing codes**) on or off. Sharing is off by default: collaborators can browse cards and default suggestions, but cannot read or edit the owner's private classifications, taxonomy or places. When sharing is enabled, collection collaborators can read and edit Library data. Disabling it or revoking collection access hides that data on refresh/live updates. **Refresh Library** reloads server data; conflicting edits require a refresh and reapplication. Live changes and access refreshes close unsaved editors with a notice; reopen them to review and reapply changes.
+Only the collection owner can turn **Share this collection's roles, codes and locations with the people it is shared with** (in **Sharing and filing codes**) on or off. Sharing is off by default: they can browse the cards with their automatic roles, but cannot see or edit the owner's own roles, codes or locations. When sharing is on, they can see and edit Library data. Disabling it or revoking collection access hides that data on refresh/live updates. **Refresh** loads the newest data; if someone else changed the same card, refresh and make your change again. Live changes and access refreshes close unsaved editors with a notice; reopen them to review and reapply changes.
 
 Library reads and edits require a connection on Android so private Library data is not served from an offline cache. Library data for collections you own is included in backups.
 
@@ -68,7 +68,7 @@ Only a true double click opens (at the computer's double-click speed); a slow se
 
 - With a collection selected, **Add to collection** puts cards into it, the **target collection**.
 - With a deck selected, every add command (**Add to collection**, Enter, a double-click in card search, the Card panel and the scanner's **Add to**, which is filled in with the deck) adds the card to that deck in the target zone. A free collection copy is linked; when free copies are in more than one collection you choose one; with none the card is missing (see [Decks](/about/decks)). **Add as proxy** still adds a proxy copy to the target collection.
-- **Cycle target collection** (C), clicking ADDING TO in the status bar without a deck open, and **+ Add** in the collection view header choose a collection.
+- **Switch collection for new cards** (C), clicking ADDING TO in the status bar without a deck open, and **+ Add** in the collection view header choose a collection.
 - The add button names where the card goes: **+ name** (or **Add to name** in the Card panel) follows the collection or deck selected last. Card search results, the Card panel, the card page and right-click menus use it.
 - The choice is kept for your account. If the target collection is deleted, the first remaining collection becomes the target.
 - In the Missing tab, **+ Collection** adds the card to the open collection instead, in the finish that is missing.
@@ -150,7 +150,7 @@ Press **2** (or the **Collection** tab) to open it. The header holds:
 | Wishlist | Shown when the collection is a wishlist |
 | Shared by name, or Shared with names | Shown for shared collections |
 | Filter box | Keeps the rows whose card name, set name, set code or collection name contains the text (Cards tab). The Filters panel also filters the rows (Filtering: Collection) |
-| Group, Sort, layout, card size, deck and trade filters, Select several cards | On the bar itself (Cards tab, see [Options](#options) below). On a phone or when the bar is narrow they are behind an **Options** button, where an amber number shows how many of its filters are on |
+| Group, Sort, layout, card size, deck and trade filters, Select cards | On the bar itself (Cards tab, see [Options](#options) below). On a phone or when the bar is narrow they are behind an **Options** button, where an amber number shows how many of its filters are on |
 | + Add | Makes the open collection the target collection and goes to the card search, so the cards you add go here (not in All collections) |
 | Count | Cards and unique rows in the collection and its value (wanted value for a wishlist), such as "1,122 cards (314 unique), $390.32". While a filter hides rows, it adds "showing N of M" |
 
@@ -170,14 +170,14 @@ These are on the bar above the cards. On a phone, or when the bar is narrow, the
 
 | Item | Use |
 |---|---|
-| Group | For the List layout: Type, SubType, Rarity, Color, Color Identity, Mana Value, Set, Artist or No grouping; see [List views](/about/screen-layout#list-views). Kept for your account |
-| Sort | Name, Mana Value, Price, highest first, Price, lowest first, Rarity, Color, Quantity, or Set and number. Kept for your account |
+| Group | For the List layout: Type, Subtype, Rarity, Color, Color identity, Mana value, Set, Artist or No grouping; see [List views](/about/screen-layout#list-views). Kept for your account |
+| Sort | Name, Mana value, Price, highest first, Price, lowest first, Rarity, Color, Quantity, or Set and number. Kept for your account |
 | Layout | Grid, Binder or List (see Card layouts) |
 | Card size | Small, Medium or Large, for the Grid layout. Kept for your account |
-| Decks | **In decks or not**, **In a deck** (rows whose copies fill a deck) or **Not in a deck** |
+| Decks | **Any**, **In a deck** (rows whose copies fill a deck) or **Not in a deck** |
 | For trade only | Keeps only rows with copies for trade |
 | Include wishlists | All collections only: also lists the rows of wishlists |
-| Select several cards | Turns on checkboxes for picking rows by tap or click |
+| Select cards | Turns on checkboxes for selecting rows by tap or click |
 | Done | Closes the list opened by the **Options** button |
 
 Above the cards, a tag shows each active filter, with **×** to remove it, and **Clear tags** when there are two or more.
@@ -212,7 +212,7 @@ The Cards tab shows the rows in the current sort and filter in one of three layo
 
 In Grid and Binder each printing has one picture, with a pip bar under it that holds every pip, so nothing covers the card: the count (such as 1x or 2x), REGULAR, FOIL or ETCHED (special foils by name, such as SURGE FOIL), the condition and language when not near mint English (such as LP and JA), Proxy, a T badge with the number for trade, **Printing removed** when Scryfall removed the printing (a click opens Change printing...), and the price when Prices on pictures is on. Where each of these sits around the picture is set in **View, Card layout...** (see [Screen layout](/about/screen-layout)). When the printing is held as more than one kind of copy (such as regular and foil), a line for each sits under the picture with its pips (REGULAR, FOIL, ETCHED and the others) and its count.
 
-Click a picture or line to select it, Ctrl+click or Shift+click to pick several, double-click to open Copy details, and right-click (or long press on a phone) for its menu. Clicking a picture with lines selects the first line; right-clicking it opens the first line's menu. All collections uses the same layout. The List layout keeps one row per entry.
+Click a picture or line to select it, Ctrl+click or Shift+click to select several, double-click to open Copy details, and right-click (or long press on a phone) for its menu. Clicking a picture with lines selects the first line; right-clicking it opens the first line's menu. All collections uses the same layout. The List layout keeps one row per entry.
 
 In the Binder, **First**, **Previous page**, **Next page** and **Last**, or Page Up and Page Down, turn the pages. Type a page number in the page box and press Enter to go to that page.
 
@@ -224,28 +224,28 @@ In the List layout, each entry shows the card image, name, a FOIL or ETCHED badg
 
 | To | Do |
 |---|---|
-| Pick one card | Click it, or move to it with Up and Down |
-| Add or remove a card from the picked cards | Ctrl+click it (Cmd+click on a Mac), or tap it with **Select several cards** turned on |
-| Pick a range | Click the first card, then Shift+click the last |
-| Pick every card the filter box shows | Ctrl+A, **Select all cards**, or **Select all** in the picked bar |
-| Drop the picked cards | Esc, or **Done** in the picked bar |
+| Select one card | Click it, or move to it with Up and Down |
+| Add or remove a card from the selected cards | Ctrl+click it (Cmd+click on a Mac), or tap it with **Select cards** turned on |
+| Select a range | Click the first card, then Shift+click the last |
+| Select every card the filter box shows | Ctrl+A, **Select all cards**, or **Select all** in the bar above the list |
+| Clear the selection | Esc, or **Done** in the bar above the list |
 
-When more than one card is picked (or Select several cards is on), a bar above the list shows how many entries and cards are picked, with **Select all**, **Move...**, **Add to deck...**, **For trade**, **Not for trade**, **Reduce to 1**, **Remove...** and **Done**. For trade and Not for trade work like Mark for trade and Unmark for trade; see [Wishlists and trading](/about/wishlists-and-trading). The status bar also shows the number picked.
+When more than one card is selected (or Select cards is on), a bar above the list shows how many entries and cards are selected, with **Select all**, **Move...**, **Add to deck...**, **For trade**, **Not for trade**, **Keep only 1**, **Remove...** and **Done**. For trade and Not for trade work like Mark for trade and Mark as not for trade; see [Wishlists and trading](/about/wishlists-and-trading). The status bar also shows the number selected.
 
-Right-click (or long press) any picked card to do the same to all of them: **Move selected...**, **Add selected to deck...**, **Mark for trade**, **Unmark for trade**, **Reduce to 1** and **Remove selected...**. Right-clicking a card that is not picked opens the menu for that card alone.
+Right-click (or long press) any selected card to do the same to all of them: **Move selected...**, **Add selected to deck...**, **Mark for trade**, **Mark as not for trade**, **Keep only 1** and **Remove selected...**. Right-clicking a card that is not selected opens the menu for that card alone.
 
 ## Removing cards
 
 - Minus at a count of 1 removes that entry at once.
-- The remove button on an entry, or **Remove** in its right-click menu, removes an entry with one copy at once. With more copies it asks **How many to remove** ("There are N copies."), with **Reduce to 1** and **Remove all**. Copies in no deck are removed first.
-- **Reduce to 1** (right-click menu of an entry with more than one copy, or the picked bar) leaves one copy of each picked entry, for copies added by accident. It is one step that can be undone. With every picked entry at one copy it says "Each picked card has one copy already".
-- **Remove selected...** (Delete key, or **Remove...** in the picked bar) asks first, for example "Remove 37 entries (112 cards) from Binder?", with **Remove all** (every picked entry goes) and **Reduce to 1**.
+- The remove button on an entry, or **Remove** in its right-click menu, removes an entry with one copy at once. With more copies it asks **How many to remove** ("There are N copies."), with **Keep only 1** and **Remove all**. Copies in no deck are removed first.
+- **Keep only 1** (right-click menu of an entry with more than one copy, or the bar above the list) leaves one copy of each selected entry, for copies added by accident. It is one step that can be undone. With every selected entry at one copy it says "Each selected card has one copy already".
+- **Remove selected...** (Delete key, or **Remove...** in the bar above the list) asks first, for example "Remove 37 entries (112 cards) from Binder?", with **Remove all** (every selected entry goes) and **Keep only 1**.
 - To remove many cards of one kind, type in the filter box (for example a set name), press Ctrl+A, then Delete.
 
 ## Moving cards
 
 - The move button on a row opens **Move**: choose the collection to move to and, when the entry has more than one copy, how many copies to move.
-- **Move selected...** (**Move...** in the picked bar, or the right-click menu or move button of any picked card) moves every copy of each picked entry to the chosen collection.
+- **Move selected...** (**Move...** in the bar above the list, or the right-click menu or move button of any selected card) moves every copy of each selected entry to the chosen collection.
 - Moved copies are added to the other collection's counts, in a row with the same finish, condition and language. A move needs at least two collections.
 - Copies marked for trade stay behind while enough copies are left; the rest of the marks move with the copies.
 - Copies in no deck move first. When more copies move than are free, the deck links move with them, so the decks keep their cards.
@@ -253,10 +253,10 @@ Right-click (or long press) any picked card to do the same to all of them: **Mov
 
 ## Adding cards to a deck
 
-- **Add to deck...** (in the picked bar, or the right-click menu of a card) and **Add selected to deck...** (the right-click menu of any picked card) put the cards into a deck. The cards stay in the collection.
+- **Add to deck...** (in the bar above the list, or the right-click menu of a card) and **Add selected to deck...** (the right-click menu of any selected card) put the cards into a deck. The cards stay in the collection.
 - Choose the deck, or **New deck...** with a name and format, and the zone. The open deck and the target zone are filled in.
 - When an entry has more than one copy, **Copies** chooses **One of each** or **Every copy**.
-- Each card keeps its printing and finish and is linked to the copy picked. A copy that already fills a deck is not taken from it, so that card is missing in the deck chosen, and the message says how many are missing.
+- Each card keeps its printing and finish and is linked to the copy selected. A copy that already fills a deck is not taken from it, so that card is missing in the deck chosen, and the message says how many are missing.
 - All of the cards are one undo step.
 
 ## Owned counts

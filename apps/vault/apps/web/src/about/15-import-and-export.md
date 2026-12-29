@@ -87,7 +87,7 @@ Deckbox files carry no store id, so they are matched by name, set and number as 
 
 | Item | Choices |
 |---|---|
-| Export | Whole collection: name (the open collection); Filtered cards (the rows shown under the collection's search box and filter tags); Selected cards (the picked rows); Missing cards (a collection with a completion rule and linked sets); Deck: name (the open deck). Only the choices that apply are offered |
+| Export | Whole collection: name (the open collection); Filtered cards (the rows shown under the collection's search box and filter tags); Selected cards (the selected rows); Missing cards (a collection with a completion rule and linked sets); Deck: name (the open deck). Only the choices that apply are offered |
 | Format | ManaWorks Vault CSV, Moxfield CSV, ManaBox CSV, Archidekt CSV, Deckbox CSV, TCGplayer CSV, Plain text list. A deck exported as a Plain text list ends with its description (its top notes page) as lines starting with `//` under `// Notes` |
 
 **Export** downloads name.csv (or name.txt for a plain text list); in the Android app the share sheet opens. Missing cards are named "collection-name-missing".

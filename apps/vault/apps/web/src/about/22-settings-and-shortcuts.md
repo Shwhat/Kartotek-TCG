@@ -21,7 +21,7 @@ Preferences are saved for your account on the server and follow you to every bro
 | Theme | Light, Dark, System. System follows your device between light and dark. | Light | View menu, phone Menu, Settings, Appearance |
 | Kartotek colors | On: brown and brass. Off: white, gray and blue. Works with every theme. | On | View menu, phone Menu, Settings, Appearance |
 | Show where cards are stored | On, Off | Off | The bar on the Library tab. Turning it off keeps the saved places |
-| Decimal taxonomy order and codes | Category/role display order and independently editable filing codes | Initial 50-node taxonomy | Sharing and filing codes on the Library tab; saved per collection |
+| Order and filing codes of roles | Category/role display order and independently editable filing codes | Initial 50-node taxonomy | Sharing and filing codes on the Library tab; saved per collection |
 | Library sharing | On, Off | Off | Sharing and filing codes on the Library tab; only the collection owner can change sharing |
 | Main price source | TCGplayer, Card Kingdom, CardSphere, Scryfall | TCGplayer | Main price source... in the View menu (short name Price source) |
 | Buylist prices in lists | On, Off | Off | View menu (short name Buylist) |
@@ -65,7 +65,7 @@ Preferences are saved for your account on the server and follow you to every bro
 | Camera | Back camera, Front camera | Back camera | Scanner settings |
 | Scanner set filter | Any number of sets | None | Scanner settings |
 | Ignore promos | On, Off | Off | Scanner settings |
-| Prefer foil if possible | On, Off | Off | Scanner settings, Normal or Foil on the scanner strip |
+| Prefer foil if possible | On, Off | Off | Scanner settings, Regular or Foil on the scanner strip |
 | Condition and language of new scans | Any condition and language | NM, EN | The scanner strip |
 | Display total value | On, Off | Off | Scanner settings |
 | Display copies in collection | On, Off | Off | Scanner settings |
@@ -109,8 +109,8 @@ Shortcuts work when no text box, menu or window has focus, except the Ctrl short
 | Enter | Add the selected card to the collection or deck selected last |
 | Shift+Enter | Add the selected card to the open deck |
 | F | Switch Add as foil on or off |
-| Z | Cycle zone (All, Commander, Main, Sideboard, Maybe: the zone shown and the target zone) |
-| C | Cycle target collection |
+| Z | Switch zone for new cards (All, Commander, Main, Sideboard, Maybe: the zone shown and the target zone) |
+| C | Switch collection for new cards |
 | W | Add to wishlist |
 
 ### Collections
@@ -118,7 +118,7 @@ Shortcuts work when no text box, menu or window has focus, except the Ctrl short
 | Key | Action |
 |---|---|
 | Ctrl+A | Select all cards (the cards the filter box shows) |
-| Ctrl+click, Shift+click | Pick more cards, or a range of cards |
+| Ctrl+click, Shift+click | Select more cards, or a range of cards |
 | Delete | Remove selected... |
 | E | Copy details... |
 | B | Binder layout (switch between binder and grid) |
@@ -157,7 +157,7 @@ In the collection and deck switchers, type to find, Up and Down move, Enter open
 
 | Key | Action |
 |---|---|
-| Esc | Close the window, menu, sheet, scanner or About guide, or clear the selection and the picked rows |
+| Esc | Close the window, menu, sheet, scanner or About guide, or clear the selection and the selected rows |
 | Enter | Confirm the open window |
 
 On a Mac, Cmd works in place of Ctrl.

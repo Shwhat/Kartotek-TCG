@@ -66,7 +66,7 @@ function renderWatermarks(el, head) {
     + group('Watermarks', rest.map(n => card('data-wm', n, n, n.replace(/^./, c => c.toUpperCase()))))
     + group('Forge', Object.entries(BRAND.symbols).map(([id, symbol]) =>
       `<button type="button" class="wmcard" data-forge-symbol="${esc(id)}"><img src="${esc(symbolURL(L, {src: id}))}" alt="">${esc(symbol.name.replace(/^ManaWorks \u2014 /, ''))}</button>`))
-    || '<div class="empty">Kartotek has no land or watermark symbols yet. Pick a set, or use a private symbol from the Forge projects page.</div>');
+    || '<div class="empty">Kartotek has no land or watermark symbols yet. Pick a set, or use one of your symbols from the Forge projects page.</div>');
   markActiveSet();
 }
 function pickSet(code) {

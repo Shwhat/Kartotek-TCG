@@ -336,7 +336,7 @@ let MAGNET_VISIBILITY = null;
 const CARD_PREVIEW_LAYERS = {
   'preview-card': 'Card',
   'preview-sleeve': 'Sleeve',
-  'preview-toploader': 'Top loader',
+  'preview-toploader': 'Toploader',
 };
 function partLayerGroup(key) {
   if (Object.hasOwn(CARD_PREVIEW_LAYERS,key)) return 'preview-cards';
