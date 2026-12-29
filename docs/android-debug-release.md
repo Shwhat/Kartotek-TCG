@@ -2,17 +2,19 @@ Android test build of Kartotek TCG, for Android 8.0 or newer.
 
 ## What's new since the last debug build
 
-Update your server to the same version before you install this app. Older versions of the app show no pictures from the updated server.
+Update your server to the same version when you install this app.
 
-- **The same card opens again.** In Collection, Decks and Search you can open a card right after closing it, without choosing another one first.
-- **The Library keeps its place.** Closing a card brings you back to the same cards and filters, without loading again.
-- **A full-screen tab for each person in a trade.** One tab for what you give, one for what the other person gives, and a **Summary** tab with both sides and the balance.
-- **Documents in the Wiki.** Upload PDFs, Word files and other files. PDFs open in the app, and the Wiki search finds words inside them. Documents need a connection and an updated server.
-- **Pictures need a sign-in.** The server no longer shows pictures to anyone who is not signed in. The app sends your sign-in for you. Tap a picture on a Wiki page to open it in a window.
-- **A shorter trade binder link.** Anyone with your link sees only the count, name, set and finish of the cards you marked for trade.
-- **Clearer wording** in buttons, menus, filters and messages.
+- **Quicker scans.** A card is added to the list as soon as its name is read. Its set and number follow while it stays in view, and the row shows **Check printing** when the printing is a guess.
+- **Fewer wrong foils.** Foil and regular cards are told apart more reliably, also when the camera picture is a little blurred.
+- **Save a scan as a file.** Tap **Wrong card?**, then **Save scan as file**, and choose where to save it. The same menu can change a card to foil or regular.
+- **Home screens for Decks and Collections.** Both open on a screen with the cover and name of each one, as a grid or a list.
+- **Bigger cards.** An open card fills the width of the screen. Turned sideways, the details are beside the picture.
+- **Fewer tabs at the bottom.** **Play**, **Trade** and **Proxies** are now buttons at the top of **Home**.
+- **A theme for each device.** Light or dark on your phone no longer changes it on your other devices.
 
-The server update also brings Forge drawers that fit IKEA shelves, larger screw pockets and a **Preview options** panel you can move. Forge opens in the browser, not in the app.
+Cards still scanned slowly or wrong? Scan a few regular cards and a few foils, then tap **Wrong card?** and **Save scan as file**, and send the file. It holds the camera pictures and how long each step took on your phone.
+
+In the browser, the Collections and Decks panels can show cover cards. Turn on **Covers** at the top of each panel.
 
 ## Install
 
