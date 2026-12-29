@@ -450,7 +450,7 @@ function refreshDrawingPages(updateProperties = true) {
     drawingFit = false;
     resizeDrawingSheet();
   };
-  if (updateProperties) renderDrawingProperties($("#props"));
+  if (updateProperties) renderDrawingProperties();
   else {
     const tree = $("#drawing-page-tree");
     if (tree) {
@@ -470,22 +470,19 @@ function refreshDrawingPages(updateProperties = true) {
   }
   showDrawingPage();
 }
-function renderDrawingProperties(container) {
-  if (!PROJECT) return;
+function renderDrawingProperties() {
+  const container = $("#prop-body");
+  if (!PROJECT || !container || propertyTab() !== "drawings") return;
   const settings = drawingSettings();
   const existing = container.querySelector("#drawing-properties");
   if(existing) rememberPropertyDetails(container);
-  const root = document.createElement("details");
+  const root = document.createElement("div");
   root.id = "drawing-properties";
-  root.className = "pgrp property-group";
-  root.dataset.group = "Drawings";
-  root.open = existing ? existing.open : PROPERTY_OPEN.get("Drawings") || PREFS.view === "drawings";
-  const select = (label, key, options, id = "") => `<div class="prow"><label>${label}</label><select ${id ? `id="${id}"` : ""} data-drawing-setting="${key}">${options.map(([value, name]) => `<option value="${value}" ${String(settings[key]) === String(value) ? "selected" : ""}>${esc(name)}</option>`).join("")}</select></div>`;
-  const number = (label, key, min, max, step) => `<div class="prow"><label>${label}</label><input type="number" min="${min}" max="${max}" step="${step}" data-drawing-setting="${key}" value="${settings[key]}"></div>`;
-  const checkbox = (label, key) => `<div class="prow"><label>${label}</label><input type="checkbox" data-drawing-setting="${key}" ${settings[key] ? "checked" : ""}></div>`;
+  const select = (label, key, options, id = "") => `<div class="prow"><label>${label}</label><select ${id ? `id="${id}"` : ""} data-drawing-setting="${key}" aria-label="${label}">${options.map(([value, name]) => `<option value="${value}" ${String(settings[key]) === String(value) ? "selected" : ""}>${esc(name)}</option>`).join("")}</select></div>`;
+  const number = (label, key, min, max, step) => `<div class="prow"><label>${label}</label><input type="number" aria-label="${label}" min="${min}" max="${max}" step="${step}" data-drawing-setting="${key}" value="${settings[key]}"></div>`;
+  const checkbox = (label, key) => `<div class="prow"><label>${label}</label><input type="checkbox" aria-label="${label}" data-drawing-setting="${key}" ${settings[key] ? "checked" : ""}></div>`;
   const components = drawingData?.project === PROJECT ? drawingData.components : [];
-  root.innerHTML = `<summary>Drawings</summary>
-    <details open><summary>Page setup</summary>${select("Paper size", "paper", Object.entries(DRAWING_PAPERS).map(([key, paper]) => [key, paper[0]]))}${select("Orientation", "orientation", [["landscape", "Landscape"], ["portrait", "Portrait"]])}${number("Margins (mm)", "margin", 5, 40, 1)}</details>
+  root.innerHTML = `<details open><summary>Page setup</summary>${select("Paper size", "paper", Object.entries(DRAWING_PAPERS).map(([key, paper]) => [key, paper[0]]))}${select("Orientation", "orientation", [["landscape", "Landscape"], ["portrait", "Portrait"]])}${number("Margins (mm)", "margin", 5, 40, 1)}</details>
     <details open><summary>Drawing scale</summary>${select("Scale", "scale", [["auto", "Automatic fit"], ["1", "1:1"], ["0.5", "1:2"], ["0.25", "1:4"], ["0.1", "1:10"]])}</details>
     <details open><summary>Contents</summary>${select("Scope", "scope", DRAWING_SCOPES, "drawing-scope")}
     <details><summary>Components</summary>${components.map((mesh, i) => `<label class="drawing-choice"><input type="checkbox" data-drawing-part="${i}" data-part-key="${esc(drawingPartKey(mesh))}" ${settings.excluded.includes(drawingPartKey(mesh)) ? "" : "checked"}>${esc(mesh.drawingGroup + " / " + mesh.name)}</label>`).join("")}</details>
@@ -547,7 +544,7 @@ async function addAssemblyDrawingPage(button) {
     const captures = settings.packagePages.filter(entry => entry.capture).length;
     settings.page = captures - 1;
     saveDrawingSettings();
-    renderDrawingProperties($("#props"));
+    renderDrawingProperties();
     flash("Added assembly view " + captures + " to the drawing list.");
   } finally {
     button.disabled = false;
@@ -861,7 +858,6 @@ async function loadEngineeringDrawings(background) {
   drawingBusy = true;
   $("[data-drawing-add-page]")?.setAttribute("disabled", "");
   $('#drawing-status').textContent = 'Preparing drawings...';
-  if (PREFS.view === 'drawings') $('#drawing-properties')?.setAttribute('open','');
   try {
     rememberDesign();
     const current = () => sequence === drawingBuildSequence && PROJECT === project && (background || PREFS.view === 'drawings');

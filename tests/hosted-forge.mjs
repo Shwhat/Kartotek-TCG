@@ -172,7 +172,12 @@ try {
   await frame.locator('#setsearch').fill('zzz');
   await frame.locator('#setsearch').fill('');
   await drag(float.locator('.dgrip'),work.x+work.width/2,work.y+work.height-60);
-  await properties.getByText('Expand all',{exact:true}).click();
+  const section = async title => {
+    if (await properties.locator('.pback').isVisible()) await properties.locator('.pback').click();
+    await properties.locator('.srow2').filter({hasText:title}).click();
+    await properties.getByRole('heading',{name:title}).waitFor();
+  };
+  await section('Symbol');
   // a window opened in the editor shows whole, over a dimmed page
   await choose('Options','Manage presets...');
   await frame.locator('#dlg[open]').waitFor();
@@ -232,7 +237,9 @@ try {
   await set.click();
   assert.ok(await set.locator('img').evaluate(img=>img.naturalWidth>0));
   const label = frame.locator('input[placeholder="Demo Set"]');
+  await section('Contents and layout');
   const source = frame.locator('select:has(option[value=upload])').first();
+  if (!await source.isVisible()) await properties.locator('#rows details:has(option[value=upload]) > summary').first().click();
   await source.selectOption('upload');
   // The private SVG reaches the sandboxed editor only through the host port.
   const fetchingAsset = page.waitForResponse(r => r.request().method() === 'GET' && new URL(r.url()).pathname.startsWith('/api/v1/assets/'+asset.id));
@@ -247,6 +254,7 @@ try {
   assert.equal(await inner.evaluate(id=>fetchText('/api/uploads/'+id),asset.id),
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0L10 0L5 10Z"/></svg>');
   await assert.rejects(inner.evaluate(()=>fetchText('/api/uploads/not-permitted')));
+  await section('Name and size');
   await label.fill('Demo label');
   await label.press('Tab');
   await page.waitForFunction(() => document.querySelector('#titlebar button[aria-label^="Undo"]')?.disabled === false);
@@ -318,6 +326,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[aria-label="Project name"]')?.value === 'Divider revision');
   assert.equal(await label.inputValue(),'Demo label');
   // Discarding returns to the last saved version, and a new project starts clean.
+  await section('Name and size');
   await label.fill('Thrown away');
   await label.press('Tab');
   await pick('File','New Forge project');

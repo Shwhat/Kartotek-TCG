@@ -293,6 +293,7 @@ export const tests = {
     await t.prop('drawers.stopEnabled',true);
     t.eq(await t.eval(()=>L.drawers.stopEnabled),false,'unsafe enable is refused');
     t.ok((await t.page.locator('#st-msg').textContent()).includes('at least 0.15 mm'));
+    await t.page.locator('.psection:visible summary', { hasText: 'Peg settings' }).click();
     t.ok(await t.page.locator('[data-p="drawers.stopRetainedDepth"]').isVisible(),'retained depth stays accessible after refusal');
     t.ok(await t.page.locator('[data-p="drawers.stopHoleDiameter"]').isVisible(),'peg fit stays accessible while stops are off');
     await t.prop('drawers.stopRetainedDepth',16);
@@ -336,7 +337,7 @@ export const tests = {
   },
   'new projects report divider interference without blocking stops and adjustable guides resolve it': async t => {
     await t.open();await t.act('newProject');
-    await t.page.click('[data-design-kind="drawers"] > summary');await t.built();
+    await t.tab('drawers');await t.built();
     await t.prop('drawers.guideProjection',3);
     await t.page.locator('[data-p="drawers.stopEnabled"]').check();
     await t.page.waitForFunction(()=>!pendingBuild && building===0);

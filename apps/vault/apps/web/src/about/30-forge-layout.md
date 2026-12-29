@@ -6,8 +6,8 @@ The content of a label or divider is a list of rows, from top to bottom. Each ro
 
 | Item | Shows | Settings |
 |---|---|---|
-| Set symbol | The symbol of the set | Style and colors in the Symbol group |
-| Text | One or more lines, each from the set name, set code, release year, release date, set type, rarity, card count or custom text | Its lines (Add line, and the cross to remove one) and its Color; font and size in the Text group |
+| Set symbol | The symbol of the set | Style and colors in Symbol |
+| Text | One or more lines, each from the set name, set code, release year, release date, set type, rarity, card count or custom text | Its lines (Add line, and the cross to remove one) and its Color; font and size in Text |
 | Set code | A text item that starts with one line, the set code | As Text |
 | Mana symbols | Any number of mana symbols in a row, evenly spaced | Each symbol: which symbol, Pip or Icon, and its color. Add adds one, the cross removes one, Preset fills the row. Size (mm) of the symbols, default 8 mm |
 | Symbol grid | The symbols of several sets in rows and columns, for symbol sheets | Sets (set codes separated by commas or spaces), Columns (empty for Auto), Rarity, Style and colors |
@@ -16,7 +16,7 @@ Every item also has a **Position** section, described below under Moving, scalin
 
 ## Editing rows
 
-The Layout group of the Properties panel lists the rows:
+**Contents and layout** in the Properties panel lists the rows:
 
 | Control | Does |
 |---|---|
@@ -84,7 +84,7 @@ A set symbol item shows the label's own symbol unless its **Source** says otherw
 
 | Source | Shows | Settings |
 |---|---|---|
-| This label's symbol | The symbol of the label's set | Style and colors in the Symbol group |
+| This label's symbol | The symbol of the label's set | Style and colors in Symbol |
 | Another set | The symbol of any set in the Sets panel | Set code, Style and colors of its own |
 | Land or watermark | Not supplied by Kartotek yet; see [Sets and symbols](/about/forge-sets) | Symbol, Style and colors of its own |
 | Uploaded SVG | One of your private symbols; see [Sets and symbols](/about/forge-sets) | SVG, Style and colors of its own |
@@ -137,7 +137,7 @@ A preset replaces the symbols of the row with pips in their default colors. Mana
 
 ## Saving layouts
 
-Save in the Layout group keeps the rows with all their items, lines, colors and mana symbols, the margin, gap and symbol size under a name. With "Also keep the text settings" on, it also keeps the font, bold, italic, capitals, size, minimum, spacing and alignment. Saved layouts:
+Save in Contents and layout keeps the rows with all their items, lines, colors and mana symbols, the margin, gap and symbol size under a name. With "Also keep the text settings" on, it also keeps the font, bold, italic, capitals, size, minimum, spacing and alignment. Saved layouts:
 
 - are kept in the project,
 - never hold the set, the symbol's rarity and colors, or the depth, so they work with any set,

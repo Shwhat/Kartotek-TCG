@@ -4,6 +4,7 @@
 // Build it first: npm run build:manifold, then python3 scripts/assemble-forge.py at the repository root.
 // Usage: npm test            (all suites)
 //        npm test -- export  (only suites whose file name contains "export")
+//        npm test -- export stl  (and only the tests whose name matches "stl")
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -39,29 +40,36 @@ class Tester {
   async enter() { await this.key('Enter'); await this.page.waitForFunction(() => !$('#dlg').open); await this.page.waitForTimeout(60); await this.built(); }
   // Vault draws the menus, so a test runs the command that the menu item names
   async menu(menu, act) { await this.page.evaluate(([menu, act]) => { if (!MENUS[menu]().some(i => i[1] === act)) throw new Error('No ' + act + ' in ' + menu); runAction(act); }, [menu, act]); }
-  // set a field in the Properties panel the way a person does: type and leave the field
+  // open a tab of the Properties panel and leave the preview as it is
+  async tab(name) { await this.eval(name => openProperties(name, '', { keepView: true }), name); await this.built(); }
+  async previewOptions() { await this.eval(() => showPreviewOptions(true)); }
+  // set a setting the way a person does: open its section, type and leave the field
   async prop(p, value) {
-    const sel = `#props [data-p="${p}"]`;
-    const previous = await this.eval(sel => $(sel)?.closest('[data-group="divider:Divider slots"]') && L.kind !== 'divider' ? L.kind : null, sel);
-    if (previous) {
-      await this.page.click('[data-design-kind="divider"] > summary');
-      await this.built();
-    }
+    const sel = `:is(#props, #preview-options) [data-p="${p}"]`;
+    const previous = await this.eval(p => {
+      const kind = L.kind, previous = p.startsWith('drawers.') && kind !== 'drawers' ? kind : null;
+      if (previous) openProperties('drawers', '', { keepView: true });
+      return previous;
+    }, p);
+    await this.built();
+    await this.eval(p => {
+      if (/^drawers\.(card(PreviewType|Image|Opacity)|sleeve|toploaderOpacity)/.test(p)) return showPreviewOptions(true);
+      const tabs = L.kind === 'drawers' ? ['drawers', 'assembly'] : [L.kind];
+      for (const tab of tabs) for (const s of propertySections(tab))
+        if ((s.body + (s.more || '')).includes(`data-p="${p}"`)) return openProperties(tab, s.key, { keepView: true, path: p });
+    }, p);
     const type = await this.page.getAttribute(sel, 'type');
     if (type === 'checkbox') { const on = await this.page.isChecked(sel); if (on !== value) await this.page.click(sel); }
     else if ((await this.page.evaluate(s => document.querySelector(s).tagName, sel)) === 'SELECT') await this.page.selectOption(sel, String(value));
     else { await this.page.fill(sel, String(value)); await this.page.press(sel, 'Enter'); }
     await this.built();
-    if (previous) {
-      await this.eval(kind => switchDesign(kind), previous);
-      await this.built();
-    }
+    if (previous) { await this.eval(kind => switchDesign(kind), previous); await this.built(); }
   }
   async pickSet(code) { await this.page.click(`#setspanel tr[data-set="${code}"]`); await this.built(); }
   async download(fn) { const [d] = await Promise.all([this.page.waitForEvent('download'), fn()]); const p = await d.path(); return { name: d.suggestedFilename(), bytes: fs.readFileSync(p) }; }
 }
 
-const filter = process.argv[2] || '';
+const filter = process.argv[2] || '', only = process.argv[3] || '';
 const dir = path.join(ROOT, 'tests', 'suites');
 const files = fs.readdirSync(dir).filter(f => f.endsWith('.mjs') && f.includes(filter)).sort();
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -70,6 +78,7 @@ const failures = [];
 for (const f of files) {
   const suite = await import(pathToFileURL(path.join(dir, f)).href);
   for (const [name, fn] of Object.entries(suite.tests)) {
+    if (!new RegExp(only).test(name)) continue;
     if (suite.needsSymbols || NEEDS_SYMBOLS.test(String(fn))) { skipped++; continue; }
     const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
     ctx.setDefaultTimeout(15000);

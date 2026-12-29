@@ -25,7 +25,7 @@ New labels and dividers use slot 1 for the base, slot 7 for the symbol, slot 2 f
 
 ## Filament colors dialog
 
-Filament colors in the Colors group of the Properties panel opens the palette:
+Filament colors in Colors in the Properties panel opens the palette:
 
 - Change a slot's color with its color box and its name in the text field.
 - Add slot adds a slot (up to 16); the cross removes a slot (at least one stays).

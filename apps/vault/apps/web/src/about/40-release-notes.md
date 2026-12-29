@@ -1,5 +1,14 @@
 # Release notes
 
+## Forge settings that are easier to find
+
+- Forge's Properties panel now has tabs for **Housing**, **Drawers**, **Labels**, **Dividers** and **Drawings**, and the preview follows the tab you choose.
+- Each tab is a short list of sections with their current values. One section opens at a time.
+- **Find a setting** searches every tab, and clicking a part of the 3D preview opens its settings. The parts that the open section changes are tinted in the drawer system preview.
+- Rarely used settings are under **Fine tuning**, explanations are under **Notes**, and the settings of a feature that is off are folded away.
+- **Preview options** above the preview holds part visibility, opacity, preview positions and the example card, which only change what you see on screen.
+- The drawer front and the divider slots are now with the other **Drawers** settings.
+
 ## Android updates without uninstalling
 
 - New versions of the Android app install over the one you have, and you stay signed in. Coming from version 0.65.11 or older, uninstall the app one last time. Wait until all changes are synced first.

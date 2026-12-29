@@ -22,7 +22,7 @@ export const tests = {
   },
   'hiding a part in the views keeps it in the export': async t => {
     await t.open(); await t.pickSet('NEO');
-    await t.page.locator('details.property-group', {hasText:'Model visibility and opacity'}).locator(':scope > summary').click();
+    await t.previewOptions();
     await t.page.uncheck('#parttoggles input[data-layer="text"]');
     t.eq(await t.eval(() => [V3.group.children.length, MESHES.length]), [2, 3]);
   },

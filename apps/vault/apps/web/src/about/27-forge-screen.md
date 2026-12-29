@@ -24,16 +24,39 @@ The Sets panel has two views, chosen at its top: **Sets** and **Lands and waterm
 
 ## Work area
 
-The Drawers, Labels and Dividers headings in the Properties tree switch between the project's designs for editing. The header shows the previewed design and, for a label or divider, its set and layout. The **Assembly**, **Drawers**, **Labels** and **Dividers** buttons choose what to preview independently of the settings tree. Drawers shows the drawer bodies, housing and preview cards without labels or dividers. The view switch chooses **2D layout**, **3D preview** or **Both**, **Front** and **Back** (divider preview only) choose which face the 2D layout shows, and **Fit** brings the preview back into view. Editing items in the 2D layout and exporting a label or divider PNG require the preview and active design to match.
+The tabs in the Properties panel choose the design to edit. The header shows the previewed design and, for a label or divider, its set and layout. The **Assembly**, **Drawers**, **Labels** and **Dividers** buttons choose what to preview without changing the design being edited. Drawers shows the drawer bodies, housing and preview cards without labels or dividers. The view switch chooses **2D layout**, **3D preview** or **Both**, **Front** and **Back** (divider preview only) choose which face the 2D layout shows, and **Fit** brings the preview back into view. Editing items in the 2D layout and exporting a label or divider PNG require the preview and active design to match.
 
 | View | Shows |
 |---|---|
 | 2D layout | The label from above in its filament colors, with its width and height. Layout guides show the margin (white), the symbol area (blue), the text area (orange) and, on dividers, the pattern area (green). Engraved parts are shown darker. Items can be picked, moved, scaled and turned here (see [Layout rows and auto-fit](/about/forge-layout)). For a divider, Back shows the back face as seen from behind. |
-| 3D preview | The label as it will print. Drag to turn it, right drag or Shift drag to move it, and use the wheel to zoom. Model visibility and opacity in Properties controls the preview. Right-click a part (a click without dragging) for its menu. Click a face of the orientation cube for a straight-on view, **Iso** for an isometric view, or **Fit** to reset the camera and fit the model. |
+| 3D preview | The label as it will print. Drag to turn it, right drag or Shift drag to move it, and use the wheel to zoom. Click a part to open its settings, or right-click it for its menu (a click without dragging). **Preview options** controls which parts are shown. Click a face of the orientation cube for a straight-on view, **Iso** for an isometric view, or **Fit** to reset the camera and fit the model. |
 
 ## Properties panel
 
-The Properties panel groups each project's designs in a hierarchical tree under Assembly, Drawers, Labels and Dividers. The active design has collapsible groups for its settings; drawer construction, housing construction and label holder are separate groups. Hover over numeric settings to see their limits. Automatically driven values are labeled read-only while their driver is active. The shared Model visibility and opacity group changes the preview, not printable exports. Every design change applies at once and can be undone. In number fields, the Up and Down arrow keys and the small arrow buttons change millimetre values by 0.1, percentages by 1 and line spacing by 0.05. The fields are described in [Labels and elements](/about/forge-labels).
+The tabs at the top choose what to change: **Housing**, **Drawers**, **Labels**, **Dividers** or **Drawings**. The preview follows, so it shows what you are changing.
+
+Each tab lists its sections, with the current values under each name. Click a section to open it, and use the link above its name to go back to the list. In the drawer system preview, the parts that the open section changes are tinted blue. The tint is not part of exported pictures.
+
+| Tab | Sections |
+|---|---|
+| Housing | Size and layout, Walls and fit, Stops and anti-tip guides, Joining housings, Printer and splitting |
+| Drawers | Card fit, Front, Handle, Label holder, Walls and corners, Cut-out pattern, Divider slots, Rear magnets |
+| Labels | The project's labels, then Name and size, Contents and layout, Symbol, Text, Depth, Colors |
+| Dividers | The project's dividers, then Shape and size, Cut-out pattern, Contents and layout, Symbol, Text, Depth (front), Back face, Colors |
+| Drawings | Page setup, contents, dimensions and drawing exports, described in [Engineering drawings](/about/forge-drawings) |
+
+There are two quicker ways to a setting:
+
+- **Find a setting** searches the names of all settings in every tab. Click a result to open its section at that setting.
+- Click a part in the 3D preview to open the section that changes it. Click the handle, for example, to open Handle.
+
+Within a section, settings that are rarely changed are under **Fine tuning**, and explanations are under **Notes**. The settings of a feature that is off, such as magnets or dowels, are folded away until you turn it on or open them. Values that Forge works out from other settings are listed under **Set automatically**.
+
+Hover over a number to see its limits. Every design change applies at once and can be undone. In number fields, the Up and Down arrow keys and the small arrow buttons change millimetre values by 0.1, percentages by 1 and line spacing by 0.05. The fields are described in [Labels and elements](/about/forge-labels).
+
+## Preview options
+
+**Preview options** above the preview opens the settings that only change how the design looks on screen: preview positions, the example card, and which parts are shown and how transparent they are. They do not change what is printed.
 
 ## Saved labels panel
 
@@ -49,7 +72,7 @@ On a phone, the panels are stacked under the work area.
 
 ## Preview positions
 
-Under **Model visibility and opacity**, **Preview positions** selects a drawer by its row-column name. **Drawer opening** ranges from closed at 0% to the full tray length at 100%, with a millimeter option. Switching units keeps the physical position. Drawer 1-1 starts 50% open and the others closed. Saved preview positions are restored when a project opens.
+In **Preview options**, **Preview positions** selects a drawer by its row-column name. **Drawer opening** ranges from closed at 0% to the full tray length at 100%, with a millimeter option. Switching units keeps the physical position. Drawer 1-1 starts 50% open and the others closed. Saved preview positions are restored when a project opens.
 
 Expand **Drawer**, **Divider**, or **Example card** in Preview positions to see its controls. The drawer selector stays visible above those groups. Each drawer has its own **Divider slot**, **Divider lift**, **Card depth from front**, and **Card lift** controls. Divider slots are numbered from the front. Previously saved divider depths snap to the nearest slot when a project opens. Card depth and lift support percent or millimeters. Lift is measured upward from the seated position. The example card starts in front of the divider. Enable **Snap to divider front** to follow the divider when you change slots. Turning it off makes manual card depth available again. The divider and example card follow the drawer as it opens. Enable divider slots to show its controls.
 
@@ -57,7 +80,7 @@ The controls update the preview directly and keep the camera. **Reset this drawe
 
 ## Model visibility and the part menu
 
-**Model visibility and opacity** in Properties lists every part of the preview with a checkbox and an opacity slider, followed by preview-only items such as preview cards, magnets and magnet cavities. **Show all** and **Hide all** at the top of the list act on every entry; hiding does not change opacity.
+**Model visibility** in **Preview options** lists every part of the preview with a checkbox and an opacity slider, followed by preview-only items such as preview cards, magnets and magnet cavities. **Show all** and **Hide all** at the top of the list act on every entry; hiding does not change opacity.
 
 Each divider has a group with its own visibility and opacity. Expand its parts to change the base, symbols, or text individually. Turning the parent back on restores the child visibility choices. Parent opacity multiplies each part's opacity. Right-click a part row or a part in the 3D preview to open its menu:
 
@@ -98,10 +121,6 @@ Forge arrangements are workspaces like the others, in the account menu. The buil
 | Sets | How many sets the Sets panel lists |
 | Message | Short confirmation of the last action |
 
-## Expanding the settings tree
-
-Use **Expand all** or **Collapse all** at the top of Properties for the complete tree. Each main section also has + (Expand all) and - (Collapse all) buttons beside its heading, available even when collapsed. Their tooltips name the action and section. They affect that section and its nested groups. These actions keep the current design and workspace view and preserve model visibility. Open and closed groups stay that way through normal panel updates, including drawing and preview controls.
-
 ## Drawing workspace
 
-Open Drawings in Properties for paper pages, page selection, Fit page and zoom. Page setup, contents, sections, dimensions and drawing exports are described in [Engineering drawings](/about/forge-drawings).
+Open the Drawings tab in Properties for paper pages, page selection, Fit page and zoom. Page setup, contents, sections, dimensions and drawing exports are described in [Engineering drawings](/about/forge-drawings).

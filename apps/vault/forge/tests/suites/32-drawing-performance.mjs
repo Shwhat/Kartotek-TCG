@@ -36,6 +36,7 @@ export const tests = {
     await t.page.reload();
     await t.page.waitForFunction(() => window.TL_READY && !pendingBuild && !building && !drawingBusy && drawingData?.project === PROJECT);
     t.ok(await t.page.locator('#drawing-sheet svg').isVisible());
+    t.eq(await t.page.getAttribute('[data-property-tab="drawings"]', 'aria-pressed'), 'true', 'the Drawings tab is selected again');
   },
   'unchanged drawings reuse models and projections and keep the SVG compact': async t => {
     await t.open();

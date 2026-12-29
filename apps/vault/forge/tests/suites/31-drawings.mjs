@@ -15,8 +15,7 @@ export const tests = {
   "assembly captures preserve separate transparent pictures and export together": async t => {
     await t.open(); await t.act("newDrawers"); await t.built();
     const button = t.page.getByRole("button",{ name:"Add to drawing page" });
-    const tree = t.page.locator("#drawing-properties");
-    if (!(await tree.evaluate(details => details.open))) await tree.locator(":scope > summary").click();
+    await t.page.click('[data-property-tab="drawings"]');
     await button.click();
     await t.page.waitForFunction(() => PROJECT.drawings.packagePages.length === 1);
     t.eq(await t.page.locator("#drawing-package-pages [data-package-index]").count(), 1);
@@ -69,7 +68,7 @@ export const tests = {
   "paper-sized pages, tree navigation, zoom and all export formats": async (t) => {
     await t.open();
     const view = await t.page.getAttribute("#work", "data-view");
-    await t.page.click("#drawing-properties > summary");
+    await t.page.click('[data-property-tab="drawings"]');
     t.eq(await t.page.getAttribute("#work", "data-view"), view);
     await t.page.selectOption("#drawing-scope", "label");
     t.eq(await t.page.getAttribute("#work", "data-view"), view);
@@ -148,6 +147,7 @@ export const tests = {
       ["Top", "letter", true], ["Top", "letter", false], ["Side", "a4", true]
     ]);
     await t.act("view3d");
+    await t.page.click('[data-property-tab="drawings"]');
     await t.page.selectOption('[data-drawing-setting="exportScope"]', "selected");
     const selected = await t.download(() => t.page.click("[data-drawing-export]"));
     t.eq(await t.page.getAttribute("#work", "data-view"), "3d");

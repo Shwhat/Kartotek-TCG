@@ -63,7 +63,7 @@ Card search is where cards are found. From a search result a card is added to th
 | [Messages](/about/messages) | Every message ManaWorks Vault shows, its cause and what to do |
 | [Glossary](/about/glossary) | Terms with a specific meaning in ManaWorks Vault |
 | [Forge](/about/forge) | Designing printable labels, dividers and drawers: projects, the first label and saving |
-| [Forge screen](/about/forge-screen) | Menus, the settings tree, panels, views and workspaces in a Forge project |
+| [Forge screen](/about/forge-screen) | Menus, settings, panels, views and workspaces in a Forge project |
 | [Sets and symbols](/about/forge-sets) | The Sets panel, where symbols come from and your private symbols |
 | [Labels](/about/forge-labels) | What a label is made of and every label field |
 | [Layout rows and auto-fit](/about/forge-layout) | Rows of symbols and text, and how they are sized |

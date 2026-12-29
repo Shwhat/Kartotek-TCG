@@ -98,8 +98,7 @@ export const tests = {
     }
   },
   'joint controls preserve depth, validate fit, and save settings': async t => {
-    await t.open(); await t.plainProject(); await t.page.click('[data-design-kind="drawers"] > summary'); await t.built();
-    await t.page.locator('[data-design-kind="assembly"]').evaluate(el=>{el.open=true;});
+    await t.open(); await t.plainProject(); await t.tab('drawers'); await t.built();
     const before=await t.eval(()=>({housing:L.drawers.housingDepth,depth:L.drawers.depth}));
     await t.prop('drawers.jointEnabled',true);
     const after=await t.eval(()=>({d:L.drawers,layout:drawerJointLayout(L.drawers,drawerDimensions(L.drawers)),info:MODEL.info.assembly}));
@@ -222,8 +221,7 @@ export const tests = {
     }
   },
   'reducing a dowel diameter shrinks an automatically sized rear wall': async t => {
-    await t.open();await t.plainProject();await t.page.click('[data-design-kind="drawers"] > summary');await t.built();
-    await t.page.locator('[data-design-kind="assembly"]').evaluate(el=>{el.open=true;});
+    await t.open();await t.plainProject();await t.tab('drawers');await t.built();
     await t.prop('drawers.magnetCount',0);
     await t.prop('drawers.dowelEnabled',true);
     const before=await t.eval(()=>({wall:L.drawers.housingRearWall,depth:L.drawers.housingDepth}));
@@ -236,8 +234,7 @@ export const tests = {
     t.near(after.depth,before.depth,.001,'the selected outside housing depth remains fixed');
   },
   'rear-wall sizing preserves manual minimums and other hardware': async t => {
-    await t.open();await t.plainProject();await t.page.click('[data-design-kind="drawers"] > summary');await t.built();
-    await t.page.locator('[data-design-kind="assembly"]').evaluate(el=>{el.open=true;});
+    await t.open();await t.plainProject();await t.tab('drawers');await t.built();
     await t.prop('drawers.magnetCount',0);
     await t.prop('drawers.housingRearWall',7.5);
     await t.prop('drawers.depthDriver','assembly');
@@ -262,8 +259,7 @@ export const tests = {
     t.near(d.wall,d.minimum,.001,'magnets still determine the minimum wall');
   },
   'older oversized rear walls can be fitted without losing saved geometry': async t => {
-    await t.open();await t.plainProject();await t.page.click('[data-design-kind="drawers"] > summary');await t.built();
-    await t.page.locator('[data-design-kind="assembly"]').evaluate(el=>{el.open=true;});
+    await t.open();await t.plainProject();await t.tab('drawers');await t.built();
     const result=await t.eval(()=>{
       const doc=clone(L),d=doc.drawers;
       d.magnetCount=0;d.dowelEnabled=true;d.dowelDiameter=4;d.housingRearWall=12;
@@ -282,8 +278,7 @@ export const tests = {
     t.near(adjusted.depth,result.depth,.001,'legacy design preserves the selected depth');
   },
   'dowel settings validate, preserve depth, and coexist with screws': async t => {
-    await t.open();await t.plainProject();await t.page.click('[data-design-kind="drawers"] > summary');await t.built();
-    await t.page.locator('[data-design-kind="assembly"]').evaluate(el=>{el.open=true;});
+    await t.open();await t.plainProject();await t.tab('drawers');await t.built();
     const before=await t.eval(()=>L.drawers.housingDepth);
     await t.prop('drawers.dowelEnabled',true);
     t.near(await t.eval(()=>L.drawers.housingDepth),before,.001,'housing depth stays fixed');
@@ -303,8 +298,7 @@ export const tests = {
     t.ok(exported>84,'combined joints export');
   },
   'joint controls rebuild the housing preview': async t => {
-    await t.open();await t.plainProject();await t.page.click('[data-design-kind="drawers"] > summary');await t.built();
-    await t.page.locator('[data-design-kind="assembly"]').evaluate(el=>{el.open=true;});
+    await t.open();await t.plainProject();await t.tab('drawers');await t.built();
     await t.prop('drawers.jointEnabled',true);
     const volume=()=>t.eval(async()=>{
       const mesh=MODEL.meshes.find(m=>m.role==='housing'),solid=drawerMeshToSolid(await drawerManifold(),mesh);

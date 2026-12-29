@@ -29,7 +29,7 @@ function renderSets(force) {
   if (!force && key === setsKey) { markActiveSet(); return; }
   setsKey = key;
   const head = `<div class="sbar"><div class="seg"><button data-act="showSets" class="${view === 'sets' ? 'on' : ''}">Sets</button><button data-act="showWatermarks" class="${view === 'wm' ? 'on' : ''}">Lands and watermarks</button></div></div>`;
-  if (isDrawer) { el.innerHTML = head + '<div class="empty">Select saved labels from the Front labels controls in Properties.</div>'; return; }
+  if (isDrawer) { el.innerHTML = head + '<div class="empty">Choose the label of each drawer in Properties, Drawers, Label holder.</div>'; return; }
   if (view === 'wm') { renderWatermarks(el, head); return; }
   if (!LIB.ready) {
     el.innerHTML = head + '<div class="empty">The set list is not available yet. An admin can update the card database in Kartotek.</div>';
@@ -70,7 +70,7 @@ function renderWatermarks(el, head) {
   markActiveSet();
 }
 function pickSet(code) {
-  if (L.kind === 'drawers') { flash('Select saved labels from the Front labels controls in Properties.'); return; }
+  if (L.kind === 'drawers') { flash('Choose the label of each drawer in Properties, Drawers, Label holder.'); return; }
   const s = SETS_BY_CODE.get(code); if (!s) return;
   commit(() => applySet(L, s));
   flash(`${fixDashes(s.name)} (${s.code})`);
