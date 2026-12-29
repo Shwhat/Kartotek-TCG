@@ -316,8 +316,9 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Adjust preview visibility and opacity per part; show or hide every part at once.
 - Right-click a part in the visibility list or the 3D preview to show only it, hide it or change its color.
 - Size new drawers from the selected object and orientation, with a toploader-sized minimum, independent space beside and above the card and automatic or manual interior wall height. Drive drawer depth from the outside housing or the housing with closed drawers including the handle.
-- Set row and column counts and choose separate stackable housings or one housing with repeated openings. The panel reports drawer usable space and calculated outside dimensions.
-- Adjust wall and floor thickness, divider-style floor and side perforations, per-side drawer clearance, handle type and position, curved-pull shape and grip width, holder lip width and thickness, optional housing screw joints with centered pocket bores and conservative pointed blends, and rear-wall-centered press/slip dowel holes.
+- Fit a drawer system to an IKEA KALLAX or BILLY shelf or a shelf of your own size: Forge sets the depth, fills the width and shows the shelf around the drawers. Handles stick out or stay behind the shelf front.
+- Set row and column counts, up to 12 each, and choose separate stackable housings or one housing with repeated openings. The panel reports drawer usable space and calculated outside dimensions.
+- Adjust wall and floor thickness, divider-style floor and side perforations, per-side drawer clearance, handle type and position, curved-pull shape and grip width, holder lip width and thickness, optional housing screw joints with one large pocket per corner or narrow pockets, and rear-wall-centered press/slip dowel holes.
 - Configure the front's three-sided housing overlap, rounded or chamfered tray corners and top rim, and positioned divider grooves. Raise the divider's bottom edge off the drawer floor, up to the bottom of the grooves.
 - Round or chamfer the top and side edges of drawer fronts on the face and back, round their top corners, and blend handles into the front with a fillet. Automatic edge sizes follow the wall, front and handle thickness. Choose square or angled pulls, and trim low handles flush with the front bottom.
 - Drawer fronts and top-loading label holders fuse with their trays into one body for export; handles remain separately colorable and label inserts remain separate. Link or independently adjust holder front and back thickness and change the slot gap.
@@ -336,7 +337,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Light and dark theme, each with plain or Kartotek colors, and individually configurable preview background colors.
 - Settings in short sections for the housing, drawers, labels and dividers, each listed with its current values. Find a setting by name, or click a part of the model to open its settings.
 - Preview options for part visibility, opacity and positions, separate from the settings that change the print.
-- Sets, Properties and Saved labels are ordinary Kartotek panels: dock, stack, tab or float them together with the others, in an arrangement kept for the Forge tab. Workspaces can hold it.
+- Sets, Properties, Saved labels and Preview options are ordinary Kartotek panels: dock, stack, tab or float them together with the others, in an arrangement kept for the Forge tab. Workspaces can hold it.
 
 ### Forge: Export
 

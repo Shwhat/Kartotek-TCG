@@ -462,6 +462,7 @@ function propertyChange(e) {
         }
       };
       if (p === 'drawers.wall') candidate.shelfWall = 0;
+      if (p === 'drawers.guideProjection') candidate.shelfGuide = 0;
       const fillShelf = p === 'drawers.shelf' || p === 'drawers.shelfHandles' || /^drawers\.shelf(Width|Height|Depth)$/.test(p) || (t.hasAttribute('data-drawer-preset') && candidate.shelf !== 'none');
       sizeRearWalls();
       applyDrawerObjectSizing(candidate);
@@ -489,6 +490,7 @@ function propertyChange(e) {
     catch (err) { flash(err.message); renderProps(); return; }
     const adjusted=['labelWidth','labelHeight','handleX','handleZ'].filter(key=>p!==`drawers.${key}`&&candidate[key]!==previous[key]);
     candidate.labels = Array.from({length: candidate.columns*candidate.rows}, (_, i) => candidate.labels[i] || null);
+    if (p === 'drawers.shelf') V3.fitted = ''; // show the whole shelf
     updateDrawerDesign(doc => { doc.drawers = candidate; }, fits);
     if(lowered.length) flash(`This shelf has room for ${candidate.columns} across and ${candidate.rows} high.`);
     else if(adjusted.length) flash('Adjusted holder or handle settings to fit the resized drawer.');

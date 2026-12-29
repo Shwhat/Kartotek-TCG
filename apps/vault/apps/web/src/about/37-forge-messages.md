@@ -39,6 +39,9 @@ Housing, Stops and anti-tip guides, Peg settings, even when an attempted enable 
 | Drawer stop pads and peg heads need more height below the rear magnets. | Increase drawer height or reduce magnet size. |
 | Rear divider slots overlap the drawer stop pads. Move the slots forward or reduce their height. | Keep rear grooves above or forward of the corner pads. |
 | Drawer pull-out exceeds the stop travel of ... mm. | Reduce the saved pull-out value. |
+| This shelf has room for ... across and ... high. | The number of columns or rows was lowered to what fits the chosen shelf. |
+| These drawers are too wide for this shelf. / These drawers are too tall for this shelf. | Not even one drawer fits. Choose another shelf, turn the drawers with Orientation, or choose a smaller drawer size. |
+| Large corner pockets do not fit this housing. | Choose Narrow pockets under Pocket style, or make the housing larger. |
 | Anti-tip guides need space above the ... tray gap, room behind the front, and clearance beside the divider. | Guides were omitted. Adjust guide dimensions, the drawer or divider, or turn the guides off. Stops remain independent. |
 | Anti-tip guides may intrude into the drawer card space. | Reduce guide projection or adjust the drawer; inspect the physical fit. |
 | Forge could not prepare the drawer. / Forge could not build the drawer. Reload the page and try again. | Part of Forge did not load or stopped. Save the project if you can, then reload the page. |
@@ -53,7 +56,7 @@ Housing, Stops and anti-tip guides, Peg settings, even when an attempted enable 
 | Question | Asked when |
 |---|---|
 | This label has changes that are not saved. Continue without saving? | Starting a new label, opening another one or opening a demo with unsaved changes |
-| Reset this label to the default size, arrangement, depth and text? The chosen set stays. | Options, Reset label to defaults (the arrangement is the default layout) |
+| Reset this label to the default size, arrangement, depth and text? The chosen set stays. | More, Reset label to defaults (the arrangement is the default layout) |
 | Delete the saved label "name"? This cannot be undone. | Deleting a saved label |
 | Replace the saved layout "name"? / Replace the saved preset "name"? | Saving under a name that exists |
 | Delete the saved layout "name"? / Delete the saved preset "name"? | Deleting a saved layout or preset |

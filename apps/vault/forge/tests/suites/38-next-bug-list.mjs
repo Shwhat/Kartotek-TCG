@@ -48,9 +48,8 @@ export const tests = {
   'the view cube changes orientation in every 3D work view': async t => {
     await t.open();
     await t.act('newProject');
-    for (const view of ['assembly', 'drawers', 'label', 'divider']) {
-      await t.page.click(`[data-workview="${view}"]`);
-      await t.built();
+    for (const view of ['workAssembly', 'workDrawers', 'workLabels', 'workDividers']) {
+      await t.act(view);
       await t.page.click('[data-cube-view="iso"]');
       const iso = await t.eval(() => V3.camera.position.clone().sub(V3.controls.target).normalize().toArray());
       const axis = 1 / Math.sqrt(3);

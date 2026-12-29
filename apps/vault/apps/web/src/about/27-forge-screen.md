@@ -4,17 +4,17 @@ An open Forge project has the Sets panel on the left, the work area in the middl
 
 ## Forge commands
 
-The row at the top of the Forge tab holds the project name, **Save**, **Projects**, **Collection labels** and these lists:
+The row at the top of the Forge tab holds the project name, the work area to preview (**Assembly**, **Drawers**, **Labels** or **Dividers**), these lists, and **Save**:
 
 | Button | Items |
 |---|---|
-| New | Label, Divider, Drawer system |
+| The project name | The projects changed last, New project, Rename project, All projects |
+| New | Label, Labels from a collection, Divider, Drawer system |
 | Open | Saved design, Project or settings file |
 | Export | Export, Batch export, Save project file, Export current settings, Export all settings |
-| View | 2D layout, 3D preview, Both views, Fit to view, Front of the divider (2D), Back of the divider (2D), Layout guides, Preview background colors, Show sets, Show lands and watermarks |
-| Options | Save design, Save design as, Rename label, Delete saved label, Manage presets, Save as project template, Manage project templates, Reset label to defaults, Reset project to defaults, Open demo labels, Fonts and notices |
+| More | Save design, Save design as, Rename label, Delete saved label, Manage presets, Save as project template, Manage project templates, Reset label to defaults, Reset project to defaults, Open demo labels, Fonts and notices |
 
-A check mark shows what is on. File, View and Help in the title bar are the same as on every other tab, and Undo and Redo are the arrows beside them.
+A new name is kept when you save the project. File, View and Help in the title bar are the same as on every other tab, and Undo and Redo are the arrows beside them.
 
 Commands for the open design are also available where they are used, such as the Properties panel and the work-area view controls.
 
@@ -24,7 +24,7 @@ The Sets panel has two views, chosen at its top: **Sets** and **Lands and waterm
 
 ## Work area
 
-The tabs in the Properties panel choose the design to edit. The header shows the previewed design and, for a label or divider, its set and layout. The **Assembly**, **Drawers**, **Labels** and **Dividers** buttons choose what to preview without changing the design being edited. Drawers shows the drawer bodies, housing and preview cards without labels or dividers. The view switch chooses **2D layout**, **3D preview** or **Both**, **Front** and **Back** (divider preview only) choose which face the 2D layout shows, and **Fit** brings the preview back into view. Editing items in the 2D layout and exporting a label or divider PNG require the preview and active design to match.
+The tabs in the Properties panel choose the design to edit. The row above the preview shows the previewed design and, for a label or divider, its set and layout. The **Assembly**, **Drawers**, **Labels** and **Dividers** buttons beside the project name choose what to preview without changing the design being edited. Drawers shows the drawer bodies, housing and preview cards without labels or dividers. The view switch chooses **2D layout**, **3D preview** or **Both**, **Front** and **Back** (divider preview only) choose which face the 2D layout shows, and **Fit** brings the preview back into view. Editing items in the 2D layout and exporting a label or divider PNG require the preview and active design to match.
 
 | View | Shows |
 |---|---|
@@ -56,7 +56,15 @@ Hover over a number to see its limits. Every design change applies at once and c
 
 ## Preview options
 
-**Preview options** above the preview opens the settings that only change how the design looks on screen: preview positions, the example card, and which parts are shown and how transparent they are. They do not change what is printed.
+**Preview options** above the preview opens and closes a panel with the settings that only change how the design looks on screen. They do not change what is printed.
+
+| Group | Holds |
+|---|---|
+| View | **Layout guides in the 2D layout** (G) and **Background colors**, one for light and one for dark mode |
+| Shelf | **Show on shelf** draws the chosen shelf around the drawers, with its opacity (Assembly only) |
+| Preview positions | How far each drawer is open, and where its divider and card are |
+| Card preview | The example card |
+| Model visibility | Which parts are shown and how transparent they are |
 
 ## Saved labels panel
 
@@ -64,9 +72,9 @@ Lists the designs saved in this project with their set, size, layout and when th
 
 ## Panels
 
-**View** in the title bar opens and closes Sets, Properties and Saved labels, and every other Kartotek panel can be opened beside them. They are moved, stacked, floated and resized as described in [Moving and arranging panels](/about/screen-layout). The three Forge panels are only available on the Forge tab, and are gray in the menu elsewhere.
+**View** in the title bar opens and closes Sets, Properties, Saved labels and Preview options, and every other Kartotek panel can be opened beside them. They are moved, stacked, floated and resized as described in [Moving and arranging panels](/about/screen-layout). The four Forge panels are only available on the Forge tab, and are gray in the menu elsewhere.
 
-The Forge tab keeps its own panel arrangement, apart from the other tabs. It is saved for your account and is the same for every project. Asking for something in a closed panel, such as **Show sets** or the warnings in the status bar, opens that panel.
+The Forge tab keeps its own panel arrangement, apart from the other tabs. It is saved for your account and is the same for every project. Asking for something in a closed panel, such as the warnings in the status bar, opens that panel.
 
 On a phone, the panels are stacked under the work area.
 

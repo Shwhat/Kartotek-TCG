@@ -5,7 +5,7 @@ export const tests = {
     await t.eval(() => { PREFS.theme = PREFS.theme === 'dark' ? 'light' : 'dark'; applyTheme(); });
     t.eq(await t.eval(() => [document.documentElement.dataset.theme, document.documentElement.dataset.surface, PREFS.theme]), ['dark', 'dark', 'dark']);
     t.eq(await t.eval(() => getComputedStyle($('#work')).backgroundColor), 'rgb(56, 59, 64)');
-    await t.menu('view', 'surfaceColors');
+    await t.act('surfaceColors');
     await t.page.fill('#dlg input[name="dark"]','#456789'); await t.confirm();
     t.eq(await t.eval(() => [getComputedStyle($('#work')).backgroundColor,V3.scene.background.getHexString()]), ['rgb(69, 103, 137)','456789']);
     await t.eval(() => { PREFS.theme = PREFS.theme === 'dark' ? 'light' : 'dark'; applyTheme(); });

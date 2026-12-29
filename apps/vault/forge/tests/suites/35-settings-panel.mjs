@@ -134,8 +134,13 @@ export const tests = {
     t.eq(await t.eval(() => JSON.stringify(PROJECT.tabs)), before);
     await t.page.click('#preview-options-close');
     t.ok(!(await t.page.locator('#preview-options').isVisible()));
+    await t.page.click('#preview-options-button');
+    await t.page.uncheck('#preview-guides');
+    t.eq(await t.eval(() => PREFS.guides), false);
+    await t.eval(() => ACTIONS.toggleGuides());
+    t.ok(await t.page.isChecked('#preview-guides'), 'the G key and the panel show the same setting');
   },
-  'housing has the starting preset and drawers only the supported front styles': async t => {
+  'housing has the drawer sizes and drawers only the supported front styles': async t => {
     await t.open(); await t.act('newDrawers');
     await t.eval(() => openProperties('assembly', 'layout'));
     t.eq(await t.page.locator('#props [data-drawer-preset]').count(),1);

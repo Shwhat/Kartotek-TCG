@@ -189,7 +189,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
 
   async function recentProjects() {
     const active = session.current;
-    return active ? (await active.host.listDesigns({ limit: 10 }, active.signal)).items : [];
+    return active ? [...(await active.host.listDesigns({ limit: 10 }, active.signal)).items] : [];
   }
 
   function run(command: string) {

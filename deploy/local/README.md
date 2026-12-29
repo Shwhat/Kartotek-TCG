@@ -32,7 +32,7 @@ Paste it into **Invite code**, choose your username and password, then create th
 
 ## Storage workflow
 
-Use **Library > Storage & labels** to create a location and select an owned printing. Review the source, destination, and quantity before confirming. No print is necessary. **Create label in Forge** passes a short-lived selection to the editor. Choose **Suggest text**, edit the result and add a row. Save the design before exporting a revision. With existing projects use **Collection labels** directly in the editor. None of those design actions move stock.
+Use **Library > Storage & labels** to create a location and select an owned printing. Review the source, destination, and quantity before confirming. No print is necessary. **Create label in Forge** passes a short-lived selection to the editor. Choose **Suggest text**, edit the result and add a row. Save the design before exporting a revision. With existing projects use **New > Labels from a collection** in Forge. None of those design actions move stock.
 
 ## Operations and recovery
 
