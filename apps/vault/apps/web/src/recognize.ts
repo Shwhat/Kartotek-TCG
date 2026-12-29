@@ -4,8 +4,8 @@ import { foilMark, type Glyph, hasMarkPlace } from "./foil-mark";
 import { drawPart, partWidth, type Quad, quadOf } from "./straighten";
 type OcrWorker = Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>>;
 
-/** foil: whether the info line carries the foil star, when that could be told. */
-export type ReadText = { lines: string[]; info: string; foil?: boolean };
+/** foil: whether the info line carries the foil star, when that could be told. pictureTime: how long drawing the picture took. */
+export type ReadText = { lines: string[]; info: string; foil?: boolean; pictureTime?: number };
 export type Box = { x: number; y: number; width: number; height: number };
 
 /** Card proportions (63 x 88 mm). */
@@ -205,6 +205,7 @@ const GAP = 32;
  * the info line by where it sits on the card.
  */
 export async function readOnPhone(source: HTMLVideoElement, card: Box, mode: ReadMode = "card", tilted: Quad | null = null): Promise<ReadText | null> {
+  const started = performance.now();
   const target = mode === "card" && tilted ? tilted : quadOf(mode === "small"
     ? { x: card.x + (card.width * (1 - SMALL_CARD)) / 2, y: card.y + (card.height * (1 - SMALL_CARD)) / 2, width: card.width * SMALL_CARD, height: card.height * SMALL_CARD }
     : card);
@@ -225,7 +226,9 @@ export async function readOnPhone(source: HTMLVideoElement, card: Box, mode: Rea
   context.drawImage(name, 0, 0);
   const infoTop = name.height + GAP;
   context.drawImage(info, 0, infoTop);
-  const { lines } = await native().recognize({ image: both.toDataURL("image/jpeg", 0.9).replace(/^data:[^,]*,/, ""), symbols: true });
+  const image = both.toDataURL("image/jpeg", 0.9).replace(/^data:[^,]*,/, "");
+  const pictureTime = Math.round(performance.now() - started);
+  const { lines } = await native().recognize({ image, symbols: true });
   const placed = lines.map((line: TextLine) => {
     const middle = (line.top + line.bottom) / 2;
     const low = middle > name.height + GAP / 2;
@@ -233,7 +236,7 @@ export async function readOnPhone(source: HTMLVideoElement, card: Box, mode: Rea
     return { text: line.text, low, symbols: line.symbols ?? [], x: part.x + (line.left / canvas.width) * part.width, y: part.y + ((middle - top) / canvas.height) * part.height };
   });
   const foil = foilIn(placed.filter((line) => line.low).map((line) => line.symbols), both);
-  return { ...sortLines(placed, mode), ...(foil === undefined ? {} : { foil }) };
+  return { ...sortLines(placed, mode), pictureTime, ...(foil === undefined ? {} : { foil }) };
 }
 
 /** Sorts lines (positions as fractions of the card) into the name line near the top and the info line at the bottom left. */

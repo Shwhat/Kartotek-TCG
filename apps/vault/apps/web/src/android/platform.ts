@@ -30,8 +30,8 @@ export interface ManaVaultNative {
   setNotifications(options: { enabled: boolean; wifiOnly: boolean }): Promise<{ granted: boolean }>;
   /** The offer a tapped notification opened the app for, once. */
   takeLaunchOffer(): Promise<{ offer: string | null }>;
-  /** Writes a file (base64) and opens the Android share sheet so it can be saved or sent. */
-  saveFile(options: { name: string; mime: string; data: string }): Promise<void>;
+  /** Writes a file (base64) and opens the Android share sheet, or with choose the window for picking where to save it. */
+  saveFile(options: { name: string; mime: string; data: string; choose?: boolean }): Promise<{ saved?: boolean } | void>;
   /** Turns a back camera's light on or off from the phone itself, for cameras whose light the web view cannot reach. */
   setTorch?(options: { on: boolean }): Promise<{ ok: boolean; reason?: string }>;
   /** Puts the app in the background (the Back button on the first screen). */
@@ -146,6 +146,12 @@ function base64(blob: Blob): Promise<string> {
 /** Saves a file from the app through the Android share sheet. */
 export async function saveBlob(filename: string, blob: Blob): Promise<void> {
   await native().saveFile({ name: filename, mime: blob.type || "application/octet-stream", data: await base64(blob) });
+}
+
+/** Asks where on the phone to save a file. Returns false when no place was chosen. */
+export async function saveBlobAs(filename: string, blob: Blob): Promise<boolean> {
+  const answer = await native().saveFile({ name: filename, mime: blob.type || "application/octet-stream", data: await base64(blob), choose: true });
+  return !answer || answer.saved !== false;
 }
 
 /**
