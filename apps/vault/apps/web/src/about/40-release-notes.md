@@ -1,5 +1,11 @@
 # Release notes
 
+## Cover cards in the Collections and Decks panels
+
+- **Covers** at the top of the Collections panel and the Decks panel shows each collection's or deck's cover card beside its name. Each panel has its own switch, and both start turned off.
+- Collections can now have a cover card. Right-click a card in a collection and choose **Use as cover card**. Until you choose one, a collection shows its most valuable card.
+- A deck without a cover card or a commander now shows its most valuable card, in the Decks panel, in the deck switcher and on the Notes tab.
+
 ## Sign-in needed for every link
 
 - Pictures in the Wiki, custom card pictures, card pictures and set symbols now open only for people who are signed in. Before, anyone with a picture's address could open it.

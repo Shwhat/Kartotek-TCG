@@ -20,6 +20,7 @@ type BackupCard = Record<(typeof cardFields)[number], string | number | null>;
 type BackupCollection = {
   id: string; name: string; description: string; completion: "none" | "main" | "all" | "names";
   finish: "any" | "regular" | "foil" | "both"; kind: "collection" | "wishlist"; sets: string[]; created_at: string; updated_at: string;
+  cover_card_id?: string | null;
 };
 type BackupCopy = {
   collection_id: string; card_id: string; quantity: number; foil: number; condition: string; language: string; trade: number;
@@ -116,7 +117,7 @@ export interface BackupSummary {
 /** A backup of one account's own collections and decks, with the card records they use. */
 export function createBackup(database: DatabaseSync, userId: number): ManaVaultBackup {
   const collections = database.prepare(
-    "SELECT id, name, description, completion, finish, kind, created_at, updated_at FROM collections WHERE owner_id = ? ORDER BY created_at, rowid",
+    "SELECT id, name, description, completion, finish, kind, created_at, updated_at, cover_card_id FROM collections WHERE owner_id = ? ORDER BY created_at, rowid",
   ).all(userId).map((row) => ({
     ...(row as Omit<BackupCollection, "sets">),
     sets: database.prepare("SELECT set_code FROM collection_sets WHERE collection_id = ? ORDER BY set_code").all(String(row.id)).map((set) => String(set.set_code)),
@@ -335,13 +336,14 @@ export function restoreBackup(database: DatabaseSync, source: string, userId: nu
     }
     const collectionIds = new Map<string, string>();
     const insertCollection = database.prepare(
-      "INSERT INTO collections (id, owner_id, name, description, completion, finish, kind, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO collections (id, owner_id, name, description, completion, finish, kind, created_at, updated_at, cover_card_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     );
     const insertSet = database.prepare("INSERT OR IGNORE INTO collection_sets (collection_id, set_code) VALUES (?, ?)");
     for (const collection of backup.collections) {
       const id = randomUUID();
       collectionIds.set(collection.id, id);
-      insertCollection.run(id, userId, collection.name, collection.description, collection.completion, collection.finish, collection.kind, collection.created_at, collection.updated_at);
+      insertCollection.run(id, userId, collection.name, collection.description, collection.completion, collection.finish, collection.kind, collection.created_at, collection.updated_at,
+        typeof collection.cover_card_id === "string" ? collection.cover_card_id : null);
       for (const code of collection.sets) if (knownSets.has(code)) insertSet.run(id, code);
     }
     const insertCollectionCard = database.prepare(

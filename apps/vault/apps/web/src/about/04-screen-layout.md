@@ -55,7 +55,7 @@ Commands for one collection, deck, card or trade are where that thing is shown: 
 |---|---|
 | Collection settings..., Rename..., Send..., Sharing..., Export..., Delete or Leave | Right-click menu of a collection in the Collections panel or the collection switcher. Delete collection... and Leave shared collection... ask first. Send collection... and Collection sharing... are the same commands for the open collection |
 | Rename..., Deck settings..., Add deck to collection..., Send..., Sharing..., Export..., Delete or Leave | Right-click menu of a deck in the Decks panel or the deck switcher. Rename deck..., Delete deck..., Leave shared deck..., Send deck... and Deck sharing... are the same commands for the open deck |
-| Copy details..., Change printing..., Move..., Mark for trade or Mark as not for trade, Add to print list, Sell..., Keep only 1, Remove | Right-click menu of a collection card; Move selected..., Remove selected... and Keep only 1 also act on the selected cards (see [Collections](/about/collections)) |
+| Copy details..., Change printing..., Move..., Mark for trade or Mark as not for trade, Add to print list, Sell..., Use as cover card or Stop using as cover card, Keep only 1, Remove | Right-click menu of a collection card; Move selected..., Remove selected... and Keep only 1 also act on the selected cards (see [Collections](/about/collections)) |
 | Link copies..., Link owned copies, Tags..., Move to a zone, Remove from deck | Right-click menu of a deck card |
 | All zones, Commander, Main deck, Sideboard, Maybeboard (Switch zone for new cards) | The zone buttons above the deck's cards and in the Deck list panel, Z, ZONE in the status bar |
 | Grid layout, Binder layout, List layout (Grid, Binder, List) | The collection header, B |

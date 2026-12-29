@@ -452,6 +452,10 @@ dialog::backdrop{background:rgba(20,28,40,.35)}
 .colline .meter{flex:1}
 .colline.sub{margin:0}
 .colline .cnt{margin-left:0}
+/* with covers on, a panel row has its cover card at the left and its lines beside it */
+.colitem.covers{position:relative;min-height:71px;padding-left:62px;justify-content:center}
+.navcover{position:absolute;left:10px;top:5px;width:44px;height:61px;border-radius:3px;object-fit:cover;border:1px solid var(--line2)}
+.navcover.none{background:var(--panel)}
 .deckprofile{display:flex;align-items:center;flex-wrap:wrap;gap:3px;white-space:normal}
 .deckcolors{display:inline-flex;align-items:center;gap:2px}
 .decktheme,.deckbracket{font-size:10px}

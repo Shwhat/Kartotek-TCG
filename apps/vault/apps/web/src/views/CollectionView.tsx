@@ -116,6 +116,9 @@ function entryMenu(store: Store, entry: CollectionEntry, stack: CollectionEntry[
     { label: "Keep only 1", run: () => void store.reducePicked() },
     { label: "Remove selected...", run: () => void store.removePicked() },
   ]);
+  // the rows of All collections that stand for several collections have no collection of their own
+  const collectionId = entry.collection_id ?? (store.allCollections ? null : store.prefs.openCollection);
+  const isCover = store.collections?.find((item) => item.id === collectionId)?.coverCardId === entry.id;
   return rowMenu(store, entry.name, () => [
     { label: "Card page", run: () => store.setCardPage(entry.id) },
     { label: "Copy details...", run: () => copyDialog(store, entry) },
@@ -127,6 +130,9 @@ function entryMenu(store: Store, entry: CollectionEntry, stack: CollectionEntry[
     { label: "Add to deck...", run: () => addToDeckDialog(store, [entry]) },
     { label: "Add to print list", run: () => void store.addToPrintList([{ card: entry, count: entry.quantity }], entry.name) },
     !entry.proxy && { label: "Sell...", run: () => sellEntry(store, entry) },
+    !!collectionId && (isCover
+      ? { label: "Stop using as cover card", run: () => void store.setCollectionCover(collectionId, null, `${entry.name} is no longer the cover card`) }
+      : { label: "Use as cover card", run: () => void store.setCollectionCover(collectionId, entry.id, `${entry.name} is the cover card`) }),
     entry.quantity > 1 && { label: "Keep only 1", run: () => void store.setCollectionQuantity(entry, 1) },
     { label: "Remove", run: () => removeEntry(store, entry) },
   ]);

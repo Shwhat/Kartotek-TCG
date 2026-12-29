@@ -38,6 +38,7 @@ Preferences are saved for your account on the server and follow you to every bro
 | Include wishlists | On, Off | Off | The bar in All collections |
 | All cards, not only for trade | On, Off | Off | The You give search of a trade |
 | Switcher sort (collections, decks) | Recently opened, Name, Date created, Card count, Value (collections), Format and Commander (decks) | Recently opened | Sort in the switcher list |
+| Covers (collections, decks) | On, Off | Off | Covers at the top of the Collections panel and the Decks panel |
 | Recently opened | When each collection and deck was last opened | None | Opening a collection or deck |
 | Collection sort | Name, Price, highest first, Price, lowest first, Quantity, Set and number | Name | The bar in the collection view |
 | Collection layout, desktop | Grid, Binder, List | Grid | The bar in the collection view, Grid layout, Binder layout, List layout, B |

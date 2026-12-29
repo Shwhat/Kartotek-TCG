@@ -595,7 +595,7 @@ function DeckNotes() {
         <div className="prow"><label htmlFor="deck-cover">Cover card</label>
           <Picker id="deck-cover" label="Cover card" value={deck.cover_card_id ?? ""}
             onChange={(value) => void store.updateDeckInfo({ coverCardId: value || null }, value ? "Cover card changed" : "Cover card removed")}
-            options={[{ value: "", label: "The commander" }, ...[...new Map(deck.cards.map((card) => [card.card_id, card])).values()].sort((a, b) => a.name.localeCompare(b.name))
+            options={[{ value: "", label: deck.commander ? "The commander" : "Most valuable card" }, ...[...new Map(deck.cards.map((card) => [card.card_id, card])).values()].sort((a, b) => a.name.localeCompare(b.name))
               .map((card) => ({ value: card.card_id, label: card.name, detail: card.set_code.toUpperCase() }))]} /></div>
         <div className="prow"><label>Format</label><span><button type="button" className="lnk" onClick={() => deckSettingsDialog(store)}>{formatName(deck.format)}</button></span></div>
         {deck.format === "commander" && <div className="prow"><label htmlFor="deck-bracket">Commander bracket</label>

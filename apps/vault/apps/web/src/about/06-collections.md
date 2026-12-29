@@ -44,15 +44,16 @@ Library reads and edits require a connection on Android so private Library data 
 | Finish rule | Any finish, Regular only, Foil only, or One of each | Yes | Any finish | Which finishes count toward set completion. Etched copies count as foil |
 | Wishlist | Ticked or not | No | Not ticked | Ticked makes the collection a wishlist: its cards are wanted, not owned; see [Wishlists and trading](/about/wishlists-and-trading) |
 | Linked sets | Any number of sets, or none | No | None | The sets whose completion this collection tracks |
+| Cover card | Any card in the collection | No | The most valuable card | Shown in the Collections panel while **Covers** is on. Chosen with **Use as cover card** in a card's right-click menu |
 
 A new account starts with an empty collection named **Main collection** that is not linked to any set.
 
 ## Creating and changing collections
 
-1. **New collection...** (File menu, **New...** in the Collections panel, **New collection...** in the scanner's Add to window, or in the Import window) asks for every field above.
+1. **New collection...** (File menu, **New...** in the Collections panel, **New collection...** in the scanner's Add to window, or in the Import window) asks for every field above except the cover card.
 2. To link sets, type part of a set name or code in **Linked sets**, then tick the sets in the list. Chosen sets appear as chips above the list; **×** on a chip removes it. Sets appear once the card database is loaded.
 3. **Create collection** creates it, opens it in the collection view and, when it is your only collection, makes it the target collection.
-4. **Collection settings...** changes any field of the open collection. Changing the rules or the linked sets never changes the cards in the collection.
+4. **Collection settings...** changes any field of the open collection except the cover card. Changing the rules or the linked sets never changes the cards in the collection.
 5. **Delete collection...** asks "Delete name and its N cards?" and removes the collection and its cards. A collection shared with other people warns that they will lose it too. Deleting cannot be undone, and it clears the undo history.
 
 ## Where new cards go
@@ -266,6 +267,8 @@ The Card panel's Owned group shows, for the selected printing, the regular, foil
 ## Collections panel
 
 The Collections panel lists your collections, including those shared with you, with the number of cards, their value and, for collections linked to sets, a completion bar and percentage. One click on a collection opens it in the collection view and makes it where new cards go; it is highlighted until a deck is selected. The collection cards go to shows **Adding here** while it is selected. Right-click or long press a collection for its menu (see [Screen layout](/about/screen-layout)). A **Shared** badge marks collections shared with or by you, and a **Wishlist** badge marks wishlists.
+
+**Covers** at the top of the panel shows each collection's cover card beside its name. To choose the cover card, right-click a card in the collection and choose **Use as cover card**; **Stop using as cover card** in the same menu goes back to the most valuable card. If the cover card leaves the collection, the most valuable card is shown instead. In a shared collection everyone sees the same cover card. Choosing a cover card needs a connection to the server.
 
 ## Undo
 

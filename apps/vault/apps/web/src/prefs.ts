@@ -67,6 +67,9 @@ export type Prefs = {
   /** How the collection and deck switchers sort their lists. */
   collectionSwitchSort: SwitchSort;
   deckSwitchSort: SwitchSort;
+  /** The Collections and Decks panels show each row's cover card. */
+  collectionCovers: boolean;
+  deckCovers: boolean;
   /** When each collection and deck was last opened, by id. */
   recent: Record<string, number>;
   /** The deck's Cards tab: how cards are shown, grouped and sorted. */
@@ -128,7 +131,7 @@ export function defaultPrefs(): Prefs {
     searchLayout: "grid", searchLayoutPhone: "grid", searchSize: "m", allWishlists: false, tradeAllCards: false, searchAllPrintings: false,
     searchVisibility: defaultSearchVisibility(),
     searchSort: { cards: "best", deckAdd: "best", tradeGive: "best", tradeGet: "best" },
-    collectionSwitchSort: "recent", deckSwitchSort: "recent", recent: {}, deckView: "list", deckGroup: "type", deckSort: "name",
+    collectionSwitchSort: "recent", deckSwitchSort: "recent", collectionCovers: false, deckCovers: false, recent: {}, deckView: "list", deckGroup: "type", deckSort: "name",
     listGroups: { collection: "none", search: "none", print: "none" }, listFolds: [],
     scanVibrate: true, scanFoil: false, scanCamera: "environment", scanQuick: false, scanSounds: true, scanSets: [], scanIgnorePromos: false,
     scanProxy: false, scanCondition: "NM", scanLanguage: "en", scanShowTotal: false, scanShowOwned: false, pricesOnPictures: true, printSort: "added", printLayout: "list", printSize: "m",
@@ -186,6 +189,8 @@ export function mergePrefs(saved: unknown): Prefs {
     searchSort: readSearchSort(value.searchSort),
     collectionSwitchSort: switchSortOf(value.collectionSwitchSort, ["recent", "name", "created", "cards", "value"]),
     deckSwitchSort: switchSortOf(value.deckSwitchSort, ["recent", "name", "created", "cards", "format", "commander"]),
+    collectionCovers: value.collectionCovers === true,
+    deckCovers: value.deckCovers === true,
     recent: value.recent && typeof value.recent === "object"
       ? Object.fromEntries(Object.entries(value.recent).filter(([, time]) => typeof time === "number").sort((a, b) => b[1] - a[1]).slice(0, 300))
       : {},
