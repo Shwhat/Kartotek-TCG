@@ -68,6 +68,7 @@ try {
   }, {server, token:device.token, user:account.name, userId:device.id, notifications:false, wifiOnly:false});
   await page.goto('https://localhost/');
   await page.locator('.ptab', {hasText:'Collection'}).click();
+  await page.locator('.ihitem').nth(1).click();
   const rows = page.locator('#pmain .glist .row');
   await rows.first().waitFor();
   const first = await rows.count();

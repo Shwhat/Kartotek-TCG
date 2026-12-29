@@ -2,6 +2,8 @@ import type { View } from "./types";
 
 const views = new Set<View>(["home", "cards", "collection", "library", "deck", "play", "trade", "proxies", "purchases", "wiki", "admin", "settings"]);
 export type ItemView = "collection" | "deck" | "trade" | "purchases" | "wiki";
+/** The views that open on a home screen of covers on a phone. */
+export type ItemHome = "collection" | "deck";
 const itemViews = new Set<View>(["collection", "deck", "trade", "purchases", "wiki"]);
 export const isItemView = (view: View): view is ItemView => itemViews.has(view);
 export const ITEM_NAVIGATION = "mana-vault:item-navigation";

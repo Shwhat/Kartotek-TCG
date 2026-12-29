@@ -27,7 +27,7 @@ import { keptValue, resetTab, setKept } from "./kept";
 import { useCardSearch } from "./card-search";
 import { emptyScopes, type FilterScope, filtersOn, matchesFilters, useServerMatch } from "./filters";
 import { newUuid } from "./uuid";
-import { appAddress, appPath, FORGE_PROJECTS, type ForgeAddress, forgeAddress, forgePath, isItemView, ITEM_NAVIGATION, type AppAddress, type ItemNavigation, type ItemView } from "./navigation";
+import { appAddress, appPath, FORGE_PROJECTS, type ForgeAddress, forgeAddress, forgePath, isItemView, ITEM_NAVIGATION, type AppAddress, type ItemHome, type ItemNavigation, type ItemView } from "./navigation";
 
 export type Selection = { view: "cards" | "collection" | "deck"; key: string; printingId: string } | null;
 export type Flash = { text: string; kind: "ok" | "err"; id: number } | null;
@@ -93,6 +93,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   const anchor = useRef<string | null>(null);
   const [selectMode, setSelectMode] = useState(false);
   const [decks, setDecks] = useState<Deck[]>([]);
+  const [decksLoaded, setDecksLoaded] = useState(false);
   const [deck, setDeck] = useState<DeckDetail | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [cardDetail, setCardDetail] = useState<CardDetail | null>(null);
@@ -124,8 +125,26 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   // Forge keeps its own address: the projects list, a new project or a saved one. `forgeTarget` asks the Forge view to open one.
   const forgeShown = useRef<ForgeAddress>(forgeAddress(window.location.pathname) ?? FORGE_PROJECTS);
   const [forgeTarget, setForgeTarget] = useState<ForgeAddress>(forgeShown.current);
-  const pathFor = useCallback((next: Exclude<View, "about">, card: string | null = null) =>
-    next === "forge" ? forgePath(forgeShown.current) : appPath(next, card, isItemView(next) ? items.current[next] ?? null : null), []);
+  // On a phone, Collection and Decks open on a home screen of covers until one is opened. Its address has no item.
+  const [itemHomes, setItemHomes] = useState<Record<ItemHome, boolean>>(() => ({
+    collection: !(initialAddress?.view === "collection" && initialAddress.item), deck: !(initialAddress?.view === "deck" && initialAddress.item),
+  }));
+  const itemHomesRef = useRef(itemHomes);
+  const phoneRef = useRef(phone);
+  phoneRef.current = phone;
+  const setItemHome = useCallback((which: ItemHome, show: boolean) => {
+    const shown = show && phoneRef.current;
+    if (itemHomesRef.current[which] === shown) return;
+    itemHomesRef.current = { ...itemHomesRef.current, [which]: shown };
+    setItemHomes(itemHomesRef.current);
+  }, []);
+  // a window narrowed to the phone layout keeps showing the collection or deck that was open
+  useEffect(() => { if (!phone && (view === "collection" || view === "deck")) setItemHome(view, false); }, [phone, view, setItemHome]);
+  const pathFor = useCallback((next: Exclude<View, "about">, card: string | null = null) => {
+    if (next === "forge") return forgePath(forgeShown.current);
+    const home = phoneRef.current && (next === "collection" || next === "deck") && itemHomesRef.current[next];
+    return appPath(next, card, isItemView(next) && !home ? items.current[next] ?? null : null);
+  }, []);
   const writePath = useCallback((path: string, replace = false) => {
     if (`${window.location.pathname}${window.location.search}` === path) return;
     if (replace) window.history.replaceState(null, "", path);
@@ -146,6 +165,11 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       writePath(pathFor(current, id));
     }
   }, [pathFor, writePath]);
+  /** Goes back from an open collection or deck to the phone's home screen of covers. */
+  const showItemHome = useCallback((which: ItemHome) => {
+    setItemHome(which, true);
+    if (!isApp() && shownView.current === which) writePath(pathFor(which, cardPagesRef.current[which] ?? null));
+  }, [setItemHome, writePath, pathFor]);
   const [contextMenu, setContextMenu] = useState<ContextMenu>(null);
   const searchInput = useRef<HTMLInputElement | null>(null);
   const flashTimer = useRef<number | undefined>(undefined);
@@ -283,12 +307,13 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     if (next === shownView.current) {
       deckRequest.current++;
       if (next === "wiki" || next === "purchases") items.current[next] = null;
+      if (phoneRef.current && (next === "collection" || next === "deck")) setItemHome(next, true);
       setCardPage(null);
       resetTab(next);
       return;
     }
     setView(next);
-  }, [setCardPage, setView]);
+  }, [setCardPage, setView, setItemHome]);
 
   /** Administration and Settings replace the work area; closing them goes back to where they were opened from. */
   const openOver = useCallback((page: "admin" | "settings") => {
@@ -375,7 +400,10 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
         const address = !isApp() ? appAddress(window.location.pathname, window.location.search) : null;
         if (address?.view === "collection" && address.item === openCollection) {
           flash("This collection is unavailable or you no longer have access.", "err");
-        } else change.openCollection = first;
+        } else {
+          change.openCollection = first;
+          setItemHome("collection", true);
+        }
       }
       if (!targetCollection || !ids.has(targetCollection)) change.targetCollection = first;
       if (Object.keys(change).length) setPrefs(change);
@@ -384,7 +412,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       fail(reason, "Could not load your collections.");
       return live.current.collections ?? [];
     }
-  }, [fail, flash, setPrefs]);
+  }, [fail, flash, setPrefs, setItemHome]);
 
   const reloadCompletion = useCallback(async () => {
     const id = live.current.prefs.openCollection;
@@ -462,6 +490,8 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       setDecks(await request<Deck[]>("/api/decks"));
     } catch (reason) {
       fail(reason, "Could not load the decks.");
+    } finally {
+      setDecksLoaded(true);
     }
   }, [fail]);
 
@@ -478,6 +508,8 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       // a deck opened from the Decks panel or a switcher is where new cards go
       setPrefs(quiet ? { lastDeckId: id } : { lastDeckId: id, addTo: "deck" });
       if (!quiet) {
+        // the Play workspace chooses a deck without opening it in Decks
+        if (shownView.current !== "play") setItemHome("deck", false);
         recordItem("deck", id);
         markRecent(id);
         leaveAbout();
@@ -491,7 +523,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
       else setPrefs({ lastDeckId: null });
       return false;
     }
-  }, [loadDeck, setPrefs, flash, fail, markRecent, leaveAbout, recordItem]);
+  }, [loadDeck, setPrefs, flash, fail, markRecent, leaveAbout, recordItem, setItemHome]);
 
   const reloadDeck = useCallback(async () => {
     const current = live.current.deck;
@@ -1241,6 +1273,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     const created = await request<Deck>("/api/decks", { method: "POST", body: JSON.stringify({ name, format, id: newUuid() }) });
     if (open) {
       if (await openDeck(created.id, true)) {
+        setItemHome("deck", false);
         recordItem("deck", created.id);
         markRecent(created.id);
       }
@@ -1248,7 +1281,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     await reloadDecks();
     flash(`${created.name} created`);
     return created;
-  }, [openDeck, reloadDecks, flash, markRecent, recordItem]);
+  }, [openDeck, reloadDecks, flash, markRecent, recordItem, setItemHome]);
 
   // ---------- imports, exports and backups ----------
   const showReview = useCallback((title: string, report: ImportReport, done: boolean) => {
@@ -1372,14 +1405,21 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
 
   const library = useLibraryState({
     userId: user.id, live, currency: () => live.current.prefs.currency, flash, fail, setPrefs, pushUndo, clearUndo, setCounts, refreshAfterChange, reloadCollections, reloadDecks,
-    openDeck, onOpenCollection: (id) => recordItem("collection", id),
-    closeDeck: () => { deckSelectionRequest.current++; setDeck(null); setPrefs({ lastDeckId: null }); }, collectionName, checked, setChecked, visibleCollection,
+    openDeck, onOpenCollection: (id) => { setItemHome("collection", false); recordItem("collection", id); },
+    closeDeck: () => { showItemHome("deck"); deckSelectionRequest.current++; setDeck(null); setPrefs({ lastDeckId: null }); }, collectionName, checked, setChecked, visibleCollection,
   });
 
   const trading = useTradeState({ live, flash, fail, pushUndo, refreshAfterChange, collectionName, recordItem, initialAddress });
   restoreAddress.current = (address) => {
     if (!isItemView(address.view)) return;
     items.current[address.view] = address.item;
+    if (address.view === "collection" || address.view === "deck") {
+      setItemHome(address.view, !address.item);
+      if (phone && !address.item) {
+        items.current[address.view] = address.view === "deck" ? deck?.id ?? null : prefs.openCollection;
+        return;
+      }
+    }
     if (address.view === "collection" && address.item) {
       collectionRequest.current++;
       setCollection(null);
@@ -1510,7 +1550,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     ...proxies,
     collections, reloadCollections, collectionName, collectionTab, setCollectionTab, completion, reloadCompletion,
     checked, setChecked, pickRow, selectMode, setSelectMode, ...library,
-    decks, deck, openDeck, reloadDecks, createDeck, setDeckTags, updateDeckInfo, quickAdd, replaceDeckText, changeDeckPrinting, addPrintedAsProxies, addDeckToCollection, markRecent, leaveAbout,
+    decks, decksLoaded, deck, openDeck, reloadDecks, createDeck, setDeckTags, updateDeckInfo, quickAdd, replaceDeckText, changeDeckPrinting, addPrintedAsProxies, addDeckToCollection, markRecent, leaveAbout,
     phone, layout, setCollectionLayout, searchLayout, setSearchLayout, allCollections: prefs.openCollection === ALL_COLLECTIONS,
     selection, select, cardDetail, selectedCard, moveSelection,
     catalog, catalogRequestPending, updateCatalog, refreshCatalogStatus,
@@ -1520,7 +1560,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     addToCollection, setCollectionQuantity, addToDeck, addEntriesToDeck, setDeckQuantity, moveDeckCard, linkOwnedCopies, markUpgrade,
     showReview, downloadBackup, restoreBackup, loadCandidates, setDeckLinks, restoreDeck, loadDeck, restoreWishes,
     applyWorkspace, saveWorkspace, deleteWorkspace,
-    scannerOpen, setScannerOpen, ...scan, cardPage, setCardPage: showCardPage, pressTab, contextMenu, setContextMenu, openCollection, showOwned, targetCollection, targetDeck,
+    scannerOpen, setScannerOpen, ...scan, cardPage, setCardPage: showCardPage, pressTab, itemHomes, setItemHome, showItemHome, contextMenu, setContextMenu, openCollection, showOwned, targetCollection, targetDeck,
     refreshAfterChange,
   };
 }

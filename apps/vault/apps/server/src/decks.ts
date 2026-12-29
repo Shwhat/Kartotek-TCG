@@ -4,7 +4,7 @@ import { estimateBracket } from "./deck-bracket.js";
 import { deckProfile } from "./deck-profile.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { type CopyKey, readCopyKey } from "./copies.js";
+import { type CopyKey, priceSql, readCopyKey } from "./copies.js";
 import { access, forgetItem, itemSharing, lowerWishlists } from "./library.js";
 import { addLink, capDeckCardLinks, deckLinks, type Link, touchDeckCollections } from "./links.js";
 import { setDeckTopBody } from "./notes.js";
@@ -259,7 +259,9 @@ export function registerDeckRoutes(app: FastifyInstance, database: DatabaseSync)
                  WHERE dc.deck_id = d.id AND dc.zone != 'maybeboard') AS value_eur,
               (SELECT group_concat(c.name, ' + ') FROM deck_cards dc JOIN cards c ON c.id = dc.printing_id WHERE dc.deck_id = d.id AND dc.zone = 'commander') AS commander,
               COALESCE((SELECT image_url FROM cards WHERE id = d.cover_card_id),
-                (SELECT c.image_url FROM deck_cards dc JOIN cards c ON c.id = dc.printing_id WHERE dc.deck_id = d.id AND dc.zone = 'commander' ORDER BY dc.id LIMIT 1)) AS image_url
+                (SELECT c.image_url FROM deck_cards dc JOIN cards c ON c.id = dc.printing_id WHERE dc.deck_id = d.id AND dc.zone = 'commander' ORDER BY dc.id LIMIT 1),
+                (SELECT c.image_url FROM deck_cards dc JOIN cards c ON c.id = dc.printing_id WHERE dc.deck_id = d.id AND dc.zone != 'maybeboard' AND c.image_url IS NOT NULL
+                   ORDER BY ${priceSql("usd", "dc.finish")} DESC, c.name, c.id LIMIT 1)) AS image_url
        FROM decks d WHERE d.id = ?`,
     ).get(id);
     if (!deck) return null;

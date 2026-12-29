@@ -14,6 +14,7 @@ import { CardFrame, chooseKind, useCardLayout } from "../components/CardFrame";
 import { isPlaced } from "../card-layout";
 import { InDeckMarks, CountPip, FinishBadge, FinishPip, finishName, OwnedMarks, PricePip, RemovedPip, ownedVersions, removeCard, switchVersionDialog, linkExact, UpgradeBadge, wantedLabel } from "../components/CardMarks";
 import { Switcher } from "../components/Switcher";
+import { HomeButton, ItemHome } from "../components/ItemHome";
 import { Suggest } from "../components/Suggest";
 import { cardPrice, checkDeck, type Legality, MANA_COLORS, manaBalance, sections, shuffle, ZONE_ORDER } from "../deck-rules";
 import { Icon } from "../icons";
@@ -595,7 +596,7 @@ function DeckNotes() {
         <div className="prow"><label htmlFor="deck-cover">Cover card</label>
           <Picker id="deck-cover" label="Cover card" value={deck.cover_card_id ?? ""}
             onChange={(value) => void store.updateDeckInfo({ coverCardId: value || null }, value ? "Cover card changed" : "Cover card removed")}
-            options={[{ value: "", label: "The commander" }, ...[...new Map(deck.cards.map((card) => [card.card_id, card])).values()].sort((a, b) => a.name.localeCompare(b.name))
+            options={[{ value: "", label: deck.commander ? "The commander" : "Most valuable card" }, ...[...new Map(deck.cards.map((card) => [card.card_id, card])).values()].sort((a, b) => a.name.localeCompare(b.name))
               .map((card) => ({ value: card.card_id, label: card.name, detail: card.set_code.toUpperCase() }))]} /></div>
         <div className="prow"><label>Format</label><span><button type="button" className="lnk" onClick={() => deckSettingsDialog(store)}>{formatName(deck.format)}</button></span></div>
         {deck.format === "commander" && <div className="prow"><label htmlFor="deck-bracket">Commander bracket</label>
@@ -641,10 +642,11 @@ export function DeckView({ actions }: { actions: Record<string, Action> }) {
   const { ids: match } = useServerMatch(filters, store.prefs.currency);
   const shown = useMemo(() => (deck?.cards ?? []).filter((card) => matchesFilters(card, filters, match)), [deck?.cards, filters, match]);
   const search = useViewSearch(store.filterSets.deckAdd, !!deck && store.deckTab === "add", "deckAdd");
+  if (store.phone && store.itemHomes.deck) return <ItemHome kind="deck" actions={actions} />;
   if (!deck) {
     return (
       <div className="view" id="view-deck">
-        <div id="pagetabs" className="colhead"><Switcher kind="deck" actions={actions} /></div>
+        <div id="pagetabs" className="colhead"><HomeButton kind="deck" /><Switcher kind="deck" actions={actions} /></div>
         <NoDeck actions={actions} />
       </div>
     );
@@ -660,6 +662,7 @@ export function DeckView({ actions }: { actions: Record<string, Action> }) {
   return (
     <div className="view" id="view-deck">
       <div id="pagetabs" className="colhead deckhead">
+        <HomeButton kind="deck" />
         <Switcher kind="deck" actions={actions} />
         <div className="seg tabscroll" role="tablist" aria-label="Deck view">
           {tabs.map(([id, label]) => (

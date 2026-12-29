@@ -179,7 +179,8 @@ function collectionSummary(database: DatabaseSync, id: string, userId: number) {
     `SELECT c.id, c.name, c.description, c.completion, c.finish, c.kind, c.created_at, c.updated_at,
             (SELECT COUNT(*) FROM collection_cards WHERE collection_id = c.id) AS entry_count,
             (SELECT COALESCE(SUM(quantity), 0) FROM collection_cards WHERE collection_id = c.id) AS card_count,
-            (SELECT COALESCE(SUM(trade), 0) FROM collection_cards WHERE collection_id = c.id) AS trade_count
+            (SELECT COALESCE(SUM(trade), 0) FROM collection_cards WHERE collection_id = c.id) AS trade_count,
+            (SELECT card_id FROM collection_cards WHERE collection_id = c.id AND card_id = c.cover_card_id LIMIT 1) AS cover_card_id
      FROM collections c WHERE c.id = ?`,
   ).get(id);
   if (!row) return null;
@@ -189,6 +190,11 @@ function collectionSummary(database: DatabaseSync, id: string, userId: number) {
   ).all(id).map((set) => ({ code: String(set.code), name: String(set.name) }));
   const progress = sets.length && row.completion !== "none" ? collectionCompletion(database, id) : null;
   const sharing = itemSharing(database, "collection", id, userId);
+  // the chosen cover card while the collection holds it, or else its most valuable card; proxies come last
+  const cover = database.prepare(
+    `SELECT c.image_url FROM collection_cards i JOIN cards c ON c.id = i.card_id WHERE i.collection_id = ? AND c.image_url IS NOT NULL
+     ORDER BY i.card_id = ? DESC, i.proxy, ${priceSql("usd")} DESC, c.name, c.id LIMIT 1`,
+  ).get(id, row.cover_card_id === null ? "" : String(row.cover_card_id));
   return {
     id: String(row.id),
     name: sharing.displayName ?? String(row.name),
@@ -203,6 +209,8 @@ function collectionSummary(database: DatabaseSync, id: string, userId: number) {
     tradeCount: Number(row.trade_count),
     value: collectionValue(database, id),
     progress: progress ? progress.overall : null,
+    coverCardId: row.cover_card_id === null ? null : String(row.cover_card_id),
+    coverImage: cover ? String(cover.image_url) : null,
     updatedAt: String(row.updated_at),
     createdAt: String(row.created_at),
     ...sharing,
@@ -467,6 +475,16 @@ export function registerLibraryRoutes(app: FastifyInstance, database: DatabaseSy
     } catch (error) {
       return reply.code(400).send({ error: error instanceof Error ? error.message : "Could not save the collection" });
     }
+    return collectionSummary(database, id, userOf(request));
+  });
+
+  app.put<{ Params: { collectionId: string }; Body: { cardId?: unknown } }>("/api/collections/:collectionId/cover", async (request, reply) => {
+    const id = request.params.collectionId;
+    const cardId = request.body?.cardId;
+    if (cardId !== null && (typeof cardId !== "string" || !database.prepare("SELECT 1 FROM collection_cards WHERE collection_id = ? AND card_id = ?").get(id, cardId))) {
+      return reply.code(404).send({ error: "The card is not in this collection" });
+    }
+    database.prepare("UPDATE collections SET cover_card_id = ? WHERE id = ?").run(cardId, id);
     return collectionSummary(database, id, userOf(request));
   });
 
@@ -835,6 +853,7 @@ export function registerLibraryRoutes(app: FastifyInstance, database: DatabaseSy
             finish: String(source.finish) as Finish, kind: String(source.kind) as CollectionKind, sets,
           });
           copyCollectionCards(database, itemId, resultId);
+          database.prepare("UPDATE collections SET cover_card_id = (SELECT cover_card_id FROM collections WHERE id = ?) WHERE id = ?").run(itemId, resultId);
         } else {
           forgetItem(database, "collection", itemId);
           database.prepare("UPDATE collections SET owner_id = ?, name = ?, updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now') WHERE id = ?").run(me, name, itemId);

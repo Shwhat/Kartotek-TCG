@@ -109,7 +109,7 @@
 | Maybeboard | The zone for cards being considered; not counted in the deck's size, value, ownership or legality |
 | Tag | A word you give deck cards, such as Ramp, to group them |
 | Quick add | The box in the deck view that adds a card by typing a count and name |
-| Cover card | The card whose picture stands for a deck in the switcher |
+| Cover card | The card whose picture stands for a deck in the switcher and the Decks panel, or for a collection in the Collections panel |
 | Legality | Whether a deck follows its format's rules |
 | Token | A card that a deck's cards create during a game, listed under Tokens |
 | Playtest | Drawing sample hands from a deck without changing it |

@@ -28,6 +28,7 @@ import { BarOptions, cardGridColumns, LayoutRows, OptionPicker } from "../compon
 import { EntryMenuButton, GroupedList, ListOptionRows, ManaCost } from "../components/GroupedList";
 import { groupList } from "../list-groups";
 import { Switcher } from "../components/Switcher";
+import { HomeButton, ItemHome } from "../components/ItemHome";
 import { StatsPanel } from "./StatsView";
 import { Quantity, Thumb } from "./Views";
 import { buylistOf } from "../types";
@@ -72,7 +73,7 @@ function Tags({ entry }: { entry: CollectionEntry }) {
         <span className="rowtags">
           {entry.decks!.map((deck) => (
             <button key={deck.id} type="button" className="tag badge deck" title={`${deck.quantity} in ${deck.name}`}
-              onClick={(event) => { event.stopPropagation(); void store.openDeck(deck.id, true).then((opened) => { if (opened) store.setView("deck"); }); }}>
+              onClick={(event) => { event.stopPropagation(); void store.openDeck(deck.id, true).then((opened) => { if (opened) { store.setItemHome("deck", false); store.setView("deck"); } }); }}>
               {deck.name}{deck.quantity > 1 ? ` ×${deck.quantity}` : ""}</button>
           ))}
         </span>
@@ -116,6 +117,9 @@ function entryMenu(store: Store, entry: CollectionEntry, stack: CollectionEntry[
     { label: "Keep only 1", run: () => void store.reducePicked() },
     { label: "Remove selected...", run: () => void store.removePicked() },
   ]);
+  // the rows of All collections that stand for several collections have no collection of their own
+  const collectionId = entry.collection_id ?? (store.allCollections ? null : store.prefs.openCollection);
+  const isCover = store.collections?.find((item) => item.id === collectionId)?.coverCardId === entry.id;
   return rowMenu(store, entry.name, () => [
     { label: "Card page", run: () => store.setCardPage(entry.id) },
     { label: "Copy details...", run: () => copyDialog(store, entry) },
@@ -127,6 +131,9 @@ function entryMenu(store: Store, entry: CollectionEntry, stack: CollectionEntry[
     { label: "Add to deck...", run: () => addToDeckDialog(store, [entry]) },
     { label: "Add to print list", run: () => void store.addToPrintList([{ card: entry, count: entry.quantity }], entry.name) },
     !entry.proxy && { label: "Sell...", run: () => sellEntry(store, entry) },
+    !!collectionId && (isCover
+      ? { label: "Stop using as cover card", run: () => void store.setCollectionCover(collectionId, null, `${entry.name} is no longer the cover card`) }
+      : { label: "Use as cover card", run: () => void store.setCollectionCover(collectionId, entry.id, `${entry.name} is the cover card`) }),
     entry.quantity > 1 && { label: "Keep only 1", run: () => void store.setCollectionQuantity(entry, 1) },
     { label: "Remove", run: () => removeEntry(store, entry) },
   ]);
@@ -159,6 +166,7 @@ function CollectionHeader({ current, actions }: { current: Collection; actions: 
   const unpriced = current.value.unpricedUsd;
   return (
     <div id="pagetabs" className="colhead">
+      <HomeButton kind="collection" />
       <Switcher kind="collection" actions={actions} />
       <div className="seg" role="tablist" aria-label="Collection view">
         {tabs.map(([id, label]) => (
@@ -639,6 +647,7 @@ function allCollections(store: Store): Collection | null {
 export function CollectionView({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
   const current = store.allCollections ? allCollections(store) : store.collections?.find((item) => item.id === store.prefs.openCollection) ?? null;
+  if (store.phone && store.itemHomes.collection) return <ItemHome kind="collection" actions={actions} />;
   if (store.collections === null) return <div className="view"><div className="emptynote">Loading collections</div></div>;
   if (!current) {
     return (

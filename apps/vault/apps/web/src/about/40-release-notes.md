@@ -4,6 +4,17 @@
 
 - **Light**, **Dark** or **System**, and **Kartotek colors**, are now kept on each device instead of following your account. Your phone can be dark while your computer is light.
 - Each device starts with the theme your account had. Change it in the **View** menu, or in **Settings**, **Appearance**.
+## Home screens for Decks and Collections on the phone
+
+- On a phone and in the Android app, **Decks** and **Collection** now open on a home screen with the cover and name of every deck or collection. Scroll through them and tap one to open it.
+- Choose **Grid** or **List** at the top. Decks and Collections each keep their own choice.
+- The button beside the name of an open deck or collection goes back to the home screen. So do the phone's Back button and a second tap on the tab.
+
+## Cover cards in the Collections and Decks panels
+
+- **Covers** at the top of the Collections panel and the Decks panel shows each collection's or deck's cover card beside its name. Each panel has its own switch, and both start turned off.
+- Collections can now have a cover card. Right-click a card in a collection and choose **Use as cover card**. Until you choose one, a collection shows its most valuable card.
+- A deck without a cover card or a commander now shows its most valuable card, in the Decks panel, in the deck switcher and on the Notes tab.
 
 ## Sign-in needed for every link
 

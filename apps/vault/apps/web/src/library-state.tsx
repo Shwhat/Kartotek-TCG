@@ -90,6 +90,17 @@ export function useLibraryState(deps: LibraryDeps) {
     flash(`${saved.name} saved`);
   }, [refreshAfterChange, flash]);
 
+  /** Chooses the card whose picture stands for a collection; null goes back to its most valuable card. */
+  const setCollectionCover = useCallback(async (id: string, cardId: string | null, done: string) => {
+    try {
+      await request(`/api/collections/${encodeURIComponent(id)}/cover`, { method: "PUT", body: JSON.stringify({ cardId }) });
+      await refreshAfterChange();
+      flash(done);
+    } catch (reason) {
+      fail(reason, "Could not change the cover card.");
+    }
+  }, [refreshAfterChange, flash, fail]);
+
   const openCollection = useCallback((id: string) => {
     setPrefs({ openCollection: id });
     depsRef.current.onOpenCollection(id);
@@ -561,7 +572,7 @@ export function useLibraryState(deps: LibraryDeps) {
 
   return {
     offers, reloadOffers, users, loadUsers,
-    createCollection, saveCollection, openCollection, setTargetCollection, cycleTargetCollection, deleteCollection,
+    createCollection, saveCollection, setCollectionCover, openCollection, setTargetCollection, cycleTargetCollection, deleteCollection,
     pick, pickAll, pickedEntries, removePicked, reducePicked, moveEntries, exportMissing, editCopy, changeCopyPrinting, markTrade,
     wishlist, addToWishlist, addMissingToWishlist, addDeckMissingToWishlist, exportDeckMissing,
     renameDeck, deleteDeck, send, accept, decline, cancelOffer, stopSharing,
