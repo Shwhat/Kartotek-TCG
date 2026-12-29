@@ -63,6 +63,11 @@ final class Settings {
         return new Session(server(), token(), userId());
     }
 
+    /** The sign-in for a server address, or an empty text when the phone is signed in to another server or none. */
+    synchronized String tokenFor(String address) {
+        return !address.isEmpty() && address.equals(server()) ? token() : "";
+    }
+
     synchronized void update(JSObject change) {
         SharedPreferences.Editor editor = store.edit();
         if ((change.has("server") && !server().equals(change.getString("server", "")))

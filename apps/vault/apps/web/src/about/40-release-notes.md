@@ -1,5 +1,12 @@
 # Release notes
 
+## Sign-in needed for every link
+
+- Pictures in the Wiki, custom card pictures, card pictures and set symbols now open only for people who are signed in. Before, anyone with a picture's address could open it.
+- A Wiki picture opens only for people who can read a page that shows it.
+- The page behind **Share trade binder...** still opens without signing in, but shows only the count, name, set and finish of each card. It no longer shows your account name, prices, conditions, languages or collector numbers.
+- Update the Android app together with the server. Older versions of the app show no pictures with this server.
+
 ## Forge settings that are easier to find
 
 - Forge's Properties panel now has tabs for **Housing**, **Drawers**, **Labels**, **Dividers** and **Drawings**, and the preview follows the tab you choose.

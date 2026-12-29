@@ -60,7 +60,7 @@
 | Trade list | Every copy marked for trade in the collections you own |
 | Trade | A saved list of what you give and what you get, with a name and a status: Open, Done or Cancelled |
 | Counter-offer | A change to a trade sent between two accounts; it passes the turn to the other account |
-| Trade binder | The public page, opened by a link without signing in, listing the cards you marked for trade |
+| Trade binder | The cards you marked for trade. Other accounts on the server can browse them, and a link you make opens a short list of them without signing in |
 | All collections | The switcher entry that lists the rows of every collection at once |
 | Filtering | The line at the top of the Filters panel naming the view it filters |
 | Price | Scryfall's price for a printing on the day of the last card database update |

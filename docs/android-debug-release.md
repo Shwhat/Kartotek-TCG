@@ -2,7 +2,8 @@ Android test build of Kartotek TCG, for Android 8.0 or newer.
 
 ## What's new since the last debug build
 
-- **Updates install over the app you have.** From this build on, you no longer uninstall the app or sign in again for each update.
+- **Pictures use your sign-in.** The server no longer shows pictures to anyone who is not signed in. Update the server and the app together: this app is needed to see pictures from the new server.
+- **Wiki pictures open in a window** when you tap them.
 
 ## Install
 

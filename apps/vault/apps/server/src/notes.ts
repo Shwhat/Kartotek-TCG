@@ -20,8 +20,6 @@ export const VERSIONS_KEPT = 50;
 export const VERSION_DAYS = 90;
 const RECENT_KEPT = 10;
 const FILE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml", "image/avif"]);
-/** Picture addresses are public but long random codes, so the Android app and exported pages can show them. */
-export const NOTES_PUBLIC = /^\/api\/notes\/files\/[0-9a-f-]{36}$/;
 const ID = /^[0-9a-f-]{36}$/i;
 const now = "strftime('%Y-%m-%d %H:%M:%f', 'now')";
 
@@ -104,6 +102,7 @@ export function initializeNotes(database: DatabaseSync): void {
       bytes BLOB NOT NULL,
       created_at TEXT NOT NULL DEFAULT (${now})
     );
+    CREATE INDEX IF NOT EXISTS note_files_page ON note_files(page_id);
     CREATE TRIGGER IF NOT EXISTS note_pages_deck_gone AFTER DELETE ON decks BEGIN
       DELETE FROM note_pages WHERE kind = 'deck' AND item_id = OLD.id;
     END;
@@ -121,7 +120,32 @@ export function initializeNotes(database: DatabaseSync): void {
   if (!columns.has("builtin")) database.exec("ALTER TABLE note_pages ADD COLUMN builtin TEXT");
   // pages deleted more than a day ago are gone for good (undo works for an hour)
   database.prepare("DELETE FROM note_pages WHERE deleted_at IS NOT NULL AND deleted_at < strftime('%Y-%m-%d %H:%M:%f', 'now', '-1 day')").run();
+  initializeFilePages(database);
   descriptionPages(database);
+}
+
+/**
+ * The pages each picture is shown on. A page is added when someone who can see the picture saves the page with it,
+ * so writing a picture's address into a page of one's own does not open it.
+ */
+function initializeFilePages(database: DatabaseSync): void {
+  if (database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'note_file_pages'").get()) return;
+  transaction(database, () => {
+    database.exec(`
+      CREATE TABLE note_file_pages (
+        file_id TEXT NOT NULL REFERENCES note_files(id) ON DELETE CASCADE,
+        page_id TEXT NOT NULL REFERENCES note_pages(id) ON DELETE CASCADE,
+        PRIMARY KEY (file_id, page_id)
+      );
+      CREATE INDEX note_file_pages_page ON note_file_pages(page_id);
+    `);
+    // pages saved before this table keep the pictures they and their versions show
+    const add = database.prepare("INSERT OR IGNORE INTO note_file_pages (file_id, page_id) SELECT id, ? FROM note_files WHERE id = ?");
+    for (const row of database.prepare(`SELECT id, body FROM note_pages WHERE instr(body, '/api/notes/files/') > 0
+      UNION ALL SELECT page_id AS id, body FROM note_versions WHERE instr(body, '/api/notes/files/') > 0`).iterate()) {
+      for (const file of filesIn(String(row.body))) add.run(String(row.id), file);
+    }
+  });
 }
 
 /** Every deck description becomes the body of the deck's top page (0.22.0); decks without one get no page yet. */
@@ -195,6 +219,7 @@ export function topPage(database: DatabaseSync, kind: NoteKind, itemId: string, 
   const body = kind === "deck" ? String(database.prepare("SELECT description FROM decks WHERE id = ?").get(itemId)?.description ?? "") : "";
   database.prepare("INSERT INTO note_pages (id, owner_id, kind, item_id, parent_id, title, body, updated_by) VALUES (?, ?, ?, ?, NULL, ?, ?, ?)")
     .run(id, userId, kind, itemId, name, body, userId);
+  claimPictures(database, id, body, userId);
   return id;
 }
 
@@ -204,6 +229,7 @@ export function setDeckTopBody(database: DatabaseSync, deckId: string, body: str
   const page = database.prepare("SELECT body FROM note_pages WHERE id = ?").get(id);
   if (String(page?.body ?? "") === body) return;
   database.prepare(`UPDATE note_pages SET body = ?, version = version + 1, updated_at = ${now}, updated_by = ? WHERE id = ?`).run(body, userId, id);
+  claimPictures(database, id, body, userId);
   addVersion(database, id, String(database.prepare("SELECT title FROM note_pages WHERE id = ?").get(id)?.title ?? ""), body, userId);
 }
 
@@ -447,10 +473,27 @@ export function attachPicture(database: DatabaseSync, userId: number, pageId: st
   return { id, url: fileUrl(id) };
 }
 
-/** Pictures kept before their page was saved (copied from the web, added while making a page) join the page that shows them. */
+/** The pictures a page body shows. */
+const filesIn = (body: string): string[] => [...new Set([...body.matchAll(/\/api\/notes\/files\/([0-9a-f-]{36})/g)].map((match) => match[1]!))];
+
+/** Whether an account may see a picture: it added the picture, or can read a page that holds or shows it. */
+function canSeeFile(database: DatabaseSync, id: string, userId: number): boolean {
+  return !!database.prepare(`SELECT 1 FROM note_files f WHERE f.id = :id AND (f.owner_id = :me OR EXISTS (
+    SELECT 1 FROM note_pages p WHERE (p.id = f.page_id OR p.id IN (SELECT page_id FROM note_file_pages WHERE file_id = f.id)) AND ${READABLE}))`).get({ id, me: userId });
+}
+
+/**
+ * Pictures kept before their page was saved (copied from the web, added while making a page) join the page that shows them.
+ * A page can also show a picture of another page: its readers see it too when the account that saves the page does.
+ */
 function claimPictures(database: DatabaseSync, pageId: string, body: string, userId: number): void {
   const claim = database.prepare("UPDATE note_files SET page_id = ? WHERE id = ? AND page_id IS NULL AND owner_id = ?");
-  for (const match of body.matchAll(/\/api\/notes\/files\/([0-9a-f-]{36})/g)) claim.run(pageId, match[1]!, userId);
+  const show = database.prepare("INSERT OR IGNORE INTO note_file_pages (file_id, page_id) VALUES (?, ?)");
+  for (const id of filesIn(body)) {
+    if (!canSeeFile(database, id, userId)) continue;
+    claim.run(pageId, id, userId);
+    show.run(id, pageId);
+  }
 }
 
 // ---------- backups ----------
@@ -522,6 +565,10 @@ export function restoreNotes(database: DatabaseSync, userId: number, backup: Not
     database.prepare("DELETE FROM note_files WHERE id = ?").run(file.id);
     database.prepare("INSERT INTO note_files (id, page_id, owner_id, name, type, bytes) VALUES (?, ?, ?, ?, ?, ?)")
       .run(file.id, pageId && exists(pageId) ? pageId : null, userId, file.name, file.type, bytes);
+  }
+  for (const page of backup.pages) {
+    const id = pageIds.get(page.id)!;
+    if (exists(id)) claimPictures(database, id, String(page.body), userId);
   }
   for (const pin of backup.pins ?? []) {
     const id = pageIds.get(pin);
@@ -841,7 +888,7 @@ export function registerNoteRoutes(app: FastifyInstance, database: DatabaseSync)
   });
 
   app.get<{ Params: { id: string } }>("/api/notes/files/:id", async (request, reply) => {
-    const row = database.prepare("SELECT type, bytes, name FROM note_files WHERE id = ?").get(request.params.id);
+    const row = canSeeFile(database, request.params.id, me(request)) ? database.prepare("SELECT type, bytes FROM note_files WHERE id = ?").get(request.params.id) : undefined;
     if (!row) return reply.code(404).send({ error: "Picture not found" });
     reply.header("content-type", String(row.type));
     reply.header("cache-control", "private, max-age=31536000, immutable");
@@ -932,10 +979,9 @@ export function registerNoteRoutes(app: FastifyInstance, database: DatabaseSync)
         if (text) addVersion(database, id, title, text, userId);
         created.push(id);
       }
-      const attach = database.prepare("UPDATE note_files SET page_id = ? WHERE id = ? AND page_id IS NULL");
       for (const id of created) {
         const text = String(database.prepare("SELECT body FROM note_pages WHERE id = ?").get(id)?.body ?? "");
-        for (const match of text.matchAll(/\/api\/notes\/files\/([0-9a-f-]{36})/g)) attach.run(id, match[1]!);
+        claimPictures(database, id, text, userId);
       }
       // pages put at the top of My pages follow the ones already there
       if (!rootParent) {

@@ -444,7 +444,6 @@ export function registerCustomRoutes(app: FastifyInstance, database: DatabaseSyn
     return { status: "deleted" };
   });
 
-  // set symbols are pictures on cards, so they load without sign-in like card pictures
   // ?rarity= (0.20.0) gives that rarity's own symbol, or the main symbol when it has none
   app.get<{ Params: { code: string }; Querystring: { rarity?: string } }>("/api/custom/sets/:code/symbol", async (request, reply) => {
     const code = request.params.code.toLowerCase();
@@ -605,7 +604,7 @@ export function registerCustomRoutes(app: FastifyInstance, database: DatabaseSyn
     return { status: "deleted", removedCopies: use.copies, removedDeckCards: use.deckCards };
   });
 
-  // card pictures load without sign-in, like the Scryfall pictures of other cards (the id cannot be guessed)
+  // every signed-in account sees custom card pictures, like the cards themselves
   app.get<{ Params: { id: string }; Querystring: { face?: string } }>("/api/custom/cards/:id/picture", async (request, reply) => {
     const back = request.query.face === "back";
     const row = database.prepare(`SELECT ${back ? "back_picture AS bytes, back_picture_type AS type" : "picture AS bytes, picture_type AS type"} FROM custom_cards WHERE id = ?`)
@@ -622,6 +621,3 @@ export function registerCustomRoutes(app: FastifyInstance, database: DatabaseSyn
     return reply.header("cache-control", "private, max-age=86400").type(String(row.type)).send(Buffer.from(row.bytes as Uint8Array));
   });
 }
-
-/** Paths that load without sign-in: custom card pictures and set symbols. */
-export const CUSTOM_PUBLIC = /^\/api\/custom\/(?:cards\/custom-[0-9a-f-]{36}\/picture|sets\/[a-z0-9]{2,6}\/symbol)$/;

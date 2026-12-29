@@ -127,11 +127,11 @@ export function apiUrl(path: string): string {
 }
 
 /**
- * The address of a picture on the server, for an image element or a style. The web view refuses images from an http://
- * IP address on the app's own https page, so with a plain HTTP server the app reads them itself (ServerPictures.java).
+ * The address of a picture on the server, for an image element or a style. The server asks for a sign-in, which an image
+ * element in the app cannot send, so the app reads pictures itself and adds it (ServerPictures.java).
  */
 export function serverFile(path: string): string {
-  return isApp() && path.startsWith("/") && settings.server.startsWith("http://") ? `${window.location.origin}/_server${path}` : apiUrl(path);
+  return isApp() && path.startsWith("/") ? `${window.location.origin}/_server${path}` : path;
 }
 
 function base64(blob: Blob): Promise<string> {
