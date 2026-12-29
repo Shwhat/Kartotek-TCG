@@ -380,7 +380,7 @@ function OtherCardData({ catalog }: { catalog: CatalogStatus | null }) {
   }, [status?.history, size]);
   if (!saved && !status) return null;
   const run = (what: "data" | "prices" | "history") => void request<{ waiting: boolean }>("/api/admin/mtgjson/update", { method: "POST", body: JSON.stringify({ what }) })
-    .then(({ waiting }) => { store.refreshDownloads(); store.flash(waiting ? "This update starts when the running update ends" : what === "history" ? "Downloading the 90-day price history" : what === "prices" ? "Updating today's prices" : "Updating the MTGJSON data"); void load(); })
+    .then(({ waiting }) => { store.refreshDownloads(); store.flash(waiting ? "This update starts after the current update" : what === "history" ? "Downloading the 90-day price history" : what === "prices" ? "Updating today's prices" : "Updating the MTGJSON data"); void load(); })
     .catch((reason: unknown) => store.fail(reason, "Could not start the update."));
   return (
     <Section title="Other card data">
@@ -421,7 +421,7 @@ function OtherCardData({ catalog }: { catalog: CatalogStatus | null }) {
             <button type="button" className="btn small primary" disabled={status.updating.includes("history")} onClick={() => run("history")}>Download price history</button>
             <button type="button" className="btn small" onClick={() => void request("/api/admin/mtgjson/history/skip", { method: "POST" }).then(load)}>Skip</button>
           </div>
-          <p className="note">Skipping keeps each day's prices from now on.</p>
+          <p className="note">If you skip this, price charts start from today.</p>
         </div>
       )}
       {status && status.history !== "ask" && <p className="note">90-day price history: {status.history === "downloaded" ? "downloaded" : "skipped"}. <button type="button" className="lnk" disabled={status.updating.includes("history")} onClick={() => run("history")}>Download it now</button></p>}
@@ -505,7 +505,7 @@ function CardsTab({ overview, save, reload }: TabProps) {
   const [catalog, load] = useCatalog();
   const update = () => void request<{ update?: CatalogStatus["update"] }>("/api/catalog/update", { method: "POST" })
     .then(({ update: next }) => {
-      store.flash(next?.waiting ? "The card database update starts when the running update ends" : "Card database update started");
+      store.flash(next?.waiting ? "The card database update starts after the current update" : "Card database update started");
       load();
       store.refreshDownloads();
     })
@@ -551,7 +551,7 @@ function DownloadsNow() {
   const { downloads } = useApp();
   if (!downloads) return null;
   const { running, waiting, pictures } = downloads;
-  const name = (label: string, automatic: boolean) => <td>{label}{automatic && <div className="sub">Started by itself</div>}</td>;
+  const name = (label: string, automatic: boolean) => <td>{label}{automatic && <div className="sub">Automatic</div>}</td>;
   const bar = (label: string, done: number | null, total: number | null) => done !== null && !!total && (
     <span className="meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(done, total)}>
       <span className="meterfill" style={{ width: `${Math.min(100, (done / total) * 100)}%` }} />
@@ -732,7 +732,7 @@ function SecurityTab({ overview, save }: TabProps) {
   return (
     <>
       <h1>Security</h1>
-      <NumberSetting id="adm-session" label="Sign-ins last" value={settings.sessionDays} min={1} max={365} unit="days" onSave={(sessionDays) => void save({ sessionDays })} />
+      <NumberSetting id="adm-session" label="Stay signed in for" value={settings.sessionDays} min={1} max={365} unit="days" onSave={(sessionDays) => void save({ sessionDays })} />
       <NumberSetting id="adm-attempts" label="Sign-in attempts" value={settings.attemptLimit} locked={overview.locks.attemptLimit} min={3} max={1000} unit="per address in 15 minutes"
         onSave={(attemptLimit) => void save({ attemptLimit })} />
       <NumberSetting id="adm-minpass" label="Minimum password length" value={settings.minPasswordLength} min={8} max={64} unit="characters"

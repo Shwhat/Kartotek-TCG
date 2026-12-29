@@ -12,7 +12,7 @@ These work in an open Forge project. Help, Keyboard shortcuts (F1) shows them to
 | Ctrl+S | Save the label |
 | Ctrl+Shift+S | Save the label under a new name |
 | Ctrl+E | Export |
-| Ctrl+Shift+E | Export many |
+| Ctrl+Shift+E | Batch export |
 | Ctrl+Z | Undo |
 | Ctrl+Y or Ctrl+Shift+Z | Redo |
 | Ctrl+L | Add a text row |
@@ -36,12 +36,12 @@ These work in an open Forge project. Help, Keyboard shortcuts (F1) shows them to
 |---|---|
 | Click an item | Pick it |
 | Drag an item | Move it |
-| Drag the square handle | Scale the picked item |
-| Drag the round handle | Turn the picked item; with Shift in steps of 15 degrees |
-| Arrow keys | Move the picked item by 0.1 mm |
-| Shift+arrow keys | Move the picked item by 1 mm |
-| Delete | Remove the picked item |
-| Esc | Let go of the picked item |
+| Drag the square handle | Scale the selected item |
+| Drag the round handle | Turn the selected item; with Shift in steps of 15 degrees |
+| Arrow keys | Move the selected item by 0.1 mm |
+| Shift+arrow keys | Move the selected item by 1 mm |
+| Delete | Remove the selected item |
+| Esc | Let go of the selected item |
 
 ## Sets panel
 

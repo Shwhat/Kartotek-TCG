@@ -23,9 +23,9 @@ Each row shows the symbol, code, name and release date. A "Scryfall icon" badge 
 
 Using a set sets the label's set, clears the label name so the set name is used, and switches back to text lines from the set if the label only had custom lines.
 
-## Private symbols
+## Your symbols
 
-You can print your own SVG symbols. Under **Private symbols** on the Forge projects page, choose **Upload symbol...** and pick an SVG file of up to 2 MB. Symbols are private to your account.
+You can print your own SVG symbols. Under **Your symbols** on the Forge projects page, choose **Upload symbol...** and pick an SVG file of up to 2 MB. Symbols are private to your account.
 
 - The file may only hold plain shapes: paths, rectangles, circles, ellipses, lines and polygons, also in groups. Export text as outlines, and leave out pictures, scripts and links.
 - Dark shapes are the symbol and light shapes its border, so the Detailed, Silhouette and Two-tone styles work.
@@ -36,4 +36,4 @@ Only upload files whose license allows this use.
 
 ## Lands, watermarks and mana symbols
 
-The **Lands and watermarks** view, the **Land or watermark** source and **Mana symbols** items are part of the editor, but Kartotek does not supply those symbols to Forge yet. The view says so, and items that need them show a warning and are not printed. Use a private symbol instead.
+The **Lands and watermarks** view, the **Land or watermark** source and **Mana symbols** items are part of the editor, but Kartotek does not supply those symbols to Forge yet. The view says so, and items that need them show a warning and are not printed. Use a symbol of your own instead.

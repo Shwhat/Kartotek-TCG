@@ -174,13 +174,13 @@ export function useLibraryState(deps: LibraryDeps) {
     return (live.current.collection ?? []).filter((entry) => checked.has(entryKey(entry)));
   }, [live]);
 
-  // removePicked offers Reduce to 1, which is made after it
+  // removePicked offers Keep only 1, which is made after it
   const reduceRef = useRef<(entries: CollectionEntry[]) => Promise<void>>(async () => undefined);
 
   const removePicked = useCallback(async () => {
     const entries = pickedEntries();
     const groups = byCollection(entries, live.current.prefs.openCollection);
-    if (!groups.size || !entries.length) return flash("Pick one or more cards first", "err");
+    if (!groups.size || !entries.length) return flash("Select one or more cards first", "err");
     const cards = entries.reduce((sum, entry) => sum + entry.quantity, 0);
     const name = groups.size === 1 ? collectionName([...groups.keys()][0]!) : `${groups.size} collections`;
     const label = entries.length === 1 ? copyLabel(entries[0]!) : "";
@@ -189,7 +189,7 @@ export function useLibraryState(deps: LibraryDeps) {
     const note = await packNote([...groups].flatMap(([target, rows]) => rows.map((entry) => ({ collectionId: target, ...copyKey(entry) }))));
     // several copies of a card can also be lowered to one instead of removed
     const answer = await choiceDialog("Remove cards", <>Remove {what} from {name}?{note ? ` ${note}` : ""}</>, [
-      ["all", "Remove all", true], ...(entries.some((entry) => entry.quantity > 1) ? [["one", "Reduce to 1"] as ["one", string]] : []),
+      ["all", "Remove all", true], ...(entries.some((entry) => entry.quantity > 1) ? [["one", "Keep only 1"] as ["one", string]] : []),
     ]);
     if (!answer) return;
     if (answer === "one") return reduceRef.current(entries);
@@ -321,7 +321,7 @@ export function useLibraryState(deps: LibraryDeps) {
   const reducePicked = useCallback(async (given?: CollectionEntry[]) => {
     const entries = (given ?? pickedEntries()).filter((entry) => entry.quantity > 1);
     const groups = byCollection(entries, live.current.prefs.openCollection);
-    if (!groups.size || !entries.length) return flash("Each picked card has one copy already", "err");
+    if (!groups.size || !entries.length) return flash("Each selected card has one copy already", "err");
     const steps = [...groups].map(([target, rows]) => {
       const before: Counts = rows.map((entry) => ({ ...copyKey(entry), quantity: entry.quantity, trade: entry.trade }));
       return { target, before, after: before.map((item) => ({ ...item, quantity: 1, trade: Math.min(1, item.trade ?? 0) })) };
@@ -330,11 +330,11 @@ export function useLibraryState(deps: LibraryDeps) {
     const what = entries.length === 1 ? entries[0]!.name : `${entries.length} entries`;
     try {
       await run("after");
-      pushUndo({ label: `Reduce ${what} to 1`, undo: () => run("before"), redo: () => run("after") });
-      flash(`${what} reduced to 1 copy${entries.length === 1 ? "" : " each"}`);
+      pushUndo({ label: `Keep only 1 of ${what}`, undo: () => run("before"), redo: () => run("after") });
+      flash(`Kept only 1 copy of ${entries.length === 1 ? what : `each of ${what}`}`);
       await refreshAfterChange();
     } catch (reason) {
-      fail(reason, "Could not reduce the cards.");
+      fail(reason, "Could not remove the extra copies.");
     }
   }, [live, pickedEntries, setCounts, pushUndo, flash, fail, refreshAfterChange]);
 
@@ -354,7 +354,7 @@ export function useLibraryState(deps: LibraryDeps) {
     const what = changed.length === 1 ? changed[0]!.name : `${changed.length} entries`;
     try {
       await run("after");
-      pushUndo({ label: on ? `Mark ${what} for trade` : `Unmark ${what} for trade`, undo: () => run("before"), redo: () => run("after") });
+      pushUndo({ label: on ? `Mark ${what} for trade` : `Mark ${what} as not for trade`, undo: () => run("before"), redo: () => run("after") });
       flash(on ? `${what} marked for trade` : `${what} no longer for trade`);
       await refreshAfterChange();
     } catch (reason) {

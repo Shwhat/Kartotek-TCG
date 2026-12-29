@@ -46,9 +46,9 @@ Light text on dark title bars (borderless and showcase frames) is read as well. 
 | The card was read by | What happens |
 |---|---|
 | Set code and collector number | That printing is added. With a set filter, a printing from another set is not added: the message shows "Not in set: card name (SET)" in red. If the language differs from the strip, the matching set and collector number in the selected language is used instead |
-| Name only, or name and set | The printings that fit are the card's printings in the filter sets and selected language (all sets and languages without a set filter), without promos when Ignore promos is on. None: a warning is shown. One: it is added. More than one: with **Quick mode** on, the likeliest is added; with Quick mode off, the one whose picture clearly wins is added, or else the printing picker opens |
+| Name only, or name and set | The printings that fit are the card's printings in the filter sets and selected language (all sets and languages without a set filter), without promos when Ignore promos is on. None: a warning is shown. One: it is added. More than one: with **Quick mode** on, the most likely is added; with Quick mode off, the one whose picture clearly wins is added, or else the printing picker opens |
 
-The **printing picker** opens over the lower half of the camera. It shows a **Filter sets** box and a row of card pictures that scrolls sideways, likeliest first (printings that fit the number or year read, then those that look most like the card, then the newest), each with its set name, set code and collector number. Tapping a picture adds that printing. **Skip** closes the picker without adding the card. Scanning pauses while the picker is open.
+The **printing picker** opens over the lower half of the camera. It shows a **Filter sets** box and a row of card pictures that scrolls sideways, most likely first (printings that fit the number or year read, then those that look most like the card, then the newest), each with its set name, set code and collector number. Tapping a picture adds that printing. **Skip** closes the picker without adding the card. Scanning pauses while the picker is open.
 
 With a set filter, if the selected language is unavailable in the matching printings, the scanner warns and does not add the card. The database must include the language's printings.
 
@@ -59,7 +59,7 @@ At the top right of the camera:
 | Control | What it does |
 |---|---|
 | **Scanned list** (phone, with the number of cards scanned) | Opens the scanned list sheet |
-| **Torch** | Turns the camera light on or off. The scanner opens a back camera that has a light when there is one, and remembers it; in the Android app, when the camera itself cannot switch its light, the phone's own light control is used. On a camera without a light (most computer cameras) the scanner shows "This camera has no light" |
+| **Flashlight** | Turns the camera light on or off. The scanner opens a back camera that has a light when there is one, and remembers it; in the Android app, when the camera itself cannot switch its light, the phone's own light control is used. On a camera without a light (most computer cameras) the scanner shows "This camera has no light" |
 | **Scanner settings** | Opens the scanner settings. A number on it shows the active filters (each set, and Ignore promos) |
 | Set chips with a lock (for example **LEA**) | One for each set in the set filter. Tapping one opens the scanner settings |
 | PROXY | Shown while Mark as proxy is on |
@@ -76,14 +76,14 @@ Below it, the strip sets the next cards:
 
 | Item | What it does |
 |---|---|
-| **Normal** or **Foil** | The finish of the next cards (the same as Prefer foil if possible). A printing that exists in one finish only gets that finish |
+| **Regular** or **Foil** | The finish of the next cards (the same as Prefer foil if possible). A printing that exists in one finish only gets that finish |
 | Condition (NM, LP and so on) | The condition of the next cards |
 | Language (EN, JA and so on) | The language of the next cards |
 | **+1** | Adds another copy of the last card |
 
 ## Scanned list
 
-The header shows how many cards are scanned (copies, not rows). Each row shows the quantity and name, the set name, set code, collector number, the finish (**Normal** or **Foil**), the condition and language when not NM and EN, PROXY, and when it was scanned (for example "A moment ago" or "5 minutes ago"). The newest card is at the top. Scanning the same printing with the same details again raises that row's quantity and moves it to the top. Tapping a row opens the card's page.
+The header shows how many cards are scanned (copies, not rows). Each row shows the quantity and name, the set name, set code, collector number, the finish (**Regular** or **Foil**), the condition and language when not NM and EN, PROXY, and when it was scanned (for example "A moment ago" or "5 minutes ago"). The newest card is at the top. Scanning the same printing with the same details again raises that row's quantity and moves it to the top. Tapping a row opens the card's page.
 
 | Control | What it does |
 |---|---|
@@ -100,7 +100,7 @@ The list is kept on this device and browser for the signed-in account, so it sur
 | Field | Type | Notes |
 |---|---|---|
 | Quantity | Number | 1 to 999 |
-| Finish | Normal or Foil | The printing must exist in that finish |
+| Finish | Regular or Foil | The printing must exist in that finish |
 | Printing | List | Every printing of the card, newest first, as set name, set code, collector number and year |
 | Condition | Mint to Damaged | |
 | Language | Any card language | |
@@ -131,7 +131,7 @@ The settings sheet opens over the camera. **Done** closes it. Settings are saved
 
 | Setting | Choices | Default |
 |---|---|---|
-| Quick mode (takes the likeliest printing) | On or off | Off |
+| Quick mode (picks the most likely printing) | On or off | Off |
 | Play sounds | On or off | On |
 | Vibrate | On or off | On |
 | Mark as proxy | On or off | Off |
@@ -165,7 +165,7 @@ The set filter stays on until it is changed.
 | Comparing pictures of card name | The card has several printings that fit; their pictures are compared with the card |
 | This does not look like card name. Reading again | The artwork in view is clearly another card's; the card is read once more |
 | Is this card name? | The same card came out again; tap it if it is right, or choose **Skip** |
-| Choose the printing of card name | The printing picker is open; the likeliest printing is first |
+| Choose the printing of card name | The printing picker is open; the most likely printing is first |
 | Added card name | The card was added to the scanned list |
 | Not in set: card name (SET) | The card is from a set outside the set filter; it was not added |
 | Text recognition could not start: reason | The text recognition files could not load. Reload the page; if it continues, check that the server is up to date |
@@ -188,4 +188,4 @@ The set filter stays on until it is changed.
 
 ## Scanning into an opening
 
-While an opening is active (see [Purchases](/about/purchases)), the scanner shows **Scanning into: name** over the camera (with "(1 of 3)" when several packs were opened together, and a **Next pack** button while a pack waits), and **Add to...** fills in the opening's collection, named "collection (Opening: name)". Cards added there are tied to the opening. An opening started on another device works the same way: start it on the web page and scan on the phone.
+While an opening is active (see [Purchases](/about/purchases)), the scanner shows **Scanning into: name** over the camera (with "(1 of 3)" when several packs were opened together, and a **Next pack** button while a pack waits), and **Add to...** fills in the opening's collection, named "collection (Opening: name)". Cards added there are also added to the opening. An opening started on another device works the same way: start it on the web page and scan on the phone.

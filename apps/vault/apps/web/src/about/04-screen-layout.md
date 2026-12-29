@@ -14,7 +14,7 @@ Click a menu to open it. While a menu is open, pointing at another menu opens th
 
 | Menu | Commands |
 |---|---|
-| File | New collection..., New deck..., New Forge project, Add precon as deck... (Precon deck), Add precon to collection... (Precon to collection), Import..., Export..., Export purchase history... (Export purchases), New purchase..., New card sale... or Sell selected cards... when cards are picked in a collection (Sell), Scan barcode... (Scan barcode), Open virtual packs... (Virtual packs), New notes page... (New page), New page from web address... (From web), Import pages..., Export notes..., Notes templates... (Templates), Scan card..., Download backup, Restore backup..., Update card database (Update database, admins only), Sign out |
+| File | New collection..., New deck..., New Forge project, Add precon as deck... (Precon deck), Add precon to collection... (Precon to collection), Import..., Export..., Export purchase history... (Export purchases), New purchase..., New card sale... or Sell selected cards... when cards are selected in a collection (Sell), Scan barcode... (Scan barcode), Open virtual packs... (Virtual packs), New notes page... (New page), New page from web address... (From web), Import pages..., Export notes..., Notes templates... (Templates), Scan card..., Download backup, Restore backup..., Update card database (Update database, admins only), Sign out |
 | View | Purchases view (Purchases), Wiki view (Wiki), Forge view (Forge); Light, Dark, System (the theme) and Kartotek colors; Prices on pictures; Main price source... (Price source); Buylist prices in lists (Buylist); Card layout...; Filters panel, Collections panel, Decks panel, Card panel, Deck list panel, Import review panel |
 | Help | Search user guide, Keyboard shortcuts, About ManaWorks Vault |
 
@@ -55,9 +55,9 @@ Commands for one collection, deck, card or trade are where that thing is shown: 
 |---|---|
 | Collection settings..., Rename..., Send..., Sharing..., Export..., Delete or Leave | Right-click menu of a collection in the Collections panel or the collection switcher. Delete collection... and Leave shared collection... ask first. Send collection... and Collection sharing... are the same commands for the open collection |
 | Rename..., Deck settings..., Add deck to collection..., Send..., Sharing..., Export..., Delete or Leave | Right-click menu of a deck in the Decks panel or the deck switcher. Rename deck..., Delete deck..., Leave shared deck..., Send deck... and Deck sharing... are the same commands for the open deck |
-| Copy details..., Change printing..., Move..., Mark for trade or Unmark for trade, Add to print list, Sell..., Reduce to 1, Remove | Right-click menu of a collection card; Move selected..., Remove selected... and Reduce to 1 also act on the picked cards (see [Collections](/about/collections)) |
+| Copy details..., Change printing..., Move..., Mark for trade or Mark as not for trade, Add to print list, Sell..., Keep only 1, Remove | Right-click menu of a collection card; Move selected..., Remove selected... and Keep only 1 also act on the selected cards (see [Collections](/about/collections)) |
 | Link copies..., Link owned copies, Tags..., Move to a zone, Remove from deck | Right-click menu of a deck card |
-| All zones, Commander, Main deck, Sideboard, Maybeboard (Cycle target zone, Cycle zone) | The zone buttons above the deck's cards and in the Deck list panel, Z, ZONE in the status bar |
+| All zones, Commander, Main deck, Sideboard, Maybeboard (Switch zone for new cards) | The zone buttons above the deck's cards and in the Deck list panel, Z, ZONE in the status bar |
 | Grid layout, Binder layout, List layout (Grid, Binder, List) | The collection header, B |
 | Add missing cards to wishlist, Add missing deck cards to wishlist (Missing to wishlist) | The Missing tab of a collection, the Ownership tab of a deck |
 | Deck history, Playtest | The tabs of the deck view |
@@ -81,13 +81,13 @@ Right-clicking a card, a collection or a deck opens a menu of what can be done w
 | Item | Menu |
 |---|---|
 | Search result | Card page, Add to name... (where cards go), Add as proxy, Add to wishlist, Add to print list |
-| Collection entry, grid card or binder pocket | Card page, Copy details..., Change printing..., Move..., Mark for trade or Unmark for trade, Add to the open deck, Add to deck..., Add to print list, Reduce to 1 (more than one copy), Remove |
-| One of several picked collection entries | Move selected..., Add selected to deck..., Mark for trade, Unmark for trade, Reduce to 1, Remove selected..., for every picked entry |
-| Deck card, in any view and in the Deck list panel | Card page, Change printing..., Link copies..., Link owned copies and Switch to the version owned... (for missing cards you own), Mark as upgrade wanted... or Change upgrade wanted... and Remove upgrade wanted mark, Tags..., Move to each other zone, Use as cover card, Add missing to wishlist (when cards are missing), Add to print list, Reduce to 1 (more than one copy), Remove from deck |
+| Collection entry, grid card or binder pocket | Card page, Copy details..., Change printing..., Move..., Mark for trade or Mark as not for trade, Add to the open deck, Add to deck..., Add to print list, Keep only 1 (more than one copy), Remove |
+| One of several selected collection entries | Move selected..., Add selected to deck..., Mark for trade, Mark as not for trade, Keep only 1, Remove selected..., for every selected entry |
+| Deck card, in any view and in the Deck list panel | Card page, Change printing..., Link copies..., Link owned copies and Switch to a version you own... (for missing cards you own), Mark for upgrade... or Change upgrade... and Remove upgrade mark, Tags..., Move to each other zone, Use as cover card, Add missing to wishlist (when cards are missing), Add to print list, Keep only 1 (more than one copy), Remove from deck |
 | Collection, in the Collections panel or the collection switcher | Open, Rename..., Collection settings..., Send..., Export..., Delete (Leave for a collection shared with you). Rename, settings and Send are only for your own collections |
 | Deck, in the Decks panel or the deck switcher | Open, Rename..., Deck settings..., Add deck to collection..., Send..., Export..., Delete (Leave for a deck shared with you). Rename, settings and Send are only for your own decks. Deck settings and Export open the deck first |
 
-**Change printing...** opens the printing chooser: matching printings of the card, newest first, with its picture, set, number and year, a button with the price for each finish the printing is made in (**Regular**, **Foil**, **Etched**), and a box to find a set, code or number. Personal search visibility applies; the temporary bypass shows all printings. The current printing shows **Current** with its finish, and its finish button is highlighted. Choose a finish button to switch to that printing in that finish, such as the foil version of the current printing. Clicking a printing, or pressing Enter on it, chooses it in the finish in use (or its first finish when it is not made in that one). For a collection entry or deck card with more than one copy, **How many to change** at the top sets how many copies change (all by default). The same chooser, titled "Version wanted for card", picks the version for **Mark as upgrade wanted...**, and, titled "Add card to name", the printing and finish to add, with the printing shown selected so Enter takes it. Special foils show their name on the finish button and the Current mark, such as **Surge foil**.
+**Change printing...** opens the printing chooser: matching printings of the card, newest first, with its picture, set, number and year, a button with the price for each finish the printing is made in (**Regular**, **Foil**, **Etched**), and a box to find a set, code or number. The Show in search results choices apply; the temporary bypass shows all printings. The current printing shows **Current** with its finish, and its finish button is highlighted. Choose a finish button to switch to that printing in that finish, such as the foil version of the current printing. Clicking a printing, or pressing Enter on it, chooses it in the finish in use (or its first finish when it is not made in that one). For a collection entry or deck card with more than one copy, **How many to change** at the top sets how many copies change (all by default). The same chooser, titled "Version wanted for card", picks the version for **Mark for upgrade...**, and, titled "Add card to name", the printing and finish to add, with the printing shown selected so Enter takes it. Special foils show their name on the finish button and the Current mark, such as **Surge foil**.
 
 Commands that can be used are shown in the normal text color.
 
@@ -97,7 +97,7 @@ The work area in the middle shows one of the views, chosen with the mode tabs or
 
 | View | Shows |
 |---|---|
-| Home | Totals for your collections, cards for trade and trades awaiting you; recent collections, decks and scans; Inbox offers and shortcuts |
+| Home | Totals for your collections, cards for trade and trades to answer; recent collections, decks and scans; Inbox offers and shortcuts |
 | Card search | Search results as a grid of card pictures, binder pages or a list, with prices and owned counts; see [Card search](/about/card-search) |
 | Collection | The open collection, in five tabs: Cards (a grid of card pictures, binder pages or a list), Completion, Missing, Statistics and Notes; see [Collections](/about/collections), [Set completion](/about/set-completion) and [Prices and statistics](/about/prices-and-statistics) |
 | Deck | The open deck, in seven tabs: Cards (the format check and the cards by zone and group as a list, text, stacks or grid), Add (Quick add and a card search), Ownership, Statistics, Playtest, Notes and History; see [Decks](/about/decks) |
@@ -110,7 +110,7 @@ Click a row to select it; its details appear in the Card panel. Up and Down sele
 
 ## Tabs keep their place
 
-Each mode tab opens where it was left: Search keeps its search, filters, sort, view and scroll position; Collection its collection, view, filters, sort, picked cards and scroll position; Decks its deck, zone, view and scroll position; Trade the trade being built; Proxies Print, Card maker or Custom sets and the card or set chosen; Purchases the part shown (Summary, History or an entry), History's find box, filters, sort and picked rows, and the scroll position; Wiki its open page, search and folded pages, and each Notes tab its open page; Administration its section. A card page opened from a tab belongs to that tab, so another tab never shows it and Back returns to the tab's list where it was.
+Each mode tab opens where it was left: Search keeps its search, filters, sort, view and scroll position; Collection its collection, view, filters, sort, selected cards and scroll position; Decks its deck, zone, view and scroll position; Trade the trade being built; Proxies Print, Card maker or Custom sets and the card or set chosen; Purchases the part shown (Summary, History or an entry), History's find box, filters, sort and selected rows, and the scroll position; Wiki its open page, search and folded pages, and each Notes tab its open page; Administration its section. A card page opened from a tab belongs to that tab, so another tab never shows it and Back returns to the tab's list where it was.
 
 Pressing a tab's button while that tab is already shown goes back to its first screen: its card page closes and what it was showing is cleared. On a phone, the bottom bar, the Home buttons and the Menu work the same way. What each tab shows is kept while ManaWorks Vault is open (and while the app is in the background on a phone); signing out clears it. A purchase entry deleted on another device while Purchases was closed opens History in its place.
 
@@ -121,7 +121,7 @@ The card page shows one card in full. It opens from **Card page** in a right-cli
 - A banner with the card's art and a **Back** button.
 - Name, mana cost, type line, power and toughness, and the rules text.
 - Where you have it: each collection with its copies (and proxies), and each wishlist that wants it.
-- **Versions**: every printing of the card with set, number, rarity and year, and the market price for Normal, Foil and Etched where the printing exists in that finish. The card shown is first and highlighted; tapping another printing shows it.
+- **Versions**: every printing of the card with set, number, rarity and year, and the market price for Regular, Foil and Etched where the printing exists in that finish. The card shown is first and highlighted; tapping another printing shows it.
 - **Rulings**: the official rulings for the card with their dates, "No rulings" when none exist, or an error when they cannot be loaded.
 - **Oracle** and **Printed**: for an English card whose text or type line was changed by Oracle updates, a switch shows the text as first printed.
 - The formats the card can lead (Can lead Commander, Oathbreaker, Brawl) and a Reprint mark, from MTGJSON.
@@ -181,15 +181,15 @@ A workspace is a saved panel layout and view. Four are built in:
 |---|---|
 | View name | The current view |
 | Count | Results, collection entries or deck cards in the current view |
-| Picked | Number of picked collection entries, when more than one |
+| Selected | Number of selected collection entries, when more than one |
 | Card database | Number of printings and the date of the last update; pointing at it shows the automatic update schedule |
 | Updating card database | Shown in amber while an update runs |
 | Last update failed | Shown in red after a failed update; click it to read the reason |
 | Downloading pictures: N of N | Shown to admins while card pictures download to the server, or "Picture downloads paused"; click it to open Cards and pictures in Administration |
 | OPENING | Shown while a purchase opening is active, with its name; click it to open its purchase entry (see [Purchases](/about/purchases)) |
-| ADDING TO | Where Enter, a double-click and the add button put cards: the target collection, the opening's name while an opening is active, or DECK name when a deck was selected last. With a deck open, click to switch between the deck and the target collection; without one, click to cycle the target collection |
+| ADDING TO | Where new cards go: the target collection, the opening's name while an opening is active, or DECK name when a deck was selected last. With a deck open, click to switch between the deck and the target collection; without one, click to switch the target collection |
 | FOIL | Click to switch Add as foil on or off (highlighted when on) |
-| ZONE | The target zone for Add to deck; click to cycle it |
+| ZONE | The target zone for Add to deck; click to switch it |
 | Message | Confirmations in blue and problems in red, at the right end |
 
 ## Phone layout
@@ -202,7 +202,7 @@ Below 900 pixels wide, and always in the Android app, the title bar, menus, mode
 - Tapping a card opens its card page (except while picking rows).
 - **Menu** opens a sheet with one section per menu (File, View, Help). Tapping a section opens it. The last section, **Account**, is open and holds Inbox, Settings, Administration (admins only) and Sign out; the Android app adds Sync now, Notifications and Check for updates. Commands that cannot be used right now are grayed out.
 - Sheets that slide up from the bottom: **Filters**, **Menu** and the scanned list in the scanner. Close a sheet with **Close**, by tapping outside it, or with Esc.
-- In a collection, **Select several cards** (under **Options** on a phone) turns on checkboxes; tap rows to pick them and use the bar above the list to move them, add them to a deck or remove them.
+- In a collection, **Select cards** (under **Options** on a phone) turns on checkboxes; tap rows to select them and use the bar above the list to move them, add them to a deck or remove them.
 - Messages appear as a short banner above the tab bar.
 - Rows of tabs and buttons wrap onto more lines when they do not fit, instead of scrolling sideways.
 - On card pictures, the pips and buttons follow the card layout (see Card layout below).
@@ -215,14 +215,14 @@ The List layout of a deck, a collection, All collections, card search and the pr
 
 | Item | Use |
 |---|---|
-| Group | Type, SubType, Type and Tag (decks), Rarity, Color, Color Identity, Mana Value, Set, Artist, Tag (decks) or No grouping. Kept for your account, separately for decks, collections, card search and the print list |
-| Sort | Name, Mana Value, Price, Rarity or Color, within each group |
+| Group | Type, Subtype, Type and tag (decks), Rarity, Color, Color identity, Mana value, Set, Artist, Tag (decks) or No grouping. Kept for your account, separately for decks, collections, card search and the print list |
+| Sort | Name, Mana value, Price, Rarity or Color, within each group |
 | Headings | Each group heading shows its count. A click folds the group shut or opens it; folded groups are kept for your account |
 | Columns | On a wide screen the groups are set out in columns that fill the width; on a phone, one column |
 | Mana cost | Shown as mana symbols |
 | Menu button | The **...** button on each row opens the same menu as a right-click |
 
-Type groups are, in this order, Planeswalkers, Creatures, Sorceries, Instants, Artifacts, Enchantments, Battles, Lands and Other. SubType groups by the first subtype. Color groups are White, Blue, Black, Red, Green, Multicolor and Colorless; Color Identity groups each combination of colors by name, such as "Blue and Red". Mana Value groups go from 0 to 7+, with lands last.
+Type groups are, in this order, Planeswalkers, Creatures, Sorceries, Instants, Artifacts, Enchantments, Battles, Lands and Other. Subtype groups by the first subtype. Color groups are White, Blue, Black, Red, Green, Multicolor and Colorless; Color identity groups each combination of colors by name, such as "Blue and Red". Mana value groups go from 0 to 7+, with lands last.
 
 ## Choice lists
 
@@ -249,7 +249,7 @@ The things that can be placed:
 | Finish and copy details | REGULAR, FOIL, ETCHED and special foils, condition, language, Proxy and the number for trade |
 | Status marks | Missing, Upgrade wanted, Owned and Other version owned, In deck, Printing removed, Custom |
 | Finish lines | The lines under a picture that stands for more than one kind of copy (such as REGULAR 1 and FOIL 1), one per kind, to pick one. With Finish lines hidden, clicking such a picture asks which kind of copy, listing each with its finish and count |
-| Library roles | Role bubbles on Physical Library pictures; move or hide them without changing classifications |
+| Library roles | Role bubbles on Physical Library pictures; move or hide them without changing the roles of a card |
 | Price | The price, for a card with a known price. With Prices on pictures off it is in Hidden; giving it a place turns prices on |
 | Buttons | The add buttons (+ name, + Wishlist) or the print list count and Remove. Pictures in Collections and Decks have no buttons; right-click a card for its commands |
 

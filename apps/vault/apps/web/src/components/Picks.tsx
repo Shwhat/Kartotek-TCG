@@ -42,7 +42,7 @@ export function usePicks(ids: string[]): Picks {
   return useMemo(() => ({
     picked,
     box: (id: string, label: string) => (
-      <input type="checkbox" className="pickbox" aria-label={`Pick ${label}`} checked={picked.has(id)}
+      <input type="checkbox" className="pickbox" aria-label={`Select ${label}`} checked={picked.has(id)}
         onClick={(event) => { event.stopPropagation(); if (event.shiftKey) { event.preventDefault(); range(id); } }}
         onChange={(event) => { if (!(event.nativeEvent as unknown as { shiftKey?: boolean }).shiftKey) toggle(id); }} />
     ),
@@ -63,12 +63,12 @@ export function usePicks(ids: string[]): Picks {
   }), [picked, ids, range, toggle]);
 }
 
-/** The bar shown above a table while rows are picked: "N picked", the actions and Clear. */
+/** The bar shown above a table while rows are picked: "N selected", the actions and Clear. */
 export function PickBar({ picks, children }: { picks: Picks; children: ReactNode }) {
   if (!picks.picked.size) return null;
   return (
-    <div className="pickbar" role="toolbar" aria-label="Picked rows">
-      <b>{picks.picked.size} picked</b>
+    <div className="pickbar" role="toolbar" aria-label="Selected rows">
+      <b>{picks.picked.size} selected</b>
       {children}
       <button type="button" className="btn small" onClick={picks.clear}>Clear</button>
     </div>

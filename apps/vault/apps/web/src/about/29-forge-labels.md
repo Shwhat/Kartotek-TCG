@@ -89,7 +89,7 @@ See [Sizes and depth](/about/forge-sizes-and-depth).
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | Profile | List | Custom | Built-in and saved depth profiles; choosing one sets the values below and, on labels, the base thickness |
-| Same depth for symbol and text | Check | On | While on, one set of fields (Above, Sunk, Engrave) applies to both, and changing it changes both. Turning it off keeps the current values and shows separate fields. Turning it on again gives the text the symbol's values. |
+| Same depth for symbol and text | Check | On | While on, one set of fields (Raised, Sunk, Engrave) applies to both, and changing it changes both. Turning it off keeps the current values and shows separate fields. Turning it on again gives the text the symbol's values. |
 | Symbol above (mm) | Number | 0 | Height of the symbol above the top of the base |
 | Symbol sunk (mm) | Number | 0.4 | Depth of the symbol into the base |
 | Engrave symbol | Check | Off | Cut the symbol into the base and leave the pocket empty |

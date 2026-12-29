@@ -35,10 +35,10 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 ### Collections
 
-- Track sealed products separately, optionally link purchase lines, separate unopened packs, and confirm actual pulls or adjusted fixed contents into a collection. Backups include sealed inventory; Android needs a connection and completed inventory sync.
+- Track sealed products separately, optionally link purchase lines, separate unopened packs, and confirm actual pulls or adjusted known contents into a collection. Backups include sealed inventory; Android needs a connection and completed inventory sync.
 - Keep any number of collections per account, each with a name and description. Every account starts with a Main collection.
 - Add any printing as a regular, foil or etched copy with Enter, a double-click or one add button that names where the card goes (+ name) and opens the printing chooser with the shown printing selected; a card with one printing skips the printing chooser: with one finish it is added at once, with more only the finish is asked.
-- See where cards go: an Adding here mark in the Collections and Decks panels, and ADDING TO in the status bar, which switches between the open deck and the target collection. Cycle the collections with C.
+- See where cards go: an Adding here mark in the Collections and Decks panels, and ADDING TO in the status bar, which switches between the open deck and the target collection. Switch the collection with C.
 - See one picture per printing in Grid and Binder, with a pip bar under the picture for the count, finish, condition, language, Proxy, the number for trade and the price, so the pips never cover the card. A printing held as more than one kind of copy gets a line under the picture for each, with its pips and count.
 - Change the printing or finish of all or some copies (such as one of two copies to the foil version), keeping their count, condition, language, trade marks and details, and choose whether the decks they fill change too or keep their version.
 - Right-click or long press a collection (panel or switcher) to open, rename, change settings, send, export, delete or leave it.
@@ -51,8 +51,8 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - All collections, the first entry of the switcher, lists every entry of every collection with its collection, wishlists included when **Include wishlists** is on. Edits act on each entry's own collection.
 - Filters, tags and the filter box stay when another collection opens.
 - Show statistics: mana curve, colors, types, rarity, finish, top sets by value, average and median prices.
-- Change counts with plus and minus buttons, remove a chosen number of copies, Reduce to 1, or remove entries.
-- Pick many cards with Ctrl+click, Shift+click, Ctrl+A or Select mode, then remove, reduce to one copy or move them in one step.
+- Change counts with plus and minus buttons, remove a chosen number of copies, Keep only 1, or remove entries.
+- Select many cards with Ctrl+click, Shift+click, Ctrl+A or Select mode, then remove, keep only one copy of or move them in one step.
 - Move copies between collections.
 - Filter a collection by card or set name.
 - Track completion, or choose None for bulk collections (the default for new collections).
@@ -60,7 +60,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Record purchase price, date added, and misprint, altered and signed marks with each entry.
 - Show on each entry the decks its copies fill, and filter entries by In a deck or Not in a deck.
 - Import from ManaWorks Vault, Moxfield, ManaBox, Archidekt, Deckbox and TCGplayer CSV files and plain text lists, with the format detected from the file and changeable, into an existing or a new collection, with a preview before anything is added.
-- Export the whole collection, the filtered cards, the picked cards or the missing cards in any of those formats.
+- Export the whole collection, the filtered cards, the selected cards or the missing cards in any of those formats.
 - Imports match the exact printing by a TCGplayer, Card Kingdom or CardSphere id, or a TCGplayer SKU.
 - New collection... in every list where cards go to a collection, and Change collection... on a pack.
 
@@ -68,9 +68,9 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 - Browse accessible owned collections as a card catalog in call number order (class, name cutter, set code and collector number, such as `530 LIG M10 146`), with collection, role, color, identity, type and mana-value filters.
 - Use shared Grid, Binder and List card designs and standard card sizes; position or hide Library role bubbles through Card layout.
-- Edit automatic role suggestions, and choose an automatic or manual decimal home.
+- Let Kartotek choose the roles of a card or choose your own, and choose the divider it is filed under.
 - Reorder taxonomy categories and roles separately from changing codes; preserve role assignments during atomic code swaps and preview code changes.
-- Optionally record actual copy locations and unallocated quantities, with inventory guards and conflicting-edit errors. Only owners can enable Library sharing for collection collaborators.
+- Optionally record where copies are stored and how many have no location. Only owners can turn on Library sharing for the people a collection is shared with.
 - Back up owned collections' Library data. Library reads and edits require a server connection on Android.
 
 ### Wishlists and trading
@@ -119,7 +119,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Rename and delete decks.
 - Show all zones or only one (All, Commander, Main, Sideboard, Maybe); the zone shown is where Add puts cards.
 - Add deck to collection: put the missing cards, or every card as new copies, into a chosen collection in the deck's printings and finishes, with the missing cards linked to them.
-- Add cards to the commander zone, main deck, sideboard or maybeboard, change counts, move cards between zones, remove a chosen number of copies or Reduce to 1, and remove cards.
+- Add cards to the commander zone, main deck, sideboard or maybeboard, change counts, move cards between zones, remove a chosen number of copies or Keep only 1, and remove cards.
 - Import decklists as text (Moxfield, Arena and MTGO style, with `*F*` foil and `*E*` etched marks) or CSV, with a preview. A line whose name does not match is found by its set and collector number.
 - Export decks as text or CSV.
 - Check which deck cards have a linked copy, where they are, and what the missing cards cost.
@@ -151,22 +151,22 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 ### Purchases
 
-- Purchases with product lines and single cards, tax and shipping spread over the lines, Open... with pulled cards tied to the opening, sealed values with history, card and product sales that remove copies, trades recorded when completed, imported purchase prices, Spent, Received, Value now and Gain or loss with a chart, History filters, CSV export, undo and backups.
-- Single cards found by search with pictures and every printing, scanned into the purchase, or taken from the scanned list; a searchable set list; receipts read from a photo, PDF or screenshot and kept with the entry; places shared on the server, editable by every account, merged and deleted by admins; who paid shipping on each sale; trade entries with Gave, Got, Net and Original cost; opening buttons Add cards, Scan, Add existing copies... and Done opening.
+- Purchases with product lines and single cards, tax and shipping spread over the lines, Open... with pulled cards added to the opening, sealed values with history, card and product sales that remove copies, trades recorded when completed, imported purchase prices, Spent, Received, Value now and Gain or loss with a chart, History filters, CSV export, undo and backups.
+- Single cards found by search with pictures and every printing, scanned into the purchase, or taken from the scanned list; a searchable set list; receipts read from a photo, PDF or screenshot and saved with the entry; places shared on the server, editable by every account, merged and deleted by admins; who paid shipping on each sale; trade entries with Given, Received, Net and Original cost; opening buttons Add cards, Scan, Add existing copies... and Done opening.
 - An opening started on the web page is picked up by the phone: the scanner scans into it, the open app asks to start scanning, and the background check shows Opening started with Start scanning.
-- Pulled cards stay on their pack until removed there with **Remove from pack...**, which keeps or deletes the card; deleted copies stay listed as Gone; each pack shows Value when pulled (fixed), Pulled value and Value now; the entry tables are grids with Finish, Value when pulled and State columns.
+- Pulled cards stay on their pack until removed there with **Remove from pack...**, which keeps or deletes the card; deleted copies stay listed as Removed; each pack shows Value when pulled (fixed), Value of all pulls today and Value now; the entry tables are grids with Finish, Value when pulled and State columns.
 - Packs opened one at a time: Open how many packs?, each pack its own opening with Next pack, Move to pack..., and cost, values and gain or loss per pack and per product.
 - Read receipt: a Match cards step for single cards (the printing guessed from the set, version, finish and condition), the order date, taxes and pickup, ignored order page buttons, the order number in the Note and sets from product names.
 - Add existing copies... by collection, in List, Grid or Binder, with free counts and Show all.
 - Picking several rows in purchase history: delete several entries, remove several cards from their pack, or move them to another pack.
 - Opening names, the product table and the history use the product name.
-- Opening a named Commander deck adds its decklist to the collection and ties every card to the opening in one step.
+- Opening a named Commander deck adds its decklist to the collection and adds every card to the opening in one step.
 - A Product name on every line, with the named products of the line's set (Commander decks, bundles and others from MTGJSON) to pick from; receipts fill it ("Landing Party", "Beam Me Up Bundle").
 - Expected value of booster packs on purchase lines and openings, Open virtual packs..., and a warning on a pulled card its pack cannot hold.
 
 ### Proxies and custom cards
 
-- Keep a print list on the server: add a deck, its missing cards, a collection, picked cards, a pasted list, the tokens of the listed cards, or any card from a search.
+- Keep a print list on the server: add a deck, its missing cards, a collection, selected cards, a pasted list, the tokens of the listed cards, or any card from a search.
 - Choose each line's printing, count and faces (front, back or both for two-faced cards).
 - Set the paper (Letter, A4, Legal or custom), margins, card size, scale, gap, bleed, cutting guides and background, with a live page preview.
 - Export a PDF at 300 DPI, pictures for MakePlayingCards with bleed, and a card list for MPC Autofill with custom cards as pictures.
@@ -241,7 +241,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Right-click menus on cards, rows, collections and decks; a long press opens them on a phone.
 - Card page with art, rules text, power and toughness, every version with market prices, rulings, and where you own the card.
 - Desktop Card panel with expandable versions, rulings, format legality, store prices, price history, products containing the card, printed text and leadership, plus printing, ownership and actions. Browsing a version does not change the selected card; failed detail requests can be retried.
-- Home view with totals, recent collections and decks, trades awaiting an answer, recent scans and the Inbox.
+- Home view with totals, recent collections and decks, trades to answer, recent scans and the Inbox.
 - Phone layout with Home, Search, Collection, Decks, Trade, Proxies and Scan tabs, a nested menu at the top right, full-screen sheets and an installable home screen app.
 - The app's own choice lists everywhere, with a search box for long lists and a sheet on phones.
 - A built-in About guide (this guide).
@@ -307,7 +307,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Choose each drawer's preview opening in percent or millimeters. Adjust its divider and example card front-to-back and upward, with project-saved positions and live updates.
 
 - Set housing side, top, bottom and shared walls independently of tray walls. Housing wall thickness defaults to 3 mm and stays the same with front overlap on or off.
-- Add optional removable round or square rear-corner stop pegs with an optional flange, adjustable 3.8 to 8 mm holes and peg fit, tops flush to the inside floor, blind housing tracks, retained depth starting at 15 mm, a matching fit-coupon STL and separate printable pegs. Anti-tip guides and their dimensions are independently adjustable. Stops are not load-rated and require physical fit and strength tests.
+- Add optional removable round or square rear-corner stop pegs with an optional flange, adjustable 3.8 to 8 mm holes and peg fit, tops flush to the inside floor, blind housing tracks, a depth that stays inside when open starting at 15 mm, a matching test print (STL) and separate printable pegs. Anti-tip guides and their dimensions are independently adjustable. Stops are not load-rated and require physical fit and strength tests.
 
 - Independently add Gridfinity top sockets and bottom feet to housings or modules, centered on complete 42 mm cells.
 
@@ -315,8 +315,8 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Every drawer front is the same size and centered on its tray, so drawers are interchangeable between slots.
 - Adjust preview visibility and opacity per part; show or hide every part at once.
 - Right-click a part in the visibility list or the 3D preview to show only it, hide it or change its color.
-- Size new drawers from the selected object and orientation, with a toploader-sized minimum, independent side and above-card clearances and automatic or manual interior wall height. Drive drawer depth from the outside housing or overall closed assembly including the handle.
-- Set row and column counts and choose individual stackable modules or one housing with repeated openings. The panel reports drawer usable space and calculated outside dimensions.
+- Size new drawers from the selected object and orientation, with a toploader-sized minimum, independent space beside and above the card and automatic or manual interior wall height. Drive drawer depth from the outside housing or the housing with closed drawers including the handle.
+- Set row and column counts and choose separate stackable housings or one housing with repeated openings. The panel reports drawer usable space and calculated outside dimensions.
 - Adjust wall and floor thickness, divider-style floor and side perforations, per-side drawer clearance, handle type and position, curved-pull shape and grip width, holder lip width and thickness, optional housing screw joints with centered pocket bores and conservative pointed blends, and rear-wall-centered press/slip dowel holes.
 - Configure the front's three-sided housing overlap, rounded or chamfered tray corners and top rim, and positioned divider grooves. Raise the divider's bottom edge off the drawer floor, up to the bottom of the grooves.
 - Round or chamfer the top and side edges of drawer fronts on the face and back, round their top corners, and blend handles into the front with a fillet. Automatic edge sizes follow the wall, front and handle thickness. Choose square or angled pulls, and trim low handles flush with the front bottom.
@@ -326,7 +326,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Keep several labels and dividers in a project: add, duplicate, rename and delete them, copy in saved designs, and create one label per set that fills the drawers top row first. Choose a project label for each drawer and view it straight on in its slot. Resize every project label and divider for the holder and grooves. Raised symbols and text are excluded from label dimensions and holder-depth checks; unsupported base fits and handle collisions are rejected.
 - Select separate drawer and housing filament colors, including in color-capable exports. Preview cards show a plain Generic back.
 - Preview the assembly without resetting the camera on edits. Export a one-piece housing, closed back down, with named drawers and divider parts through the common Export dialog.
-- Set printer width, depth, height and plate margin. Warning mode identifies oversized parts on all three axes. Automatic split mode divides supported oversized tray and housing solids into closed pieces, verifies each piece fits, and gives flat-face adhesive assembly guidance. It refuses cuts through a tray's usable cavity and refuses to split housings with screw joints, dowels or magnets, labels, handles and holders.
+- Set printer width, depth, height and plate margin. **Warn me** lists oversized parts on all three axes. **Split them** divides supported oversized tray and housing solids into closed pieces, verifies each piece fits, and gives flat-face adhesive assembly guidance. It refuses cuts through a tray's usable cavity and refuses to split housings with screw joints, dowels or magnets, labels, handles and holders.
 
 ### Forge: Views
 
@@ -345,13 +345,13 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Check and repair models before a printing export, and stop with a message when a model cannot be repaired.
 - STL as one combined mesh, or one STL per filament slot in a zip file. Drawer exports warn that STL meshes can contain zero-area triangles.
 - OBJ and AMF with colors, SVG top view, DXF outlines and a PNG picture of the 3D preview.
-- Export many at once: sets, built from the open label, a saved label or a divider shape, as one Bambu project with the labels packed onto plates or one plate per item, or a zip with one file per item.
+- Batch export: sets, built from the open label, a saved label or a divider shape, as one Bambu project with the labels packed onto plates or one plate per item, or a zip with one file per item.
 - File names from a pattern with the set code, name and rarity.
 
 ### Forge: Engineering drawings
 
 - Open a dedicated zoomable workspace with selectable paper pages: Letter, Legal, 11 x 17, A4 and A3, orientation, margins and automatic or fixed scale.
-- Select project components, orthographic and isometric views, and axis-positioned sections. Show overall dimensions and a paginated parameter schedule.
+- Select project components, orthographic and isometric views, and axis-positioned sections. Show overall dimensions and a table of dimensions.
 - Export one page or all pages to PDF, SVG, DXF and PNG.
 - See [Engineering drawings](/about/forge-drawings) for instructions and the current limits of feature dimensioning.
 
@@ -359,7 +359,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 - Projects saved under each account, with their designs and presets.
 - Labels, Dividers and Drawers in Properties retain separate designs and undo histories. Saving the project stores all three together; individual designs can be saved inside it.
-- New project creates all three designs with coordinated holder and divider defaults. Named project profiles are kept in the project, and current settings can be exported individually or together.
+- New project creates all three designs with coordinated holder and divider defaults. Named project templates are kept in the project, and current settings can be exported individually or together.
 - An open project stays open while you use other tabs, and leaving it with unsaved edits asks first. Label saves keep failed and newer edits unsaved; rejected project imports preserve the current project.
 
 

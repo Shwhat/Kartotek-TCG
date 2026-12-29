@@ -497,7 +497,7 @@ function describe(database: DatabaseSync, entry: Record<string, unknown>): strin
   const cards = sales.filter((sale) => sale.what === "card").reduce((sum, sale) => sum + Number(sale.quantity), 0);
   if (entry.kind === "trade") {
     const got = Number(database.prepare("SELECT COALESCE(SUM(quantity), 0) AS n FROM purchase_ties WHERE entry_id = ?").get(id)?.n ?? 0);
-    return `Gave ${cards} ${cards === 1 ? "card" : "cards"}, got ${got}`;
+    return `Given ${cards} ${cards === 1 ? "card" : "cards"}, received ${got}`;
   }
   if (entry.kind === "card_sale") return `${cards} ${cards === 1 ? "card" : "cards"} sold`;
   return sales.map((sale) => `${Number(sale.quantity)} ${String(sale.name)}`).slice(0, 3).join("; ");
@@ -1373,12 +1373,12 @@ export function registerPurchaseRoutes(app: FastifyInstance, database: DatabaseS
     }
     const userId = userOf(request);
     const ties = ids.map((id) => database.prepare("SELECT * FROM purchase_ties WHERE id = ? AND opening_id = ? AND user_id = ?").get(id, String(opening.id), userId));
-    if (ties.some((tie) => !tie)) return reply.code(404).send({ error: "An added card is no longer tied to this opening" });
+    if (ties.some((tie) => !tie)) return reply.code(404).send({ error: "An added card is no longer in this opening" });
     try {
       transaction(database, () => {
         const held = heldByTie(database, userId);
         for (const tie of ties) {
-          if (!tie) throw new Error("An added card is no longer tied to this opening");
+          if (!tie) throw new Error("An added card is no longer in this opening");
           const quantity = held.get(Number(tie.id)) ?? 0;
           if (quantity > 0) takeCopies(database, String(tie.collection_id), keyOfRow(tie), quantity);
           database.prepare("DELETE FROM purchase_ties WHERE id = ?").run(Number(tie.id));
@@ -1522,7 +1522,7 @@ export function registerPurchaseRoutes(app: FastifyInstance, database: DatabaseS
       // the new ties, so undo can remove them (0.19.0)
       return { tied: items.length, ids };
     } catch (error) {
-      return fail(reply, error, "Could not tie the cards");
+      return fail(reply, error, "Could not add the cards");
     }
   });
 
@@ -1569,7 +1569,7 @@ export function registerPurchaseRoutes(app: FastifyInstance, database: DatabaseS
 
   app.delete<{ Params: { tieId: string } }>("/api/purchases/ties/:tieId", async (request, reply) => {
     const tie = database.prepare("SELECT * FROM purchase_ties WHERE id = ? AND user_id = ?").get(Number(request.params.tieId), userOf(request));
-    if (!tie) return reply.code(404).send({ error: "That card is not tied to your purchases" });
+    if (!tie) return reply.code(404).send({ error: "That card is not in your purchases" });
     // the copies of this tie still in the collection, and all copies of that kind there, so Remove from pack and delete the card can lower them
     const held = heldByTie(database, userOf(request)).get(Number(tie.id)) ?? 0;
     const have = heldQuantity(database, String(tie.collection_id), keyOfRow(tie));
@@ -1603,7 +1603,7 @@ export function registerPurchaseRoutes(app: FastifyInstance, database: DatabaseS
     return { date, before: before ? Number(before.value) : null };
   });
 
-  // Make purchases from imported prices...
+  // Create purchases from imported prices...
   app.post<{ Body: { mode?: unknown; collectionId?: unknown } }>("/api/purchases/from-prices", async (request, reply) => {
     const userId = userOf(request);
     const mode = request.body?.mode === "date" ? "date" : request.body?.mode === "one" ? "one" : null;

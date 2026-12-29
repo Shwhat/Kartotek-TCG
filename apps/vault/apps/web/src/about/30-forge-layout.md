@@ -87,7 +87,7 @@ A set symbol item shows the label's own symbol unless its **Source** says otherw
 | This label's symbol | The symbol of the label's set | Style and colors in Symbol |
 | Another set | The symbol of any set in the Sets panel | Set code, Style and colors of its own |
 | Land or watermark | Not supplied by Kartotek yet; see [Sets and symbols](/about/forge-sets) | Symbol, Style and colors of its own |
-| Uploaded SVG | One of your private symbols; see [Sets and symbols](/about/forge-sets) | SVG, Style and colors of its own |
+| Uploaded SVG | One of your own symbols; see [Sets and symbols](/about/forge-sets) | SVG, Style and colors of its own |
 
 So one label can carry several symbols, each in its own color, for example a main set and its companion set. Symbols from another source are their own parts in the exports, named "Symbol" and the set code, watermark or upload name.
 
@@ -109,8 +109,8 @@ In the 2D layout, click an item to pick it: its space is outlined in blue with a
 | Drag the item | Moves it |
 | Drag the square handle | Scales it |
 | Drag the round handle | Turns it; hold Shift for steps of 15 degrees |
-| Arrow keys | Move the picked item by 0.1 mm, with Shift by 1 mm |
-| Delete | Removes the picked item |
+| Arrow keys | Move the selected item by 0.1 mm, with Shift by 1 mm |
+| Delete | Removes the selected item |
 | Esc, or click outside the label | Lets go of the item |
 
 Each move is one step to undo. Moving an item makes the layout Custom. Anything moved outside the label (on a divider, outside the top band) is cut off.

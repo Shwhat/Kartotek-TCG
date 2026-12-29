@@ -321,8 +321,8 @@ export function registerPhysicalLibraryRoutes(app: FastifyInstance, database: Da
             `SELECT quantity FROM collection_cards
              WHERE collection_id = ? AND card_id = ? AND foil = ? AND condition = ? AND language = ? AND proxy = ?`,
           ).get(collectionId, key.cardId, key.foil, key.condition, key.language, key.proxy ? 1 : 0);
-          if (!copy) throw new RouteError(404, "Inventory row not found in this collection");
-          if (total > Number(copy.quantity)) throw new RouteError(400, "Location quantities cannot exceed the inventory row quantity");
+          if (!copy) throw new RouteError(404, "That card is not in this collection");
+          if (total > Number(copy.quantity)) throw new RouteError(400, "The total can't be more than you own");
           const current = locationsOf(database, key, collectionId, true);
           if (body.revision !== current.revision) throw new RouteError(409, "Physical locations changed; reload before saving");
           const revision = current.revision + 1;

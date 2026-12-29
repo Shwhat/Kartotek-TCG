@@ -310,7 +310,7 @@ export const tests = {
     await t.open();
     const results=await t.eval(()=>{
       const cases=[
-        {patch:{clearance:1.6},fix:{clearance:0.35},words:['peg engagement is 0.4 mm','exceed 0.4 mm','Tray fit clearance']},
+        {patch:{clearance:1.6},fix:{clearance:0.35},words:['peg engagement is 0.4 mm','exceed 0.4 mm','Space around the drawer']},
         {patch:{clearance:0.1},fix:{clearance:0.15},words:['peg tips have 0.1 mm bottom clearance','at least 0.15 mm']}
       ];
       return cases.map(({patch,fix,words})=>{

@@ -11,7 +11,7 @@ The print list holds the cards to print. It is saved with your account on the se
 | **From deck...** (Print a deck...) | Every card of a deck in the commander zone, main deck and sideboard (not the maybeboard), or only its missing cards |
 | **Missing cards...** (Print missing cards...) | The cards of a deck that have no linked copy |
 | **From collection...** | Every row of a collection, with its count |
-| **Selected cards** | The rows picked in the open collection |
+| **Selected cards** | The rows selected in the open collection |
 | **Paste list...** | Lines in the deck list format, such as `4 Lightning Bolt` or `1 Opt (XLN) 65 *F*`. Lines that match no card are listed after adding |
 | **Add tokens** | The tokens the listed cards make, one of each, that are not already listed |
 | The search box | Any card in the card database, custom cards included, with **+ Print** |
@@ -86,7 +86,7 @@ Before a PDF or a MakePlayingCards zip is made, every picture is loaded. If some
 | Choice | What happens |
 |---|---|
 | **Try again** | Asks for the missing pictures again |
-| **Make it anyway** | Makes the file; each card without a picture prints as a white card with its name |
+| **Export anyway** | Makes the file; each card without a picture prints as a white card with its name |
 | **Cancel** | Makes nothing |
 
 **After exporting, add the printed cards as proxies to** adds the printed cards, one per line count, after the export, as one step that can be undone. It is off by default.

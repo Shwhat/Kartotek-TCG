@@ -1,6 +1,6 @@
 # Forge export
 
-Export turns the open design into a file for the slicer, a drawing program or a picture. Export, Export... (Ctrl+E) opens the common Export dialog. Export many (Ctrl+Shift+E) makes one design for many sets at once.
+Export turns the open design into a file for the slicer, a drawing program or a picture. Export, Export... (Ctrl+E) opens the common Export dialog. Batch export (Ctrl+Shift+E) makes one design for many sets at once.
 
 ## Formats
 
@@ -40,11 +40,11 @@ Drawer exports are checked and small faults are repaired first. If a part cannot
 
 Drawer SVG and DXF are wireframe projections of the current view, not dimensioned cutting outlines; a 3D perspective projection is not to scale. PNG captures the current 2D or 3D view. Hide parts in the preview to exclude them from these view exports; printable exports always include the selected assemblies.
 
-Warning-only mode still exports oversized parts but lists each object and its measured dimensions in Properties; it does not claim that they fit. Automatic splitting caps supported oversized tray and housing pieces with flat faces and checks every exported object against width, depth and height. Housings with screw joints or enclosed magnets cannot be split automatically. Tray cuts run across width or depth only; if height is the limiting axis, splitting stops rather than blocking the usable cavity. Glue the matching faces. There is no gap for the glue, so test the strength of a glued part before you rely on it. If a label, handle or holder cannot fit without cutting a functional feature, export stops with an error.
+**Warn me** still exports parts too big for the printer but lists each object and its measured dimensions in Properties; it does not claim that they fit. Automatic splitting caps supported oversized tray and housing pieces with flat faces and checks every exported object against width, depth and height. Housings with screw joints or enclosed magnets cannot be split automatically. Tray cuts run across width or depth only; if height is the limiting axis, splitting stops rather than blocking the usable cavity. Glue the matching faces. There is no gap for the glue, so test the strength of a glued part before you rely on it. If a label, handle or holder cannot fit without cutting a functional feature, export stops with an error.
 
-## Export many
+## Batch export
 
-Export many makes a copy of one design for every chosen set. Each copy gets the symbol and text of its set. The size, layout, depth, colors and positions stay the same.
+Batch export makes a copy of one design for every chosen set. Each copy gets the symbol and text of its set. The size, layout, depth, colors and positions stay the same.
 
 | Option | Default | Notes |
 |---|---|---|
@@ -62,11 +62,11 @@ In grouped standard 3MF, each label is a named assembly with core colors. Additi
 
 ## What the export contains
 
-Drawer systems with **Removable retention pegs** include two separate stop-peg
+Drawer systems with **Removable stop pegs** include two separate stop-peg
 objects per drawer. Choose an individual Stop peg in the export scope, Entire
 system, or Separate parts. Pegs are oriented top-down and are never fused to the
-drawer body. **Export peg fit coupon (STL)** under Housing, Stops and anti-tip guides
-downloads a separate three-bore coupon and test peg; the coupon is not included
+drawer body. **Export peg test print (STL)** under Housing, Stops and anti-tip guides
+downloads a separate peg test print with three holes and a test peg; it is not included
 in the assembly export. See [Dividers](/about/forge-dividers-and-drawers) for fit and installation.
 
 The export uses the label as currently built, including parts hidden in the views. A label is rebuilt before export if a change is still being processed. Engraved elements are cut into the base and are not separate parts. If a part of a batch project has a fault, the status bar says so.

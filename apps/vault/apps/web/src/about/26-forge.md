@@ -41,11 +41,11 @@ If somebody saved the same project from another window, saving stops and says so
 | Keep a design inside the project | Options, Save design, then the Saved labels panel or Open, Saved design |
 | Add a second symbol | Layout group, Add a row, Set symbol, then Source: Another set and its set code |
 | Move or turn an item | 2D layout: click it and drag it, or use its square and round handles |
-| Label many sets at once | Export, Export many, choose what to build, then tick the sets |
+| Label many sets at once | Export, Batch export, choose what to build, then tick the sets |
 | Make a drawer divider | Pick a set, then New, Divider |
 | Make drawers | New, Drawer system |
 | Start a label for cards you own | **Suggest text** in **Collection labels**; see [Collections](/about/collections) |
-| Use your own symbol | **Private symbols** under the project list; see [Sets and symbols](/about/forge-sets) |
+| Use your own symbol | **Your symbols** under the project list; see [Sets and symbols](/about/forge-sets) |
 
 ## Saving designs and project files
 
@@ -58,9 +58,9 @@ If somebody saved the same project from another window, saving stops and says so
 
 **Save project file** in File downloads the project as a file. **Open project or settings file** opens such a file, also one saved by the earlier separate Forge program. Everything in the file goes into the open project; save the project to keep it.
 
-Layouts, size presets, depth profiles, color sets, divider shapes, short set names and project profiles are kept in the project they were made in.
+Layouts, size presets, depth profiles, color sets, divider shapes, short set names and project templates are kept in the project they were made in.
 
-A backup of the server includes your Forge projects and private symbols. See [Storage and backups](/about/storage-and-backups).
+A backup of the server includes your Forge projects and your own symbols. See [Storage and backups](/about/storage-and-backups).
 
 ## Principles
 
