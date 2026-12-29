@@ -156,13 +156,10 @@ export function PhoneShell({ actions, forge }: { actions: Record<string, Action>
   const store = useApp();
   const bar = useVaultBar(actions, forge ? forge.bar?.docname ?? "" : undefined);
   const [sheet, setSheet] = useState<"filters" | "menu" | null>(null);
-  const lastKey = useRef<string | null>(null);
 
-  // tapping a card opens its card page
+  // tapping a card opens its card page; every tap is a new selection, so the same card opens again after its page was closed
   useEffect(() => {
-    const key = store.selection ? `${store.selection.view}:${store.selection.key}` : null;
-    if (key && key !== lastKey.current && !store.selectMode && store.selection) store.setCardPage(store.selection.printingId);
-    lastKey.current = key;
+    if (store.selection && !store.selectMode) store.setCardPage(store.selection.printingId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.selection]);
 

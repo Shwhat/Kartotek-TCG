@@ -6,7 +6,7 @@ import { activatePanel, clone, type Layout, openPanel, type PanelId, PRESETS, st
 import { type Counts, entryKey, useLibraryState, type WishChange } from "./library-state";
 import { useScanState } from "./scan-state";
 import { askWishlists, type WishAsk } from "./components/WishlistAsk";
-import { useTradeState } from "./trade-state";
+import { type TradeTab, useTradeState } from "./trade-state";
 import { useProxyState } from "./proxy-state";
 import { isApp } from "./android/platform";
 import { applyTheme, type Prefs, samePrefs, savePrefs } from "./prefs";
@@ -74,6 +74,8 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   const [filterSets, setFilterSets] = useState<Record<FilterScope, Filters>>(emptyScopes);
   const filters = filterSets.cards;
   const [tradeSide, setTradeSide] = useState<"tradeGive" | "tradeGet">("tradeGet");
+  // the phone's Trade view shows one tab at a time: a person's cards, or the summary
+  const [tradeTab, setTradeTab] = useState<TradeTab>("give");
   const [collection, setCollection] = useState<CollectionEntry[] | null>(null);
   const [collectionFilter, setCollectionFilter] = useState("");
   const [collections, setCollections] = useState<Collection[] | null>(null);
@@ -1396,6 +1398,10 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   useEffect(() => {
     if (trading.openTradeId) recordItem("trade", trading.openTradeId, true);
   }, [trading.openTradeId, recordItem]);
+  // a trade to answer, or one that cannot change, opens on its summary
+  const openedTrade = trading.openTrade;
+  const reviewTrade = !!openedTrade && (!!openedTrade.with || openedTrade.status !== "open");
+  useEffect(() => { if (reviewTrade) setTradeTab("summary"); }, [openedTrade?.id, reviewTrade]);
   const proxies = useProxyState({ flash, fail });
 
   const scan = useScanState({ userId: user.id, live, flash, fail, pushUndo, setCounts, loadDeck, restoreDeck, restoreWishes, refreshAfterChange });
@@ -1495,7 +1501,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     user, prefs, setPrefs, adoptPrefs, searchVisibilityBypass, setSearchVisibilityBypass, dockLayout, setLayout, showPanel, focusPanel,
     view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, settingsTab, setSettingsTab, openSettings, closeSettings: closeAdmin, serverName, downloads, refreshDownloads,
     filters, setFilters, filtersActive, cards, loading, searchError, searchInput, search,
-    ownedHooks, filterSets, filterScope, scopeFilters, setScopeFilters, clearFilters, tradeSide, setTradeSide,
+    ownedHooks, filterSets, filterScope, scopeFilters, setScopeFilters, clearFilters, tradeSide, setTradeSide, tradeTab, setTradeTab,
     collection, visibleCollection, collectionFilter, setCollectionFilter, reloadCollection, facets, setFacet, binderPage, setBinderPage,
     collectionStats, deckTab, setDeckTab, deckStats, ownership, tradeList, reloadTradeList,
     ...trading,

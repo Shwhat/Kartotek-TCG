@@ -1,4 +1,4 @@
-// ---------- trade view: saved trades, the two-column builder, the balance, wishlist matches and sharing ----------
+// ---------- trade view: saved trades, the builder (two columns, or a tab for each person on a phone), the balance, wishlist matches and sharing ----------
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { Action } from "../actions";
 import { request } from "../api";
@@ -11,7 +11,7 @@ import { Icon } from "../icons";
 import { entryKey } from "../library-state";
 import { useApp } from "../store";
 import { FinishBadge } from "../components/CardMarks";
-import { lineEach, sideTotal, type Trade, type TradeLine, type TradeMatch, type TradeSide } from "../trade-state";
+import { lineEach, sideTotal, type Trade, type TradeLine, type TradeMatch, type TradeSide, type TradeTab } from "../trade-state";
 import { CONDITIONS, type CollectionEntry, FINISHES, money, priceOf, type Person } from "../types";
 import { Quantity, SearchOptions, Thumb } from "./Views";
 import { buylistOf } from "../types";
@@ -173,9 +173,10 @@ function SideSearch({ side, search, trade, editable, onAdd, buttonText, extra, d
             placeholder={side === "give" ? "Search your cards" : "Search all cards"} aria-label={side === "give" ? "Search cards you give" : "Search cards you get"} />
         </label>
         <SortPicker scope={scope} />
+        {store.phone && extra}
         <span className="sub">{countLine(search)}</span>
       </div>
-      {extra}
+      {!store.phone && extra}
       <CardResults section="trade" search={search} layout={store.searchLayout} filters={filters} size={store.prefs.searchSize} label={side === "give" ? "Cards you can give" : "Cards you can get"}
         resetKey={filters} onPick={() => store.setTradeSide(scope)} onOpen={(card) => { if (can) onAdd(card); }}
         menu={(card) => [can && { label: side === "give" ? "Add to what you give" : "Add to what you get", run: () => onAdd(card) }]}
@@ -190,21 +191,45 @@ function SideSearch({ side, search, trade, editable, onAdd, buttonText, extra, d
   );
 }
 
-function Column({ side, trade, editable }: { side: TradeSide; trade: Trade | null; editable: boolean }) {
+const sideCount = (trade: Trade | null, side: TradeSide) => (trade?.lines ?? []).reduce((sum, line) => (line.side === side ? sum + line.quantity : sum), 0);
+
+/** The phone's tabs: one for each person, with the cards and value they give, and the summary. */
+function TradeTabs({ trade }: { trade: Trade | null }) {
+  const store = useApp();
+  const tabs: Array<[TradeTab, string]> = [["give", "You give"], ["get", trade?.with ? `${trade.with.name} gives` : "They give"], ["summary", "Summary"]];
+  const detail = (tab: TradeTab) => {
+    if (tab === "summary") return trade ? STATUS[trade.status] : "No trade open";
+    const count = sideCount(trade, tab);
+    return `${count} ${count === 1 ? "card" : "cards"}, ${money(sideTotal(trade, tab, store.prefs.currency), store.prefs.currency)}`;
+  };
+  return (
+    <div className="tradetabs" role="tablist" aria-label="Trade">
+      {tabs.map(([tab, label]) => (
+        <button key={tab} id={`tradetab-${tab}`} type="button" role="tab" aria-selected={store.tradeTab === tab} aria-controls={`tradepanel-${tab}`}
+          className={store.tradeTab === tab ? "on" : ""} onClick={() => store.setTradeTab(tab)}>
+          <b>{label}</b><span>{detail(tab)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** One side of the trade: its lines, then the search to add more. On a phone the lines are on the summary and the search has a tab of its own. */
+function Column({ side, trade, editable, search = true }: { side: TradeSide; trade: Trade | null; editable: boolean; search?: boolean }) {
   const store = useApp();
   const currency = store.prefs.currency;
   const lines = (trade?.lines ?? []).filter((line) => line.side === side);
   const title = side === "give" ? "You give" : "You get";
   return (
     <section className="tradecol" aria-label={title}>
-      <div className="tradehead"><b>{title}</b><span className="cnt">{lines.reduce((sum, line) => sum + line.quantity, 0)}</span>
+      <div className="tradehead"><b>{title}</b><span className="cnt">{sideCount(trade, side)}</span>
         <span className="tradesum">{money(sideTotal(trade, side, currency), currency)}</span>
         <span className="sub buytotal" title="What stores pay for these cards: the highest buylist price of any store">Buylist {money(lines.reduce((sum, line) => sum + (buylistOf(line, line.foil) ?? 0) * line.quantity, 0), currency)}</span></div>
       <div className="tlines">
         {lines.length === 0 && <p className="note pad">No cards yet</p>}
         {trade && lines.map((line) => <LineRow key={`${line.side}:${line.cardId}:${line.foil}:${line.condition}:${line.language}:${line.collectionId ?? ""}`} trade={trade} line={line} editable={editable} />)}
       </div>
-      {side === "give" ? <GiveSearch trade={trade} editable={editable} /> : <GetSearch trade={trade} editable={editable} />}
+      {search && (side === "give" ? <GiveSearch trade={trade} editable={editable} /> : <GetSearch trade={trade} editable={editable} />)}
     </section>
   );
 }
@@ -304,6 +329,23 @@ export function TradeView({ actions }: { actions: Record<string, Action> }) {
   const editable = !!trade && trade.status === "open" && (!trade.with || !!trade.collectionId);
   const proposal = !!trade?.with && trade.status === "open";
   const lines = trade?.lines.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
+  const { phone, tradeTab, setTradeSide } = store;
+  // on a phone, Filters follow the person whose tab is open
+  useEffect(() => { if (phone && tradeTab !== "summary") setTradeSide(tradeTab === "give" ? "tradeGive" : "tradeGet"); }, [phone, tradeTab, setTradeSide]);
+  const commands = (
+    <span className="btnrow tcmds">
+      <button type="button" className="btn small" onClick={() => newTradeDialog(store)}>New...</button>
+      <button type="button" className="btn small" disabled={!trade || trade.status === "done"} onClick={() => trade && renameTradeDialog(store, trade)}>Rename...</button>
+      <button type="button" className="btn small" disabled={actions["trade.cancel"]?.disabled} onClick={actions["trade.cancel"]?.run}>{actions["trade.cancel"]?.label === "Reopen trade" ? "Reopen" : "Cancel"}</button>
+      <button type="button" className="btn small" disabled={actions["trade.delete"]?.disabled} onClick={actions["trade.delete"]?.run}>Delete...</button>
+    </span>
+  );
+  const notes = (
+    <>
+      {trade?.status === "done" && <p className="note pad">This trade is done{trade.doneAt ? ` (${new Date(`${String(trade.doneAt).replace(" ", "T")}${String(trade.doneAt).endsWith("Z") ? "" : "Z"}`).toLocaleString()})` : ""}.</p>}
+      {proposal && !trade.collectionId && <p className="note pad">Choose where the cards you get go before changing the offer.</p>}
+    </>
+  );
   return (
     <div className="view" id="view-trade">
       <div id="pagetabs" className="colhead tradetop">
@@ -311,16 +353,19 @@ export function TradeView({ actions }: { actions: Record<string, Action> }) {
         {trade && <span className={`badge status-${trade.status}`}>{STATUS[trade.status]}</span>}
         {trade?.with && <span className="badge">{trade.mine ? "Sent to" : "From"} {trade.with.name}</span>}
         {proposal && <span className={trade.turn === "me" ? "badge wish" : "badge"}>{trade.turn === "me" ? "Your turn" : "Waiting for an answer"}</span>}
-        <span className="btnrow tcmds">
-          <button type="button" className="btn small" onClick={() => newTradeDialog(store)}>New...</button>
-          <button type="button" className="btn small" disabled={!trade || trade.status === "done"} onClick={() => trade && renameTradeDialog(store, trade)}>Rename...</button>
-          <button type="button" className="btn small" disabled={actions["trade.cancel"]?.disabled} onClick={actions["trade.cancel"]?.run}>{actions["trade.cancel"]?.label === "Reopen trade" ? "Reopen" : "Cancel"}</button>
-          <button type="button" className="btn small" disabled={actions["trade.delete"]?.disabled} onClick={actions["trade.delete"]?.run}>Delete...</button>
-        </span>
-        <SearchOptions />
-        <span className="phpos">{trade ? `${lines} ${lines === 1 ? "card" : "cards"}, ${STATUS[trade.status].toLowerCase()}` : `${store.trades?.length ?? 0} saved trades`}</span>
+        {!phone && commands}
+        {(!phone || tradeTab !== "summary") && <SearchOptions />}
+        {!phone && <span className="phpos">{trade ? `${lines} ${lines === 1 ? "card" : "cards"}, ${STATUS[trade.status].toLowerCase()}` : `${store.trades?.length ?? 0} saved trades`}</span>}
       </div>
-      <div className="tradebody">
+      {phone && <TradeTabs trade={trade} />}
+      {phone && tradeTab !== "summary" && notes}
+      {phone && (["give", "get"] as const).map((side) => (
+        <div key={side} className="tradeperson" id={`tradepanel-${side}`} role="tabpanel" aria-labelledby={`tradetab-${side}`} hidden={tradeTab !== side}>
+          {side === "give" ? <GiveSearch trade={trade} editable={editable} /> : <GetSearch trade={trade} editable={editable} />}
+        </div>
+      ))}
+      <div className="tradebody" {...(phone ? { id: "tradepanel-summary", role: "tabpanel", "aria-labelledby": "tradetab-summary", hidden: tradeTab !== "summary" } : {})}>
+        {phone && trade && commands}
         {!trade && (
           <div className="empty compact">
             <Icon name="trade" />
@@ -345,12 +390,11 @@ export function TradeView({ actions }: { actions: Record<string, Action> }) {
               onChange={(collectionId) => void store.setTradeCollection(trade, collectionId)} />}
           </div>
         )}
-        {trade?.status === "done" && <p className="note pad">This trade is done{trade.doneAt ? ` (${new Date(`${String(trade.doneAt).replace(" ", "T")}${String(trade.doneAt).endsWith("Z") ? "" : "Z"}`).toLocaleString()})` : ""}.</p>}
-        {proposal && !trade.collectionId && <p className="note pad">Choose where the cards you get go before changing the offer.</p>}
-        <div className="tradecols">
-          <Column side="give" trade={trade} editable={editable} />
-          <Column side="get" trade={trade} editable={editable} />
-        </div>
+        {notes}
+        {(!phone || trade) && <div className="tradecols">
+          <Column side="give" trade={trade} editable={editable} search={!phone} />
+          <Column side="get" trade={trade} editable={editable} search={!phone} />
+        </div>}
         <Matches />
         <OtherBinder />
       </div>
