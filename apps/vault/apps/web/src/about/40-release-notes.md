@@ -5,6 +5,12 @@
 - On a phone and in the Android app, the **Trade** view has a tab for what you give and a tab for what the other person gives. Each fills the screen with cards to browse and select, and shows how many cards are in the trade and their value.
 - The **Summary** tab holds the selected cards of both sides, the balance, and the buttons to complete, send or share the trade.
 
+## Reopening cards and a steadier Library
+
+- In the Android app and on a narrow screen, you can open the same card again right after closing it. This works in Collection, Decks and Search.
+- Closing a card in the Library brings you back to the same place, with your filters and the cards you had loaded. The Library no longer loads again each time.
+- Press **Library** while you are already in it to clear its filters.
+
 ## Documents in the Wiki
 
 - **Upload document...** in the Wiki adds PDFs, Word files and any other files, up to 100 MB each. You can also drag files onto the list of pages.
