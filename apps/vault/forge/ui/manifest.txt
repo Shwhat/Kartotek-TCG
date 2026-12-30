@@ -17,6 +17,7 @@ js/mesh.js
 js/drawers.js
 js/shelves.js
 js/drawer-stops.js
+js/wood.js
 js/preview.js
 js/views.js
 js/orientation.js

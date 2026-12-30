@@ -260,7 +260,7 @@ function drawingPDF(sheets, pictures = new Map()) {
     const id = objects.length + 1, contentId = id + 1;
     ids.push(id);
     const height = page.height * scale;
-    const content = ["0.5 w", imageCommand, ...page.lines.map(([x, y, x2, y2]) => `${x * scale} ${height - y * scale} m ${x2 * scale} ${height - y2 * scale} l S`), ...page.texts.map((t) => `BT /F1 8 Tf ${t.x * scale} ${height - t.y * scale} Td (${t.value.replace(/[^\x20-\x7e]/g, "?").replace(/[\\()]/g, "\\$&")}) Tj ET`)].join("\n");
+    const content = ["0.5 w", imageCommand, ...page.lines.map(([x, y, x2, y2]) => `${x * scale} ${height - y * scale} m ${x2 * scale} ${height - y2 * scale} l S`), ...page.texts.map((t) => `BT /F1 ${t.size || 8} Tf ${t.x * scale} ${height - t.y * scale} Td (${t.value.replace(/[^\x20-\x7e]/g, "?").replace(/[\\()]/g, "\\$&")}) Tj ET`)].join("\n");
     objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.width * scale} ${height}] /Resources << /Font << /F1 3 0 R >>${imageResource} >> /Contents ${contentId} 0 R >>`, `<< /Length ${content.length} >>
 stream
 ${content}

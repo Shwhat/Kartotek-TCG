@@ -216,6 +216,60 @@ Labels, Dividers and Drawers each have a tab in Properties. Saving the project k
 
 **New project** and **Reset project to defaults** create fresh designs for all three components. Reset project to defaults uses the default project template when the project has one. The built-in project defaults include one stackable module for toploaders, a solid floor, 10 evenly spaced slots, two pairs of 8 mm magnets, drawer stops, screw joints, dowels, an angled pull and automatically fitted label and divider designs. Use **Save project template** and **Manage project templates** in the More list; profiles are kept in the project. Export offers the active design settings as JSON or all three settings files in a ZIP. Settings include the filament palette and part opacity. The drawer settings JSON also includes the full project label and divider designs, names, and drawer assignments. To restore these, use **Open**, **Project or settings file** and select the drawer settings JSON. Extract it first if you exported all settings as a ZIP.
 
+## Wood cabinet
+
+**Wood cabinet** in Properties turns a drawer system into a card file cabinet made of flat wooden boards, for a laser cutter or a CNC router. The boards join in tabs and slots that show on the outside of the cabinet and not on the drawer fronts. It takes the card size and orientation from **Drawers**, **Card fit**. The printed drawers do not change.
+
+### Choose the size
+
+In **Size and layout**, enter the drawers across and high and the cabinet depth, up to 120 drawers. With **In an IKEA KALLAX cube**, Forge fills the cube and you enter the number of cubes. Measure your cube first, because IKEA does not publish the inside size.
+
+A cabinet that is larger than your machine is divided into units that stack on wooden pins and are bolted together side by side. **Units to build** shows how many. Set the largest piece your machine can cut in **Wood and machine**.
+
+### Cut the test piece first
+
+Measure your wood, because 6 mm plywood is often thinner, and enter **Measured wood thickness**. Choose **Export test piece** and cut it. It has five slots and a tab. Find the slot that the tab slides into without force and enter its number of millimetres as **Joint gap**:
+
+| Slot | Joint gap |
+|---|---|
+| 1 | 0 mm |
+| 2 | 0.1 mm |
+| 3 | 0.2 mm |
+| 4 | 0.3 mm |
+| 5 | 0.4 mm |
+
+The files hold the true sizes of the pieces. On a laser cutter, turn on the kerf offset in its software. For a **CNC router**, enter the bit diameter: Forge adds small round cuts in the inside corners so that square tabs close, and leaves room for the bit between the pieces.
+
+### Drawers and fronts
+
+| Setting | What it does |
+|---|---|
+| Space above the card | Room for label cards that stand taller than the cards, 18 mm at first |
+| Strips that stop tipping | Strips above the drawer sides that hold an open drawer level |
+| Stop pegs | A loose peg that keeps a drawer from coming out. Lift it out through the slot in the empty drawer to remove the drawer |
+| Printed label holder and pull | A part to print and glue to the front. It holds the label size set in **Drawers**, **Label holder** |
+| Bought pull with two screws | Holes for a pull of your choice. Enter the distance between its screws |
+
+### Metal rod and clip-on holders
+
+A drawer of a library card catalog has a metal rod from front to back. Turn on **Metal rod in each drawer** in **Rod and clip-on holders** to add one. It runs below the drawer floor. Cards and toploaders stand on the flat floor above it, so they need no holes, and the holders reach the rod through a gap in the middle. Each drawer becomes a little taller, 13 mm for a 6 mm rod.
+
+- **Holders** are printed and clip onto the rod from above. Each holds one guide card, label card or toploader upright. Slide it along the rod to mark a section or to keep the cards together.
+- **Slot in the holder** is a little wider than what you put in it: 2.4 mm for a toploader, about 1 mm for a sleeved card.
+- The rod goes in through the front and has a printed knob. **Rod length** shows how long to cut it. Pull it out before you add or remove the stop peg.
+
+Print one holder first and try it on your rod. Print the holders lying on their back, with supports under the lip.
+
+### Plans and cut files
+
+Choose **Export plans and cut files**, or **Export** while the wood cabinet is shown. The zip file holds:
+
+- **Plan.pdf**: the list of pieces, how to build a unit and a drawer, where each unit goes, every piece with its measurements, and the sheets to cut.
+- **DXF** and **SVG**: the same sheets in both formats, in millimetres. Each file name says how many times to cut it.
+- The test piece, and 3MF files of the parts to print: the label holder, and the knob and holders for the rod.
+
+Cut the layer ENGRAVE lightly, then CUT_INSIDE, then CUT_OUTSIDE. The engraved numbers match the plan and face the inside. If the software of your machine asks for the units of a file, choose millimetres, and check the size of one piece before cutting. Build one unit and try your cards in it before you cut the rest.
+
 ## Divider plates
 
 A divider is a plate that stands in a card drawer between groups of cards. Its solid top band carries the set symbol and text, so it can be read while sorting; the rest is patterned with holes or solid. Dividers use the same sets, symbols, text, fonts, colors and exports as labels.

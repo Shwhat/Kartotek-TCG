@@ -210,6 +210,7 @@ function fontsDlg() {
 
 // ---------- export ----------
 function exportDlg() {
+  if (workViewKind()==='wood') { exportWood().catch(e=>{console.error(e);flash('Export failed: '+e.message);}); return; }
   const drawer=L.kind==='drawers';
   const scopes=drawer ? [['all','Entire system'],['separate','Separate files for all pieces'],...(MODEL&&MODEL.kind==='drawers'?drawerExportGroups(MODEL).map(g=>[g.key,g.name]):[])] : [];
   dialog('Export', [['fmt', 'Format', PREFS.exportFmt, 'select', EXPORT_FORMATS], ...(drawer?[['scope','Parts','all','select',scopes]]:[]), ['bed', 'Printer bed (3MF placement)', PREFS.bed, 'select', BEDS.map(b => [b.id, b.name])], ['transparent', 'Transparent background', false, 'check'], ['colors', 'Include filament colors in the Bambu 3MF', PREFS.colors3mf !== false, 'check'], ['pattern', 'File name', PREFS.namePattern, 'text']], v => {

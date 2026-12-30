@@ -336,6 +336,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Select separate drawer and housing filament colors, including in color-capable exports. Preview cards show a plain Generic back.
 - Preview the assembly without resetting the camera on edits. Export a one-piece housing, closed back down, with named drawers and divider parts through the common Export dialog.
 - Set printer width, depth, height and plate margin. **Warn me** lists oversized parts on all three axes. **Split them** divides supported oversized tray and housing solids into closed pieces, verifies each piece fits, and gives flat-face adhesive assembly guidance. It refuses cuts through a tray's usable cavity and refuses to split housings with screw joints, dowels or magnets, labels, handles and holders.
+- Make the drawers as a wooden card file cabinet instead: any number of drawers up to 120, or sized for a KALLAX cube, with a PDF plan and DXF and SVG files for a laser cutter or CNC router.
 
 ### Forge: Views
 
