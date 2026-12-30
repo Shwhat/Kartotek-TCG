@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.js";
-import { cardExtrasStatement, cardInsertStatement, cardPricesStatement } from "./database.js";
+import { cardExtrasStatement, cardInsertStatement, cardPricesStatement, initializeDatabase } from "./database.js";
 import { parseText, splitPrinting } from "./deck-import.js";
 
 const closers: Array<() => Promise<void>> = [];
@@ -223,6 +223,65 @@ describe("custom cards and sets", () => {
     expect((await call("GET", `/api/cards/${id}/printings`)).json().map((item: { id: string }) => item.id)).toEqual([id]);
     expect((await call("PUT", `/api/custom/cards/${id}`, { card: { ...input, printingOf: id } })).statusCode).toBe(400);
     expect((await call("PUT", `/api/custom/cards/${id}`, { card: { ...input, printingOf: "missing" } })).statusCode).toBe(400);
+  });
+
+  it("gives a linked custom card the legality and rulings of the real card, and keeps them current", async () => {
+    const { call, database } = await server();
+    const legal = (id: string) => JSON.parse(String(database.prepare("SELECT legalities FROM cards WHERE id = ?").get(id)?.legalities)) as Record<string, string>;
+    const setLegal = (id: string, value: Record<string, string>) => database.prepare("UPDATE cards SET legalities = ? WHERE id = ?").run(JSON.stringify(value), id);
+    const real = { commander: "banned", vintage: "restricted", legacy: "legal", modern: "not_legal" };
+    // the newest printing is a gold-bordered one, not legal anywhere
+    setLegal("sa1", { commander: "not_legal", vintage: "not_legal", legacy: "not_legal", modern: "not_legal" });
+    setLegal("sa2", real);
+    database.prepare("INSERT INTO rulings (oracle_id, published_at, source, comment) VALUES ('o-sauron', '2023-06-16', 'wotc', 'Ward counts.')").run();
+    await call("POST", "/api/custom/sets", { code: "xxx", name: "My Set" });
+    const input = card({ printingOf: "sa1", legalities: { modern: "legal" } });
+    const id = (await call("POST", "/api/custom/cards", { card: input, picture: PNG })).json().id as string;
+    expect(legal(id)).toEqual(real);
+    expect(JSON.parse(String((await call("GET", "/api/custom/linked/sa1")).json().legalities))).toEqual(real);
+    expect((await call("GET", `/api/cards/${id}/rulings`)).json()).toEqual([{ date: "2023-06-16", text: "Ward counts." }]);
+    const backup = (await call("GET", "/api/backup")).body;
+
+    // a card linked before this version catches up when the server starts, and phones are told
+    setLegal(id, { modern: "legal" });
+    database.prepare("DELETE FROM catalog_metadata WHERE key = 'custom_at'").run();
+    initializeDatabase(database);
+    expect(legal(id)).toEqual(real);
+    expect(database.prepare("SELECT value FROM catalog_metadata WHERE key = 'custom_at'").get()?.value).toBeTruthy();
+
+    // a set imported from an older file gets the current legality too
+    await call("DELETE", `/api/custom/cards/${id}`);
+    await call("DELETE", "/api/custom/sets/xxx");
+    setLegal("sa2", { ...real, commander: "legal" });
+    expect((await call("POST", "/api/custom/import?sets=xxx:xxx", backup)).statusCode).toBe(200);
+    expect(legal(id).commander).toBe("legal");
+
+    // while the real card is missing a save keeps the last known legality; without the link the maker's own choice counts
+    database.prepare("UPDATE cards SET legalities = '{}' WHERE oracle_id = 'o-sauron' AND custom = 0").run();
+    expect((await call("PUT", `/api/custom/cards/${id}`, { card: input })).statusCode).toBe(200);
+    expect(legal(id)).toEqual({ ...real, commander: "legal" });
+    expect((await call("PUT", `/api/custom/cards/${id}`, { card: { ...input, printingOf: null } })).statusCode).toBe(200);
+    expect(legal(id)).toMatchObject({ modern: "legal", commander: "not_legal", vintage: "not_legal" });
+  });
+
+  it("follows a ban when the card database updates", async () => {
+    const { writeFile, mkdtemp, rm } = await import("node:fs/promises");
+    const { importBulkFile } = await import("./import-bulk.js");
+    const { call, database } = await server();
+    await call("POST", "/api/custom/sets", { code: "xxx", name: "My Set" });
+    const id = (await call("POST", "/api/custom/cards", { card: card({ printingOf: "bo1" }), picture: PNG })).json().id as string;
+    const folder = await mkdtemp(`${(await import("node:os")).tmpdir()}/linked-`);
+    try {
+      const file = `${folder}/cards.json`;
+      await writeFile(file, JSON.stringify([{
+        id: "bo1", oracle_id: "o-bolt", name: "Lightning Bolt", type_line: "Instant", set: "2x2", set_name: "Double Masters 2022", collector_number: "117",
+        rarity: "common", legalities: { commander: "banned" },
+      }]));
+      expect(await importBulkFile(file, database)).toBe(1);
+      expect(JSON.parse(String(database.prepare("SELECT legalities FROM cards WHERE id = ?").get(id)?.legalities))).toEqual({ commander: "banned" });
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
   });
 
   it("prevents a link change that would invalidate deck copy links or upgrade wishes", async () => {

@@ -1,5 +1,11 @@
 # Release notes
 
+## Legality and rulings on custom printings
+
+- A custom card linked to an existing card with **Printing of** now has that card's format legality, including banned and restricted, and its rulings. Deck checks and format filters use them.
+- They stay up to date when the card database updates. Custom cards you linked before get them too, without saving them again.
+- In the card maker, a linked card shows the legality and rulings in place of the **Legal in** boxes. Remove the link to choose the formats yourself again.
+
 ## Easier searching, panels and Wiki pages
 
 ### Filters and search syntax fill each other in

@@ -6,7 +6,7 @@ import { parser } from "stream-json";
 import { streamArray } from "stream-json/streamers/stream-array.js";
 import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
-import { cardBuilderStatement, cardExtrasStatement, cardInsertStatement, cardPricesStatement, cardTreatmentStatement, knownLanguages, languageGroup, saveKnownLanguages } from "./database.js";
+import { cardBuilderStatement, cardExtrasStatement, cardInsertStatement, cardPricesStatement, cardTreatmentStatement, knownLanguages, languageGroup, saveKnownLanguages, syncLinkedLegalities } from "./database.js";
 
 export type BulkImportOptions = {
   /** Which printings to keep, by Scryfall language code; others are passed over without counting as skipped. */
@@ -158,6 +158,8 @@ export async function importBulkFile(
     saveMetadata.run("last_imported_count", String(imported));
     saveMetadata.run("last_skipped_count", String(skipped));
     saveMetadata.run("last_skipped_names", JSON.stringify(skippedNames));
+    // custom cards that are printings of a real card follow its bans and new formats
+    syncLinkedLegalities(database);
     database.exec("COMMIT");
     return imported;
   } catch (error) {

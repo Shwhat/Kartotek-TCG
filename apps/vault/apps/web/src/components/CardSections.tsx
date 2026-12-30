@@ -135,7 +135,7 @@ function PanelMarket({ card, section }: { card: CardDetail; section: "prices" | 
   return <FoundIn store={store} market={data} />;
 }
 
-function CardLegalities({ legalities }: { legalities?: string }) {
+export function CardLegalities({ legalities }: { legalities?: string }) {
   if (!legalities) return <p className="note">Format legality is unavailable for this card.</p>;
   let value: unknown;
   try {
@@ -154,7 +154,7 @@ function CardLegalities({ legalities }: { legalities?: string }) {
   ))}</div>;
 }
 
-function CardRulings({ cardId }: { cardId: string }) {
+export function CardRulings({ cardId }: { cardId: string }) {
   const [rulings, setRulings] = useState<Array<{ date: string; text: string }> | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);

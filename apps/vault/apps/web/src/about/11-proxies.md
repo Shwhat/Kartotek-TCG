@@ -125,7 +125,7 @@ Custom sets are reached from the **Custom sets** tab beside Print and Card maker
 | Field | Notes |
 |---|---|
 | Custom set | The custom set the card belongs to; required |
-| Printing of | Optionally choose an existing official card, such as Sol Ring, to show this custom card in its printing chooser and Versions tab. The custom card keeps its own design and card data. Remove the link to make it independent again; save to apply either change |
+| Printing of | Optionally choose an existing official card, such as Sol Ring, to show this custom card in its printing chooser and Versions tab. The custom card gets the legality and rulings of that card, and they stay up to date with it. It keeps its own design, name, text and other card data. Remove the link to make it independent again; save to apply either change |
 | Collector number | Up to 10 letters, digits and dashes, unique in the set |
 | Rarity | Common, Uncommon, Rare, Mythic rare or Special. Picks the set's symbol for that rarity when it has one, and colors the main symbol when the set uses rarity colors |
 | Artist | Shown on the card's information line as "Illus." |
@@ -194,7 +194,7 @@ The frames are ManaWorks Vault's own designs, with the parts of a card in their 
 | Color identity from the mana symbols on the card | On by default (mana cost and rules text). Off: choose the colors |
 | Finishes | Regular, Foil, Etched; at least one |
 | Price (USD) | Optional. The price is used for every finish |
-| Legal in | The formats the card is legal in. New cards are legal in Casual only |
+| Legal in | The formats the card is legal in. New cards are legal in Casual only. A card with a **Printing of** link shows the legality and rulings of the linked card here instead |
 | Tokens it makes | Tokens from the card database, found by name |
 
 Colors from the mana cost, Color identity and the mana value use Scryfall's symbol list once the card database update has loaded it: {W/U} is white and blue, {2/R} counts 2, and {R/P} is red. Before that, numbers count as themselves, X as 0, a hybrid symbol as its larger part and every other symbol as 1.

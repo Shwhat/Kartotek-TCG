@@ -12,6 +12,7 @@ import { type Store, useApp } from "../store";
 import { type Card, FORMATS, formatName } from "../types";
 import { ArtLibrary, type ArtItem } from "./ArtLibrary";
 import { blobToData, type CustomSet, customSetMenuItems, makerAsked, openSetsTab, symbolFor, takeMakerAsk } from "./CustomSets";
+import { CardLegalities, CardRulings } from "./CardSections";
 import { rowMenu } from "./ContextMenu";
 import { loadCardFonts } from "../card-fonts";
 import { confirmDialog, customDialog } from "./Dialog";
@@ -162,6 +163,30 @@ function ArtSearch({ onPick, official = false, initial = "" }: { onPick: (card: 
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** The legality and rulings a linked custom card has from the real card. */
+function LinkedRules({ card }: { card: { id: string; name: string } }) {
+  const [legalities, setLegalities] = useState<string | null | undefined>(undefined);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setLegalities(undefined);
+    setError("");
+    request<{ legalities: string | null }>(`/api/custom/linked/${encodeURIComponent(card.id)}`)
+      .then((value) => { if (active) setLegalities(value.legalities); })
+      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Could not load the legality."); });
+    return () => { active = false; };
+  }, [card.id]);
+  return (
+    <div className="linkedrules">
+      <p className="note">Legality and rulings come from {card.name} and stay up to date with it.</p>
+      <details className="pgrp"><summary>Format legality</summary>
+        {error ? <p className="note err" role="alert">{error}</p> : legalities === undefined ? <p className="note">Loading legality</p> : <CardLegalities legalities={legalities ?? undefined} />}
+      </details>
+      <details className="pgrp"><summary>Rulings</summary><CardRulings cardId={card.id} /></details>
     </div>
   );
 }
@@ -640,7 +665,7 @@ export function CardMaker() {
             {draft.printingOf && <button type="button" className="btn small" disabled={!mine} onClick={() => change({ printingOf: null })}>Remove link</button>}
           </span>
         </div>
-        <p className="note">Link an existing card to show this custom card among its printings.</p>
+        <p className="note">Link an existing card to show this custom card among its printings, with its legality and rulings.</p>
         <div className="prow"><label htmlFor="cm-number">Collector number</label>
           <input id="cm-number" value={draft.collectorNumber} maxLength={10} disabled={!mine} onChange={(event) => change({ collectorNumber: event.target.value })} /></div>
         <div className="prow"><label htmlFor="cm-rarity">Rarity</label>
@@ -746,10 +771,10 @@ export function CardMaker() {
         ))}</span></div>
         <div className="prow"><label htmlFor="cm-usd">Price (USD)</label>
           <input id="cm-usd" type="number" min={0} step={0.01} value={draft.priceUsd} disabled={!mine} onChange={(event) => change({ priceUsd: event.target.value })} /></div>
-        <div className="prow top"><label>Legal in</label>
+        {draft.printingOf ? <LinkedRules card={draft.printingOf} /> : <div className="prow top"><label>Legal in</label>
           <div className="legalgrid">{LEGAL_FORMATS.map((format) => (
             <label key={format} className="ck"><input type="checkbox" checked={draft.legal.includes(format)} disabled={!mine} onChange={(event) => change({ legal: toggle(draft.legal, format, event.target.checked) })} /> {formatName(format)}</label>
-          ))}</div></div>
+          ))}</div></div>}
         <div className="prow top"><label>Tokens it makes</label><TokenPicker value={draft.tokens} disabled={!mine} onChange={(tokens) => change({ tokens })} /></div>
       </section>
 

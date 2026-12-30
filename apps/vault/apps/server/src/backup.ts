@@ -6,7 +6,7 @@ import { restoreSealedInventory, sealedInventoryBackup } from "./sealed-inventor
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
-import { cardInsertStatement } from "./database.js";
+import { cardInsertStatement, syncLinkedLegalities } from "./database.js";
 import { readCondition, readLanguage } from "./copies.js";
 import { defaultTaxonomy, suggestRoles, validateTaxonomy, type TaxonomyNode } from "./physical-library-model.js";
 
@@ -440,6 +440,7 @@ export function restoreBackup(database: DatabaseSync, source: string, userId: nu
     restoreSealedInventory(database, userId, backup.sealedInventory, (id) => collectionIds.get(id) ?? null);
     // 0.22.0: the notes pages, on the restored decks and collections and on their own
     restoreNotes(database, userId, backup.notes, (kind, id) => (kind === "deck" ? deckIds : collectionIds).get(id) ?? null, documents);
+    syncLinkedLegalities(database);
     database.exec("COMMIT");
   } catch (error) {
     database.exec("ROLLBACK");
