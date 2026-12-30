@@ -157,8 +157,11 @@ window.addEventListener('message', async function connect(event) {
         check();
         return;
       } else if (data.action === 'appendStorageText') {
-        if (!['label','divider'].includes(data.kind) || PROJECT.active !== data.kind ||
+        if (!['label','divider'].includes(data.kind) ||
             typeof data.text !== 'string' || !data.text.trim() || data.text.length > 2048) throw Error();
+        // Show the design that gets the text, or the new row is added out of sight.
+        switchDesign(data.kind);
+        if (workViewKind() !== data.kind) setWorkView(data.kind);
         const item = textItem('custom',L.text.slot);
         item.lines[0].text = data.text;
         commit(() => {

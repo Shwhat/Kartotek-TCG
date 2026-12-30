@@ -140,7 +140,10 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
       if(selection){
         const snapshot=await call<StorageSnapshot>(base+"/snapshots/"+selection.snapshotId);
         await load(snapshot.collectionId,undefined,snapshot,selection.rowId);
-        if(selection.source && snapshot.locations.some(l=>l.id===selection.source))setFrom(selection.source);
+        const source=snapshot.locations.some(l=>l.id===selection.source)?selection.source:undefined;
+        if(source)setFrom(source);
+        // The card was already chosen in the Library, so its text is ready to add.
+        if(snapshot.rows.some(r=>r.rowId===selection.rowId))await fill(snapshot,selection.rowId,source);
       }else{
         const id=list.find(c=>c.id===initial)?.id??list.find(c=>c.role==="owner")?.id??list[0]?.id;
         if(id)await load(id);
@@ -165,10 +168,13 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
   },[page]);
   async function suggest(){
     if(!row||!page)return;
-    const current=await call<StorageSnapshot>(base+"/snapshots/"+page.snapshotId);
+    await fill(await call<StorageSnapshot>(base+"/snapshots/"+page.snapshotId),row.rowId,from||undefined);
+  }
+  async function fill(snapshot:StorageSnapshot,id:string,location?:string){
+    const signal=controller.current!.signal;
     const runtime=await loadForge();
-    controller.current!.signal.throwIfAborted();
-    setText(runtime.suggestStorageText(current,row.rowId,true,from||undefined).text);
+    signal.throwIfAborted();
+    setText(runtime.suggestStorageText(snapshot,id,true,location).text);
   }
   async function preview(){
     if(!page||!row)return;
@@ -298,8 +304,8 @@ function StorageDialog({initial,editor,refresh,selection,close}:Props&{
               <button className="btn primary" disabled={!text.trim()} onClick={()=>void run(async()=>{
                 await call(base+"/snapshots/"+page.snapshotId);
                 await editor.appendStorageText(design,text);close();
-              },"Open the matching label or divider tab in Forge, then try again.")}>Add text row</button>
-              <p className="note">Adds an editable row to the active design.</p>
+              },"Could not add the text. Try again.")}>Add text row</button>
+              <p className="note">Adds an editable row to the open label or divider and shows it.</p>
             </>}
           </>}
           <div className="btnrow">

@@ -1,5 +1,10 @@
 # Release notes
 
+## Library labels show up in Forge
+
+- **Create label in Forge** in the Library's **Storage & labels** now opens Forge with the label text for that card filled in. Press **Add text row** to put it on the label.
+- Adding text now switches Forge to that label or divider. Before, with **Assembly** or **Drawers** showing, the text was added out of sight or not at all.
+
 ## Easier searching, panels and Wiki pages
 
 ### Filters and search syntax fill each other in
