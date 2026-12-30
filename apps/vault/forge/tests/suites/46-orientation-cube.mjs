@@ -166,5 +166,45 @@ export const tests = {
     t.near(result.still, 0, 1e-6, 'a mouse drag afterwards continues from there');
     const scale = await t.eval(() => { setProjection('orthographic'); const e = MOUSE_READS['view.extents'](); receiveMouse({ write: 'view.extents', value: e.map(v => v / 2) }); return MOUSE_READS['view.extents']()[4] / e[4]; });
     t.near(scale, 0.5, 1e-6);
+  },
+  'the wooden cabinet works with the cube, face views and the 3D mouse': async t => {
+    await t.open(); await t.act('newProject'); await t.act('workWood');
+    const wood = await pose(t);
+    t.near(wood.from[1], -0.834, 0.05, 'the cabinet starts from its own angle, at the front');
+    await click(t, '.view-cube [data-cube-view="front"].cube-middle');
+    t.eq((await pose(t)).from, [0, -1, 0]);
+    await click(t, '[data-cube-view="fit"]');
+    t.eq((await pose(t)).from, [0, -1, 0]);
+    await click(t, '[data-cube-view="home"]');
+    t.eq(await pose(t), wood);
+    const at = await t.eval(() => {
+      const r = V3.renderer.domElement.getBoundingClientRect();
+      for (let y = r.y + 60; y < r.bottom - 20; y += 9) for (let x = r.x + 40; x < r.right - 200; x += 9) {
+        const hit = pick3D(x, y);
+        if (hit && hit.face.normal.x > 0.999) return { x, y };
+      }
+      return null;
+    });
+    t.ok(at, 'a side of the cabinet is in sight');
+    await t.page.mouse.click(at.x, at.y, { button: 'right' });
+    await t.page.click('[data-part-act="face"]');
+    await settled(t);
+    t.eq(await pose(t), { from: [1, 0, 0], up: [0, 0, 1] });
+    const mouse = await t.eval(async () => {
+      const answers = {}; openMouse(message => { if (message.id) answers[message.id] = message.value; });
+      receiveMouse({ read: 'model.extents', id: 'size' });
+      receiveMouse({ state: 'direct', secure: true, settings: { speed: 1, upright: true, reverse: false } });
+      const before = V3.camera.position.clone();
+      for (let i = 0; i < 12; i++) { receiveMouse({ motion: [0, 0, 0, 0, 0, -1] }); await new Promise(requestAnimationFrame); }
+      receiveMouse({ motion: [0, 0, 0, 0, 0, 0] });
+      const b = VIEW_MODEL.built.dims, e = answers.size;
+      return { moved: before.distanceTo(V3.camera.position) > 1, wide: e[3] - e[0] >= b.width - 1, high: e[5] - e[2] >= b.height - 1 };
+    });
+    t.eq(mouse, { moved: true, wide: true, high: true });
+    // the largest cabinet stays in front of the camera's far limit
+    await t.eval(() => updateDrawerDesign(doc => Object.assign(doc.drawers.wood, { columns: 5, rows: 24 }))); await t.built();
+    t.ok(await t.eval(() => { home3D(); const e = modelBounds(); return BUILD_ERR + VIEW_ERR === '' && viewDistance() + Math.hypot(e.x1 - e.x0, e.y1 - e.y0, e.z1 - e.z0) < V3.camera.far; }), 'a tall cabinet is drawn whole');
+    await t.act('workAssembly');
+    t.ok((await pose(t)).from[2] > 0.7, 'the drawers start from their own angle again');
   }
 };

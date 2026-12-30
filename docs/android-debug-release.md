@@ -4,13 +4,10 @@ Android test build of Kartotek TCG, for Android 8.0 or newer.
 
 Update your server to the same version when you install this app.
 
-- **Search and filters work together.** Fill in a filter and the search box shows how to type it, such as `set:fdn`. Type it and the filter fills in.
-- **Recently added cards.** In **Filters**, under **Show in search results**, turn on **Only recently added cards** and choose how many days back. The list stays empty until the next card update brings new cards.
-- **Wiki pages open for reading.** Tap **Edit** to change a page, then **Save**. **History...** brings back an older version, and pictures show on the page.
-- **Everyday guides in the Wiki.** Short pages for finding cards, search syntax, scanning, decks and filing cards by number. Commander and Brawl have their own sections.
-- **Library cards your way.** **Card layout...** also moves or hides the call number, collection, storage place and linked decks.
+- **Drawer labels.** **Proxies** has a new **Labels** tab, also opened by **Print labels** in the Library. It makes label cards that stand taller than the cards in a drawer, in the order you choose, with pictures if you like. **Export PDF** saves them for printing.
+- **Custom printings follow the real card.** A custom card linked with **Printing of** has that card's format legality and rulings, and follows later bans. Cards you linked before get them too.
 
-In the browser, the Decks, Collections and Deck list panels have a find box and a three-line menu with a grid, a list with covers or a plain list. Forge projects can be saved to and opened from your computer.
+In the browser, Forge can make the same labels for 3D printing and plan a wooden card file cabinet with cut files. Its 3D view has a full orientation cube and works with a 3Dconnexion mouse.
 
 ## Install
 

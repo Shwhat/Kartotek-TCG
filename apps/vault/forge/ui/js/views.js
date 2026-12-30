@@ -458,7 +458,7 @@ function init3D() {
   r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   host.appendChild(r.domElement);
   const scene = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 5000); cam.up.set(0, 0, 1);
+  const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 40000); cam.up.set(0, 0, 1);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.75));
   const d1 = new THREE.DirectionalLight(0xffffff, 0.7); d1.position.set(-60, -80, 160); scene.add(d1);
   const d2 = new THREE.DirectionalLight(0xffffff, 0.3); d2.position.set(90, 60, 80); scene.add(d2);
