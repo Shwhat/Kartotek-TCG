@@ -64,8 +64,8 @@ export function CardsView({ actions, onFilters }: { actions: Record<string, Acti
           <Suggest
             ref={(node) => { store.searchInput.current = node as HTMLInputElement | null; }}
             mode="search"
-            value={filters.query}
-            onValue={(value) => store.setFilters({ query: value })}
+            value={store.searchText}
+            onValue={store.setSearchText}
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") { event.preventDefault(); store.moveSelection(1); (event.target as HTMLInputElement).blur(); }
               if (event.key === "Escape") (event.target as HTMLInputElement).blur();

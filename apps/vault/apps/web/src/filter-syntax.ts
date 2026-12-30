@@ -1,5 +1,6 @@
-// ---------- the Advanced search field and the filter boxes, kept in step: a box writes its search term, and a term
-// a box can show fills that box. Filters.syntax holds only the terms no box can show, exactly as they were typed. ----------
+// ---------- the search fields and the filter boxes, kept in step: a box writes its search term, and a term a box can
+// show fills that box. Each field (the search box is Filters.query, Advanced search is Filters.syntax) keeps only the
+// words no box can show, exactly as they were typed. ----------
 import { SPECIAL_FOILS } from "../../server/src/foil-types";
 import { searchColors, searchRarity } from "../../server/src/search-expression";
 import { type Currency, type Filters, FORMATS } from "./types";
@@ -142,26 +143,29 @@ function parse(text: string, before: Filters, currency: Currency) {
   return { list, found, pieces, owners, broken, or, rest: pieces.filter((_, index) => !owners[index]).join(" ") };
 }
 
+/** The fields that take search terms. */
+type Field = "query" | "syntax";
+
 /** What typing this text changes: every box it can fill (the others are emptied) and the terms left for the field. */
-export function readSyntax(text: string, before: Filters, currency: Currency = "usd"): Partial<Filters> {
+export function readSyntax(text: string, before: Filters, currency: Currency = "usd", field: Field = "syntax"): Partial<Filters> {
   const { list, found, rest } = parse(text, before, currency);
   const empty = Object.fromEntries(list.flatMap((box) => box.keys.map((key) => [key, ""]))) as Partial<Filters>;
-  return { ...empty, ...found, syntax: rest };
+  return { ...empty, ...found, [field]: rest };
 }
 
 /**
  * The text of the field for these filters. typed is what was last typed there: it stays as it is while it says the
  * same as the filters, and otherwise only the terms of changed boxes are replaced, removed or added.
  */
-export function showSyntax(filters: Filters, currency: Currency = "usd", typed = ""): string {
+export function showSyntax(filters: Filters, currency: Currency = "usd", typed = "", field: Field = "syntax"): string {
   let read = parse(typed, filters, currency);
-  if (read.rest !== filters.syntax) {
+  if (read.rest !== filters[field]) {
     // the field was changed from elsewhere (cleared, another view): start from the terms no box shows
     const list = read.list;
-    const { broken, or } = split(filters.syntax);
-    const pieces = filters.syntax.trim() ? [filters.syntax.trim()] : [];
-    read = { list, found: {}, pieces, owners: pieces.map(() => null), broken, or, rest: filters.syntax };
-    typed = filters.syntax;
+    const { broken, or } = split(filters[field]);
+    const pieces = filters[field].trim() ? [filters[field].trim()] : [];
+    read = { list, found: {}, pieces, owners: pieces.map(() => null), broken, or, rest: filters[field] };
+    typed = filters[field];
   }
   const { list, found, pieces, owners, broken, or } = read;
   const words = new Map(list.map((box) => [box, box.write(filters)]));

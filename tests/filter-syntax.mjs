@@ -77,7 +77,34 @@ try {
   assert.equal(await set.inputValue(), 'foundations');
   await found(3);
 
+  // the search box at the top is linked the same way
+  const search = page.getByRole('textbox', { name: 'Search cards' }).or(page.getByRole('combobox', { name: 'Search cards' }));
+  assert.equal(await search.inputValue(), 'set:foundations');
+  await search.fill('');
+  assert.equal(await set.inputValue(), '');
+  await search.pressSequentially('goblin boarders ');
+  assert.equal(await search.inputValue(), 'goblin boarders ');
+  assert.equal(await syntax.inputValue(), '');
+  await found(1);
+  await search.fill('');
+  await search.pressSequentially('goblin set:lea');
+  assert.equal(await set.inputValue(), 'lea');
+  assert.equal(await syntax.inputValue(), 'set:lea');
+  await found(1);
+  await set.fill('FDN');
+  assert.equal(await search.inputValue(), 'goblin set:fdn');
+  await page.locator('#flt-color').click();
+  await page.getByRole('option', { name: 'Red', exact: true }).click();
+  assert.equal(await search.inputValue(), 'goblin set:fdn c:r');
+  await found(1);
+  if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/search-box.png` });
+  // it is still there after another tab
+  await page.getByRole('tab', { name: 'Decks', exact: true }).or(page.getByRole('button', { name: 'Decks', exact: true })).first().click();
+  await page.getByRole('tab', { name: 'Search', exact: true }).or(page.getByRole('button', { name: 'Search', exact: true })).first().click();
+  assert.equal(await search.inputValue(), 'goblin set:fdn c:r');
+
   await page.getByRole('button', { name: 'Clear filters' }).click();
+  assert.equal(await search.inputValue(), '');
   assert.equal(await syntax.inputValue(), '');
   assert.equal(await set.inputValue(), '');
   await found(5);
