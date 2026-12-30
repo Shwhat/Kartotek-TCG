@@ -67,7 +67,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 ### Physical Library
 
 - Browse accessible owned collections as a card catalog in call number order (class, name cutter, set code and collector number, such as `530 LIG M10 146`), with collection, role, color, identity, type and mana-value filters.
-- Use shared Grid, Binder and List card designs and standard card sizes; position or hide Library role bubbles through Card layout.
+- Use shared Grid, Binder and List card designs and standard card sizes; position or hide the role bubbles, collection and set, call number, locations and linked decks through Card layout.
 - Let Kartotek choose the roles of a card or choose your own, and choose the divider it is filed under.
 - Reorder taxonomy categories and roles separately from changing codes; preserve role assignments during atomic code swaps and preview code changes.
 - Optionally record where copies are stored and how many have no location. Only owners can turn on Library sharing for the people a collection is shared with.
@@ -254,7 +254,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Workspaces in the account menu.
 - List views in decks, collections, All collections, card search and the print list: ten groupings, five sorts, mana symbols, columns on wide screens and a menu button on each row.
 - A pip bar under every card picture (above each picture in deck Stacks) holds all the pips, so nothing covers the card.
-- Card layout (View menu): drag the count, printings, finish, status marks, price and buttons to the corners of the picture, the row under it (left or right), a second line or the bottom, or hide them; one layout for every section or one per section (Card search, Collections, Decks, Trade, Proxies).
+- Card layout (View menu): drag the count, printings, finish, status marks, price and buttons to the corners of the picture, the row under it (left or right), a second line or the bottom, or hide them; one layout for every section or one per section (Card search, Collections, Library, Decks, Trade, Proxies).
 - Live updates: changes made in the app, on another device or by someone sharing a collection or deck show on open pages within a second or two, without reloading.
 - Prices on pictures (View menu): a price pip on every card picture, on by default.
 

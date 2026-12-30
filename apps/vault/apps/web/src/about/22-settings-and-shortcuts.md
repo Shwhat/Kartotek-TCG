@@ -53,7 +53,7 @@ Preferences are saved for your account on the server and follow you to every bro
 | Print list layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Above the list on the Print tab |
 | Printing chooser layout and card size | Grid, List, Binder; Small, Medium, Large | Grid, Medium | Options in the printing chooser |
 | Add existing copies... layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Options in Add existing copies... |
-| Card layout | Where the count, printings, finish, status marks, price and buttons sit; one layout for all sections or one per section | Pips in one row under the picture with the price at its right, buttons at the bottom, same layout everywhere | View, Card layout... |
+| Card layout | Where the count, printings, finish, status marks, price, buttons and Library details sit; one layout for all sections or one per section | Pips in one row under the picture with the price at its right, buttons at the bottom, same layout everywhere | View, Card layout... |
 | Panel layout | Any arrangement, one for the Forge tab and one for the other tabs | Deck building and Forge workspaces | Drag panels, View menu |
 | Workspace | Built-in or saved | Deck building, and Forge on the Forge tab | Account menu, Manage workspaces... |
 | Saved workspaces | Any number | None | Save workspace..., Manage workspaces... |

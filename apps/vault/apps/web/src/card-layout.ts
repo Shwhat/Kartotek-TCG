@@ -1,15 +1,16 @@
 // ---------- card layout (0.18.0): where the pips and buttons sit around a card picture, set in View, Card layout... ----------
 
 /** The things that can be placed around a card picture. */
-export type PipItem = "count" | "printings" | "finish" | "marks" | "lines" | "roles" | "price" | "buttons";
+export type PipItem = "count" | "printings" | "finish" | "marks" | "lines" | "roles" | "collection" | "callnumber" | "locations" | "decks" | "price" | "buttons";
 /** The places around a card picture: the four corners on it, the row under it (left and right), a second line, and the bottom. */
 export type PipSlot = "tl" | "tr" | "bl" | "br" | "left" | "right" | "full" | "bottom";
 export type PipLayout = Record<PipSlot, PipItem[]>;
 /** The parts of the program that show card pictures with pips. */
 export type LayoutSection = "search" | "collection" | "library" | "deck" | "trade" | "proxies";
 /**
- * Older layouts gain new items on the second line: Finish lines in version 2, Library roles in version 3. Version 4 changed
- * no places: from then on a saved Prices on pictures choice is kept (see readPricesOnPictures).
+ * Older layouts gain new items on the second line: Finish lines in version 2, Library roles in version 3 and
+ * the Library's other details in version 5. Version 4 changed no places: from then on a saved Prices on pictures choice is
+ * kept (see readPricesOnPictures).
  */
 export type CardLayoutPrefs = { same: boolean; all: PipLayout; sections: Record<LayoutSection, PipLayout>; version?: number };
 
@@ -20,6 +21,10 @@ export const PIP_ITEMS: Array<[PipItem, string]> = [
   ["marks", "Status marks"],
   ["lines", "Finish lines"],
   ["roles", "Library roles"],
+  ["collection", "Library collection and set"],
+  ["callnumber", "Library call number"],
+  ["locations", "Library locations"],
+  ["decks", "Library linked decks"],
   ["price", "Price"],
   ["buttons", "Buttons"],
 ];
@@ -44,17 +49,20 @@ export const LAYOUT_SECTIONS: Array<[LayoutSection, string]> = [
   ["proxies", "Proxies"],
 ];
 
+/** What only Library pictures show; the Card layout window leaves these out of the other sections. */
+export const LIBRARY_ITEMS: PipItem[] = ["roles", "collection", "callnumber", "locations", "decks"];
+
 const SLOT_IDS = PIP_SLOTS.map(([slot]) => slot);
 const ITEM_IDS = PIP_ITEMS.map(([item]) => item);
 
 /** Pips in one row under the picture with the price at its right, and the buttons in one row at the bottom. */
 export function defaultPipLayout(): PipLayout {
-  return { tl: [], tr: [], bl: [], br: [], left: ["count", "printings", "finish", "marks"], right: ["price"], full: ["lines", "roles"], bottom: ["buttons"] };
+  return { tl: [], tr: [], bl: [], br: [], left: ["count", "printings", "finish", "marks"], right: ["price"], full: ["lines", ...LIBRARY_ITEMS], bottom: ["buttons"] };
 }
 
 export function defaultCardLayout(): CardLayoutPrefs {
   const sections = Object.fromEntries(LAYOUT_SECTIONS.map(([section]) => [section, defaultPipLayout()])) as Record<LayoutSection, PipLayout>;
-  return { same: true, all: defaultPipLayout(), sections, version: 4 };
+  return { same: true, all: defaultPipLayout(), sections, version: 5 };
 }
 
 /** A saved layout, with unknown places and things dropped and each thing in one place at most. */
@@ -79,10 +87,10 @@ export function readCardLayout(value: unknown): CardLayoutPrefs {
   const base = defaultCardLayout();
   if (!value || typeof value !== "object") return base;
   const saved = value as Partial<CardLayoutPrefs>;
-  // layouts saved before Finish lines existed show them where they always were
+  // layouts saved before an item existed show it where they always were
   const upgrade = (layout: PipLayout) => {
     let next = layout;
-    for (const [item, version] of [["lines", 2], ["roles", 3]] as const) {
+    for (const [item, version] of [["lines", 2], ["roles", 3], ["collection", 5], ["callnumber", 5], ["locations", 5], ["decks", 5]] as const) {
       if ((saved.version ?? 1) < version && !isPlaced(next, item)) next = { ...next, full: [...next.full, item] };
     }
     return next;
@@ -92,7 +100,7 @@ export function readCardLayout(value: unknown): CardLayoutPrefs {
     const source = saved.sections?.[section] ?? (section === "library" ? saved.sections?.collection : undefined);
     return [section, source ? upgrade(readPipLayout(source)) : all];
   })) as Record<LayoutSection, PipLayout>;
-  return { same: saved.same !== false, all, sections, version: 4 };
+  return { same: saved.same !== false, all, sections, version: 5 };
 }
 
 /**
@@ -110,6 +118,12 @@ export function withPricePlaced(prefs: CardLayoutPrefs): CardLayoutPrefs {
   if (prefs.same) return isPlaced(prefs.all, "price") ? prefs : { ...prefs, all: place(prefs.all) };
   if (LAYOUT_SECTIONS.some(([section]) => isPlaced(prefs.sections[section], "price"))) return prefs;
   return { ...prefs, sections: Object.fromEntries(LAYOUT_SECTIONS.map(([section]) => [section, place(prefs.sections[section])])) as Record<LayoutSection, PipLayout> };
+}
+
+/** The layout for turning on Show where cards are stored: when the Library's layout hides the locations, they go back on the second line. */
+export function withLocationsPlaced(prefs: CardLayoutPrefs): CardLayoutPrefs {
+  const layout = layoutFor(prefs, "library");
+  return isPlaced(layout, "locations") ? prefs : setLayout(prefs, "library", moveItem(layout, "locations", "full"));
 }
 
 /** The layout used by one section. */

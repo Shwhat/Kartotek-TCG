@@ -1,5 +1,11 @@
 # Release notes
 
+## Choose what shows around Library cards
+
+- **View**, **Card layout...** now also moves or hides the lines under Library pictures: the collection and set, the call number, where the copies are stored, and the linked decks.
+- To change only the Library, turn **Same layout everywhere** off and choose **Library**. The window opens on the section of the tab you are in.
+- Giving **Library locations** a place turns on **Show where cards are stored**.
+
 ## Quicker scans and more room on the phone
 
 ### Quicker scans and fewer wrong foils
