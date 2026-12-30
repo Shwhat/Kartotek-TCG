@@ -1,7 +1,12 @@
 # Release notes
 
-## Library labels show up in Forge
+## Drawer labels on paper and in 3D
 
+- **Proxies** has a new **Labels** tab, and the Library has a **Print labels** button that opens it. It makes label cards that stand taller than the cards in a drawer, so you can read them from above.
+- Choose what gets a label: class, main class, every card with its full call number, set, color, color identity, card type, subtype, mana value, rarity, first letter, location or collection. **Then for each** adds a second order inside the first, such as a color inside each set. You can also type your own labels.
+- The labels are sized for sleeved cards or toploaders, upright or sideways, and fit a new Forge drawer. **Export PDF** prints them on paper, on one or both sides.
+- **3D print in Forge...** makes the same labels as dividers or as drawer front labels in a new project.
+- Forge's **Batch export** can export every label or divider in the project at once.
 - **Create label in Forge** in the Library's **Storage & labels** now opens Forge with the label text for that card filled in. Press **Add text row** to put it on the label.
 - Adding text now switches Forge to that label or divider. Before, with **Assembly** or **Drawers** showing, the text was added out of sight or not at all.
 

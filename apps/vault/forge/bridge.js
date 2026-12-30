@@ -171,6 +171,13 @@ window.addEventListener('message', async function connect(event) {
         });
         if (!L.arr.rows.some(r=>r.items.includes(item))) throw Error();
         check();
+      } else if (data.action === 'addLabels') {
+        const text = value => typeof value === 'string' && value.length <= 512;
+        if (!['label','divider'].includes(data.kind) || !Array.isArray(data.items) || !data.items.length || data.items.length > 60 ||
+            !data.items.every(item => item && text(item.name) && item.name.trim() && Array.isArray(item.lines) && item.lines.length <= 4 && item.lines.every(text))) throw Error();
+        createLabelsFromText(data.kind,data.items);
+        if (workViewKind() !== data.kind) setWorkView(data.kind);
+        check();
       } else if (data.action === 'storageExport') {
         if (!['label','divider'].includes(PROJECT.active) || !['stl','3mf'].includes(data.format)) throw Error();
         const original = snapshot();

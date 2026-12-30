@@ -290,19 +290,22 @@ function hexColor(hex: string): [number, number, number] {
   return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 }
 
-/** Builds the PDF of a print list. Each distinct card face is drawn once at 300 DPI and placed wherever it prints. */
-export async function buildPdf(lines: PrintLine[], sheet: SheetSettings, progress?: (done: number, total: number) => void): Promise<Uint8Array> {
+/**
+ * Builds the PDF of a print list. Each distinct card face is drawn once at 300 DPI and placed wherever it prints.
+ * `own` draws the cards itself instead of using card pictures, and can print the same on the reverse.
+ */
+export async function buildPdf(lines: PrintLine[], sheet: SheetSettings, progress?: (done: number, total: number) => void,
+  own?: { title: string; draw: (slot: Slot) => HTMLCanvasElement; bothSides?: boolean }): Promise<Uint8Array> {
   const { PDFDocument, rgb } = await import("pdf-lib");
   const layout = layoutPages(lines, sheet);
   const pdf = await PDFDocument.create();
-  pdf.setTitle("Proxies");
+  pdf.setTitle(own?.title ?? "Proxies");
   pdf.setCreator(APP_NAME);
   const embedded = new Map<string, Awaited<ReturnType<typeof pdf.embedJpg>>>();
   const distinct = [...new Map(layout.pages.flat().map((slot) => [`${slot.cardId}:${slot.face}`, slot])).values()];
   let done = 0;
   for (const slot of distinct) {
-    const picture = await cardPicture(slot.cardId, slot.face);
-    const canvas = drawPrint(picture, slot.name, px(slot.width), px(slot.height), px(sheet.bleed));
+    const canvas = own ? own.draw(slot) : drawPrint(await cardPicture(slot.cardId, slot.face), slot.name, px(slot.width), px(slot.height), px(sheet.bleed));
     embedded.set(`${slot.cardId}:${slot.face}`, await pdf.embedJpg(await toJpeg(canvas)));
     done += 1;
     progress?.(done, distinct.length);
@@ -328,6 +331,10 @@ export async function buildPdf(lines: PrintLine[], sheet: SheetSettings, progres
     width: (slot.width + sheet.bleed * 2) * PT, height: (slot.height + sheet.bleed * 2) * PT,
   });
   const addReverse = (slots: Slot[]) => {
+    if (own?.bothSides) {
+      const page = pdf.addPage([layout.width * PT, layout.height * PT]);
+      for (const slot of slots) placeOn(page, { ...slot, x: layout.width - slot.x - slot.width }, embedded.get(`${slot.cardId}:${slot.face}`)!);
+    }
     if (!back) return;
     const page = pdf.addPage([layout.width * PT, layout.height * PT]);
     if (sheet.background.toLowerCase() !== "#ffffff") page.drawRectangle({ x: 0, y: 0, width: layout.width * PT, height: layout.height * PT, color: rgb(red, green, blue) });

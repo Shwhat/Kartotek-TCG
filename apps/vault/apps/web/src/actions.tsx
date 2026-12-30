@@ -263,6 +263,10 @@ export function useActions(store: Store): Record<string, Action> {
         label: "Print list", short: "Print list", icon: "print", on: store.view === "proxies" && prefs.proxyTab === "print",
         run: () => { store.setPrefs({ proxyTab: "print" }); store.setView("proxies"); },
       },
+      "proxies.labels": {
+        label: "Drawer labels", short: "Labels", icon: "print", on: store.view === "proxies" && prefs.proxyTab === "labels",
+        run: () => { store.setPrefs({ proxyTab: "labels" }); store.setView("proxies"); },
+      },
       "proxies.maker": {
         label: "Card maker", short: "Card maker", icon: "maker", on: store.view === "proxies" && prefs.proxyTab === "maker",
         run: () => { store.setPrefs({ proxyTab: "maker" }); store.setView("proxies"); },

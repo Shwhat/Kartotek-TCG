@@ -44,6 +44,7 @@ If somebody saved the same project from another window, saving stops and says so
 | Keep a design inside the project | More, Save design, then the Saved labels panel or Open, Saved design |
 | Add a second symbol | Layout group, Add a row, Set symbol, then Source: Another set and its set code |
 | Move or turn an item | 2D layout: click it and drag it, or use its square and round handles |
+| Export every label or divider in the project | Export, Batch export, then **Every label in this project** or **Every divider in this project** |
 | Label many sets at once | Export, Batch export, choose what to build, then tick the sets |
 | Make a drawer divider | Pick a set, then New, Divider |
 | Make drawers | New, Drawer system |
