@@ -1,5 +1,7 @@
 // ---------- the Commander brackets in the Wiki: what they mean, how a deck gets its bracket and the cards that count ----------
+import { useEffect } from "react";
 import { BRACKETS_AS_OF, BRACKETS_SOURCE, COMBOS, GAME_CHANGER_GROUPS, GAME_CHANGERS, LAND_DENIAL } from "../../../server/src/deck-bracket";
+import { useKept } from "../kept";
 import type { Store } from "../store";
 import { openWikiPage } from "./NotesPane";
 
@@ -93,17 +95,29 @@ export function openBracketGuide(store: Store) {
   openWikiPage("brackets:estimate");
 }
 
+/** The bracket pages for lists of links. */
+export const BRACKET_PAGES = PAGES.map((page) => ({ id: addressOf(page), title: page.title }));
+
+/** The bracket pages in the tree: a branch among the Commander formats, open while one of them is read. */
 export function BracketTree({ openId, open }: { openId: string | null; open: (id: string) => void }) {
+  const [shows, setShows] = useKept<boolean>("wiki:brackets:unfolded", false);
+  const inside = !!openId && isBracketPage(openId);
+  useEffect(() => { if (inside) setShows(true); }, [inside, setShows]);
   return (
-    <div role="tree" aria-label="Commander brackets">
-      {PAGES.map((page) => {
-        const on = openId === addressOf(page);
-        return (
-          <div key={page.id} role="treeitem" aria-level={1} aria-selected={on} className={on ? "trow on" : "trow"} onClick={() => open(addressOf(page))}>
-            <span className="tfold" /><span className="ttitle" title={page.title}>{page.title}</span>
-          </div>
-        );
-      })}
+    <div role="none">
+      <div role="treeitem" aria-level={2} aria-selected={false} aria-expanded={shows} className="trow" style={{ paddingLeft: 20 }} onClick={() => setShows(!shows)}>
+        <button type="button" className="tfold" aria-label={`${shows ? "Hide" : "Show"} pages under Commander brackets`} onClick={(event) => { event.stopPropagation(); setShows(!shows); }}>{shows ? "\u25BE" : "\u25B8"}</button>
+        <span className="ttitle">Commander brackets</span>
+      </div>
+      {shows && (
+        <div role="group" aria-label="Commander brackets">
+          {BRACKET_PAGES.map((page) => (
+            <div key={page.id} role="treeitem" aria-level={3} aria-selected={openId === page.id} className={openId === page.id ? "trow on" : "trow"} style={{ paddingLeft: 34 }} onClick={() => open(page.id)}>
+              <span className="tfold" /><span className="ttitle" title={page.title}>{page.title}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -167,7 +181,7 @@ export function BracketPage({ id, open }: { id: string; open: (id: string) => vo
   return (
     <div className="npage bracketpage">
       <div className="nhead"><h2 className="ntitle">{page.title}</h2></div>
-      <div className="nsub">Commander brackets, by the official update of {BRACKETS_AS_OF}</div>
+      <div className="nsub">Commander brackets, in Formats, by the official update of {BRACKETS_AS_OF}</div>
       <div className="rulesbody">
         {page.blocks.map((block, index) => <BlockView key={index} block={block} />)}
         <div className="rulepager">

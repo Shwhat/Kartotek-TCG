@@ -2,17 +2,25 @@
 from pathlib import Path
 import re
 import unittest
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 
 GUIDE_DIR = ROOT / "apps/vault/apps/web/src/about"
+WIKI_DIR = ROOT / "apps/vault/apps/web/src/wiki"
 
 
-def local_document_destination(path, dest, guide_dir=GUIDE_DIR):
+def local_document_destination(path, dest, guide_dir=GUIDE_DIR, wiki_dir=WIKI_DIR):
     """Resolve application guide routes only within bundled guide documents."""
-    if path.parent == guide_dir and dest.startswith("/about/"):
+    if path.parent == wiki_dir and dest.startswith("/app/wiki?item="):
+        kind, _, slug = unquote(dest.removeprefix("/app/wiki?item=")).partition(":")
+        if kind == "guide":
+            return any(re.fullmatch(r"\d+-" + re.escape(slug) + r"\.md", p.name) for p in wiki_dir.glob("*.md"))
+        # wiki-guide.test.ts checks that the format or bracket page exists
+        return kind in ("formats", "brackets")
+    if path.parent in (guide_dir, wiki_dir) and dest.startswith("/about/"):
         slug = dest.removeprefix("/about/")
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
             return False

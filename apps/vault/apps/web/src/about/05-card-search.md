@@ -14,6 +14,8 @@ Card search finds cards in the local card database, one result per card name unl
 
 ## Filter syntax
 
+A shorter version of this list is in the Wiki, under **Using Kartotek**, **Search syntax**. **Syntax help** beside the search box and **Search syntax help** in the Filters panel open it.
+
 A filter is a key, an operator and a value with no spaces, such as `t:dragon`. Put a minus sign in front to exclude matches, such as `-t:creature`.
 
 The search box and the **Advanced search** field at the top of the Filters panel accept the same Scryfall-style syntax by default. Both work against the local card database, including custom cards; they do not send searches to Scryfall. The phone uses its downloaded card list when offline. Local search supports the subset below, not the complete Scryfall language: for example, regular expressions, display keywords and many `is:` categories need online search. Unsupported `is:` words show an error instead of silently matching an unrelated promo type.

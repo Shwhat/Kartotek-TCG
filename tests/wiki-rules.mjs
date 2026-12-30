@@ -77,9 +77,9 @@ try {
   await page.getByRole('button', { name: 'Check for new rules' }).click();
   await page.getByText('These are the current rules').first().waitFor();
 
-  // notes still work beside the rules
-  await page.getByRole('tree', { name: 'My pages' }).getByRole('treeitem').first().click();
-  await page.locator('.nguide').waitFor();
+  // the other pages still open beside the rules
+  await page.getByRole('tree', { name: 'Using Kartotek' }).getByText('Start here').click();
+  await page.locator('.guidepage').waitFor();
 
   const phone = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await context.storageState() });
   const small = await phone.newPage();

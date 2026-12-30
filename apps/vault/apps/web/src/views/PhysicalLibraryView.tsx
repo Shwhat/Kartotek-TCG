@@ -1,6 +1,7 @@
 import { StorageTools } from "./StorageTools";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { changeCount, request } from "../api";
+import { openGuide } from "../components/GuidePages";
 import { closeDialog, confirmDialog, customDialog } from "../components/Dialog";
 import { CardFrame } from "../components/CardFrame";
 import { BarOptions, cardGridColumns, LayoutRows } from "../components/Options";
@@ -110,6 +111,7 @@ export function PhysicalLibraryView() {
         <h2>Physical Library</h2>
         <StorageTools initial={filters.collection} refresh={reload} />
         <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings(!settings)}>Sharing and filing codes</button>
+        <button type="button" className="btn" onClick={() => openGuide(store, "filing-cards")}>How filing works</button>
         <button type="button" className="btn" onClick={() => void reload()}>Refresh</button>
         <BarOptions title="Library options" min={420} row>
           <LayoutRows name="Library cards" layout={layout} size={store.prefs.librarySize}

@@ -144,8 +144,9 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - The Wiki tab: search across every page, Pinned, Recent, and the Decks, Collections and My pages sections, with drag and drop to reorder pages and move them between decks, collections and My pages.
 - Documents in the Wiki: PDFs that open and can be searched in the Wiki, Word files as pages you can change, and any other file for download, for signed-in readers only.
 - The official Magic rules in the Wiki, with search by word or rule number, links between rules, the Glossary, and new versions picked up by themselves.
+- Short pages in the Wiki for day-to-day use, with the search syntax and how to file cards by number.
 - A page for each format in the Wiki: deck size, copies, starting life, legal cards and what is special, with links to the rules and the ban list.
-- The Commander brackets explained in the Wiki: what each allows, how a deck gets its bracket, and the cards that count.
+- The Commander brackets explained with the Commander formats in the Wiki: what each allows, how a deck gets its bracket, and the cards that count.
 - Built-in templates (Deck primer, Combo, Sideboard guide, Collection plan) and your own, from Save as template....
 - History of each page with Restore, and a choice of which text to keep when two people save the same page.
 - Notes follow sharing; My pages stay private.

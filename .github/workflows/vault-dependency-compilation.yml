@@ -41,6 +41,7 @@ on:
       - 'tests/personal-settings.mjs'
       - 'tests/wiki-rules.mjs'
       - 'tests/wiki-formats.mjs'
+      - 'tests/wiki-guides.mjs'
       - 'tests/wiki-documents.mjs'
       - 'tests/android-documents.mjs'
       - 'tests/android-rules.mjs'
@@ -112,7 +113,7 @@ jobs:
           set -eo pipefail
           test -f node_modules/vitest/vitest.mjs
           node -e 'const version = require("./package.json").version; console.log("export default " + JSON.stringify({define:{__APP_VERSION__:JSON.stringify(version)},test:{environment:"node"}}))' > isolated-vitest.config.mjs
-          node node_modules/vitest/vitest.mjs run apps/web/src/physical-library.test.ts apps/web/src/guide-markdown.test.ts apps/web/src/manual-play.test.ts apps/web/src/deck-rules.test.ts apps/web/src/guide-search.test.ts apps/web/src/card-layout.test.ts apps/web/src/purchase-state.test.ts apps/web/src/proxy-print.test.ts apps/web/src/navigation.test.ts apps/web/src/forge-navigation.test.ts apps/web/src/filters.test.ts apps/web/src/query-match.test.ts apps/web/src/uuid.test.ts apps/web/src/scan-tracker.test.ts apps/web/src/art-match.test.ts apps/web/src/format-guide.test.ts apps/web/src/straighten.test.ts apps/web/src/foil-mark.test.ts apps/web/src/scan-state.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/original-unit-tests.log"
+          node node_modules/vitest/vitest.mjs run apps/web/src/physical-library.test.ts apps/web/src/guide-markdown.test.ts apps/web/src/manual-play.test.ts apps/web/src/deck-rules.test.ts apps/web/src/guide-search.test.ts apps/web/src/card-layout.test.ts apps/web/src/purchase-state.test.ts apps/web/src/proxy-print.test.ts apps/web/src/navigation.test.ts apps/web/src/forge-navigation.test.ts apps/web/src/filters.test.ts apps/web/src/query-match.test.ts apps/web/src/uuid.test.ts apps/web/src/scan-tracker.test.ts apps/web/src/art-match.test.ts apps/web/src/format-guide.test.ts apps/web/src/wiki-guide.test.ts apps/web/src/straighten.test.ts apps/web/src/foil-mark.test.ts apps/web/src/scan-state.test.ts --config isolated-vitest.config.mjs 2>&1 | tee "$RUNNER_TEMP/vault-evidence/original-unit-tests.log"
       - name: Run expanded original backend regressions
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/kartotek-candidate/apps/vault
@@ -191,7 +192,7 @@ jobs:
           set -euo pipefail
           cp -R apps/vault/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs tests/wiki-formats.mjs tests/android-rules.mjs tests/android-speed.mjs tests/deck-bracket.mjs tests/collection-bar.mjs tests/trade-tabs.mjs tests/owned-copies.mjs tests/panel-covers.mjs tests/item-homes.mjs tests/cards-and-pictures.mjs tests/wiki-documents.mjs tests/android-documents.mjs tests/reopen-cards.mjs tests/phone-home.mjs apps/vault/
+          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs tests/wiki-formats.mjs tests/wiki-guides.mjs tests/android-rules.mjs tests/android-speed.mjs tests/deck-bracket.mjs tests/collection-bar.mjs tests/trade-tabs.mjs tests/owned-copies.mjs tests/panel-covers.mjs tests/item-homes.mjs tests/cards-and-pictures.mjs tests/wiki-documents.mjs tests/android-documents.mjs tests/reopen-cards.mjs tests/phone-home.mjs apps/vault/
           cd apps/vault
           node --import tsx catalog-integration.mjs
           node --import tsx hosted-forge.mjs
@@ -220,6 +221,7 @@ jobs:
           node --import tsx personal-settings.mjs
           node --import tsx wiki-rules.mjs
           node --import tsx wiki-formats.mjs
+          node --import tsx wiki-guides.mjs
           node --import tsx wiki-documents.mjs
           node --import tsx android-documents.mjs
           node --import tsx android-rules.mjs

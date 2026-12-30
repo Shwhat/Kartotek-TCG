@@ -1,5 +1,19 @@
 # Release notes
 
+## A Wiki for everyday use
+
+### Using Kartotek
+
+- The Wiki has a new section, **Using Kartotek**, with short pages for what you do from day to day: finding cards, scanning, decks, trades, proxies, purchases and more. It takes the place of the full guide that was in **My pages**. The full guide is still in Help, **About Kartotek TCG**.
+- **Search syntax** lists every search filter with examples. Open it with **Syntax help** beside the card search box, or **Search syntax help** in the Filters panel.
+- **Filing cards by number** explains how the Dewey Decimal System works, how the Library uses the same idea, and how to put your own cards in order. Open it with **How filing works** in the Library.
+- The Wiki's search box finds these pages too.
+
+### Commander and Brawl
+
+- **Commander** and **Brawl** are now separate sections under **Formats** in the Wiki.
+- The Commander brackets pages moved into the **Commander** section.
+
 ## Quicker scans and more room on the phone
 
 ### Quicker scans and fewer wrong foils
