@@ -194,6 +194,7 @@ try {
   await page.getByRole('button', { name: 'Expand all' }).click();
   await row('Seven card hands').waitFor();
   await page.getByRole('tree', { name: 'Formats' }).getByText('Modern', { exact: true }).waitFor();
+  await page.getByRole('tree', { name: 'Formats' }).getByText('The five brackets').waitFor();
   await shot(page, 'expanded');
 
   // a phone has the same buttons

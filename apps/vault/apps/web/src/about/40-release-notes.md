@@ -1,6 +1,20 @@
 # Release notes
 
-## Grid view, search and settings menus in the panels
+## Easier searching, panels and Wiki pages
+
+### Filters and search syntax fill each other in
+
+- Filling in a field in the Filters panel now shows its search term in **Advanced search** and in the search box at the top of card search. Type FDN in **Set code** and both show `set:fdn`.
+- Typing search terms in either one fills in the matching fields. Terms without a field stay as you typed them.
+- **Set code** also finds a set by its name when you type four letters or more, such as foundations.
+
+### Recently added cards
+
+- Card searches can show only the cards that were recently added to the card database. In the **Filters** panel, under **Show in search results**, turn on **Only recently added cards** and type how many **Days back** to look, from 1 to 365.
+- While it is on, **Added in the last 7 days** (or your number) shows beside the number of results. Its × shows every card again.
+- Cards that were already in Kartotek before this update do not count as recent. New cards count from the next card database update.
+
+### Grid view, search and settings menus in the panels
 
 - The Collections panel and the Decks panel can show a **Grid** of cover cards, a **List with covers** or a plain **List**. Each panel keeps its own choice.
 - Each panel's settings are now in a three-line menu in its upper right corner. The **Covers** button is gone; if it was on, the panel starts as a list with covers.
@@ -8,27 +22,13 @@
 - The Deck list panel has a find box and a three-line menu too. It can show card pictures in a grid or a list, and sort by name, mana value, price, rarity or color. The **All**, **Commander**, **Main**, **Sideboard** and **Maybeboard** buttons work as before.
 - The find box and the menu stay in place while a panel scrolls.
 
-## Recently added cards
-
-- Card searches can show only the cards that were recently added to the card database. In the **Filters** panel, under **Show in search results**, turn on **Only recently added cards** and type how many **Days back** to look, from 1 to 365.
-- While it is on, **Added in the last 7 days** (or your number) shows beside the number of results. Its × shows every card again.
-- Cards that were already in Kartotek before this update do not count as recent. New cards count from the next card database update.
-
-## Choose what shows around Library cards
+### Choose what shows around Library cards
 
 - **View**, **Card layout...** now also moves or hides the lines under Library pictures: the collection and set, the call number, where the copies are stored, and the linked decks.
 - To change only the Library, turn **Same layout everywhere** off and choose **Library**. The window opens on the section of the tab you are in.
 - Giving **Library locations** a place turns on **Show where cards are stored**.
 
-## Forge projects on your computer
-
-- A Forge project can now be saved as a file on the computer you are using, such as a Windows PC, or on the server as before. **Save** asks where the first time, and the arrow beside it saves to the other place.
-- **Open from this computer...** above the project list opens a project file. In an open project, it is **Open**, **File on this computer...**.
-- A project opened from a file is now a project of its own. It no longer replaces the project you had open.
-- Project files now also hold the project's saved designs, presets and settings.
-- In Chrome and Edge over https, **Save** changes the file you opened. Over plain http and in other browsers, each save downloads the project again.
-
-## Wiki pages with Edit, Save and history
+### Wiki pages with Edit, Save and history
 
 - Wiki and Notes pages now open for reading. Choose **Edit** to change a page, then **Save** or **Cancel**. Ctrl+S saves too.
 - Changes you have not saved are kept on the device when you open another page or close the program. The page and the list of pages show that they are there.
@@ -39,9 +39,7 @@
 - **Expand all** and **Collapse all** are above the list of pages.
 - **Recent** is at the bottom of the list, and the second **New page...** button beside My pages is gone.
 
-## A Wiki for everyday use
-
-### Using Kartotek
+### Everyday guides in the Wiki
 
 - The Wiki has a new section, **Using Kartotek**, with short pages for what you do from day to day: finding cards, scanning, decks, trades, proxies, purchases, notes and more. It takes the place of the full guide that was in **My pages**. The full guide is still in Help, **About Kartotek TCG**.
 - **Search syntax** lists every search filter with examples. Open it with **Syntax help** beside the card search box, or **Search syntax help** in the Filters panel.
@@ -53,11 +51,13 @@
 - **Commander** and **Brawl** are now separate sections under **Formats** in the Wiki.
 - The Commander brackets pages moved into the **Commander** section.
 
-## Filters and search syntax fill each other in
+### Forge projects on your computer
 
-- Filling in a field in the Filters panel now shows its search term in **Advanced search** and in the search box at the top of card search. Type FDN in **Set code** and both show `set:fdn`.
-- Typing search terms in either one fills in the matching fields. Terms without a field stay as you typed them.
-- **Set code** also finds a set by its name when you type four letters or more, such as foundations.
+- A Forge project can now be saved as a file on the computer you are using, such as a Windows PC, or on the server as before. **Save** asks where the first time, and the arrow beside it saves to the other place.
+- **Open from this computer...** above the project list opens a project file. In an open project, it is **Open**, **File on this computer...**.
+- A project opened from a file is now a project of its own. It no longer replaces the project you had open.
+- Project files now also hold the project's saved designs, presets and settings.
+- In Chrome and Edge over https, **Save** changes the file you opened. Over plain http and in other browsers, each save downloads the project again.
 
 ## Quicker scans and more room on the phone
 

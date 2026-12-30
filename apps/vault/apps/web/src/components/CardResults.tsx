@@ -60,9 +60,9 @@ export function ResultCount({ search }: { search: CardSearch }) {
   const label = `Added in the last ${recentDays === 1 ? "day" : `${recentDays} days`}`;
   return (
     <>
-      {recentOnly && !store.searchVisibilityBypass && <span className="chip">{label}<button type="button" aria-label={`Remove filter ${label}`}
-        title="Show all cards" onClick={() => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, recentOnly: false } })}>×</button></span>}
-      {" "}{countLine(search)}
+      {recentOnly && !store.searchVisibilityBypass && <><span className="chip">{label}<button type="button" aria-label={`Remove filter ${label}`}
+        title="Show all cards" onClick={() => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, recentOnly: false } })}>×</button></span>{" "}</>}
+      {countLine(search)}
     </>
   );
 }

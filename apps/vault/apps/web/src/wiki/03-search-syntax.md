@@ -17,6 +17,8 @@ A filter is a word, a sign and a value, with no spaces between them: `t:dragon`,
 
 Words without a filter look in the name, the type and the rules text.
 
+The fields in the **Filters** panel and the search box fill each other in. Type FDN in **Set code** and the search box shows `set:fdn`, so filling in fields is an easy way to learn the syntax.
+
 ## Searches to try
 
 | To find | Type |
