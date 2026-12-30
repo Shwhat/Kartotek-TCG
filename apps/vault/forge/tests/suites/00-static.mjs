@@ -31,7 +31,7 @@ export const tests = {
   },
   'app starts with the settings tabs, panels and a built label': async t => {
     await t.open();
-    t.eq(await t.eval(() => [...document.querySelectorAll('[data-property-tab]')].map(x => x.textContent)), ['Housing', 'Drawers', 'Labels', 'Dividers', 'Drawings']);
+    t.eq(await t.eval(() => [...document.querySelectorAll('[data-property-tab]')].map(x => x.textContent)), ['Housing', 'Drawers', 'Labels', 'Dividers', 'Wood cabinet', 'Drawings']);
     t.ok(await t.eval(() => !document.querySelector('#toolbar')), 'no ribbon');
     t.ok(await t.eval(() => MODEL.parts.length && MESHES.length), 'parts built');
     t.ok(await t.eval(() => LIB.fonts.length === 33), 'fonts');

@@ -81,6 +81,7 @@ window.addEventListener('message', async function connect(event) {
       }
       return;
     }
+    if (data.mouse) { if (verified) receiveMouse(data.mouse); return; }
     try {
       if (data.action === 'hello') {
         verified = true;
@@ -138,6 +139,7 @@ window.addEventListener('message', async function connect(event) {
         // The asynchronous preview supplies this same default. Capture it
         // before the baseline so the first render cannot dirty a new project.
         if (!PREFS.workView) PREFS.workView = workViewKind();
+        openMouse(message => port.postMessage({mouse:message}));
         previous = snapshot();
         publish();
         timer = setInterval(check,500);
@@ -157,8 +159,11 @@ window.addEventListener('message', async function connect(event) {
         check();
         return;
       } else if (data.action === 'appendStorageText') {
-        if (!['label','divider'].includes(data.kind) || PROJECT.active !== data.kind ||
+        if (!['label','divider'].includes(data.kind) ||
             typeof data.text !== 'string' || !data.text.trim() || data.text.length > 2048) throw Error();
+        // Show the design that gets the text, or the new row is added out of sight.
+        switchDesign(data.kind);
+        if (workViewKind() !== data.kind) setWorkView(data.kind);
         const item = textItem('custom',L.text.slot);
         item.lines[0].text = data.text;
         commit(() => {
@@ -167,6 +172,13 @@ window.addEventListener('message', async function connect(event) {
           L.arr.name = 'Custom';
         });
         if (!L.arr.rows.some(r=>r.items.includes(item))) throw Error();
+        check();
+      } else if (data.action === 'addLabels') {
+        const text = value => typeof value === 'string' && value.length <= 512;
+        if (!['label','divider'].includes(data.kind) || !Array.isArray(data.items) || !data.items.length || data.items.length > 60 ||
+            !data.items.every(item => item && text(item.name) && item.name.trim() && Array.isArray(item.lines) && item.lines.length <= 4 && item.lines.every(text))) throw Error();
+        createLabelsFromText(data.kind,data.items);
+        if (workViewKind() !== data.kind) setWorkView(data.kind);
         check();
       } else if (data.action === 'storageExport') {
         if (!['label','divider'].includes(PROJECT.active) || !['stl','3mf'].includes(data.format)) throw Error();

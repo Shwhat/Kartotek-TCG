@@ -117,6 +117,8 @@ export function initializeDatabase(database: DatabaseSync): void {
   initializeLibrary(database);
   // MTGJSON data (0.21.0): store prices, card details, boosters
   initializeMtgjson(database);
+  // custom cards linked before links carried legality get it the first time this version starts
+  syncLinkedLegalities(database);
 }
 
 /** Collections, set data, ownership and sharing (0.2.0). Also moves pre-0.2.0 data into the new tables. */
@@ -808,4 +810,38 @@ export function cardInsertStatement(database: DatabaseSync) {
       released_at = excluded.released_at,
       artist = excluded.artist
   `);
+}
+
+/**
+ * The legalities of a real card, or null when the card database has none. The printing legal in the most formats
+ * speaks for the card, because gold-bordered and oversized printings are listed as not legal anywhere.
+ */
+export function officialLegalities(database: DatabaseSync, oracleId: string): string | null {
+  const row = database.prepare(
+    `SELECT legalities FROM cards WHERE oracle_id = ? AND custom = 0 AND legalities != '{}'
+     ORDER BY removed, (SELECT COUNT(*) FROM json_each(cards.legalities) WHERE value != 'not_legal') DESC, released_at DESC LIMIT 1`,
+  ).get(oracleId);
+  return row ? String(row.legalities) : null;
+}
+
+/**
+ * Gives every custom card marked as a printing of a real card the legalities of that card. Rulings need no copy: they
+ * are read by the oracle id the two share. A linked card whose original is missing keeps the legalities it had.
+ */
+export function syncLinkedLegalities(database: DatabaseSync): void {
+  const update = database.prepare("UPDATE cards SET legalities = ? WHERE id = ?");
+  let changed = false;
+  for (const card of database.prepare(
+    "SELECT c.id, c.oracle_id, c.legalities FROM custom_cards cc JOIN cards c ON c.id = cc.id WHERE c.oracle_id NOT LIKE 'custom-oracle-%'",
+  ).all()) {
+    const legalities = officialLegalities(database, String(card.oracle_id));
+    if (legalities === null || legalities === card.legalities) continue;
+    update.run(legalities, String(card.id));
+    changed = true;
+  }
+  // phones download the card list again
+  if (changed) {
+    database.prepare("INSERT INTO catalog_metadata (key, value) VALUES ('custom_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .run(new Date().toISOString());
+  }
 }

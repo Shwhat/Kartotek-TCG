@@ -210,6 +210,7 @@ function fontsDlg() {
 
 // ---------- export ----------
 function exportDlg() {
+  if (workViewKind()==='wood') { exportWood().catch(e=>{console.error(e);flash('Export failed: '+e.message);}); return; }
   const drawer=L.kind==='drawers';
   const scopes=drawer ? [['all','Entire system'],['separate','Separate files for all pieces'],...(MODEL&&MODEL.kind==='drawers'?drawerExportGroups(MODEL).map(g=>[g.key,g.name]):[])] : [];
   dialog('Export', [['fmt', 'Format', PREFS.exportFmt, 'select', EXPORT_FORMATS], ...(drawer?[['scope','Parts','all','select',scopes]]:[]), ['bed', 'Printer bed (3MF placement)', PREFS.bed, 'select', BEDS.map(b => [b.id, b.name])], ['transparent', 'Transparent background', false, 'check'], ['colors', 'Include filament colors in the Bambu 3MF', PREFS.colors3mf !== false, 'check'], ['pattern', 'File name', PREFS.namePattern, 'text']], v => {
@@ -314,7 +315,8 @@ function deleteLabelDlg(id = labelId) {
 // Batch export: what to build (the open item, a saved label or a divider shape), and a checklist with tabs for
 // sets, basic lands and watermarks; picks on every tab export together
 function batchBuildOpts() {
-  return [['open', L.kind === 'divider' ? 'The open divider' : 'The open label']]
+  const all = kind => PROJECT ? [['p:' + kind, `Every ${kind} in this project (${designList(kind).length})`]] : [];
+  return [['open', L.kind === 'divider' ? 'The open divider' : 'The open label'], ...all('label'), ...all('divider')]
     .concat(SAVED.labels.filter(x => x.label && (!x.label.kind || ['label', 'divider'].includes(x.label.kind))).sort((a, b) => natCmp(a.name, b.name)).map(x => ['l:' + x.id, 'Saved label: ' + x.name]))
     .concat(DIVIDER_SHAPES.concat((SAVED.presets && SAVED.presets.dividers) || []).map(d => ['d:' + d.id, 'Divider: ' + d.name]));
 }
@@ -367,7 +369,6 @@ function batchChecklist(chosen) {
   return { html, wire, keys: () => [...$$('#bxlist input:checked')].map(x => x.value) };
 }
 function batchDlg() {
-  if (!LIB.sets.length) { flash('The set list is not available yet'); return; }
   const shown = filteredSets().filter(s => s.src !== 'none');
   const has = n => LIB.watermarks.includes(n);
   const lands = LANDS.filter(l => has(l.id)), wms = LIB.watermarks.filter(n => !LANDS.some(l => l.id === n)).sort(natCmp);
@@ -387,15 +388,16 @@ function batchDlg() {
     ['plates', 'Plates in the project', PREFS.batchPlates || 'packed', 'select', [['packed', 'Packed onto the printer bed'], ['plates', 'One plate per item']]],
     ['fmt', 'Format of the files', PREFS.batchFmt || 'stl', 'select', fmts], ['bed', 'Printer bed', PREFS.bed, 'select', BEDS.map(b => [b.id, b.name])]], v => {
     const keys = [...$$('#bxlist input:checked')].map(x => x.value);
-    if (!keys.length) { alert('Choose at least one set, land or watermark.'); return false; }
+    if (!keys.length && !v.build.startsWith('p:')) { alert('Choose at least one set, land or watermark.'); return false; }
     PREFS.batchBuild = v.build; PREFS.batchMode = v.mode; PREFS.batchPlates = v.plates; PREFS.batchFmt = v.fmt; PREFS.bed = v.bed; PREFS.batchTab = $('#bxtabs .on').dataset.bxtab; savePrefs();
     const st = $('#st-msg');
     batchExport(keys, { build: v.build, mode: v.mode, plates: v.plates, fmt: v.fmt }, (i, n, s) => { if (st) st.textContent = s ? `Building ${i + 1} of ${n}: ${s}` : ''; }).catch(e => { console.error(e); flash('Export failed: ' + e.message); });
-  }, 'Export', `<div class="prow"><label>Choose</label><div class="seg" id="bxtabs">${[['sets', 'Sets'], ['lands', 'Basic lands'], ['wm', 'Watermarks']].map(([k, n]) => `<button type="button" data-bxtab="${k}" class="${k === tab ? 'on' : ''}">${n} <span data-bxn="${k}"></span></button>`).join('')}</div></div>
+  }, 'Export', `<div id="bxsets"><div class="prow"><label>Choose</label><div class="seg" id="bxtabs">${[['sets', 'Sets'], ['lands', 'Basic lands'], ['wm', 'Watermarks']].map(([k, n]) => `<button type="button" data-bxtab="${k}" class="${k === tab ? 'on' : ''}">${n} <span data-bxn="${k}"></span></button>`).join('')}</div></div>
     <div class="prow"><label for="bxq">Filter</label><input id="bxq" placeholder="Filter by name or code"></div>
     <div class="btnrow"><button type="button" class="btn small" data-bx="all">Choose all shown</button><button type="button" class="btn small" data-bx="none">Choose none</button><span class="note" id="bxcount" style="margin:0"></span></div>
     <div class="bxlist" id="bxlist">${Object.entries(groups).map(([k, h]) => `<div data-bxg="${k}" class="${k === tab ? '' : 'hidden'}">${h || `<div class="note" style="margin:4px 6px">${empty[k]}</div>`}</div>`).join('')}</div>
-    <div class="note">Each item gets a copy of what Build names, with that set's symbol and text, or the land's or watermark's symbol and name; size, layout, depth and colors stay the same. A divider shape used with an open label gets the Divider band layout with the label's colors, depth and text settings. The Sets tab shows the sets of the Sets panel filter. Standard 3MF does not include slicer profiles. Slicers may lose names or filament assignments, split assemblies or move raised parts onto the bed; check alignment, including height. Multiple beds are laid out in the model, not saved as slicer plates. Bambu projects with colors include PLA filament types.</div>`);
+    <div class="note">Each item gets a copy of what Build names, with that set's symbol and text, or the land's or watermark's symbol and name; size, layout, depth and colors stay the same. A divider shape used with an open label gets the Divider band layout with the label's colors, depth and text settings. The Sets tab shows the sets of the Sets panel filter.</div></div>
+    <div class="note">Standard 3MF does not include slicer profiles. Slicers may lose names or filament assignments, split assemblies or move raised parts onto the bed; check alignment, including height. Multiple beds are laid out in the model, not saved as slicer plates. Bambu projects with colors include PLA filament types.</div>`);
   $('#dlg').style.width = '620px';
   const cur = () => $('#bxlist [data-bxg]:not(.hidden)');
   const count = () => {
@@ -403,9 +405,11 @@ function batchDlg() {
     $$('#bxtabs [data-bxn]').forEach(x => { const n = $$(`#bxlist [data-bxg="${x.dataset.bxn}"] input:checked`).length; x.textContent = n ? `(${n})` : ''; });
   };
   const filter = () => { const q = $('#bxq').value.trim().toLowerCase(); $$('#bxlist label').forEach(l => l.classList.toggle('hidden', !!q && !l.dataset.q.includes(q))); };
-  count();
+  // every label or divider of the project is exported as it is, without a choice of sets
+  const own = () => $('#bxsets').classList.toggle('hidden', $('#f_build').value.startsWith('p:'));
+  count(); own();
   $('#dlgbody').oninput = e => { if (e.target.id === 'bxq') filter(); };
-  $('#dlgbody').onchange = count;
+  $('#dlgbody').onchange = () => { count(); own(); };
   $('#dlgbody').onclick = e => {
     const t = e.target.closest('[data-bxtab]');
     if (t) { $$('#bxtabs button').forEach(b => b.classList.toggle('on', b === t)); $$('#bxlist [data-bxg]').forEach(g => g.classList.toggle('hidden', g.dataset.bxg !== t.dataset.bxtab)); return; }

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { insertBackupCard, insertCustomCard, insertCustomSet, parseBackup } from "./backup.js";
+import { officialLegalities, syncLinkedLegalities } from "./database.js";
 import { FORMATS } from "./decks.js";
 import { addToArtLibrary } from "./extras.js";
 import { cleanSvg, SVG_HEADERS } from "./svg.js";
@@ -181,6 +182,11 @@ function writeCardRow(database: DatabaseSync, id: string, oracleId: string, inpu
   const colors = input.colors ?? colorsIn(input.front.manaCost, known);
   const identity = input.colorIdentity ?? colorsIn(allText, known);
   const image = `/api/custom/cards/${id}/picture?v=${version}`;
+  // a printing of a real card has that card's legality, and keeps the last known one while the real card is missing
+  const linked = !oracleId.startsWith("custom-oracle-");
+  const legalities = (linked ? officialLegalities(database, oracleId)
+    ?? (database.prepare("SELECT legalities FROM cards WHERE id = ? AND oracle_id = ?").get(id, oracleId)?.legalities as string | undefined) : null)
+    ?? JSON.stringify(input.legalities);
   database.prepare(
     `INSERT INTO cards (id, oracle_id, name, mana_cost, mana_value, type_line, oracle_text, colors, color_identity, legalities, set_code, set_name,
        collector_number, rarity, image_url, released_at, artist, custom, added_on)
@@ -190,7 +196,7 @@ function writeCardRow(database: DatabaseSync, id: string, oracleId: string, inpu
        set_code = excluded.set_code, set_name = excluded.set_name, collector_number = excluded.collector_number, rarity = excluded.rarity,
        image_url = excluded.image_url, released_at = excluded.released_at, artist = excluded.artist, custom = 1`,
   ).run(id, oracleId, name, manaCost || null, manaValueOf(input.front.manaCost, known), typeLine, oracle || null, colors.join(""), identity.join(""),
-    JSON.stringify(input.legalities), input.setCode, String(set?.name ?? input.setCode.toUpperCase()), input.collectorNumber, input.rarity, image,
+    legalities, input.setCode, String(set?.name ?? input.setCode.toUpperCase()), input.collectorNumber, input.rarity, image,
     (set?.released_at as string | null) ?? null, input.artist || null);
   database.prepare("UPDATE cards SET finishes = ?, promo = 0, variation = 0 WHERE id = ?").run(input.finishes.join(","), id);
   database.prepare("UPDATE cards SET price_usd = ?, price_usd_foil = ?, price_usd_etched = NULL, price_eur = ?, price_eur_foil = ?, flavor_name = NULL WHERE id = ?")
@@ -284,20 +290,24 @@ export function importCustomSets(database: DatabaseSync, source: string, userId:
     return { report, cards: missing.filter((card) => !numbered(card)) };
   };
   if (!picks) return backup.customSets.map((set) => plan(set, set.code).report);
-  return transaction(database, () => backup.customSets.filter((set) => picks.has(set.code)).map((set) => {
-    const target = picks.get(set.code)!;
-    const { report, cards } = plan(set, target);
-    if (report.status === "taken") throw new Error(`The set code ${target.toUpperCase()} is already used by ${report.takenBy}`);
-    if (report.status === "new") insertCustomSet(database, { ...set, code: target }, userId);
-    for (const card of cards) {
-      insertBackupCard(database, { ...rows.get(card.id)!, set_code: target, set_name: set.name, image_url: `/api/custom/cards/${card.id}/picture?v=1` });
-      insertCustomCard(database, card, userId);
-      const name = String(rows.get(card.id)!.name).split(" // ")[0]!;
-      if (card.art && card.art_type) addToArtLibrary(database, userId, name, { bytes: new Uint8Array(Buffer.from(card.art, "base64")), type: card.art_type });
-      if (card.back_art && card.back_art_type) addToArtLibrary(database, userId, `${name} (back)`, { bytes: new Uint8Array(Buffer.from(card.back_art, "base64")), type: card.back_art_type });
-    }
-    return report;
-  }));
+  return transaction(database, () => {
+    const reports = backup.customSets.filter((set) => picks.has(set.code)).map((set) => {
+      const target = picks.get(set.code)!;
+      const { report, cards } = plan(set, target);
+      if (report.status === "taken") throw new Error(`The set code ${target.toUpperCase()} is already used by ${report.takenBy}`);
+      if (report.status === "new") insertCustomSet(database, { ...set, code: target }, userId);
+      for (const card of cards) {
+        insertBackupCard(database, { ...rows.get(card.id)!, set_code: target, set_name: set.name, image_url: `/api/custom/cards/${card.id}/picture?v=1` });
+        insertCustomCard(database, card, userId);
+        const name = String(rows.get(card.id)!.name).split(" // ")[0]!;
+        if (card.art && card.art_type) addToArtLibrary(database, userId, name, { bytes: new Uint8Array(Buffer.from(card.art, "base64")), type: card.art_type });
+        if (card.back_art && card.back_art_type) addToArtLibrary(database, userId, `${name} (back)`, { bytes: new Uint8Array(Buffer.from(card.back_art, "base64")), type: card.back_art_type });
+      }
+      return report;
+    });
+    syncLinkedLegalities(database);
+    return reports;
+  });
 }
 
 export function registerCustomRoutes(app: FastifyInstance, database: DatabaseSync) {
@@ -481,6 +491,13 @@ export function registerCustomRoutes(app: FastifyInstance, database: DatabaseSyn
       backArtUrl: Number(row.has_back_art) === 1 ? `/api/custom/cards/${String(row.id)}/art?face=back&v=${Number(row.version)}` : null,
       use: customCardUse(database, String(row.id), userOf(request)),
     };
+  });
+
+  /** The legality a custom card gets from the real card it is linked to, for the card maker. */
+  app.get<{ Params: { cardId: string } }>("/api/custom/linked/:cardId", async (request, reply) => {
+    const card = database.prepare("SELECT oracle_id FROM cards WHERE id = ?").get(request.params.cardId);
+    if (!card) return reply.code(404).send({ error: "Card printing not found" });
+    return { legalities: officialLegalities(database, String(card.oracle_id)) };
   });
 
   /** Reads the card data, design and pictures of a save. Returns an error message or the parts. */

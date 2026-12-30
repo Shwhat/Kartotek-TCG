@@ -10,6 +10,15 @@
 4. Choose **Export**, then **Export...**, and open the file in your slicer.
 5. Choose **Save** to keep the project.
 
+## Label your drawers
+
+1. Open **Library** and choose **Print labels**.
+2. Under **One label for each**, choose how your cards are sorted, such as **Class** or **Set**.
+3. Under **Made for** and **Cards stand**, choose how the cards sit in the drawer.
+4. For pictures, choose one under **Picture**, or press **Add picture** beside a label.
+5. Choose **Export PDF** to print on paper. Print at 100%, not fit to page, then cut along the lines.
+6. Or choose **3D print in Forge...** to make dividers or drawer front labels.
+
 ## Make other things
 
 | To make | Choose |

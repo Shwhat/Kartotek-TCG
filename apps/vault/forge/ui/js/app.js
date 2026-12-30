@@ -33,14 +33,16 @@ function renderStatus() {
   } else {
     $('#st-size').textContent = `${r2(num(L.size.w))} x ${r2(num(L.size.h))} mm, ${L.kind==='label' ? r2(num(L.size.t)) : MODEL ? r2(MODEL.height) : r2(num(L.size.t))} mm tall`;
   }
-  const st = MESHES.length ? meshStats(MESHES) : null;
-  $('#st-parts').textContent = building ? 'Building...' : st ? `${MESHES.length} parts, ${st.tris.toLocaleString()} triangles` : '';
-  const n = (MODEL ? MODEL.warnings.length : 0) + (BUILD_ERR ? 1 : 0);
+  const wood = VIEW_MODEL?.kind === 'wood' ? VIEW_MODEL.built.dims : null;
+  if (wood) $('#st-size').textContent = `Wood cabinet, ${wood.drawers} drawers, ${r2(wood.width)} x ${r2(wood.height)} x ${r2(wood.D)} mm${wood.cubes > 1 ? ' in each cube' : ''}`;
+  const st = wood ? meshStats(VIEW_MESHES) : MESHES.length ? meshStats(MESHES) : null;
+  $('#st-parts').textContent = building ? 'Building...' : st ? `${wood ? VIEW_MODEL.built.boards.length : MESHES.length} parts, ${st.tris.toLocaleString()} triangles` : '';
+  const n = (wood ? VIEW_MODEL.warnings.length : MODEL ? MODEL.warnings.length : 0) + (BUILD_ERR ? 1 : 0);
   $('#st-warn').textContent = n ? `${n} warning${n > 1 ? 's' : ''}` : '';
   $('#st-lib').textContent = LIB.ready ? `${LIB.sets.length} sets` : '';
   const viewed=VIEW_DOC||L, t = (VIEW_MODEL && VIEW_MODEL.info) || {};
   $('#whname').textContent = labelTitle(viewed);
-  $('#whsub').textContent = viewed.kind === 'drawers' ? 'Configurable card storage' :
+  $('#whsub').textContent = wood ? 'Wood cabinet' : viewed.kind === 'drawers' ? 'Configurable card storage' :
     [viewed.set ? `${viewed.set.code}, ${viewed.set.date || ''}` : '', viewed.arr.name, t.text ? `text ${t.text.size} mm` : '', t.symbol ? `symbol ${t.symbol.w} x ${t.symbol.h} mm` : '', t.mana ? `${t.mana} mana` : ''].filter(Boolean).join('  |  ');
   renderWarnings();
 }

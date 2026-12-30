@@ -176,6 +176,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Choose each line's printing, count and faces (front, back or both for two-faced cards).
 - Set the paper (Letter, A4, Legal or custom), margins, card size, scale, gap, bleed, cutting guides and background, with a live page preview.
 - Export a PDF at 300 DPI, pictures for MakePlayingCards with bleed, and a card list for MPC Autofill with custom cards as pictures.
+- Print drawer labels: label cards taller than the cards, for each class, set, color, type, location or other group, on paper or as 3D printed dividers and front labels.
 - After exporting, add the printed cards as proxies to a collection or deck.
 - Make custom cards in the card maker: every card field, mana symbol buttons, ManaWorks Vault's own frames in six styles and every color, hybrid, gold, artifact, colorless, land and vehicle, with a frame picker, an automatic legendary crown and power and toughness box, creature, planeswalker, saga, token, split and double-faced cards, open-licensed card fonts, uploaded art or a card's art with move and zoom, and PNG export.
 - Save custom cards to the card database for every account, in custom sets with their own codes, names, release dates and symbols, with colors, color identity, finishes, prices, legality and tokens, found with `is:custom`.
@@ -335,6 +336,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Select separate drawer and housing filament colors, including in color-capable exports. Preview cards show a plain Generic back.
 - Preview the assembly without resetting the camera on edits. Export a one-piece housing, closed back down, with named drawers and divider parts through the common Export dialog.
 - Set printer width, depth, height and plate margin. **Warn me** lists oversized parts on all three axes. **Split them** divides supported oversized tray and housing solids into closed pieces, verifies each piece fits, and gives flat-face adhesive assembly guidance. It refuses cuts through a tray's usable cavity and refuses to split housings with screw joints, dowels or magnets, labels, handles and holders.
+- Make the drawers as a wooden card file cabinet instead: any number of drawers up to 120, or sized for a KALLAX cube, with a PDF plan and DXF and SVG files for a laser cutter or CNC router.
 
 ### Forge: Views
 

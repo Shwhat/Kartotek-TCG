@@ -5,6 +5,8 @@ const setP = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce(
 const stepFor = path => /^arr\.symPct$/.test(path) ? 1 : path === 'text.spacing' ? 0.05 : 0.1;
 function propertyLimits(path) {
   const d=L.kind==='drawers'?L.drawers:PROJECT?.tabs.drawers?.doc.drawers;
+  const wood=path.startsWith('drawers.wood.') && WOOD_LIMITS[path.split('.')[2]];
+  if(wood) return `${wood[1]} to ${wood[2]}`;
   const limits={
     'size.w':'At least 5 mm','size.h':'At least 5 mm','size.t':'At least 0.2 mm',
     'text.size':'At least 0.5 mm','text.min':'At least 0.5 mm','text.spacing':'0.7 to 3',
@@ -104,12 +106,12 @@ function pSel(label, path, opts, type = 'str', after = '', doc = L) {
 const slotSel = (label, path) => pSel(label, path, slotOpts(), 'int', `<span class="sw" style="background:${slotColor(getP(L, path))}"></span>`);
 // The panel has a tab for each thing being designed. A tab lists its sections with their current values, and one
 // section is open at a time. Every section of the tab is in the page, so a redraw keeps the field in use.
-const PROPERTY_TABS = [['assembly','Housing'],['drawers','Drawers'],['label','Labels'],['divider','Dividers'],['drawings','Drawings']];
+const PROPERTY_TABS = [['assembly','Housing'],['drawers','Drawers'],['label','Labels'],['divider','Dividers'],['wood','Wood cabinet'],['drawings','Drawings']];
 // Which tab and section are open is interface state and never changes a design.
 const PROPERTY = { drawerTab:'drawers', drawings:null, open:{}, query:'' };
 // until a tab or view is chosen, the Drawings view opens with its own tab
 const propertyTab = () => (PROPERTY.drawings ?? PREFS.view==='drawings') ? 'drawings' : L.kind === 'drawers' ? PROPERTY.drawerTab : L.kind;
-const tabKind = tab => tab === 'assembly' ? 'drawers' : tab;
+const tabKind = tab => tab === 'assembly' || tab === 'wood' ? 'drawers' : tab;
 // opened and closed groups inside a section, and in Preview options, stay that way when they are redrawn
 const PROPERTY_DETAIL_OPEN = new Map();
 function rememberPropertyDetails(el) {
@@ -127,7 +129,7 @@ function syncPropertyTree(el) {
     if(PROPERTY_DETAIL_OPEN.has(key)) detail.open=PROPERTY_DETAIL_OPEN.get(key);
   }
 }
-const propertySections = tab => tab === 'assembly' ? housingSections() : tab === 'drawers' ? drawerSections() : tab === 'divider' ? dividerSections() : labelSections();
+const propertySections = tab => tab === 'assembly' ? housingSections() : tab === 'drawers' ? drawerSections() : tab === 'divider' ? dividerSections() : tab === 'wood' ? woodSections() : labelSections();
 // the sections of a tab whose design is not the open one, for the search
 function sectionsOf(tab) {
   const open = L;
@@ -168,7 +170,20 @@ function propertyResults() {
   if(!found.length) return '<p class="note">No setting matches. Settings of a feature that is off appear after you turn it on.</p>';
   return `<p class="note">${found.length} setting${found.length===1?'':'s'}</p>`+found.map(f=>`<button type="button" class="srow2" data-open-tab="${f.tab}" data-open-section="${f.section}" data-open-path="${esc(f.path)}"><b>${esc(f.name)}</b><span>${esc(f.where)}</span></button>`).join('');
 }
+// The tabs and the search field stay in view while the panel scrolls, unless they would fill most of a low panel.
+const headSize=new ResizeObserver(fitPropertyHead);
+function fitPropertyHead() {
+  const head=propsEl.querySelector('.phead'); if(!head) return;
+  const pinned=head.offsetHeight<propsEl.clientHeight*0.4;
+  head.classList.toggle('loose',!pinned);
+  propsEl.style.scrollPaddingTop=(pinned?head.offsetHeight+4:4)+'px';
+}
 function propertyPanel(el) {
+  propertyPanelHTML(el);
+  headSize.disconnect(); headSize.observe(el); headSize.observe(el.querySelector('.phead'));
+  fitPropertyHead();
+}
+function propertyPanelHTML(el) {
   const tab=propertyTab(), query=PROPERTY.query.trim();
   const head=`<div class="phead"><div class="ptabs" role="group" aria-label="What to edit">${PROPERTY_TABS.map(([key,name])=>`<button type="button" data-property-tab="${key}" aria-pressed="${key===tab}">${name}</button>`).join('')}</div>
     <input class="search" id="prop-search" type="search" placeholder="Find a setting" aria-label="Find a setting" value="${esc(PROPERTY.query)}"></div><div id="propwarn"></div>`;
@@ -195,8 +210,8 @@ function openProperties(tab, section = '', { path = '', keepView = false } = {})
     PROPERTY.open[tab]=section;
     if(kind==='drawers') PROPERTY.drawerTab=tab;
     if(!keepView && PREFS.view!=='drawings') {
-      const view=workViewKind(), shown=kind==='drawers'?['assembly','drawers'].includes(view):view===kind;
-      if(!shown) setWorkView(kind==='drawers'?'assembly':kind);
+      const view=workViewKind(), shown=tab==='wood'?view==='wood':kind==='drawers'?['assembly','drawers'].includes(view):view===kind;
+      if(!shown) setWorkView(tab==='wood'?'wood':kind==='drawers'?'assembly':kind);
     }
   }
   if(changed) switchDesign(kind); else renderProps();
@@ -212,6 +227,7 @@ function partSettings(key) {
   if(!VIEW_MODEL || !VIEW_DOC) return null;
   const inLabel=k=>/^base/.test(k)?'size':/^symbol/.test(k)?'symbol':/^text/.test(k)?'text':'layout';
   if(VIEW_DOC.kind!=='drawers') return {tab:VIEW_DOC.kind,section:inLabel(key)};
+  if(key.startsWith('wood-')) return {tab:'wood',section:/rod|knob|clip/.test(key)?'rod':/front|holder|pull/.test(key)?'front':/drawer|small|cards/.test(key)?'drawers':'layout'};
   if(['preview-magnets','preview-cavities'].includes(key)) return {tab:'drawers',section:'magnets'};
   if(PREVIEW_LAYERS.includes(key)) return {tab:'drawers',section:'fit'};
   let m=key.match(/^label-(\d+)-(.+)$/);
@@ -307,7 +323,7 @@ function dividerSections() {
 }
 function renderWarnings() {
   const w = $('#propwarn'); if (!w) return;
-  const list = (MODEL ? MODEL.warnings : []).concat(BUILD_ERR ? [BUILD_ERR] : []);
+  const list = (VIEW_MODEL?.kind === 'wood' ? VIEW_MODEL.warnings : MODEL ? MODEL.warnings : []).concat(BUILD_ERR ? [BUILD_ERR] : []);
   w.innerHTML = list.map(m => `<div class="warnbox">${esc(m)}</div>`).join('');
   const assembly=$('#drawerassembly');
   if(assembly)assembly.textContent=MODEL&&MODEL.info&&MODEL.info.assembly?MODEL.info.assembly:'';
@@ -390,6 +406,7 @@ function propertyChange(e) {
     draw3D();
     return;
   }
+  if (p?.startsWith('drawers.wood.')) { changeWoodSetting(t); return; }
   if (L.kind === 'drawers' || p?.startsWith('drawers.')) {
     const previous = L.kind === 'drawers' ? L.drawers : projectDesign('drawers').drawers;
     const candidate = clone(previous);

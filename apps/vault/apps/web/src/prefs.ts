@@ -3,6 +3,7 @@ import { type CardLayoutPrefs, defaultCardLayout, readCardLayout, readPricesOnPi
 import { request, APP_VERSION } from "./api";
 import { isApp } from "./android/platform";
 import { DEFAULT_WORKSPACE, FORGE_WORKSPACE, isOpen, openPanel, PRESETS, type Layout, readLayout, type Workspace } from "./dock";
+import { DEFAULT_LABELS, type LabelSettings, readLabels } from "./label-cards";
 import { DEFAULT_SHEET, PRINT_SORTS, type PrintSort, readSheet, type SheetSettings } from "./proxy-print";
 import { type ListGroup, type ListScope, type ListSort, readGroup, readSort } from "./list-groups";
 import { type CollectionLayout, type CollectionSort, type Currency, type DeckGroup, type DeckSort, type DeckView, type GridSize, SEARCH_SORTS, type SearchSort, type SortScope, type SwitchSort, type Zone } from "./types";
@@ -138,7 +139,9 @@ export type Prefs = {
   printSize: GridSize;
   /** Proxies: the sheet settings for printing, and the tab shown (Print or Card maker). */
   proxySheet: SheetSettings;
-  proxyTab: "print" | "maker" | "sets";
+  proxyTab: "print" | "labels" | "maker" | "sets";
+  /** Label cards: how they are sorted, their size and their sheet. */
+  labelCards: LabelSettings;
   /** The printing chooser's layout and card size (0.19.0), its own setting. */
   chooserLayout: CollectionLayout;
   chooserSize: GridSize;
@@ -164,7 +167,7 @@ export function defaultPrefs(): Prefs {
     listGroups: { collection: "none", search: "none", print: "none" }, listFolds: [],
     scanVibrate: true, scanFoil: false, scanCamera: "environment", scanQuick: false, scanSounds: true, scanSets: [], scanIgnorePromos: false,
     scanProxy: false, scanCondition: "NM", scanLanguage: "en", scanShowTotal: false, scanShowOwned: false, pricesOnPictures: true, printSort: "added", printLayout: "list", printSize: "m",
-    proxySheet: DEFAULT_SHEET, proxyTab: "print", cardLayout: defaultCardLayout(), chooserLayout: "grid", chooserSize: "m", tieLayout: "list", tieSize: "m", appVersion: APP_VERSION,
+    proxySheet: DEFAULT_SHEET, proxyTab: "print", labelCards: DEFAULT_LABELS, cardLayout: defaultCardLayout(), chooserLayout: "grid", chooserSize: "m", tieLayout: "list", tieSize: "m", appVersion: APP_VERSION,
   };
 }
 
@@ -243,7 +246,8 @@ export function mergePrefs(saved: unknown): Prefs {
     scanSets: Array.isArray(value.scanSets) ? value.scanSets.filter((code): code is string => typeof code === "string" && /^[a-z0-9]{2,8}$/.test(code)).slice(0, 50) : [],
     scanIgnorePromos: value.scanIgnorePromos === true,
     proxySheet: readSheet(value.proxySheet),
-    proxyTab: value.proxyTab === "maker" || value.proxyTab === "sets" ? value.proxyTab : "print",
+    labelCards: readLabels(value.labelCards),
+    proxyTab: value.proxyTab === "labels" || value.proxyTab === "maker" || value.proxyTab === "sets" ? value.proxyTab : "print",
     scanProxy: value.scanProxy === true,
     scanCondition: ["M", "NM", "LP", "MP", "HP", "DMG"].includes(String(value.scanCondition)) ? String(value.scanCondition) : "NM",
     scanLanguage: typeof value.scanLanguage === "string" && /^[a-z]{2,3}$/.test(value.scanLanguage) ? value.scanLanguage : "en",

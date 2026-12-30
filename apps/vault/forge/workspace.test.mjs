@@ -114,8 +114,10 @@ try {
   assert.equal(await page.evaluate(async()=>{
     try { await editor.exportStorage('3mf'); return false; } catch { return true; }
   }),true);
-  await frame().evaluate(()=>switchDesign('divider'));
+  // Text goes to the chosen design and shows it, whatever was open.
+  await frame().evaluate(()=>{switchDesign('drawers');setWorkView('assembly');});
   await page.evaluate(()=>editor.appendStorageText('divider','Box B'));
+  assert.deepEqual(await frame().evaluate(()=>[PROJECT.active,workViewKind()]),['divider','divider']);
   assert.equal(await frame().evaluate(()=>L.arr.rows.at(-1).items[0].lines[0].text),'Box B');
   await page.evaluate(async ()=>{
     await editor.dispose();

@@ -13,6 +13,7 @@ export type EditorInterface = {
   /** How many warnings the design has, in words; empty without any. */
   warnings:string;
 };
+export type ForgeLabel = {name:string;lines:string[]};
 export type LeaveChoice = "save" | "discard" | "cancel";
 export type Editor = Omit<WorkspaceHandle, "canLeave"> & {
   /** Asks only when there is something to lose. `renamed` counts a changed project name as an edit. */
@@ -26,6 +27,8 @@ export type Editor = Omit<WorkspaceHandle, "canLeave"> & {
   closeList():void;
   openProjectFile(name:string,text:string):Promise<void>; save(name?: string): Promise<DesignDocument>; isDirty(): boolean;
   appendStorageText(kind:"label"|"divider",text:string):Promise<void>;
+  /** Makes one design of the project for each label, in place of the one a new project starts with. */
+  addLabels(kind:"label"|"divider",items:ForgeLabel[]):Promise<void>;
   exportStorage(format:"3mf"|"stl"):Promise<{blob:Blob;metadata:{designRevision:string;parts:string[];byteLength:number;sha256:string}}>;
 };
 export type HostedHost = ForgeHost;

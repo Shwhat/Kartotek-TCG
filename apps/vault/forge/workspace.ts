@@ -1,4 +1,5 @@
 import * as c from '../../../packages/shared-contracts/dist/index.js';
+import {connectSpaceMouse} from './space-mouse';
 
 // Browsers offer crypto.randomUUID and crypto.subtle only on HTTPS and localhost.
 // Kartotek also runs over plain HTTP on a home network, so both need a fallback.
@@ -207,9 +208,12 @@ export async function mountForge(ctx:EditorContext) {
   const {port1:port,port2} = new MessageChannel();
   let serial = 0, dirty = false, baseline = '', changes = 0;
   const pending = new Map<number,(value?:unknown)=>void>();
+  const mouse = connectSpaceMouse(message=>{ if (!signal.aborted) port.postMessage({mouse:message}); },
+    ()=>document.hasFocus() && !document.hidden && !ctx.root.closest('[inert]'));
   function dispose() {
     if (signal.aborted) return Promise.resolve();
     controller.abort();
+    mouse.dispose();
     ctx.signal.removeEventListener('abort',dispose);
     pending.forEach(done=>done());
     port.postMessage({action:'dispose'});
@@ -253,7 +257,8 @@ export async function mountForge(ctx:EditorContext) {
         .finally(()=>requests.delete(id));
       return;
     }
-    if (data.interface) {
+    if (data.mouse) mouse.receive(data.mouse);
+    else if (data.interface) {
       try { ctx.onInterface?.(parseInterface(data.interface)); } catch { /* Keep the last valid menus. */ }
     }
     else if (data.shortcuts) ctx.onShortcuts?.();
@@ -337,6 +342,9 @@ export async function mountForge(ctx:EditorContext) {
       async appendStorageText(kind:'label'|'divider',text:string) {
         const proposal=c.parseLabelProposal({text});
         await ask('appendStorageText',{kind,text:proposal.text});
+      },
+      async addLabels(kind:'label'|'divider',items:{name:string;lines:string[]}[]) {
+        await ask('addLabels',{kind,items:items.map(({name,lines})=>({name:String(name),lines:lines.map(String)}))});
       },
       async exportStorage(format:'stl'|'3mf') {
         if (!doc || saving || dirty) throw new Error('Save the project before exporting.');

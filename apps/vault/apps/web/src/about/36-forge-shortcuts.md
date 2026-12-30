@@ -24,11 +24,12 @@ These work in an open Forge project. Help, Keyboard shortcuts (F1) shows them to
 | 2 | 2D layout |
 | 3 | 3D preview |
 | B | Both views |
-| F | Fit the label in the view |
+| F | Fit the model in the view, from the same side |
 | G | Layout guides on or off |
 | Drag (3D) | Turn the view |
 | Right drag or Shift drag (3D) | Move the view |
 | Wheel (3D) | Zoom |
+| Arrow keys on the orientation cube | Turn the view by 15 degrees |
 
 ## 2D layout
 

@@ -253,7 +253,7 @@ async function previewPNG(transparent = false) {
       r.setSize(W, H, false);
       if (transparent) V3.scene.background = null;
       tintOpenPart(false);
-      r.render(V3.scene, V3.camera);
+      r.render(V3.scene, viewCamera());
       encoded = new Promise(resolve => el.toBlob(resolve, 'image/png'));
     } finally {
       V3.scene.background = background;
@@ -339,7 +339,7 @@ function packPlates(sizes, bed, gap = 4, margin = 5) {
   }
   return out;
 }
-// what Batch export builds from: 'open' (the open label or divider), 'l:<saved label id>' or 'd:<divider shape id>'.
+// what Batch export builds from: 'open' (the open label or divider), 'p:label' or 'p:divider' (every one in the project, as it is), 'l:<saved label id>' or 'd:<divider shape id>'.
 // A divider shape on a label uses the Divider band layout with the label's colors, depth and text settings.
 function batchTemplate(build) {
   build = build || 'open';
@@ -366,15 +366,17 @@ function batchItem(tpl, key) {
   return { l, label: st.code };
 }
 async function batchExport(keys, opt, progress = () => {}) {
-  const labels = [], tpl = batchTemplate(opt.build);
-  for (let i = 0; i < keys.length; i++) {
-    const it = batchItem(tpl, keys[i]); if (!it) continue;
-    progress(i, keys.length, it.label);
+  const labels = [], kind = (opt.build || '').startsWith('p:') ? opt.build.slice(2) : '';
+  const own = kind ? designList(kind).map(t => ({ l: Object.assign(normalizeLabel(clone(designDoc(kind, t))), { name: t.name }), label: t.name })) : null;
+  const tpl = own ? null : batchTemplate(opt.build), total = own ? own.length : keys.length;
+  for (let i = 0; i < total; i++) {
+    const it = own ? own[i] : batchItem(tpl, keys[i]); if (!it) continue;
+    progress(i, total, it.label);
     const l = it.l;
     const model = await buildLabel(l), meshes = partMeshes(model);
     if (meshes.length) labels.push({ l, model, meshes });
   }
-  progress(keys.length, keys.length, null);
+  progress(total, total, null);
   if (!labels.length) { flash('Nothing to export'); return null; }
   const stamp = new Date().toISOString().slice(0, 10), title = `${BRAND.name} ${labels.length} labels ${stamp}`;
   let file;
@@ -382,7 +384,7 @@ async function batchExport(keys, opt, progress = () => {}) {
     for (const label of labels) validatePrintableMeshes(label.meshes);
     const bed = BEDS.find(b => b.id === PREFS.bed) || BEDS[0];
     const place = opt.plates === 'packed' ? packPlates(labels.map(x => { const B = meshBounds(x.meshes); return { w: B.x1 - B.x0, h: B.y1 - B.y0 }; }), bed) : labels.map((_, i) => ({ plate: i }));
-    const objects = labels.map((x, i) => Object.assign({ name: x.l.set ? `${x.l.set.code} ${fixDashes(x.l.set.name)}` : labelTitle(x.l), meshes: x.meshes }, place[i]));
+    const objects = labels.map((x, i) => Object.assign({ name: x.l.set && !own ? `${x.l.set.code} ${fixDashes(x.l.set.name)}` : labelTitle(x.l), meshes: x.meshes }, place[i]));
     const blob = opt.mode === 'project' ? await bambuProject(objects, { bed: PREFS.bed, name: title, colors: PREFS.colors3mf !== false }) : await standardAssembly3MF(objects, { bed: PREFS.bed, name: title });
     file = { name: safeFile(title) + '.3mf', blob };
   } else {

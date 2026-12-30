@@ -1,5 +1,42 @@
 # Release notes
 
+## Drawer labels, a wooden cabinet and 3D mouse support
+
+### Legality and rulings on custom printings
+
+- A custom card linked to an existing card with **Printing of** now has that card's format legality, including banned and restricted, and its rulings. Deck checks and format filters use them.
+- They stay up to date when the card database updates. Custom cards you linked before get them too, without saving them again.
+- In the card maker, a linked card shows the legality and rulings in place of the **Legal in** boxes. Remove the link to choose the formats yourself again.
+
+### Drawer labels on paper and in 3D
+
+- **Proxies** has a new **Labels** tab, and the Library has a **Print labels** button that opens it. It makes label cards that stand taller than the cards in a drawer, so you can read them from above.
+- Choose what gets a label: class, main class, every card with its full call number, set, color, color identity, card type, subtype, mana value, rarity, first letter, location or collection. **Then for each** adds a second order inside the first, such as a color inside each set. You can also type your own labels.
+- The labels are sized for sleeved cards or toploaders, upright or sideways, and fit a new Forge drawer. **Export PDF** prints them on paper, on one or both sides.
+- Labels can have pictures: the art of a card, a whole card, or a picture of your own. Use one picture on every label, the rarest card behind each label, or choose a picture for each label with **Add picture**.
+- **3D print in Forge...** makes the same labels as dividers or as drawer front labels in a new project.
+- Forge's **Batch export** can export every label or divider in the project at once.
+- **Create label in Forge** in the Library's **Storage & labels** now opens Forge with the label text for that card filled in. Press **Add text row** to put it on the label.
+- Adding text now switches Forge to that label or divider. Before, with **Assembly** or **Drawers** showing, the text was added out of sight or not at all.
+
+### 3D mouse and a full orientation cube in Forge
+
+- A 3Dconnexion mouse, such as a SpaceMouse, can move the 3D preview. Open **Preview options** and choose **Connect 3D mouse**.
+- The orientation cube has clickable edges and corners as well as faces, can be dragged to turn the model, and shows the X, Y and Z directions. Triangles turn to the next face, and curved arrows rotate the view.
+- The view glides to its new position instead of jumping.
+- **Home** goes back to the starting view, and you can make any view your Home. **Fit** now keeps the side you are looking at.
+- The cube's menu switches between perspective and orthographic views and sets the cube's size.
+- Right-click a flat side of the model and choose **Look at this face** to see it straight on.
+
+### Wooden card file cabinet
+
+- Forge can turn your drawers into a card file cabinet made of wood. Choose **Wood cabinet** beside the project name or in Properties.
+- Choose how many drawers you want across and high, or fill a KALLAX cube. A cabinet that is larger than your machine is divided into units that stack and bolt together.
+- **Export plans and cut files** gives a PDF plan with every piece measured and the building steps, and DXF and SVG files for a laser cutter or a CNC router.
+- Drawer fronts have a printed label holder with a pull, holes for a pull you buy, or nothing.
+- Drawers can have a metal rod below the drawer floor, as in a library card catalog, with printed holders that clip onto it for guide cards, label cards or toploaders.
+- **Export test piece** gives a small piece to cut first, to find the joint gap that suits your wood.
+
 ## Easier searching, panels and Wiki pages
 
 ### Filters and search syntax fill each other in
