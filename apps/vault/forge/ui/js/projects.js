@@ -569,6 +569,28 @@ function addSavedDesigns(kind) {
 function drawerFillOrder(d) {
   const out = []; for (let r = d.rows - 1; r >= 0; r--) for (let c = 0; c < d.columns; c++) out.push(r * d.columns + c); return out;
 }
+// one label or divider per item, in place of the one a new project starts with
+function createLabelsFromText(kind, items) {
+  const started = activeDesignId(kind), made = [];
+  for (const item of items) {
+    const doc = kind === 'label' ? newLabel() : newDivider();
+    if (kind === 'label') applyProjectLabelDefaults(doc); else applyProjectDividerDefaults(doc);
+    const text = textItem('custom', doc.text.slot);
+    text.lines = item.lines.filter(x => x.trim()).map(x => ({ src: 'custom', text: x }));
+    doc.name = item.name; doc.arr.rows = [row(text)]; doc.arr.id = 'custom'; doc.arr.name = 'Custom';
+    made.push(addDesign(kind, doc, item.name));
+  }
+  selectDesign(kind, made[0].pid);
+  const list = designList(kind), at = list.findIndex(t => t.pid === started);
+  if (at >= 0) list.splice(at, 1);
+  if (kind === 'label') updateDrawerDesign(doc => {
+    const d = doc.drawers, queue = made.slice();
+    for (const i of drawerFillOrder(d)) d.labels[i] = queue.length ? { labelId: queue.shift().pid } : null;
+  });
+  // Batch export then starts with these
+  PREFS.batchBuild = 'p:' + kind; savePrefs();
+  projectChanged(); render(); scheduleAutosave();
+}
 // one project label per chosen set, land or watermark, built from the active label and assigned to drawers in order
 function createLabelsFromSets(keys, mode) {
   rememberDesign();

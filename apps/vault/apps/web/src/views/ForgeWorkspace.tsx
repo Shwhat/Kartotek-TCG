@@ -10,6 +10,7 @@ import { type ForgePanelId, removePanel } from "../dock";
 import { useApp } from "../store";
 import { chooseProjectFile, nameOfFile, type ProjectFile, projectFileToWrite, writeProjectFile } from "./forge-files";
 import { type ForgeBar, ForgeMenus, ForgeWorkArea, ProjectSwitcher, SaveButtons } from "./forge-menus";
+import { takeForgeLabels } from "./forge-labels";
 import { uncovered } from "./uncovered";
 import { type Editor, type EditorBox as Box, type EditorInterface, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
 
@@ -154,13 +155,15 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   async function open(target: ForgeAddress, from: LocalProject | null = null) {
     const now = address.current;
     const again = forgePath(target) === forgePath(now) && forgePath(target) !== forgePath(NEW_PROJECT);
-    if (!again) await closeThen(() => {
+    let opened = again;
+    if (!again) opened = await closeThen(() => {
       address.current = target;
       local.current = from;
       setCursor(undefined);
       setRoute({ ...target });
     });
     recordForge(address.current);
+    return opened;
   }
   // Saves to a file. False when the person cancelled choosing one.
   async function toFile(handle: Editor, copy = false, other = copy): Promise<boolean> {
@@ -194,8 +197,24 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   }, [leave, recordForge]);
 
   useEffect(() => {
-    if (forgeTarget !== handled) void live.current.open(forgeTarget).then(() => setHandled(forgeTarget));
+    if (forgeTarget !== handled) void live.current.open(forgeTarget).then(opened => {
+      // the open project was kept: labels on their way to a new one do not go into it
+      if (!opened) takeForgeLabels();
+      setHandled(forgeTarget);
+    });
   }, [forgeTarget, handled]);
+  // labels sent from the Labels tab become designs of the new project
+  useEffect(() => {
+    const handle = editor.current;
+    if (!ready || handled !== forgeTarget || !handle) return;
+    const sent = takeForgeLabels();
+    if (!sent) return;
+    setBusy(true);
+    handle.addLabels(sent.kind, sent.items)
+      .then(() => setStatus(`Added ${sent.items.length} ${sent.kind === "label" ? "labels" : "dividers"}`))
+      .catch(() => setError("Could not add the labels. Go back to the Labels tab and send them again."))
+      .finally(() => setBusy(false));
+  }, [ready, forgeTarget, handled]);
 
   /** A real link, so it can still be opened in a new browser tab. */
   const link = (target: ForgeAddress) => ({

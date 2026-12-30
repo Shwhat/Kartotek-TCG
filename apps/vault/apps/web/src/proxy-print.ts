@@ -176,8 +176,7 @@ const pictureVersions = new Map<string, number>();
 /** Forgets the printed pictures of a card that changed (a custom card saved again). */
 export function forgetCardPicture(cardId: string) {
   pictureVersions.set(cardId, (pictureVersions.get(cardId) ?? 0) + 1);
-  pictureCache.delete(`${cardId}:front`);
-  pictureCache.delete(`${cardId}:back`);
+  for (const key of [...pictureCache.keys()]) if (key.startsWith(`${cardId}:`)) pictureCache.delete(key);
 }
 /** Pictures are asked for a few at a time: asking for a whole sheet at once made some downloads fail. */
 const PICTURE_SLOTS = 3;
@@ -198,12 +197,18 @@ async function inTurn<T>(run: () => Promise<T>): Promise<T> {
  * The full-size picture of a card face, through the server, or null when it cannot be had. A picture is tried twice; a
  * failure is not remembered, so the next request (another preview, Try again, the PDF) asks again.
  */
-export function cardPicture(cardId: string, face: "front" | "back"): Promise<HTMLImageElement | null> {
-  const key = `${cardId}:${face}`;
+export function cardPicture(cardId: string, face: "front" | "back", size: "png" | "normal" | "art_crop" = "png"): Promise<HTMLImageElement | null> {
+  const version = pictureVersions.get(cardId);
+  return keptPicture(size === "png" ? `${cardId}:${face}` : `${cardId}:${face}:${size}`, `/api/card-images/${encodeURIComponent(cardId)}?face=${face}&size=${size}${version ? `&v=${version}` : ""}`);
+}
+
+/** A picture of the art library, or null when it cannot be had. */
+export const libraryPicture = (id: string) => keptPicture(`art:${id}`, `/api/art/${encodeURIComponent(id)}/picture`);
+
+function keptPicture(key: string, address: string): Promise<HTMLImageElement | null> {
   let promise = pictureCache.get(key);
   if (!promise) {
-    const version = pictureVersions.get(cardId);
-    const once = () => inTurn(() => fetchFile(`/api/card-images/${encodeURIComponent(cardId)}?face=${face}&size=png${version ? `&v=${version}` : ""}`)
+    const once = () => inTurn(() => fetchFile(address)
       .then(async (response) => (response.ok ? loadImage(await response.blob()) : null))
       .catch(() => null));
     promise = once().then((picture) => picture ?? once());
@@ -290,19 +295,22 @@ function hexColor(hex: string): [number, number, number] {
   return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 }
 
-/** Builds the PDF of a print list. Each distinct card face is drawn once at 300 DPI and placed wherever it prints. */
-export async function buildPdf(lines: PrintLine[], sheet: SheetSettings, progress?: (done: number, total: number) => void): Promise<Uint8Array> {
+/**
+ * Builds the PDF of a print list. Each distinct card face is drawn once at 300 DPI and placed wherever it prints.
+ * `own` draws the cards itself instead of using card pictures, and can print the same on the reverse.
+ */
+export async function buildPdf(lines: PrintLine[], sheet: SheetSettings, progress?: (done: number, total: number) => void,
+  own?: { title: string; draw: (slot: Slot) => HTMLCanvasElement | Promise<HTMLCanvasElement>; bothSides?: boolean }): Promise<Uint8Array> {
   const { PDFDocument, rgb } = await import("pdf-lib");
   const layout = layoutPages(lines, sheet);
   const pdf = await PDFDocument.create();
-  pdf.setTitle("Proxies");
+  pdf.setTitle(own?.title ?? "Proxies");
   pdf.setCreator(APP_NAME);
   const embedded = new Map<string, Awaited<ReturnType<typeof pdf.embedJpg>>>();
   const distinct = [...new Map(layout.pages.flat().map((slot) => [`${slot.cardId}:${slot.face}`, slot])).values()];
   let done = 0;
   for (const slot of distinct) {
-    const picture = await cardPicture(slot.cardId, slot.face);
-    const canvas = drawPrint(picture, slot.name, px(slot.width), px(slot.height), px(sheet.bleed));
+    const canvas = own ? await own.draw(slot) : drawPrint(await cardPicture(slot.cardId, slot.face), slot.name, px(slot.width), px(slot.height), px(sheet.bleed));
     embedded.set(`${slot.cardId}:${slot.face}`, await pdf.embedJpg(await toJpeg(canvas)));
     done += 1;
     progress?.(done, distinct.length);
@@ -328,6 +336,10 @@ export async function buildPdf(lines: PrintLine[], sheet: SheetSettings, progres
     width: (slot.width + sheet.bleed * 2) * PT, height: (slot.height + sheet.bleed * 2) * PT,
   });
   const addReverse = (slots: Slot[]) => {
+    if (own?.bothSides) {
+      const page = pdf.addPage([layout.width * PT, layout.height * PT]);
+      for (const slot of slots) placeOn(page, { ...slot, x: layout.width - slot.x - slot.width }, embedded.get(`${slot.cardId}:${slot.face}`)!);
+    }
     if (!back) return;
     const page = pdf.addPage([layout.width * PT, layout.height * PT]);
     if (sheet.background.toLowerCase() !== "#ffffff") page.drawRectangle({ x: 0, y: 0, width: layout.width * PT, height: layout.height * PT, color: rgb(red, green, blue) });

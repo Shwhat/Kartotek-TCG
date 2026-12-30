@@ -176,6 +176,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Choose each line's printing, count and faces (front, back or both for two-faced cards).
 - Set the paper (Letter, A4, Legal or custom), margins, card size, scale, gap, bleed, cutting guides and background, with a live page preview.
 - Export a PDF at 300 DPI, pictures for MakePlayingCards with bleed, and a card list for MPC Autofill with custom cards as pictures.
+- Print drawer labels: label cards taller than the cards, for each class, set, color, type, location or other group, on paper or as 3D printed dividers and front labels.
 - After exporting, add the printed cards as proxies to a collection or deck.
 - Make custom cards in the card maker: every card field, mana symbol buttons, ManaWorks Vault's own frames in six styles and every color, hybrid, gold, artifact, colorless, land and vehicle, with a frame picker, an automatic legendary crown and power and toughness box, creature, planeswalker, saga, token, split and double-faced cards, open-licensed card fonts, uploaded art or a card's art with move and zoom, and PNG export.
 - Save custom cards to the card database for every account, in custom sets with their own codes, names, release dates and symbols, with colors, color identity, finishes, prices, legality and tokens, found with `is:custom`.

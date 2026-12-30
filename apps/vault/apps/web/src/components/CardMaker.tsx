@@ -135,7 +135,11 @@ export async function redrawSetCards(store: Store, code: string): Promise<number
 }
 
 /** Chooses the art of any card in the card database. */
-function ArtSearch({ onPick, official = false, initial = "" }: { onPick: (card: Card) => void; official?: boolean; initial?: string }) {
+export function ArtSearch({ onPick, official = false, initial = "", first = [] }: {
+  onPick: (card: Pick<Card, "id" | "name">) => void; official?: boolean; initial?: string;
+  /** Cards offered before anything is searched. */
+  first?: Array<{ id: string; name: string; image: string | null }>;
+}) {
   const store = useApp();
   const [term, setTerm] = useState(initial);
   const [results, setResults] = useState<Card[] | null>(null);
@@ -157,6 +161,11 @@ function ArtSearch({ onPick, official = false, initial = "" }: { onPick: (card: 
       {error && <p className="note err">{error}</p>}
       <div className="artgrid">
         {results?.length === 0 && <p className="note pad">No matching cards</p>}
+        {!results && first.map((card) => (
+          <button key={card.id} type="button" className="artpick" onClick={() => onPick(card)} title={card.name}>
+            {card.image ? <img src={card.image} alt={card.name} loading="lazy" /> : <span>{card.name}</span>}
+          </button>
+        ))}
         {results?.map((card) => (
           <button key={card.id} type="button" className="artpick" onClick={() => onPick(card)} title={`${card.name} (${card.set_code.toUpperCase()}) ${card.collector_number}`}>
             {card.image_url ? <img src={card.image_url} alt={card.name} loading="lazy" /> : <span>{card.name}</span>}

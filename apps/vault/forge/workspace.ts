@@ -338,6 +338,9 @@ export async function mountForge(ctx:EditorContext) {
         const proposal=c.parseLabelProposal({text});
         await ask('appendStorageText',{kind,text:proposal.text});
       },
+      async addLabels(kind:'label'|'divider',items:{name:string;lines:string[]}[]) {
+        await ask('addLabels',{kind,items:items.map(({name,lines})=>({name:String(name),lines:lines.map(String)}))});
+      },
       async exportStorage(format:'stl'|'3mf') {
         if (!doc || saving || dirty) throw new Error('Save the project before exporting.');
         const pinned=doc, version=changes;

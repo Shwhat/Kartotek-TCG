@@ -77,13 +77,24 @@ try {
   await button('Create label in Forge').click();
   await page.waitForURL('**/app/forge/new');
   await page.setViewportSize({width:1440,height:960});
-  await button('Suggest text').click();
+  // The card chosen in the Library arrives with its text filled in.
   await page.waitForFunction(()=>document.querySelector('.storage-tools input')?.value.includes('Sage'));
   assert.equal(await get('Label text').inputValue(),'320 SAG TST 1 / Sage / Box A / 12');
   await get('Label text').fill('Box A');
   await photo('storage-label');
   await button('Add text row').click();
   await dialog.waitFor({state:'hidden'});
+  // From the Drawers view, the label is shown once the text is added.
+  const view=name=>page.locator('#view-forge').getByRole('button',{name,exact:true});
+  await view('Drawers').click();
+  await button('New').click();
+  await page.locator('#dropdown .dd').getByText('Labels from a collection...',{exact:true}).click();
+  await get('Collection').selectOption(id);
+  await button('Suggest text').click();
+  await page.waitForFunction(()=>document.querySelector('.storage-tools input')?.value.includes('Sage'));
+  await button('Add text row').click();
+  await dialog.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>[...document.querySelectorAll('#view-forge button.on, #view-forge button[aria-pressed=true]')].some(b=>b.textContent==='Labels'));
   await button('Save').click();
   await page.locator('dialog#dlg[open]').getByLabel('Project name').fill('Storage sample');
   await page.locator('dialog#dlg[open]').getByRole('button',{name:'Save',exact:true}).click();

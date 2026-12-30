@@ -20,6 +20,8 @@ import {
   type PrintSort, type SheetSettings, sortPrintLines,
 } from "../proxy-print";
 import type { CardForPrint } from "../proxy-state";
+import { LabelsTab } from "./LabelsTab";
+import { MARK_CHOICES, NumberField, PAPER_CHOICES } from "./print-sheet";
 import { type Store, useApp } from "../store";
 import type { Card, CollectionEntry, DeckDetail } from "../types";
 import { Quantity, Thumb } from "./Views";
@@ -30,8 +32,6 @@ import type { GridSize } from "../types";
 import { CollectionPicker } from "../components/CollectionPicker";
 
 const FACE_CHOICES: Choice[] = choices([["front", "Front"], ["back", "Back"], ["both", "Both faces"]]);
-const PAPER_CHOICES: Choice[] = choices([["letter", "Letter (8.5 x 11 in)"], ["a4", "A4 (210 x 297 mm)"], ["legal", "Legal (8.5 x 14 in)"], ["custom", "Custom size"]]);
-const MARK_CHOICES: Choice[] = choices([["lines", "Cut lines"], ["corners", "Corner marks"], ["none", "None"]]);
 const BACK_CHOICES: Choice[] = choices([["none", "None"], ["standard", "Standard back"], ["mine", "Uploaded back"]]);
 const SIZE_CHOICES: Choice[] = choices([["standard", "Standard (63 x 88 mm)"], ["custom", "Custom size"]]);
 
@@ -328,16 +328,6 @@ function PrintListBar() {
 }
 
 // ---------- settings, preview and exports ----------
-function NumberField({ label, value, min, max, step = 0.5, unit, onChange }: { label: string; value: number; min: number; max: number; step?: number; unit: string; onChange: (value: number) => void }) {
-  const id = `ps-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
-  return (
-    <div className="prow"><label htmlFor={id}>{label}</label>
-      <span className="numfield"><input id={id} type="number" value={value} min={min} max={max} step={step}
-        onChange={(event) => { const number = Number(event.target.value); if (Number.isFinite(number)) onChange(Math.min(max, Math.max(min, number))); }} /> {unit}</span>
-    </div>
-  );
-}
-
 /** Uploads the account's own card back, used when Card backs is Uploaded back. */
 async function uploadBack(store: Store) {
   const file = await pickFile("image/jpeg,image/png,image/webp");
@@ -566,11 +556,12 @@ export function ProxiesView({ actions }: { actions: Record<string, Action> }) {
         <span className="phname">Proxies</span>
         <div className="seg" role="tablist" aria-label="Proxies view">
           <button type="button" role="tab" aria-selected={tab === "print"} className={tab === "print" ? "on" : ""} onClick={actions["proxies.print"]?.run}>Print</button>
+          <button type="button" role="tab" aria-selected={tab === "labels"} className={tab === "labels" ? "on" : ""} onClick={actions["proxies.labels"]?.run}>Labels</button>
           <button type="button" role="tab" aria-selected={tab === "maker"} className={tab === "maker" ? "on" : ""} onClick={actions["proxies.maker"]?.run}>Card maker</button>
           <button type="button" role="tab" aria-selected={tab === "sets"} className={tab === "sets" ? "on" : ""} onClick={actions["proxies.sets"]?.run}>Custom sets</button>
         </div>
       </div>
-      {tab === "print" ? <PrintTab /> : tab === "sets" ? <SetMaker /> : <CardMaker />}
+      {tab === "print" ? <PrintTab /> : tab === "labels" ? <LabelsTab /> : tab === "sets" ? <SetMaker /> : <CardMaker />}
     </div>
   );
 }
