@@ -49,7 +49,7 @@ Click a page to open it; the small arrow before a page hides or shows the pages 
 
 ## Using Kartotek
 
-**Using Kartotek** in the Wiki has short pages for day-to-day use: Start here, Finding cards, Search syntax, Your collection, Scanning cards, Building decks, Filing cards by number, Wishlists and trades, Printing proxies, Purchases, and Labels and drawers. They can be read but not changed, and work without a connection in the Android app. Each page links to its part of this guide, which covers everything in full.
+**Using Kartotek** in the Wiki has short pages for day-to-day use: Start here, Finding cards, Search syntax, Your collection, Scanning cards, Building decks, Filing cards by number, Wishlists and trades, Printing proxies, Purchases, Labels and drawers, and Writing notes. They can be read but not changed, and work without a connection in the Android app. Each page links to its part of this guide, which covers everything in full.
 
 - **Search syntax** also opens with **Syntax help** beside the card search box, and with **Search syntax help** in the Filters panel.
 - **Filing cards by number** explains the Dewey Decimal System and how to use the Library's call numbers on a real shelf. It also opens with **How filing works** in the Library.
