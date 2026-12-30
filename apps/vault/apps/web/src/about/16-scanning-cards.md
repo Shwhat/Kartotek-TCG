@@ -189,3 +189,17 @@ The set filter stays on until it is changed.
 ## Scanning into an opening
 
 While an opening is active (see [Purchases](/about/purchases)), the scanner shows **Scanning into: name** over the camera (with "(1 of 3)" when several packs were opened together, and a **Next pack** button while a pack waits), and **Add to...** fills in the opening's collection, named "collection (Opening: name)". Cards added there are also added to the opening. An opening started on another device works the same way: start it on the web page and scan on the phone.
+
+## Test your own cards
+
+Open **Settings → Advanced → Scanner benchmark**. Pick one collection or all your own collections. Start with **Quick** for up to 25 cards. A printing in another language or finish is a separate choice. Proxies, custom cards and removed printings are left out.
+
+- **Representative** favors printings you own more often. **Challenge** looks for tricky combinations such as shared artwork, old frames and previous corrections.
+- Expand **Coverage and gaps** to see which categories you can test. Use **Check up to 250 pictures** for an optional estimate of light, dark and similar artwork. Run it again for more pictures.
+- Save the pull list. Use the collection and location labels to find your cards. Check each one off or choose **Replace** before photographing it. The same card may meet several goals.
+
+Once everything is pulled, select **Start or resume photos**. Check the actual set, number, finish and language against the card. Keep a straight-on view and change the light for each photo. Review the crop before choosing **Keep photo**. Kept photos are fixed for future comparisons. Open **Saved tests** on the same device to resume.
+
+**Run pull-list comparison** compares the photos against only the selected printings. Use at least two different card identities. A small list makes this easier than a normal scan. Check first choices, top-ten matches and missed editions by lighting. The time shown covers matching after preparing the photo. The memory figure covers the reference vectors.
+
+For a larger catalog, **Export photos** saves the labeled images in parts of up to 12. Keep all parts of one test together. Run the comparison in Kartotek Scanner and choose **Import results** to review it here. Exported files contain photos. Keep them private. Deleting a test removes its photos and history from this device. Any exported copies remain where you saved them.

@@ -1,5 +1,11 @@
 # Release notes
 
+## Build a scanner test deck from your collection
+
+- Open Settings → Advanced to choose cards from your own collections. See where to find each printing and why it was picked.
+- Check off your pull list, confirm each printing and photograph it in three lighting conditions. Resume on the same device.
+- Export completed sets for Kartotek Scanner and import results to compare runs. Your collection stays unchanged.
+
 ## Quicker scans and more room on the phone
 
 ### Quicker scans and fewer wrong foils
