@@ -86,6 +86,21 @@ function valid(kind: string, doc: c.JsonObject): boolean {
 
 const documentOf = (value: unknown) => c.parseDesignDocument(value, valid);
 
+// The format name stays as it was, so files of earlier versions open too.
+const PROJECT_FILE = 'TopLabel project', SETTINGS_FILE = 'TopLabel settings';
+/** Reads a file chosen on the computer. Settings files hold one design's settings and belong in an open project. */
+export function readProjectFile(text:string):{kind:'settings'}|{kind:'project';name:string|null;parameters:c.JsonObject} {
+  const file = JSON.parse(text);
+  if (object(file) && file.format === SETTINGS_FILE) return {kind:'settings'};
+  if (!object(file) || file.format !== PROJECT_FILE || !object(file.project)) throw new c.ContractError('INVALID_INPUT');
+  const {kind,...project} = file.project;
+  if (kind !== 'project') throw new c.ContractError('INVALID_INPUT');
+  const name = typeof file.name === 'string' && file.name.trim() ? file.name.trim().slice(0,160) : null;
+  const parameters:c.JsonObject = {lists:{},...project};
+  if (!valid('project',parameters)) throw new c.ContractError('INVALID_INPUT');
+  return {kind:'project',name,parameters};
+}
+
 export function createHostedHost(transport: typeof fetch = fetch): c.ForgeHost {
   async function call(path:string, signal?:AbortSignal, method='GET', body?:unknown) {
     const response = await transport(c.API_ROOT + path, {
@@ -170,7 +185,9 @@ type EditorContext = c.MountContext & {
   onShortcuts?:()=>void;
   /** The editor wants one of its panels shown, or closed. */
   onPanel?:(panel:typeof PANELS[number],close:boolean)=>void;
-  designId?:string|null; name?:string; theme?:c.DisplayTheme;
+  designId?:string|null; name?:string;
+  /** The contents of a project file to open, when there is no designId. */
+  project?:c.JsonObject|null; theme?:c.DisplayTheme;
   onSave?:(doc:c.DesignDocument)=>void;
   editorHTML?:string;
   library?: {
@@ -266,7 +283,7 @@ export async function mountForge(ctx:EditorContext) {
     frame.addEventListener('load',()=>frame.contentWindow?.postMessage('kartotek-editor','*',[port2]),{once:true});
     ctx.root.append(frame);
     if (await ask('hello') !== nonce) throw new Error('Could not verify editor.');
-    baseline = await ask('init',{project:doc?.parameters,theme:ctx.theme??'light',library:ctx.library});
+    baseline = await ask('init',{project:doc?.parameters??ctx.project??undefined,theme:ctx.theme??'light',library:ctx.library});
     signal.throwIfAborted();
     let retry: {key:c.IdempotencyKey; body:string}|undefined;
     let saving:Promise<c.DesignDocument>|undefined;
@@ -295,8 +312,19 @@ export async function mountForge(ctx:EditorContext) {
     function save(name?:string) {
       return saving ??= persist(name).finally(()=>{saving=undefined;});
     }
+    /** Hands the project to `write` as the text of a project file. A copy leaves unsaved edits counted as unsaved. */
+    async function saveFile(name:string,write:(text:string)=>Promise<void>,copy=false) {
+      if (saving) await saving;
+      const value = await ask('snapshot');
+      signal.throwIfAborted();
+      const version = changes;
+      await write(JSON.stringify({format:PROJECT_FILE,version:1,name,project:{kind:'project',...JSON.parse(value)}},null,2));
+      if (copy || signal.aborted) return;
+      baseline = value;
+      dirty = changes !== version || (await ask('snapshot')) !== baseline;
+    }
     return {
-      save, dispose, isDirty:()=>dirty,
+      save, saveFile, dispose, isDirty:()=>dirty,
       /** Runs a published menu command. */
       async command(command:string) {
         frame.focus();
@@ -352,13 +380,16 @@ export async function mountForge(ctx:EditorContext) {
       closeList() { if (!signal.aborted) port.postMessage({action:'closeList'}); },
       setTheme(theme:c.DisplayTheme) { if (!signal.aborted) void ask('theme',{theme}).catch(()=>{dirty=true;}); },
       /** The page asks the question, so it looks like the rest of the app. A changed project name counts as an edit. */
-      async canLeave(choose:()=>Promise<Exclude<c.LeaveDecision,'clean'>>,renamed=false,name?:string):Promise<c.LeaveDecision> {
+      async canLeave(choose:()=>Promise<Exclude<c.LeaveDecision,'clean'>>,renamed=false,name?:string,
+        /** Saves in another place than the server. False when the person cancelled that. */
+        store?:()=>Promise<boolean>):Promise<c.LeaveDecision> {
         if (saving) await saving;
         dirty = (await ask('snapshot')) !== baseline;
         if (!dirty && !renamed) return 'clean';
         const choice = await choose();
         if (choice !== 'save') return choice;
-        await save(name);
+        if (!store) await save(name);
+        else if (!await store()) return 'cancel';
         return dirty?'cancel':'save';
       }
     };

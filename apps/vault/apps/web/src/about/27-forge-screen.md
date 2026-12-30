@@ -4,14 +4,14 @@ An open Forge project has the Sets panel on the left, the work area in the middl
 
 ## Forge commands
 
-The row at the top of the Forge tab holds the project name, the work area to preview (**Assembly**, **Drawers**, **Labels** or **Dividers**), these lists, and **Save**:
+The row at the top of the Forge tab holds the project name, the work area to preview (**Assembly**, **Drawers**, **Labels** or **Dividers**), these lists, and **Save**. The arrow beside Save chooses between the server and your computer:
 
 | Button | Items |
 |---|---|
 | The project name | The projects changed last, New project, Rename project, All projects |
 | New | Label, Labels from a collection, Divider, Drawer system |
-| Open | Saved design, Project or settings file |
-| Export | Export, Batch export, Save project file, Export current settings, Export all settings |
+| Open | Saved design, File on this computer |
+| Export | Export, Batch export, Save to this computer, Export current settings, Export all settings |
 | More | Save design, Save design as, Rename label, Delete saved label, Manage presets, Save as project template, Manage project templates, Reset label to defaults, Reset project to defaults, Open demo labels, Fonts and notices |
 
 A new name is kept when you save the project. File, View and Help in the title bar are the same as on every other tab, and Undo and Redo are the arrows beside them.

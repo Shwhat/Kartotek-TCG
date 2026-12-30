@@ -1,5 +1,13 @@
 # Release notes
 
+## Forge projects on your computer
+
+- A Forge project can now be saved as a file on the computer you are using, such as a Windows PC, or on the server as before. **Save** asks where the first time, and the arrow beside it saves to the other place.
+- **Open from this computer...** above the project list opens a project file. In an open project, it is **Open**, **File on this computer...**.
+- A project opened from a file is now a project of its own. It no longer replaces the project you had open.
+- Project files now also hold the project's saved designs, presets and settings.
+- In Chrome and Edge over https, **Save** changes the file you opened. Over plain http and in other browsers, each save downloads the project again.
+
 ## Quicker scans and more room on the phone
 
 ### Quicker scans and fewer wrong foils
