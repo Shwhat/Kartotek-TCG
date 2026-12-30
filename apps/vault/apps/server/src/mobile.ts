@@ -247,8 +247,8 @@ export function registerMobileRoutes(
       `:${String(database.prepare("SELECT value FROM catalog_metadata WHERE key = 'custom_at'").get()?.value ?? "")}` +
       // MTGJSON prices and card details (0.21.0), and the account's main price source
       `:${String(database.prepare("SELECT MAX(at) AS at FROM mtgjson_parts").get()?.at ?? "")}:${activeSource()}` +
-      // printed names were added to the list, so phones download it again
-      ":names";
+      // printed names and the day a card was added joined the list, so phones download it again
+      ":names:added";
     if (request.headers["if-none-match"] === `"${stamp}"`) return reply.code(304).send();
     if (compact?.stamp !== stamp) {
       // 0.17.0: everything the search syntax reads, so the app answers full searches without a connection
@@ -257,7 +257,7 @@ export function registerMobileRoutes(
                 image_url, released_at, finishes, flavor_name, printed_name, promo, variation, oracle_text, power, toughness,
                 color_identity, artist, keywords, promo_types, frame, frame_effects, border_color, full_art, lang, custom, legalities,
                 COALESCE(${usdSql("")}, ${usdFoilSql("")}, ${usdEtchedSql("")}) AS usd,
-                is_reprint, is_starter, lead_commander, lead_oathbreaker, lead_brawl,
+                is_reprint, is_starter, lead_commander, lead_oathbreaker, lead_brawl, added_on,
                 tcg_r, tcg_rf, tcg_re, ck_r, ck_rf, ck_re, cs_r, cs_rf, cs_re, cm_r, cm_rf, cm_re, ch_r, ch_rf,
                 NULLIF(MAX(COALESCE(tcg_b, 0), COALESCE(tcg_bf, 0), COALESCE(tcg_be, 0), COALESCE(ck_b, 0), COALESCE(ck_bf, 0), COALESCE(ck_be, 0)), 0) AS buy
          FROM cards WHERE removed = 0 OR id IN (SELECT card_id FROM collection_cards) ORDER BY name, released_at DESC`,
@@ -265,7 +265,7 @@ export function registerMobileRoutes(
       const fields = ["id", "oracle_id", "name", "mana_cost", "mana_value", "type_line", "colors", "set_code", "set_name", "collector_number",
         "rarity", "image_url", "released_at", "finishes", "flavor_name", "printed_name", "promo", "variation", "oracle_text", "power", "toughness",
         "color_identity", "artist", "keywords", "promo_types", "frame", "frame_effects", "border_color", "full_art", "lang", "custom", "usd", "legal",
-        "is_reprint", "is_starter", "lead_commander", "lead_oathbreaker", "lead_brawl",
+        "is_reprint", "is_starter", "lead_commander", "lead_oathbreaker", "lead_brawl", "added_on",
         "tcg_r", "tcg_rf", "tcg_re", "ck_r", "ck_rf", "ck_re", "cs_r", "cs_rf", "cs_re", "cm_r", "cm_rf", "cm_re", "ch_r", "ch_rf", "buy"];
       // formats a card is legal in, as bits in the order of LEGAL_FORMATS
       const legal = (text: unknown) => {

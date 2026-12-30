@@ -1,7 +1,7 @@
 // ---------- the compact card catalog kept on the phone: offline search, card lookup and scan matching ----------
 // It holds every printing, so reading it takes seconds on a phone. The app reaches it through catalog-client.ts, which runs it in a worker.
 import { buildNameIndex, matchCardText, normalize, type NameIndex, type TextMatch } from "../../../server/src/scan-core";
-import { isSearchVisibility, visiblePrinting, type SearchVisibility } from "../../../server/src/search-visibility";
+import { isSearchVisibility, recentlyAdded, visiblePrinting, type SearchVisibility } from "../../../server/src/search-visibility";
 import type { Card, Currency, SearchSort } from "../types";
 import { plainWords, sortFound } from "../search-sort";
 import { compileQuery, type QueryCard } from "../query-match";
@@ -9,7 +9,7 @@ import { idbGet, idbSet } from "./idb";
 import { OfflineError } from "./errors";
 
 export type CompactCard = Card & {
-  oracle_id: string; color_identity: string; finishes: string; flavor_name: string | null; printed_name?: string | null; promo: number; variation: number; released_at: string | null;
+  oracle_id: string; color_identity: string; finishes: string; flavor_name: string | null; printed_name?: string | null; promo: number; variation: number; released_at: string | null; added_on?: string | null;
 };
 type Stored = { version: string; fields: string[]; rows: unknown[][]; formats?: string[] };
 /** The cards by name and by set, for scan matching. */
@@ -140,8 +140,9 @@ export async function searchCards(params: URLSearchParams): Promise<Card[] | { t
   const found: Card[] = [];
   const groups = new Map<string, { card: CompactCard; count: number }>();
   let total = 0;
+  const today = new Date().toISOString().slice(0, 10);
   for (const card of cards) {
-    if (visibility && !visiblePrinting(card, visibility, query)) continue;
+    if (visibility && (!recentlyAdded(card, visibility, today) || !visiblePrinting(card, visibility, query))) continue;
     if (set && card.set_code !== set) continue;
     if (rarity && card.rarity !== rarity) continue;
     if (color && !card.colors.includes(color)) continue;

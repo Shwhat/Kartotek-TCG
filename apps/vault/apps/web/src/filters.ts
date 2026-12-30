@@ -72,8 +72,9 @@ export function serverQuery(filters: Filters, currency: Currency = "usd"): strin
 export const visibilityQuery = (filters: Filters, currency: Currency = "usd") =>
   `${filters.query} ${serverQuery(filters, currency)} ${filters.syntaxMode === "online" ? filters.syntax : ""}`;
 
+/** For the small card pickers, which look for one certain card: the choice to show only recent cards is left out. */
 export const visibilityParameter = (visibility: SearchVisibility, bypass: boolean) =>
-  bypass ? "" : `&visibility=${encodeURIComponent(JSON.stringify(visibility))}`;
+  bypass ? "" : `&visibility=${encodeURIComponent(JSON.stringify({ ...visibility, recentOnly: false }))}`;
 
 /**
  * For a collection or deck view: the printing ids that match the filters only the card database can answer, or null

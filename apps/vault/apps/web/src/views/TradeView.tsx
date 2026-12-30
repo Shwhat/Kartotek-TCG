@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { Action } from "../actions";
 import { request } from "../api";
 import { type CardSearch, type FoundCard, sortFound } from "../card-search";
-import { CardResults, countLine, SortPicker, useViewSearch } from "../components/CardResults";
+import { CardResults, countLine, ResultCount, SortPicker, useViewSearch } from "../components/CardResults";
 import { choices, type Choice, Picker } from "../components/Picker";
 import { acceptTradeDialog, completeTradeDialog, newTradeDialog, renameTradeDialog, sendTradeDialog, shareBinderDialog } from "../components/TradeDialogs";
 import { matchesFilters, useServerMatch } from "../filters";
@@ -174,7 +174,7 @@ function SideSearch({ side, search, trade, editable, onAdd, buttonText, extra, d
         </label>
         <SortPicker scope={scope} />
         {store.phone && extra}
-        <span className="sub">{countLine(search)}</span>
+        <span className="sub">{side === "get" ? <ResultCount search={search} /> : countLine(search)}</span>
       </div>
       {!store.phone && extra}
       <CardResults section="trade" search={search} layout={store.searchLayout} filters={filters} size={store.prefs.searchSize} label={side === "give" ? "Cards you can give" : "Cards you can get"}

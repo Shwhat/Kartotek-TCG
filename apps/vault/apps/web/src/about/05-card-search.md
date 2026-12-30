@@ -98,6 +98,8 @@ These filters work after the first MTGJSON update. On a phone without a connecti
 
 **Show in search results** follows your account across card searches and printing choices. English printings and spoilers are shown by default; enable other languages or hide unreleased printings as desired. When spoilers are hidden, printings with unknown release dates are hidden too. Grouped search can still show a card when an older matching printing is available.
 
+**Only recently added cards** limits card searches to printings that were added to the card database in the last days, with **Days back** from 1 to 365 (7 to start with). It goes by the day a card update brought the printing, or the day a custom card was made, not by its release date or by when you added it to a collection. A first download of the card database, or of another language, does not count. It works in the Search tab, a deck's **Add** tab and the cards you get in a trade; printing choices still list the older printings.
+
 The universe choices use the catalog's `universesbeyond` promo type for Universes Beyond; other official printings are **Magic sets**, and custom cards or printings of unknown origin are **Custom and other cards**. The catalog may be incomplete. Search terms for language, release year or universe override the corresponding personal choice. **Temporarily show all printings** bypasses these choices across screens until the app is reloaded or closed. Existing collection and deck lists remain visible.
 
 | Field | Default | Effect |

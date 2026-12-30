@@ -1,5 +1,11 @@
 # Release notes
 
+## Recently added cards
+
+- Card searches can show only the cards that were recently added to the card database. In the **Filters** panel, under **Show in search results**, turn on **Only recently added cards** and type how many **Days back** to look, from 1 to 365.
+- While it is on, **Added in the last 7 days** (or your number) shows beside the number of results. Its × shows every card again.
+- Cards that were already in Kartotek before this update do not count as recent. New cards count from the next card database update.
+
 ## Quicker scans and more room on the phone
 
 ### Quicker scans and fewer wrong foils

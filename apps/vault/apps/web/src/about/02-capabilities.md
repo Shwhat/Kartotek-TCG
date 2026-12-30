@@ -12,6 +12,7 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 
 - Search the local card database by name, type line and rules text, with one result per card name (the newest regular printing, an N printings badge and owned counts by finish summed over every printing), or one per printing with Show every printing.
 - Narrow results with filter syntax in the search box (type, color, color identity, rules text, set, rarity, mana value, legality, owned, finishes, treatments, special foils, art, role, power, toughness, year, artist, keyword, frame, border, language) and with the Filters panel.
+- Limit card searches to cards added to the card database in the last days, from 1 to 365.
 - Set account-wide personal visibility for printing languages, spoilers and universe categories in card searches and printing choices; a session bypass temporarily shows all printings. Existing collection and deck lists are unaffected.
 - Use Scryfall-style syntax in the search box or the Filters panel, including grouped alternatives, exact names and color comparisons, against the local card database.
 - Search by what the art shows (cat, dog, bird...) with Scryfall's Art Tags and by what a card does (ramp, removal...) with Oracle Tags, kept on the server.

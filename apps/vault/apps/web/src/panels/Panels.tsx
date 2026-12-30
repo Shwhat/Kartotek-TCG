@@ -1,5 +1,6 @@
 // ---------- dockable panels: filters, decks, card, deck list and import review ----------
 import { SetIcon } from "../components/CardMarks";
+import { DEFAULT_RECENT_DAYS, isRecentDays, MAX_RECENT_DAYS } from "../../../server/src/search-visibility";
 import { Suggest } from "../components/Suggest";
 import { SymbolText } from "../components/SymbolPicker";
 import { deckBracket } from "../components/DeckBracket";
@@ -22,11 +23,37 @@ import { entryKey } from "../library-state";
 import { pickOrOpen } from "../components/PickOpen";
 import { CardSections, usePanelResource } from "../components/CardSections";
 
+/** Only the cards that joined the card database lately, with how many days back. The days can be typed; a number out of range is not saved. */
+function RecentChoice() {
+  const store = useApp();
+  const { recentOnly = false, recentDays = DEFAULT_RECENT_DAYS } = store.prefs.searchVisibility;
+  const [draft, setDraft] = useState(String(recentDays));
+  useEffect(() => setDraft(String(recentDays)), [recentDays]);
+  const save = (change: { recentOnly?: boolean; recentDays?: number }) => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, ...change } });
+  return (
+    <>
+      <div><label><input type="checkbox" checked={recentOnly} onChange={(event) => save({ recentOnly: event.target.checked })} /> Only recently added cards</label></div>
+      {recentOnly && <>
+        <div className="prow"><label htmlFor="flt-recent-days">Days back</label>
+          <input id="flt-recent-days" type="number" min="1" max={MAX_RECENT_DAYS} step="1" value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              const days = Number(event.target.value);
+              if (isRecentDays(days)) save({ recentDays: days });
+            }}
+            onBlur={() => setDraft(String(recentDays))} /></div>
+        <p className="note">Shows cards that card updates or the card maker added. Cards from the first download do not count.</p>
+      </>}
+    </>
+  );
+}
+
 /** Which printings card searches show for this account. */
 function SearchVisibilityChoices() {
   const store = useApp();
   return (
     <>
+      <RecentChoice />
       <div><label><input type="checkbox" checked={store.prefs.searchVisibility.spoilers}
         onChange={(event) => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, spoilers: event.target.checked } })} /> Show unreleased printings</label></div>
       {([["magic", "Magic sets"], ["beyond", "Universes Beyond"], ["unclassified", "Custom and other cards"]] as const).map(([key, label]) => (

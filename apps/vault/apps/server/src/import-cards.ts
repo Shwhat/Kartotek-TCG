@@ -8,9 +8,9 @@ import { pipeline } from "node:stream/promises";
 import { PassThrough, Readable, Transform } from "node:stream";
 import { DatabaseSync } from "node:sqlite";
 import { report, reporter } from "./background.js";
-import { initializeDatabase } from "./database.js";
+import { initializeDatabase, knownLanguages, OFFICIAL_LANGUAGES, saveKnownLanguages } from "./database.js";
 import { saveSets } from "./sets.js";
-import { importBulkFile, OFFICIAL_LANGUAGES } from "./import-bulk.js";
+import { importBulkFile } from "./import-bulk.js";
 import { importScryfallExtras } from "./scryfall-extras.js";
 import { importMtgjson } from "./mtgjson.js";
 import { chain } from "stream-chain";
@@ -261,6 +261,9 @@ export async function importCatalogExtras(database: DatabaseSync, dataPath: stri
     } finally {
       await rm(extraPath, { force: true });
     }
+  } else {
+    // turned off: turning them on again is a first download
+    saveKnownLanguages(database, new Set([...knownLanguages(database)].filter((lang) => lang === "en")));
   }
   try {
     const removed = removeUnusedLanguages(database, keepLanguage.keep);

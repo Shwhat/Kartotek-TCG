@@ -4,7 +4,7 @@ import type { Action } from "../actions";
 import type { FoundCard } from "../card-search";
 import { ListOptionRows } from "../components/GroupedList";
 import { InDeckMarks } from "../components/CardMarks";
-import { CardResults, countLine, SortPicker } from "../components/CardResults";
+import { CardResults, ResultCount, SortPicker } from "../components/CardResults";
 import { BarOptions, LayoutRows } from "../components/Options";
 import { linkDialog } from "../components/LibraryDialogs";
 import { AddButtons, addCard, addCardToWishlist, addMenuItems } from "../components/AddButtons";
@@ -78,7 +78,7 @@ export function CardsView({ actions, onFilters }: { actions: Record<string, Acti
         {onFilters && <button type="button" className={anyFilter ? "btn on" : "btn"} onClick={onFilters}>Filters</button>}
         <SortPicker scope="cards" />
         <SearchOptions />
-        <span className="phpos">{countLine(search)}</span>
+        <span className="phpos"><ResultCount search={search} /></span>
       </div>
       <CardResults
         search={search} layout={store.searchLayout} filters={filters} size={store.prefs.searchSize} label="Search results" resetKey={filters}
