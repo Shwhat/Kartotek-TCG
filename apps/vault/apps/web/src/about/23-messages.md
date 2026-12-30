@@ -225,7 +225,7 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | Message | Cause | What to do |
 |---|---|---|
 | Type a title for the page | New page... with an empty title | Type a title |
-| Not saved (beside the page title), Could not save the page. | The save failed, for example without a connection | The next change tries again; check the connection |
+| Not saved (beside the page title), Could not save the page. | The save failed, for example without a connection | Check the connection and choose **Save** again. Your changes are kept on this device |
 | Could not make the page. / Could not move the page. / Could not delete the page. / Could not rename the page. / Could not pin the page. | The change failed | Check the connection and try again |
 | Could not add the picture. | The picture could not be read or sent | Use a PNG, JPEG, GIF, WebP, AVIF or SVG file up to 20 MB |
 | Could not load the versions. / Could not restore the version. / Could not open the notes. | The server could not be reached | Try again with a connection |
@@ -235,6 +235,8 @@ Messages appear at the right end of the status bar (on the phone, in a banner ab
 | The words in name could not be added to the search | The connection was lost while a PDF was added | Delete the page and upload the PDF again to search it |
 | This PDF is protected with a password. Download it to open it. | The PDF asks for a password | Use **Download** and open it in another program |
 | This PDF is damaged. Download it to try another program. | The PDF could not be read | Use **Download**, or upload the PDF again |
+| This picture could not be shown. Download it to try another program. | The picture is damaged or of a kind the browser cannot show | Use **Download** |
+| Drop documents on the list of pages | A file that is not a picture was dropped on an open page | Drop it on the list of pages, or use **Upload document...** |
 | Documents need a connection to the server | Opening or uploading a document in the Android app without a connection | Try again with a connection |
 | There are no pages to export | Export... with no pages | None |
 | There are no .md or .html files to import, Could not import the files. | The files chosen hold no .md, .markdown, .txt, .html or .htm files, or could not be read | Choose markdown or HTML files or a zip of them |

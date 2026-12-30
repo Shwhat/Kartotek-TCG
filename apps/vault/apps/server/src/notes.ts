@@ -256,6 +256,16 @@ function addVersion(database: DatabaseSync, pageId: string, title: string, body:
   return true;
 }
 
+/**
+ * Before a page is changed: its text is made a version when it is not the newest one (a page from before versions, or
+ * one whose links were changed by a rename), so the history can always go back to it.
+ */
+function keepCurrent(database: DatabaseSync, page: Page): void {
+  const last = database.prepare("SELECT body FROM note_versions WHERE page_id = ? ORDER BY at DESC, id DESC LIMIT 1").get(page.id);
+  if (last ? String(last.body) === page.body : !page.body) return;
+  database.prepare("INSERT INTO note_versions (page_id, title, body, at, by) VALUES (?, ?, ?, ?, ?)").run(page.id, page.title, page.body, page.updated_at, page.updated_by);
+}
+
 /** Keeps the newest 50 versions and, older than those, the last version of each day for 90 days. */
 export function pruneVersions(database: DatabaseSync, pageId: string): void {
   const rows = database.prepare("SELECT id, at FROM note_versions WHERE page_id = ? ORDER BY at DESC, id DESC").all(pageId);
@@ -720,8 +730,10 @@ export function registerNoteRoutes(app: FastifyInstance, database: DatabaseSync)
     transaction(database, () => {
       // a top page is named after its deck or collection
       const keptTitle = isTop(page) ? page.title : title;
+      keepCurrent(database, page);
       database.prepare(`UPDATE note_pages SET title = ?, body = ?, version = version + 1, updated_at = ${now}, updated_by = ? WHERE id = ?`).run(keptTitle, text, userId, page.id);
-      const started = addVersion(database, page.id, keptTitle, text, userId, clientOf(request));
+      // a save with the Save button is a version of its own; ticks in a checklist join
+      const started = addVersion(database, page.id, keptTitle, text, userId, body.newVersion === true ? null : clientOf(request));
       claimPictures(database, page.id, text, userId);
       // a deck's history names each new version of its notes (not every save)
       if (started && page.kind === "deck" && page.item_id) {
@@ -856,6 +868,7 @@ export function registerNoteRoutes(app: FastifyInstance, database: DatabaseSync)
     if (!version) return reply.code(404).send({ error: "Version not found" });
     const title = isTop(page) ? page.title : String(version.title);
     transaction(database, () => {
+      keepCurrent(database, page);
       database.prepare(`UPDATE note_pages SET title = ?, body = ?, version = version + 1, updated_at = ${now}, updated_by = ? WHERE id = ?`).run(title, String(version.body), userId, page.id);
       // a restore is always a version of its own
       database.prepare("INSERT INTO note_versions (page_id, title, body, by) VALUES (?, ?, ?, ?)").run(page.id, title, String(version.body), userId);

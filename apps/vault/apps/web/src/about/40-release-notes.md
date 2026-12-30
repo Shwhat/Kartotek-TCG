@@ -28,6 +28,17 @@
 - Project files now also hold the project's saved designs, presets and settings.
 - In Chrome and Edge over https, **Save** changes the file you opened. Over plain http and in other browsers, each save downloads the project again.
 
+## Wiki pages with Edit, Save and history
+
+- Wiki and Notes pages now open for reading. Choose **Edit** to change a page, then **Save** or **Cancel**. Ctrl+S saves too.
+- Changes you have not saved are kept on the device when you open another page or close the program. The page and the list of pages show that they are there.
+- Every save is a version of its own in **History...**. Choose a version and **Restore this version** to go back to it.
+- Pictures uploaded to the Wiki show on their page instead of only offering a download, also the ones you uploaded before. Pictures in a page open larger over the page.
+- **Picture** adds several pictures at once, and a second picture no longer replaces the first. On a phone you can now scroll to every formatting button.
+- Boxes in a checklist can be ticked while reading, and the change is saved.
+- **Expand all** and **Collapse all** are above the list of pages.
+- **Recent** is at the bottom of the list, and the second **New page...** button beside My pages is gone.
+
 ## Quicker scans and more room on the phone
 
 ### Quicker scans and fewer wrong foils

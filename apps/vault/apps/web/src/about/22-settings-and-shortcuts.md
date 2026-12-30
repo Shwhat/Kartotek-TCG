@@ -144,10 +144,11 @@ Shortcuts work when no text box, menu or window has focus, except the Ctrl short
 
 ### Notes pages
 
-These work while typing in a notes page; see [Notes and the Wiki](/about/notes-and-the-wiki).
+These work while editing a notes page; see [Notes and the Wiki](/about/notes-and-the-wiki).
 
 | Key | Action |
 |---|---|
+| Ctrl+S | Save the page |
 | Ctrl+B, Ctrl+I | Bold, italic |
 | Ctrl+K | Link |
 | Ctrl+Z, Ctrl+Y | Undo and redo typing in the page |
