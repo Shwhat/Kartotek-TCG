@@ -357,6 +357,8 @@ try {
     await properties.locator('.srow2').filter({hasText:title}).click();
     await properties.getByRole('heading',{name:title}).waitFor();
   };
+  // in a panel this low the tabs and search scroll away, so they do not cover the settings
+  assert.equal(await properties.locator('.phead').evaluate(head=>getComputedStyle(head).position),'static');
   await section('Symbol');
   // a window opened in the editor shows whole, over a dimmed page
   await choose('More','Manage presets...');

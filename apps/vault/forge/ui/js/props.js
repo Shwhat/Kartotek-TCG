@@ -170,7 +170,20 @@ function propertyResults() {
   if(!found.length) return '<p class="note">No setting matches. Settings of a feature that is off appear after you turn it on.</p>';
   return `<p class="note">${found.length} setting${found.length===1?'':'s'}</p>`+found.map(f=>`<button type="button" class="srow2" data-open-tab="${f.tab}" data-open-section="${f.section}" data-open-path="${esc(f.path)}"><b>${esc(f.name)}</b><span>${esc(f.where)}</span></button>`).join('');
 }
+// The tabs and the search field stay in view while the panel scrolls, unless they would fill most of a low panel.
+const headSize=new ResizeObserver(fitPropertyHead);
+function fitPropertyHead() {
+  const head=propsEl.querySelector('.phead'); if(!head) return;
+  const pinned=head.offsetHeight<propsEl.clientHeight*0.4;
+  head.classList.toggle('loose',!pinned);
+  propsEl.style.scrollPaddingTop=(pinned?head.offsetHeight+4:4)+'px';
+}
 function propertyPanel(el) {
+  propertyPanelHTML(el);
+  headSize.disconnect(); headSize.observe(el); headSize.observe(el.querySelector('.phead'));
+  fitPropertyHead();
+}
+function propertyPanelHTML(el) {
   const tab=propertyTab(), query=PROPERTY.query.trim();
   const head=`<div class="phead"><div class="ptabs" role="group" aria-label="What to edit">${PROPERTY_TABS.map(([key,name])=>`<button type="button" data-property-tab="${key}" aria-pressed="${key===tab}">${name}</button>`).join('')}</div>
     <input class="search" id="prop-search" type="search" placeholder="Find a setting" aria-label="Find a setting" value="${esc(PROPERTY.query)}"></div><div id="propwarn"></div>`;
