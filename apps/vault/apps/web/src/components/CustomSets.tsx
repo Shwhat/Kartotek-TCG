@@ -76,7 +76,7 @@ export function customSetMenuItems(store: Store, set: CustomSet, onChange: () =>
   };
   return [
     mine && { label: "Edit set...", run: onEdit ?? (() => openSetsTab(store, set.code)) },
-    { label: "Show its cards", run: () => { store.setFilters({ query: `set:${set.code}` }); store.setView("cards"); } },
+    { label: "Show its cards", run: () => { store.setSearchText(`set:${set.code}`); store.setView("cards"); } },
     { label: "New card in this set", run: () => onNewCard(set.code) },
     mine && { label: "Delete...", run: () => void remove() },
   ];

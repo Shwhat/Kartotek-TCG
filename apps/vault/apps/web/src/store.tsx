@@ -26,6 +26,7 @@ import { usePhone } from "./narrow";
 import { keptValue, resetTab, setKept } from "./kept";
 import { useCardSearch } from "./card-search";
 import { emptyScopes, type FilterScope, filtersOn, matchesFilters, useServerMatch } from "./filters";
+import { readSyntax, showSyntax } from "./filter-syntax";
 import { newUuid } from "./uuid";
 import { appAddress, appPath, FORGE_PROJECTS, type ForgeAddress, forgeAddress, forgePath, isItemView, ITEM_NAVIGATION, type AppAddress, type ItemHome, type ItemNavigation, type ItemView } from "./navigation";
 
@@ -626,6 +627,13 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
     });
   }, []);
   const setFilters = useCallback((change: Partial<Filters>) => setScopeFilters(change, "cards"), [setScopeFilters]);
+  // the search box of card search shows the terms of the filter boxes too, and typed terms fill the boxes
+  const [searchTyped, setSearchTyped] = useState("");
+  const searchText = showSyntax(filters, prefs.currency, searchTyped, "query");
+  const setSearchText = useCallback((text: string) => {
+    setSearchTyped(text);
+    setFilterSets((current) => ({ ...current, cards: { ...current.cards, ...readSyntax(text, current.cards, live.current.prefs.currency, "query") } }));
+  }, []);
   const clearFilters = useCallback((scope?: FilterScope) => setScopeFilters({ ...EMPTY_FILTERS }, scope), [setScopeFilters]);
   const filtersActive = filtersOn(scopeFilters);
   const search = useCardSearch(filters, view === "cards", { group: !prefs.searchAllPrintings, currency: prefs.currency, sort: prefs.searchSort.cards, visibility: searchVisibilityBypass ? undefined : prefs.searchVisibility });
@@ -1542,7 +1550,7 @@ export function useStoreState(user: User, initialPrefs: Prefs) {
   return {
     user, prefs, setPrefs, adoptPrefs, searchVisibilityBypass, setSearchVisibilityBypass, dockLayout, setLayout, showPanel, focusPanel,
     view, setView, navigateItem: recordItem, lastView, aboutSlug, aboutTarget, openAbout, closeAbout, forgeTarget, openForge, recordForge, adminTab, setAdminTab, openAdmin, closeAdmin, settingsTab, setSettingsTab, openSettings, closeSettings: closeAdmin, serverName, downloads, refreshDownloads,
-    filters, setFilters, filtersActive, cards, loading, searchError, searchInput, search,
+    filters, setFilters, searchText, setSearchText, filtersActive, cards, loading, searchError, searchInput, search,
     ownedHooks, filterSets, filterScope, scopeFilters, setScopeFilters, clearFilters, tradeSide, setTradeSide, tradeTab, setTradeTab,
     collection, visibleCollection, collectionFilter, setCollectionFilter, reloadCollection, facets, setFacet, binderPage, setBinderPage,
     collectionStats, deckTab, setDeckTab, deckStats, ownership, tradeList, reloadTradeList,

@@ -133,9 +133,10 @@ The universe choices use the catalog's `universesbeyond` promo type for Universe
 
 - Filling in a field writes its search term. Typing FDN in **Set code** shows `set:fdn` in **Advanced search**.
 - Typing a term that a field can show fills that field. Clearing the term empties the field.
+- In card search, the search box at the top does the same. Fill in fields to see how a search is written, or type `set:fdn` in the search box to fill **Set code**. Card names and other plain words stay in the search box.
 - Terms without a field, such as `(t:elf or t:goblin)`, `-t:creature` or `c:ur`, stay in **Advanced search** as you typed them. They work together with the fields.
 
-With **Search in** set to Scryfall, **Advanced search** holds only the expression for Scryfall, and the fields filter its results.
+With **Search in** set to Scryfall, **Advanced search** holds only the expression for Scryfall, and the fields filter its results. The search box and the fields still fill each other in.
 
 Art shows, Role, Card text and the other fields that need the card database also work on collection and deck cards: the server works out which printings match and the open view keeps only those.
 

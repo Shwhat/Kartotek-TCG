@@ -71,6 +71,17 @@ describe("the Advanced search field and the filter boxes", () => {
     expect(matchesFilters(card, typed("set:LEA"))).toBe(true);
     expect(matchesFilters({ ...card, set_code: "pal", set_name: "Arena League" }, typed("set:lea"))).toBe(false);
   });
+  it("links the search box the same way and leaves card names alone", () => {
+    const search = (text: string, before = filters()) => filters({ ...before, ...readSyntax(text, before, "usd", "query") });
+    for (const text of ["Lightning Bolt", "Fire // Ice", "Circle of Protection: Red", "Jace, the Mind Sculptor", "Kongming, \"Sleeping Dragon\"", "Life or Death"]) {
+      expect(search(text), text).toEqual(filters({ query: text }));
+      expect(showSyntax(search(`${text} `), "usd", `${text} `, "query")).toBe(`${text} `);
+    }
+    const both = search("bolt set:fdn", filters({ syntax: "-t:creature", art: "cat" }));
+    expect(both).toEqual(filters({ query: "bolt", set: "fdn", syntax: "-t:creature" }));
+    expect(showSyntax(both)).toBe("-t:creature set:fdn");
+    expect(showSyntax({ ...both, set: "", color: "R" }, "usd", "bolt set:fdn", "query")).toBe("bolt c:r");
+  });
   it("finds the same cards on the phone without a connection", async () => {
     const names = async (text: string) => {
       const answer = await searchCards(searchParams(typed(text), 0, 60));
