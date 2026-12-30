@@ -6,10 +6,7 @@ import { parser } from "stream-json";
 import { streamArray } from "stream-json/streamers/stream-array.js";
 import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
-import { cardBuilderStatement, cardExtrasStatement, cardInsertStatement, cardPricesStatement, cardTreatmentStatement } from "./database.js";
-
-/** The ten languages Wizards prints Magic in besides English. Other Scryfall languages (Phyrexian, Quenya...) are unofficial. */
-export const OFFICIAL_LANGUAGES = new Set(["es", "fr", "de", "it", "pt", "ja", "ko", "ru", "zhs", "zht"]);
+import { cardBuilderStatement, cardExtrasStatement, cardInsertStatement, cardPricesStatement, cardTreatmentStatement, knownLanguages, languageGroup, saveKnownLanguages } from "./database.js";
 
 export type BulkImportOptions = {
   /** Which printings to keep, by Scryfall language code; others are passed over without counting as skipped. */
@@ -37,6 +34,11 @@ export async function importBulkFile(
   const insertRecord = database.prepare("INSERT INTO card_records (id, record) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET record = excluded.record");
   const clearArt = database.prepare("DELETE FROM card_illustrations WHERE card_id = ?");
   const insertArt = database.prepare("INSERT OR IGNORE INTO card_illustrations (card_id, illustration_id) VALUES (?, ?)");
+  const stored = database.prepare("SELECT 1 FROM cards WHERE id = ?");
+  const markAdded = database.prepare("UPDATE cards SET added_on = ? WHERE id = ?");
+  const today = new Date().toISOString().slice(0, 10);
+  const known = knownLanguages(database);
+  const languages = new Set(["en"]);
   let imported = 0;
   // a record that fails a check is skipped so one bad card never stops the whole update
   let skipped = 0;
@@ -61,6 +63,7 @@ export async function importBulkFile(
     if (keep && !keep(lang)) return;
     const card = parsePrinting(value);
     if (!card.oracleId) return;
+    const isNew = known.has(languageGroup(lang)) && !stored.get(card.id);
     insertCard.run(
       card.id,
       card.oracleId,
@@ -80,6 +83,8 @@ export async function importBulkFile(
       card.releasedAt,
       card.artist,
     );
+    if (isNew) markAdded.run(today, card.id);
+    languages.add(languageGroup(lang));
     insertExtras.run(card.finishes.join(","), card.promo ? 1 : 0, card.variation ? 1 : 0, card.id);
     const prices = card.prices;
     // prices are kept in US dollars only (0.17.0)
@@ -139,10 +144,12 @@ export async function importBulkFile(
       }
     }
     if (!metadata) {
+      if (imported) saveKnownLanguages(database, languages);
       database.exec("COMMIT");
       return imported;
     }
     if (imported === 0) throw new Error("Scryfall bulk data did not contain any valid card printings");
+    saveKnownLanguages(database, new Set([...known, "en"]));
     const updatedAt = new Date().toISOString();
     const saveMetadata = database.prepare(
       "INSERT INTO catalog_metadata (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

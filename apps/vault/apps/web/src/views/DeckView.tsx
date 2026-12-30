@@ -28,7 +28,7 @@ import { StatsPanel } from "./StatsView";
 import { NoDeck, OwnershipTab, Quantity, SearchOptions, Thumb } from "./Views";
 import { ZONE_BUTTONS } from "../zones";
 import type { CardSearch, FoundCard } from "../card-search";
-import { CardResults, countLine, SortPicker, useViewSearch } from "../components/CardResults";
+import { CardResults, ResultCount, SortPicker, useViewSearch } from "../components/CardResults";
 import { BarOptions, OptionRow, Segments } from "../components/Options";
 import { choices, type Choice, Picker } from "../components/Picker";
 import { filterCount, matchesFilters, useServerMatch } from "../filters";
@@ -693,7 +693,7 @@ export function DeckView({ actions }: { actions: Record<string, Action> }) {
             title={legality.checked ? (errors ? `${errors} legality problems` : `Legal in ${formatName(deck.format)}`) : "Casual decks are not checked"}
             onClick={() => deckSettingsDialog(store)}>{formatName(deck.format)}</button>{" "}
           {bracket && <><button type="button" className="badge fmt" title={bracket.title} onClick={() => openBracketDialog(store)}>{bracket.label}</button>{" "}</>}
-          {tab === "add" ? countLine(search) : <>{counted} cards{store.deckStats ? `, ${money(store.deckStats.value, currency)}` : ""}
+          {tab === "add" ? <ResultCount search={search} /> : <>{counted} cards{store.deckStats ? `, ${money(store.deckStats.value, currency)}` : ""}
             {store.ownership && store.ownership.needed > 0 ? `, ${store.ownership.owned} owned` : ""}
             {filtered ? `, showing ${shown.reduce((sum, card) => sum + card.quantity, 0)}` : ""}</>}
         </span>

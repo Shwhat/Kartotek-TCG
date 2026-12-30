@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { defaultSearchVisibility, visiblePrinting, visibilityClauses, visibilityOverrides } from "./search-visibility.js";
+import { defaultSearchVisibility, isSearchVisibility, recentlyAdded, visiblePrinting, visibilityClauses, visibilityOverrides } from "./search-visibility.js";
 
 describe("personal search visibility", () => {
   it("applies language, release date and printing universe independently", () => {
@@ -51,5 +51,32 @@ describe("personal search visibility", () => {
       }
     }
     db.close();
+  });
+
+  it("shows only recently added printings, the same in SQLite and offline", () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec("CREATE TABLE cards (id INTEGER, lang TEXT, released_at TEXT, custom INTEGER, promo_types TEXT, added_on TEXT)");
+    const days = [null, "2025-12-24", "2025-12-25", "2026-01-01"];
+    days.forEach((day, index) => db.prepare("INSERT INTO cards VALUES (?, 'en', '1993-08-05', 0, '', ?)").run(index, day));
+    const found = (settings: Parameters<typeof visibilityClauses>[0]) => {
+      const clauses = visibilityClauses(settings, "", "2026-01-01");
+      const ids = db.prepare(`SELECT id FROM cards WHERE ${clauses.sql.join(" AND ")}`).all(...clauses.values).map((row) => Number(row.id));
+      expect(ids).toEqual(days.flatMap((added_on, index) => recentlyAdded({ added_on }, settings, "2026-01-01") ? [index] : []));
+      return ids;
+    };
+    const base = defaultSearchVisibility();
+    expect(found(base)).toEqual([0, 1, 2, 3]);
+    expect(found({ ...base, recentOnly: false, recentDays: 1 })).toEqual([0, 1, 2, 3]);
+    expect(found({ ...base, recentOnly: true })).toEqual([2, 3]);
+    expect(found({ ...base, recentOnly: true, recentDays: 8 })).toEqual([1, 2, 3]);
+    expect(found({ ...base, recentOnly: true, recentDays: 1 })).toEqual([3]);
+    db.close();
+  });
+
+  it("accepts settings saved before recent cards and refuses days out of range", () => {
+    const base = defaultSearchVisibility();
+    expect(isSearchVisibility(base)).toBe(true);
+    expect(isSearchVisibility({ ...base, recentOnly: true, recentDays: 365 })).toBe(true);
+    for (const recentDays of [0, 366, 1.5, "7", null]) expect(isSearchVisibility({ ...base, recentOnly: true, recentDays })).toBe(false);
   });
 });

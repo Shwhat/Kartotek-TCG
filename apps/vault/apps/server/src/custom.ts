@@ -183,8 +183,8 @@ function writeCardRow(database: DatabaseSync, id: string, oracleId: string, inpu
   const image = `/api/custom/cards/${id}/picture?v=${version}`;
   database.prepare(
     `INSERT INTO cards (id, oracle_id, name, mana_cost, mana_value, type_line, oracle_text, colors, color_identity, legalities, set_code, set_name,
-       collector_number, rarity, image_url, released_at, artist, custom)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+       collector_number, rarity, image_url, released_at, artist, custom, added_on)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, date('now'))
      ON CONFLICT(id) DO UPDATE SET oracle_id = excluded.oracle_id, name = excluded.name, mana_cost = excluded.mana_cost, mana_value = excluded.mana_value, type_line = excluded.type_line,
        oracle_text = excluded.oracle_text, colors = excluded.colors, color_identity = excluded.color_identity, legalities = excluded.legalities,
        set_code = excluded.set_code, set_name = excluded.set_name, collector_number = excluded.collector_number, rarity = excluded.rarity,
