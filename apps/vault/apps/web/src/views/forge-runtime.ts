@@ -16,7 +16,9 @@ export type EditorInterface = {
 export type LeaveChoice = "save" | "discard" | "cancel";
 export type Editor = Omit<WorkspaceHandle, "canLeave"> & {
   /** Asks only when there is something to lose. `renamed` counts a changed project name as an edit. */
-  canLeave(ask: () => Promise<LeaveChoice>, renamed: boolean, name: string): Promise<LeaveDecision>;
+  canLeave(ask: () => Promise<LeaveChoice>, renamed: boolean, name: string, store?: () => Promise<boolean>): Promise<LeaveDecision>;
+  /** Hands the project to `write` as the text of a project file. A copy leaves unsaved edits counted as unsaved. */
+  saveFile(name: string, write: (text: string) => Promise<void>, copy?: boolean): Promise<void>;
   command(command:string):Promise<void>;
   /** Places the work area and panels in the frame. Null lets the editor stack them itself. */
   arrange(parts:Record<string,EditorBox>|null):void;
@@ -56,7 +58,10 @@ export async function loadLibrary(transport:typeof fetch, signal:AbortSignal, in
   return {uploads,sets};
 }
 
+export type ReadProject = {kind:"settings"}|{kind:"project";name:string|null;parameters:DesignDocument["parameters"]};
 export interface ForgeRuntime {
+  /** Throws when the text is not a project or settings file. */
+  readProjectFile(text: string): ReadProject;
   sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string>;
   suggestStorageText(page:StorageSnapshot,rowId:string,quantity:boolean,locationId?:string):{text:string};
   createHostedHost(transport: typeof fetch): HostedHost;
@@ -64,6 +69,7 @@ export interface ForgeRuntime {
     library: Library;
     name?: string;
     designId: string | null;
+    project?: DesignDocument["parameters"] | null;
     theme: DisplayTheme;
     onSave(doc: DesignDocument): void;
     onInterface(state: EditorInterface): void;

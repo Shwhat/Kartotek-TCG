@@ -3,10 +3,10 @@
 // sends back the chosen command. Items are [label, action, shortcut, checked, disabled].
 const MENUS = {
   new: () => [['Label', 'newLabel', 'Ctrl+N'], ['Divider', 'newDivider', 'Ctrl+Shift+N'], ['Drawer system', 'newDrawers']],
-  open: () => [['Saved design...', 'openDlg', 'Ctrl+O'], ['Project or settings file...', 'openProjectFile']],
+  open: () => [['Saved design...', 'openDlg', 'Ctrl+O'], ['File on this computer...', 'openProjectFile']],
   export: () => [
     ['Export...', 'exportDlg', 'Ctrl+E'], ['Batch export...', 'batchDlg', 'Ctrl+Shift+E'], '-',
-    ['Save project file...', 'saveProject'], ['Export current settings', 'exportSettings'], ['Export all settings', 'exportAllSettings']],
+    ['Save to this computer...', 'saveProject'], ['Export current settings', 'exportSettings'], ['Export all settings', 'exportAllSettings']],
   work: () => [['Assembly', 'workAssembly', 'assembly'], ['Drawers', 'workDrawers', 'drawers'], ['Labels', 'workLabels', 'label'], ['Dividers', 'workDividers', 'divider']]
     .map(([name, act, kind]) => [name, act, '', kind === workViewKind()]),
   options: () => [
