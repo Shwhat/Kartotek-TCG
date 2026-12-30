@@ -44,7 +44,7 @@ Library reads and edits require a connection on Android so private Library data 
 | Finish rule | Any finish, Regular only, Foil only, or One of each | Yes | Any finish | Which finishes count toward set completion. Etched copies count as foil |
 | Wishlist | Ticked or not | No | Not ticked | Ticked makes the collection a wishlist: its cards are wanted, not owned; see [Wishlists and trading](/about/wishlists-and-trading) |
 | Linked sets | Any number of sets, or none | No | None | The sets whose completion this collection tracks |
-| Cover card | Any card in the collection | No | The most valuable card | Shown in the Collections panel while **Covers** is on. Chosen with **Use as cover card** in a card's right-click menu |
+| Cover card | Any card in the collection | No | The most valuable card | Shown in the Collections panel while its view is **Grid** or **List with covers**. Chosen with **Use as cover card** in a card's right-click menu |
 
 A new account starts with an empty collection named **Main collection** that is not linked to any set.
 
@@ -276,7 +276,13 @@ The Card panel's Owned group shows, for the selected printing, the regular, foil
 
 The Collections panel lists your collections, including those shared with you, with the number of cards, their value and, for collections linked to sets, a completion bar and percentage. One click on a collection opens it in the collection view and makes it where new cards go; it is highlighted until a deck is selected. The collection cards go to shows **Adding here** while it is selected. Right-click or long press a collection for its menu (see [Screen layout](/about/screen-layout)). A **Shared** badge marks collections shared with or by you, and a **Wishlist** badge marks wishlists.
 
-**Covers** at the top of the panel shows each collection's cover card beside its name. To choose the cover card, right-click a card in the collection and choose **Use as cover card**; **Stop using as cover card** in the same menu goes back to the most valuable card. If the cover card leaves the collection, the most valuable card is shown instead. In a shared collection everyone sees the same cover card. Choosing a cover card needs a connection to the server.
+The find box at the top of the panel shows only the collections whose name has the words you type. The three-line menu in its upper right corner holds the panel's settings. **View** has three choices:
+
+- **Grid**: large cover cards side by side, with the name, card count and value under each. A wider panel shows more in a row.
+- **List with covers**: one collection in each row, with its cover card beside the name.
+- **List**: names only.
+
+To choose the cover card, right-click a card in the collection and choose **Use as cover card**; **Stop using as cover card** in the same menu goes back to the most valuable card. If the cover card leaves the collection, the most valuable card is shown instead. In a shared collection everyone sees the same cover card. Choosing a cover card needs a connection to the server.
 
 ## Undo
 

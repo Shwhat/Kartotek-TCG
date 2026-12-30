@@ -38,7 +38,8 @@ Preferences are saved for your account on the server and follow you to every bro
 | Include wishlists | On, Off | Off | The bar in All collections |
 | All cards, not only for trade | On, Off | Off | The You give search of a trade |
 | Switcher sort (collections, decks) | Recently opened, Name, Date created, Card count, Value (collections), Format and Commander (decks) | Recently opened | Sort in the switcher list |
-| Covers (collections, decks) | On, Off | Off | Covers at the top of the Collections panel and the Decks panel |
+| Panel view (collections, decks, deck list) | Grid, List with covers (pictures in the Deck list), List | List | View in the three-line menu at the top right of the Collections, Decks and Deck list panels; each keeps its own |
+| Deck list sort | Name, Mana value, Price, Rarity, Color | Name | Sort in the three-line menu of the Deck list panel |
 | Home screen on a phone (collections, decks) | Grid, List | Grid | Grid and List at the top of the Collection and Decks home screens |
 | Recently opened | When each collection and deck was last opened | None | Opening a collection or deck |
 | Collection sort | Name, Price, highest first, Price, lowest first, Quantity, Set and number | Name | The bar in the collection view |

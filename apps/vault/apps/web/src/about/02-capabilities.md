@@ -108,7 +108,8 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Right-click or long press a deck (panel or switcher) to open, rename, change the format, send it to the print list (whole deck, missing cards or chosen zones), send, export, delete or leave it, and a card in the Deck list panel for the deck card menu.
 - The Decks panel groups decks by format with each deck's card count and value.
 - On a phone, browse the covers of your decks and collections on a home screen, as a grid or a list.
-- Show cover cards in the Collections and Decks panels, and choose the cover card of any deck or collection.
+- Search the Deck list panel, sort it, and show its cards as a grid of pictures, a list with pictures or a plain list.
+- Show the Collections and Decks panels as a grid of cover cards, a list with covers or a plain list, search both, and choose the cover card of any deck or collection.
 - Add cards by typing them (Quick add, such as 2 Sol Ring), from the Add tab's card search with + Main, + Side, + Maybe and + Commander (each showing how many are already in the deck), from card search or from the scanner.
 - Filter the deck's cards with a filter box and the Filters panel.
 - Edit the whole deck as text, checked before it is applied, as one step that can be undone.

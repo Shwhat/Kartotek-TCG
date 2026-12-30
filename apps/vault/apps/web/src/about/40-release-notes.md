@@ -1,5 +1,13 @@
 # Release notes
 
+## Grid view, search and settings menus in the panels
+
+- The Collections panel and the Decks panel can show a **Grid** of cover cards, a **List with covers** or a plain **List**. Each panel keeps its own choice.
+- Each panel's settings are now in a three-line menu in its upper right corner. The **Covers** button is gone; if it was on, the panel starts as a list with covers.
+- The Collections panel has a find box, like the Decks panel.
+- The Deck list panel has a find box and a three-line menu too. It can show card pictures in a grid or a list, and sort by name, mana value, price, rarity or color. The **All**, **Commander**, **Main**, **Sideboard** and **Maybeboard** buttons work as before.
+- The find box and the menu stay in place while a panel scrolls.
+
 ## Quicker scans and more room on the phone
 
 ### Quicker scans and fewer wrong foils

@@ -1,11 +1,13 @@
 // ---------- Options: a button that opens a small panel of view settings ----------
 import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../store";
+import { Icon } from "../icons";
 import type { CollectionLayout, GridSize } from "../types";
 import { type Choice, Picker } from "./Picker";
 
-/** The Options button: a count of active settings beside it, the panel under it (a sheet at the top on a phone), Done or Escape closes it. */
-export function OptionsButton({ label = "Options", title, count = 0, children }: { label?: string; title: string; count?: number; children: ReactNode }) {
+/** The Options button: a count of active settings beside it, the panel under it (a sheet at the top on a phone), Done or Escape closes it.
+ * `menu` shows three lines instead of the words, for a panel's own settings. */
+export function OptionsButton({ label = "Options", title, count = 0, menu = false, children }: { label?: string; title: string; count?: number; menu?: boolean; children: ReactNode }) {
   const store = useApp();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -32,10 +34,13 @@ export function OptionsButton({ label = "Options", title, count = 0, children }:
   const style = store.phone || !rect ? undefined : { left: Math.max(4, Math.min(rect.left, window.innerWidth - 300)), top: rect.bottom + 2 };
   return (
     <>
-      <button ref={button} type="button" className={count ? "btn small on" : "btn small"} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {label}{count ? <span className="cbadge">{count}</span> : null} ▾</button>
+      {menu
+        ? <button ref={button} type="button" className={open ? "btn small icon-only on" : "btn small icon-only"} aria-haspopup="dialog" aria-expanded={open} aria-label={title} title={title}
+          onClick={() => setOpen(!open)}><Icon name="menu" /></button>
+        : <button ref={button} type="button" className={count ? "btn small on" : "btn small"} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {label}{count ? <span className="cbadge">{count}</span> : null} ▾</button>}
       {open && (
-        <div ref={box} className={store.phone ? "optpop phone" : "optpop"} style={style} role="dialog" aria-label={title}>
+        <div ref={box} className={`optpop${store.phone ? " phone" : ""}${menu ? " panelset" : ""}`} style={style} role="dialog" aria-label={title}>
           {children}
           <div className="btnrow end"><button type="button" className="btn small" onClick={() => setOpen(false)}>Done</button></div>
         </div>

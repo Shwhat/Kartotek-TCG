@@ -4,14 +4,18 @@ import { Suggest } from "../components/Suggest";
 import { SymbolText } from "../components/SymbolPicker";
 import { deckBracket } from "../components/DeckBracket";
 import { DeckProfile } from "../components/DeckProfile";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { type ReactNode, useEffect, useState, type KeyboardEvent } from "react";
 import { request } from "../api";
 import type { Action } from "../actions";
 import { Icon } from "../icons";
 import { type Store, useApp, zoneLabel } from "../store";
-import { type CardDetail, type Deck, type Filters, FORMATS, formatName, LANGUAGES, money, SPECIAL_FOILS } from "../types";
+import { type CardDetail, type Deck, type Filters, FORMATS, formatName, LANGUAGES, money, SPECIAL_FOILS, type Zone } from "../types";
 import { collectionMenu, deckMenu } from "../components/ItemMenus";
+import { OptionPicker, OptionRow, OptionsButton, Segments } from "../components/Options";
 import { choices, Picker } from "../components/Picker";
+import { cardPrice } from "../deck-rules";
+import { LIST_SORTS, type ListSort, sortList } from "../list-groups";
+import type { PanelView } from "../prefs";
 import { SCOPE_NAMES, useServerMatch } from "../filters";
 import { Meter } from "../views/CollectionView";
 import { NoDeck, Quantity, zoneGroups } from "../views/Views";
@@ -176,15 +180,30 @@ function TagInput({ id, kind, value, placeholder, onChange }: { id: string; kind
 /** In the Collection and Deck tabs one click opens a collection or deck; elsewhere one click picks it and a double click opens it. */
 const opensOnClick = (store: Store) => !store.cardPage && (store.view === "collection" || store.view === "deck");
 
-/** Turns the cover pictures of a panel's rows on and off. */
-function CoversSwitch({ pref }: { pref: "collectionCovers" | "deckCovers" }) {
-  const store = useApp();
-  const on = store.prefs[pref];
-  return <button type="button" className={on ? "btn small on" : "btn small"} aria-pressed={on} title={on ? "Hide cover cards" : "Show cover cards"}
-    onClick={() => store.setPrefs({ [pref]: !on })}>Covers</button>;
+/** The top of a panel: its find box, its buttons, and its settings behind the three lines in the corner. */
+function PanelBar({ term, onTerm, find, title, settings, children }: {
+  term: string; onTerm: (term: string) => void; find: string; title: string; settings: ReactNode; children?: ReactNode;
+}) {
+  return (
+    <div className="navbar panelbar">
+      <input className="search" type="search" value={term} onChange={(event) => onTerm(event.target.value)} placeholder={find} aria-label={find} />
+      {children}
+      <OptionsButton title={title} menu>{settings}</OptionsButton>
+    </div>
+  );
 }
 
-/** A row's cover card at its left; an empty card shape when there is no picture. */
+/** The View setting of a panel. */
+function ViewSetting({ pref, pictures }: { pref: "collectionPanelView" | "deckPanelView" | "deckListView"; pictures: string }) {
+  const store = useApp();
+  const views: Array<[PanelView, string]> = [["grid", "Grid"], ["covers", `List with ${pictures}`], ["list", "List"]];
+  return <OptionRow label="View"><Segments label="View" value={store.prefs[pref]} options={views} onChange={(view) => store.setPrefs({ [pref]: view })} /></OptionRow>;
+}
+
+/** Every word typed must be in the text, in any order. */
+const finds = (term: string, text: string) => term.trim().toLowerCase().split(/\s+/).every((word) => text.toLowerCase().includes(word));
+
+/** A picture in a panel; an empty card shape when there is none. */
 const Cover = ({ image }: { image?: string | null }) => image
   ? <img className="navcover" src={image} alt="" loading="lazy" /> : <span className="navcover none" aria-hidden="true" />;
 
@@ -192,22 +211,24 @@ export function CollectionsPanel({ actions }: { actions: Record<string, Action> 
   const store = useApp();
   const oneClick = opensOnClick(store);
   const list = store.collections ?? [];
-  const covers = store.prefs.collectionCovers;
+  const view = store.prefs.collectionPanelView;
+  const [term, setTerm] = useState("");
+  const shown = list.filter((item) => finds(term, `${item.name} ${item.kind === "wishlist" ? "wishlist" : ""} ${item.role === "member" ? item.owner.name : ""}`));
   return (
     <div className="pbody flush">
-      <div className="navbar">
-        <span className="sub grow">{list.length} {list.length === 1 ? "collection" : "collections"}</span>
-        <CoversSwitch pref="collectionCovers" />
+      <PanelBar term={term} onTerm={setTerm} find="Find a collection" title="Collections panel settings" settings={<ViewSetting pref="collectionPanelView" pictures="covers" />}>
         <button type="button" className="btn small" onClick={actions["collection.new"]?.run}>New...</button>
-      </div>
+      </PanelBar>
       {store.collections !== null && list.length === 0 && <p className="note pad">No collections yet</p>}
-      {list.map((item) => {
+      {list.length > 0 && shown.length === 0 && <p className="note pad">Nothing matches</p>}
+      <div className={`navitems ${view}`}>
+      {shown.map((item) => {
         // the collection selected last is where new cards go; with a deck selected last no collection is highlighted
         const selected = store.prefs.addTo === "collection" && store.prefs.targetCollection === item.id;
         return (
-          <div key={item.id} className={`navitem colitem${selected ? " active" : ""}${covers ? " covers" : ""}`} role="button" aria-current={selected || undefined}
+          <div key={item.id} className={`navitem colitem${selected ? " active" : ""}`} role="button" aria-current={selected || undefined}
             {...pickOrOpen(`c:${item.id}`, () => store.targetCollection(item.id), () => { store.openCollection(item.id); store.setView("collection"); }, oneClick)} {...collectionMenu(store, item)}>
-            {covers && <Cover image={item.coverImage} />}
+            {view !== "list" && <Cover image={item.coverImage} />}
             <span className="colline">
               <span className="nl">{item.name}</span>
               {selected && store.prefs.targetCollection === item.id && <span className="target-mark strong" title="New cards are added here">Adding here</span>}
@@ -223,6 +244,7 @@ export function CollectionsPanel({ actions }: { actions: Record<string, Action> 
           </div>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -239,29 +261,28 @@ export function deckGroups(decks: Deck[]): Array<[string, Deck[]]> {
 export function DecksPanel({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
   const oneClick = opensOnClick(store);
-  const covers = store.prefs.deckCovers;
+  const view = store.prefs.deckPanelView;
   const [term, setTerm] = useState("");
-  const words = term.trim().toLowerCase();
-  const shown = store.decks.filter((deck) => `${deck.name} ${deck.commander ?? ""} ${(deck.themes ?? []).join(" ")} ${deckBracket(deck)?.label ?? ""}`.toLowerCase().includes(words));
+  const shown = store.decks.filter((deck) => finds(term, `${deck.name} ${deck.commander ?? ""} ${(deck.themes ?? []).join(" ")} ${deckBracket(deck)?.label ?? ""}`));
   return (
     <div className="pbody flush">
-      <div className="navbar">
-        <input className="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Find a deck" aria-label="Find a deck" />
-        <CoversSwitch pref="deckCovers" />
+      <PanelBar term={term} onTerm={setTerm} find="Find a deck" title="Decks panel settings" settings={<ViewSetting pref="deckPanelView" pictures="covers" />}>
         <button type="button" className="btn small" onClick={actions.newDeck?.run}>New...</button>
-      </div>
+      </PanelBar>
       {store.decks.length === 0 && <p className="note pad">No decks yet</p>}
+      {store.decks.length > 0 && shown.length === 0 && <p className="note pad">Nothing matches</p>}
       {deckGroups(shown).map(([format, decks]) => (
         <div key={format} role="group" aria-label={formatName(format)}>
           <div className="navgroup">{formatName(format)} <span className="cnt">{decks.length}</span></div>
+          <div className={`navitems ${view}`}>
           {decks.map((deck) => {
             // the deck selected last is where new cards go; with a collection selected last no deck is highlighted
             const selected = store.prefs.addTo === "deck" && store.deck?.id === deck.id;
             return (
-              <div key={deck.id} className={`navitem colitem${selected ? " active" : ""}${covers ? " covers" : ""}`} role="button" aria-current={selected || undefined}
+              <div key={deck.id} className={`navitem colitem${selected ? " active" : ""}`} role="button" aria-current={selected || undefined}
                 title={[deck.commander, formatName(deck.format)].filter(Boolean).join(", ")}
                 {...pickOrOpen(`d:${deck.id}`, () => void store.targetDeck(deck.id), () => void store.openDeck(deck.id).then((opened) => { if (opened) store.setView("deck"); }), oneClick)} {...deckMenu(store, deck)}>
-                {covers && <Cover image={deck.image_url} />}
+                {view !== "list" && <Cover image={deck.image_url} />}
                 <span className="colline">
                   <span className="nl">{deck.name}</span>
                   {selected && store.deck?.id === deck.id && <span className="target-mark strong" title="New cards are added here">Adding here</span>}
@@ -274,6 +295,7 @@ export function DecksPanel({ actions }: { actions: Record<string, Action> }) {
               </div>
             );
           })}
+          </div>
         </div>
       ))}
     </div>
@@ -336,10 +358,20 @@ function CardPanelContent({ card, selectedId, actions, onVersion }: {
 export function DeckListPanel({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
   const { deck } = store;
+  const [term, setTerm] = useState("");
+  const deckId = deck?.id;
+  useEffect(() => { setTerm(""); }, [deckId]);
   if (!deck) return <div className="pbody"><NoDeck actions={actions} compact /></div>;
   const total = deck.cards.filter((card) => card.zone === "main" || card.zone === "commander").reduce((sum, card) => sum + card.quantity, 0);
+  const { deckListView: view, deckListSort: sort, deckZoneView: zone, currency } = store.prefs;
+  const found = deck.cards.filter((card) => finds(term, `${card.name} ${card.type_line} ${(card.tags ?? []).join(" ")}`));
+  const groups = zoneGroups(found).filter((group) => zone === "all" || group.zone === zone);
   return (
     <div className="pbody flush">
+      <PanelBar term={term} onTerm={setTerm} find="Find a card in this deck" title="Deck list settings" settings={<>
+        <ViewSetting pref="deckListView" pictures="pictures" />
+        <OptionPicker id="decklist-sort" name="Sort" label="Sort the deck list" value={sort} options={choices(LIST_SORTS)} onChange={(value) => store.setPrefs({ deckListSort: value as ListSort })} />
+      </>} />
       <div className="dlhead">
         <div className="ident">{deck.name}</div>
         <div className="sub">{formatName(deck.format)}, {total} cards</div>
@@ -347,14 +379,17 @@ export function DeckListPanel({ actions }: { actions: Record<string, Action> }) 
         <ZoneButtons actions={actions} />
       </div>
       {deck.cards.length === 0 && <p className="note pad">This deck is empty</p>}
-      {zoneGroups(deck.cards).filter((group) => store.prefs.deckZoneView === "all" || group.zone === store.prefs.deckZoneView).map((group) => (
+      {deck.cards.length > 0 && groups.length === 0 && <p className="note pad">{term.trim() ? "Nothing matches" : `No cards in ${zoneLabel(zone as Zone)}`}</p>}
+      {groups.map((group) => (
         <div key={group.zone}>
           <div className="navgroup">{zoneLabel(group.zone)} <span className="cnt">{group.count}</span></div>
-          {group.cards.map((card) => {
+          <div className={`navitems ${view}`}>
+          {sortList(group.cards, sort, (card) => cardPrice(card, currency)).map((card) => {
             const key = String(card.entry_id);
             const active = store.selection?.view === "deck" && store.selection.key === key;
             return (
               <div key={key} className={active ? "dlrow active" : "dlrow"} onClick={() => store.select({ view: "deck", key, printingId: card.card_id })} {...cardMenu(store, card)}>
+                {view !== "list" && <Cover image={card.image_url} />}
                 <span className="num">{card.quantity}</span>
                 <span className="nl">{card.name}</span>
                 <FinishBadge finish={card.finish} promoTypes={card.promo_types} /><UpgradeBadge card={card} />
@@ -363,6 +398,7 @@ export function DeckListPanel({ actions }: { actions: Record<string, Action> }) 
               </div>
             );
           })}
+          </div>
         </div>
       ))}
     </div>

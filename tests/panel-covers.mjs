@@ -1,4 +1,5 @@
-// Cover cards in the Collections and Decks panels: each panel's switch, choosing a collection's cover card, and both after a reload.
+// The Collections, Decks and Deck list panels: find boxes, the three-line menus with Grid, List with covers and List, choosing a
+// collection's cover card, the deck list's order, and every choice after a reload.
 // Run from a disposable Vault workspace with NODE_ENV=test, after the web build.
 import { buildApp } from './apps/server/src/app.js';
 import { cardInsertStatement } from './apps/server/src/database.js';
@@ -37,6 +38,7 @@ try {
   await send(`/api/decks/${commander.id}/cards`, { cardId: 'a', quantity: 1, zone: 'commander' });
   const modern = await send('/api/decks', { name: 'Blue tempo', format: 'modern' });
   for (const cardId of ['f', 'w']) await send(`/api/decks/${modern.id}/cards`, { cardId, quantity: 1, zone: 'main' });
+  await send(`/api/decks/${modern.id}/cards`, { cardId: 'a', quantity: 1, zone: 'main' });
 
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
@@ -55,10 +57,32 @@ try {
   await tab('Collection').click();
   await row('Trade binder').waitFor();
   assert.equal(await page.locator('.navcover').count(), 0, 'covers start off');
-  const covers = (name) => page.locator('.pbody').filter({ has: row(name) }).getByRole('button', { name: 'Covers', exact: true });
-  await covers('Trade binder').click();
+  // chooses a view in the three-line menu at the top right of a panel
+  const setView = async (panel, view) => {
+    await page.getByRole('button', { name: `${panel} settings`, exact: true }).click();
+    const box = page.getByRole('dialog', { name: `${panel} settings`, exact: true });
+    await box.getByRole('button', { name: view, exact: true }).click();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/menu-${panel.replaceAll(' ', '-')}-${view.replaceAll(' ', '-')}.png` });
+    await box.getByRole('button', { name: 'Done' }).click();
+  };
+  const corner = async (panel) => {
+    const [button, bar] = await page.getByRole('button', { name: `${panel} settings`, exact: true }).evaluate((element) =>
+      [element, element.closest('.navbar')].map((item) => item.getBoundingClientRect().right));
+    assert.ok(bar - button < 12, `${panel}: the menu is in the right corner`);
+  };
+  await corner('Collections panel');
+  await setView('Collections panel', 'List with covers');
   await shows('Trade binder', 'Dragon');
   assert.equal(await row('New box').locator('.navcover.none').count(), 1, 'an empty collection keeps the space');
+
+  // the find box, like the one in the Decks panel
+  await page.getByLabel('Find a collection').fill('binder trade');
+  assert.equal(await row('New box').count(), 0);
+  assert.equal(await row('Trade binder').count(), 1);
+  await page.getByLabel('Find a collection').fill('zzz');
+  await page.getByText('Nothing matches').waitFor();
+  await page.getByLabel('Find a collection').fill('');
+  await row('New box').waitFor();
 
   // another card becomes the cover card
   await row('Trade binder').click();
@@ -75,19 +99,64 @@ try {
   await openDecks();
   await row('Angel tribal').waitFor();
   assert.equal(await cover('Angel tribal').count(), 0, 'the Decks panel has its own switch');
-  await covers('Angel tribal').click();
+  await corner('Decks panel');
+  await setView('Decks panel', 'Grid');
   await shows('Angel tribal', 'Angel');
   await shows('Blue tempo', 'Wizard');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/panels.png` });
 
-  // both choices are kept
+  const wide = await cover('Blue tempo').evaluate((image) => image.getBoundingClientRect().width);
+  assert.ok(wide >= 80, `grid covers are large (${wide})`);
+  await page.getByLabel('Find a deck').fill('blue');
+  assert.equal(await row('Angel tribal').count(), 0);
+  await page.getByLabel('Find a deck').fill('');
+
+  // the deck list: its zone buttons stay, with a find box and its own menu
+  await tab('Decks').click();
+  await row('Blue tempo').click();
+  await page.locator('[data-panel="decklist"]').click({ position: { x: 20, y: 10 } });
+  const cards = () => page.locator('.dlrow .nl').allTextContents();
+  await page.locator('.dlrow').nth(2).waitFor();
+  assert.deepEqual(await cards(), ['Angel', 'Forest', 'Wizard']);
+  assert.equal(await page.locator('.dlhead').getByRole('group', { name: 'Zone' }).getByRole('button').count(), 5);
+  await corner('Deck list');
+  await setView('Deck list', 'List with pictures');
+  assert.equal(await page.locator('.dlrow img.navcover').count(), 3);
+  await setView('Deck list', 'Grid');
+  await page.getByRole('button', { name: 'Deck list settings', exact: true }).click();
+  await page.locator('#decklist-sort').click();
+  await page.getByRole('option', { name: 'Price' }).click();
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await cards(), ['Wizard', 'Angel', 'Forest'], 'most valuable first');
+  await page.getByLabel('Find a card in this deck').fill('wiz');
+  assert.deepEqual(await cards(), ['Wizard']);
+  await page.getByLabel('Find a card in this deck').fill('');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/decklist.png` });
+  await page.locator('.dlhead').getByRole('button', { name: 'Sideboard' }).click();
+  await page.locator('.dgbody').getByText('No cards in Sideboard').first().waitFor();
+  await page.locator('.dlhead').getByRole('button', { name: 'All', exact: true }).click();
+
+  // every choice is kept
   await page.waitForTimeout(900);
   await page.reload();
   await openDecks();
   await shows('Blue tempo', 'Wizard');
   await shows('Trade binder', 'Dragon');
-  await covers('Trade binder').click();
+  assert.equal(await page.locator('.navitems.grid:has(.colitem)').count(), 2, 'both formats are still a grid');
+  await page.locator('[data-panel="decklist"]').click({ position: { x: 20, y: 10 } });
+  await page.locator('.dlrow').nth(2).waitFor();
+  assert.deepEqual(await cards(), ['Wizard', 'Angel', 'Forest']);
+  await setView('Collections panel', 'List');
   await page.waitForFunction(() => ![...document.querySelectorAll('.colitem')].some((item) => item.textContent.includes('Trade binder') && item.querySelector('.navcover')));
+
+  // an account that had the Covers switch on keeps its covers
+  await page.waitForTimeout(900);
+  const saved = await (await context.request.get('/api/prefs')).json();
+  delete saved.collectionPanelView;
+  await context.request.put('/api/prefs', { headers, data: { ...saved, collectionCovers: true } });
+  await page.goto('about:blank');
+  await page.goto('/');
+  await shows('Trade binder', 'Dragon');
   assert.deepEqual(errors, []);
   console.log('panel covers: ok');
 } finally {

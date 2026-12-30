@@ -146,6 +146,8 @@ button:focus-visible,[role=button]:focus-visible,a:focus-visible{outline:2px sol
 .oracle{white-space:pre-wrap;padding:6px 8px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);margin-top:6px;line-height:1.45;user-select:text}
 .navbar{display:flex;gap:6px;align-items:center;padding:2px 8px 6px}
 .navbar .search{flex:1;min-width:0}
+/* the find box and the settings stay in place while a panel scrolls */
+.panelbar{position:sticky;top:0;z-index:2;background:var(--panel2);padding-top:6px;margin-top:-6px;flex-wrap:nowrap}
 .navgroup{padding:8px 10px 3px;font-weight:600;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;display:flex;gap:6px}
 .navitem{display:flex;gap:8px;align-items:center;padding:3px 10px;cursor:pointer;white-space:nowrap;overflow:hidden}
 .navitem:hover{background:var(--hover)}
@@ -452,9 +454,24 @@ dialog::backdrop{background:rgba(20,28,40,.35)}
 .colline .meter{flex:1}
 .colline.sub{margin:0}
 .colline .cnt{margin-left:0}
-/* with covers on, a panel row has its cover card at the left and its lines beside it */
-.colitem.covers{position:relative;min-height:71px;padding-left:62px;justify-content:center}
-.navcover{position:absolute;left:10px;top:5px;width:44px;height:61px;border-radius:3px;object-fit:cover;border:1px solid var(--line2)}
+/* List with covers: a panel row has its picture at the left and its lines beside it */
+.navitems.covers>.colitem{position:relative;min-height:71px;padding-left:62px;justify-content:center}
+.navcover{width:44px;height:61px;border-radius:3px;object-fit:cover;border:1px solid var(--line2);flex:none}
+.navitems.covers>.colitem>.navcover{position:absolute;left:10px;top:5px}
+.navitems.covers>.dlrow>.navcover{width:30px;height:42px}
+/* Grid: pictures side by side, as many as the panel's width holds, with the text under each */
+.navitems.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;padding:4px 8px;align-items:start}
+.navitems.grid .navcover{display:block;width:100%;height:auto;aspect-ratio:488/680;border-radius:5%/3.6%}
+.navitems.grid>.colitem,.navitems.grid>.dlrow{padding:4px;border-radius:5px;min-width:0}
+.navitems.grid>.colitem{justify-content:flex-start}
+.navitems.grid>.dlrow{flex-wrap:wrap;gap:3px 5px;white-space:normal}
+.navitems.grid .colline{flex-wrap:wrap;gap:2px 5px}
+.navitems.grid .nl{flex:1 1 100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.navitems.grid .target-mark{margin-left:0}
+.navitems.grid>.colitem .nl{font-weight:600}
+.navitems.grid>.dlrow .num{min-width:0}
+.navitems.grid>.dlrow .nl{flex:1 1 60px}
+.navitems.grid>.dlrow .qty{margin-left:auto}
 .navcover.none{background:var(--panel)}
 .deckprofile{display:flex;align-items:center;flex-wrap:wrap;gap:3px;white-space:normal}
 .deckcolors{display:inline-flex;align-items:center;gap:2px}
@@ -788,6 +805,7 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .optpop{position:fixed;z-index:55;width:290px;padding:8px 10px;background:var(--panel2);border:1px solid #aeb6c2;border-radius:5px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 .optpop.phone{left:8px;right:8px;top:calc(56px + env(safe-area-inset-top));width:auto}
 .optpop .prow{grid-template-columns:80px 1fr}
+.optpop.panelset .prow{grid-template-columns:44px 1fr}
 .optpop select{padding:2px 4px;border:1px solid var(--line);border-radius:3px;background:var(--panel2)}
 .optcheck{display:flex;align-items:center;gap:8px;margin:8px 0 2px;cursor:pointer}
 .phone .optcheck{min-height:40px}

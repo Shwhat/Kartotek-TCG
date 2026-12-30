@@ -4,7 +4,7 @@ import { request, APP_VERSION } from "./api";
 import { isApp } from "./android/platform";
 import { DEFAULT_WORKSPACE, FORGE_WORKSPACE, isOpen, openPanel, PRESETS, type Layout, readLayout, type Workspace } from "./dock";
 import { DEFAULT_SHEET, PRINT_SORTS, type PrintSort, readSheet, type SheetSettings } from "./proxy-print";
-import { type ListGroup, type ListScope, readGroup, readSort } from "./list-groups";
+import { type ListGroup, type ListScope, type ListSort, readGroup, readSort } from "./list-groups";
 import { type CollectionLayout, type CollectionSort, type Currency, type DeckGroup, type DeckSort, type DeckView, type GridSize, SEARCH_SORTS, type SearchSort, type SortScope, type SwitchSort, type Zone } from "./types";
 import { defaultSearchVisibility, isSearchVisibility, type SearchVisibility } from "../../server/src/search-visibility";
 
@@ -34,6 +34,9 @@ export function watchDeviceTheme(change: (theme: Theme) => void) {
   window.addEventListener("storage", listener);
   return () => window.removeEventListener("storage", listener);
 }
+
+/** Pictures in a grid, a list with a picture on each row, or a list of names only. */
+export type PanelView = "grid" | "covers" | "list";
 
 export type Prefs = {
   libraryTracking: boolean;
@@ -87,9 +90,12 @@ export type Prefs = {
   /** How the collection and deck switchers sort their lists. */
   collectionSwitchSort: SwitchSort;
   deckSwitchSort: SwitchSort;
-  /** The Collections and Decks panels show each row's cover card. */
-  collectionCovers: boolean;
-  deckCovers: boolean;
+  /** How the Collections, Decks and Deck list panels show their items. */
+  collectionPanelView: PanelView;
+  deckPanelView: PanelView;
+  deckListView: PanelView;
+  /** The order of the cards in each zone of the Deck list panel. */
+  deckListSort: ListSort;
   /** The phone's home screens of collections and decks: covers in a grid, or a list. */
   collectionHome: "grid" | "list";
   deckHome: "grid" | "list";
@@ -154,7 +160,7 @@ export function defaultPrefs(): Prefs {
     searchLayout: "grid", searchLayoutPhone: "grid", searchSize: "m", allWishlists: false, tradeAllCards: false, searchAllPrintings: false,
     searchVisibility: defaultSearchVisibility(),
     searchSort: { cards: "best", deckAdd: "best", tradeGive: "best", tradeGet: "best" },
-    collectionSwitchSort: "recent", deckSwitchSort: "recent", collectionCovers: false, deckCovers: false, collectionHome: "grid", deckHome: "grid", recent: {}, deckView: "list", deckGroup: "type", deckSort: "name",
+    collectionSwitchSort: "recent", deckSwitchSort: "recent", collectionPanelView: "list", deckPanelView: "list", deckListView: "list", deckListSort: "name", collectionHome: "grid", deckHome: "grid", recent: {}, deckView: "list", deckGroup: "type", deckSort: "name",
     listGroups: { collection: "none", search: "none", print: "none" }, listFolds: [],
     scanVibrate: true, scanFoil: false, scanCamera: "environment", scanQuick: false, scanSounds: true, scanSets: [], scanIgnorePromos: false,
     scanProxy: false, scanCondition: "NM", scanLanguage: "en", scanShowTotal: false, scanShowOwned: false, pricesOnPictures: true, printSort: "added", printLayout: "list", printSize: "m",
@@ -212,8 +218,11 @@ export function mergePrefs(saved: unknown): Prefs {
     searchSort: readSearchSort(value.searchSort),
     collectionSwitchSort: switchSortOf(value.collectionSwitchSort, ["recent", "name", "created", "cards", "value"]),
     deckSwitchSort: switchSortOf(value.deckSwitchSort, ["recent", "name", "created", "cards", "format", "commander"]),
-    collectionCovers: value.collectionCovers === true,
-    deckCovers: value.deckCovers === true,
+    // accounts from before the Grid choice have only the Covers switch
+    collectionPanelView: panelViewOf(value.collectionPanelView, (value as { collectionCovers?: unknown }).collectionCovers === true ? "covers" : "list"),
+    deckPanelView: panelViewOf(value.deckPanelView, (value as { deckCovers?: unknown }).deckCovers === true ? "covers" : "list"),
+    deckListView: panelViewOf(value.deckListView, "list"),
+    deckListSort: readSort(value.deckListSort),
     collectionHome: value.collectionHome === "list" ? "list" : "grid",
     deckHome: value.deckHome === "list" ? "list" : "grid",
     recent: value.recent && typeof value.recent === "object"
@@ -255,6 +264,8 @@ export function mergePrefs(saved: unknown): Prefs {
 
 const layoutOf = (value: unknown, fallback: CollectionLayout): CollectionLayout =>
   value === "list" || value === "binder" || value === "grid" ? value : fallback;
+const panelViewOf = (value: unknown, fallback: PanelView): PanelView =>
+  value === "grid" || value === "covers" || value === "list" ? value : fallback;
 const switchSortOf = (value: unknown, allowed: SwitchSort[]): SwitchSort => allowed.find((item) => item === value) ?? "recent";
 
 export async function loadPrefs(): Promise<Prefs> {
