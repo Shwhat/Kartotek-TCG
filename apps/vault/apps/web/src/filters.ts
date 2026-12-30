@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { request } from "./api";
 import { type Currency, EMPTY_FILTERS, type Filters, type SearchSort } from "./types";
-import { scryfallDirectives } from "../../server/src/search-expression";
+import { quoted } from "./filter-syntax";
+import { scryfallDirectives, searchSetName } from "../../server/src/search-expression";
 import type { SearchVisibility } from "../../server/src/search-visibility";
 
 /** The views the Filters panel can act on. Each keeps its own filters. */
@@ -25,7 +26,7 @@ const NO_MATCHES = new Set<string>();
 
 /** What a card needs for local filtering. legal is a comma list of formats; legalities is the full record. */
 export type Filterable = {
-  name: string; type_line?: string; set_code?: string; colors?: string; rarity?: string; mana_value?: number | null;
+  name: string; type_line?: string; set_code?: string; set_name?: string; colors?: string; rarity?: string; mana_value?: number | null;
   legal?: string; legalities?: Record<string, string>;
 };
 
@@ -34,8 +35,6 @@ const legalIn = (card: Filterable, format: string) => {
   if (card.legalities) return card.legalities[format] === "legal" || card.legalities[format] === "restricted";
   return true;
 };
-
-const quoted = (value: string) => (/[\s"]/.test(value) ? `"${value.replace(/"/g, "")}"` : value);
 
 /**
  * The filters the card database answers (tags, artist, power, price, treatments...), as search words. Empty when none
@@ -109,7 +108,8 @@ export function matchesFilters(card: Filterable & { id?: string; card_id?: strin
     if (!words.every((word) => text.includes(word))) return false;
   }
   if (filters.type.trim() && !(card.type_line ?? "").toLowerCase().includes(filters.type.trim().toLowerCase())) return false;
-  if (filters.set.trim() && (card.set_code ?? "").toLowerCase() !== filters.set.trim().toLowerCase()) return false;
+  const set = filters.set.trim().toLowerCase();
+  if (set && (card.set_code ?? "").toLowerCase() !== set && !(searchSetName(set) && (card.set_name ?? "").toLowerCase().includes(set))) return false;
   if (filters.color && !(card.colors ?? "").includes(filters.color)) return false;
   if (filters.rarity && card.rarity !== filters.rarity) return false;
   if (filters.format && !legalIn(card, filters.format)) return false;

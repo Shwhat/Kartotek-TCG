@@ -13,6 +13,7 @@ import { type CardDetail, type Deck, type Filters, FORMATS, formatName, LANGUAGE
 import { collectionMenu, deckMenu } from "../components/ItemMenus";
 import { choices, Picker } from "../components/Picker";
 import { SCOPE_NAMES, useServerMatch } from "../filters";
+import { readSyntax, showSyntax } from "../filter-syntax";
 import { Meter } from "../views/CollectionView";
 import { NoDeck, Quantity, zoneGroups } from "../views/Views";
 import { cardMenu, ZoneButtons } from "../views/DeckView";
@@ -54,6 +55,14 @@ export function FiltersPanel({ actions }: { actions: Record<string, Action> }) {
   const localView = store.filterScope === "collection" || store.filterScope === "deck" || store.filterScope === "tradeGive";
   const { error } = useServerMatch(filters, store.prefs.currency, localView);
   const set = (change: Partial<Filters>) => store.setScopeFilters(change);
+  // the field shows the terms of the boxes too, and keeps the text as typed while the boxes still match it
+  const [typed, setTyped] = useState({ scope: store.filterScope, text: "" });
+  const currency = store.prefs.currency;
+  const online = filters.syntaxMode === "online";
+  const syntax = online ? syntaxDraft : showSyntax(filters, currency, typed.scope === store.filterScope ? typed.text : "");
+  const typeSyntax = (text: string) => { setTyped({ scope: store.filterScope, text }); set(readSyntax(text, filters, currency)); };
+  const searchIn = (mode: Filters["syntaxMode"]) =>
+    set(mode === "online" ? { syntaxMode: mode } : { syntaxMode: mode, ...readSyntax(showSyntax(filters, currency), filters, currency) });
   const pick = (key: "color" | "rarity" | "format", options: Array<[string, string]>, label: string) => (
     <Picker id={`flt-${key}`} label={label} value={filters[key]} onChange={(value) => set({ [key]: value })} options={choices(options)} />
   );
@@ -79,13 +88,13 @@ export function FiltersPanel({ actions }: { actions: Record<string, Action> }) {
       </details>
       <div className="pgrp">
         <div className="prow"><label htmlFor="flt-syntax-mode">Search in</label>
-          <Picker id="flt-syntax-mode" label="Search in" value={filters.syntaxMode} onChange={(value) => set({ syntaxMode: value === "online" ? "online" : "" })}
+          <Picker id="flt-syntax-mode" label="Search in" value={filters.syntaxMode} onChange={(value) => searchIn(value === "online" ? "online" : "")}
             options={choices([["", "Kartotek"], ["online", "Scryfall"]])} /></div>
         <div className="prow"><label htmlFor="flt-syntax">Advanced search</label>
-          <input id="flt-syntax" value={filters.syntaxMode === "online" ? syntaxDraft : filters.syntax} placeholder="t:dragon mv<=5"
-            onChange={(event) => { if (filters.syntaxMode === "online") setSyntaxDraft(event.target.value); else set({ syntax: event.target.value }); }}
-            onKeyDown={(event) => { if (filters.syntaxMode === "online" && event.key === "Enter") set({ syntax: syntaxDraft }); }} /></div>
-        {filters.syntaxMode === "online" && <>
+          <input id="flt-syntax" value={syntax} placeholder="t:dragon mv<=5"
+            onChange={(event) => { if (online) setSyntaxDraft(event.target.value); else typeSyntax(event.target.value); }}
+            onKeyDown={(event) => { if (online && event.key === "Enter") set({ syntax: syntaxDraft }); }} /></div>
+        {online && <>
           <button type="button" className="btn small" onClick={() => set({ syntax: syntaxDraft })}>Search Scryfall</button>
           <p className="note">Broad searches may take several minutes.</p>
         </>}
