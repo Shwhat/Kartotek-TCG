@@ -11,6 +11,7 @@
 !apps/vault/forge/assets/fonts/**
 !apps/vault/forge/ui/**
 !apps/vault/forge/workspace.ts
+!apps/vault/forge/space-mouse.ts
 !apps/vault/forge/workspace.css
 !apps/vault/forge/bridge.js
 !packages/shared-contracts/**
