@@ -253,7 +253,7 @@ async function previewPNG(transparent = false) {
       r.setSize(W, H, false);
       if (transparent) V3.scene.background = null;
       tintOpenPart(false);
-      r.render(V3.scene, V3.camera);
+      r.render(V3.scene, viewCamera());
       encoded = new Promise(resolve => el.toBlob(resolve, 'image/png'));
     } finally {
       V3.scene.background = background;

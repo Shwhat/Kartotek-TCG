@@ -2328,12 +2328,11 @@ function drawerViewLines() {
     const b=meshBounds([m]); return {name:m.name,points:[[b.x0,b.z0],[b.x1,b.z0],[b.x1,b.z1],[b.x0,b.z1]]};
   });
   if(!V3.camera) throw new Error('The current 3D view is not available.');
-  V3.camera.updateMatrixWorld();
-  const lines=[];
+  const camera=viewCamera(), lines=[];
   for(const m of VIEW_MESHES) {
     if(!layerVisible(previewLayerKey(m))) continue;
     const vertices=[],p=m.pos;
-    for(let i=0;i<p.length;i+=3){const v=new THREE.Vector3(p[i],p[i+1],p[i+2]).project(V3.camera);vertices.push(v);}
+    for(let i=0;i<p.length;i+=3){const v=new THREE.Vector3(p[i],p[i+1],p[i+2]).project(camera);vertices.push(v);}
     for(let i=0;i<m.idx.length;i+=3) {
       const points=[vertices[m.idx[i]],vertices[m.idx[i+1]],vertices[m.idx[i+2]]];
       if(points.some(v=>!Number.isFinite(v.x)||!Number.isFinite(v.y)||v.z< -1||v.z>1)) continue;

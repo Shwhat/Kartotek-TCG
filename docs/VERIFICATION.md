@@ -10,7 +10,7 @@ These checks do not establish application functionality. The container recovery 
 
 Earlier verification exercised hosted and offline workflows, access isolation, stock movements, recovery and Forge exports. Those results do not prove complete feature parity or production readiness. Physical print fit, real Android devices, broader accessibility and owner visual acceptance need separate verification for readiness claims; these open items do not block unrelated implementation, debug builds or local tests. Slicer output is not proof of physical fit.
 
-Run the Forge editor suites with `npm test` in `apps/vault/forge` after `npm ci`, `npm run build:manifold` and `python3 scripts/assemble-forge.py`. Tests that need set, land, mana or brand symbols or card back pictures are skipped and counted, because those files are not in this repository. CI runs the editor smoke check, the export comparison, the workspace test and the application's Forge journey.
+Run the Forge editor suites with `npm test` in `apps/vault/forge` after `npm ci`, `npm run build:manifold` and `python3 scripts/assemble-forge.py`. Tests that need set, land, mana or brand symbols or card back pictures are skipped and counted, because those files are not in this repository. CI runs the editor smoke check, the export comparison, the workspace test, the 3D mouse test and the application's Forge journey.
 
 ## Authentication notes
 

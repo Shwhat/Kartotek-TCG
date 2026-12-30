@@ -19,6 +19,8 @@ js/shelves.js
 js/drawer-stops.js
 js/preview.js
 js/views.js
+js/orientation.js
+js/spacemouse.js
 js/export.js
 js/drawings.js
 js/menus.js

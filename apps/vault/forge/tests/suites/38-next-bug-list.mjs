@@ -51,13 +51,16 @@ export const tests = {
     for (const view of ['workAssembly', 'workDrawers', 'workLabels', 'workDividers']) {
       await t.act(view);
       await t.page.click('[data-cube-view="iso"]');
+      await t.page.waitForFunction(() => !V3.turning);
       const iso = await t.eval(() => V3.camera.position.clone().sub(V3.controls.target).normalize().toArray());
       const axis = 1 / Math.sqrt(3);
       iso.forEach((value, i) => t.near(value, i === 1 ? -axis : axis, 1e-5));
       await t.page.click('[data-cube-view="front"]');
+      await t.page.waitForFunction(() => !V3.turning);
       const front = await t.eval(() => V3.camera.position.clone().sub(V3.controls.target).normalize().toArray());
       t.near(front[1], -1, 1e-5);
       await t.page.click('[data-cube-view="fit"]');
+      await t.page.waitForFunction(() => !V3.turning);
       t.eq(await t.eval(() => V3.moved), false);
     }
   }

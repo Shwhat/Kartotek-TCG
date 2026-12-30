@@ -186,6 +186,7 @@ jobs:
           node scripts/build-forge-workspace.mjs
           node tests/forge-parity.mjs
           (cd apps/vault/forge && node workspace.test.mjs)
+          (cd apps/vault/forge && node space-mouse.test.mjs)
       - name: Verify integrated hosted Forge and phone journeys in Chromium
         working-directory: ${{ runner.temp }}/kartotek-candidate
         shell: bash

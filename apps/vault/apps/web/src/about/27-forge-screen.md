@@ -29,7 +29,39 @@ The tabs in the Properties panel choose the design to edit. The row above the pr
 | View | Shows |
 |---|---|
 | 2D layout | The label from above in its filament colors, with its width and height. Layout guides show the margin (white), the symbol area (blue), the text area (orange) and, on dividers, the pattern area (green). Engraved parts are shown darker. Items can be picked, moved, scaled and turned here (see [Layout rows and auto-fit](/about/forge-layout)). For a divider, Back shows the back face as seen from behind. |
-| 3D preview | The label as it will print. Drag to turn it, right drag or Shift drag to move it, and use the wheel to zoom. Click a part to open its settings, or right-click it for its menu (a click without dragging). **Preview options** controls which parts are shown. Click a face of the orientation cube for a straight-on view, **Iso** for an isometric view, or **Fit** to reset the camera and fit the model. |
+| 3D preview | The label as it will print. Drag to turn it, right drag or Shift drag to move it, and use the wheel to zoom. Click a part to open its settings, or right-click it for its menu (a click without dragging). **Preview options** controls which parts are shown. Turn it with the [orientation cube](#orientation-cube) or a [3D mouse](#3d-mouse) too. |
+
+## Orientation cube
+
+The cube in the corner of the 3D preview shows which side of the model you see, with the X, Y and Z directions beside it.
+
+| Use | Result |
+|---|---|
+| Click a face, an edge or a corner | Turns to that view. The part under the pointer lights up first. |
+| Drag the cube | Turns the model. Let go near one of the cube's views to finish exactly on it. |
+| The triangles around the cube | Turn to the next face. They show when you look straight at a face. |
+| The curved arrows | Rotate the view a quarter turn |
+| Arrow keys, after clicking a face | Turn in steps of 15 degrees |
+| Home | Goes to the Home view and shows the whole model |
+| Iso | Isometric view |
+| Fit | Shows the whole model from the side you are looking at |
+
+The arrow button beside Fit, or a right-click on the cube, opens its menu:
+
+- **Perspective** shows depth. **Orthographic** keeps equal sizes equal, which is easier for comparing dimensions. **Perspective with orthographic faces** changes to orthographic whenever you look straight at a face. Exported pictures and view drawings use the same setting.
+- **Set current view as Home** and **Reset Home** change where Home goes.
+- **Small cube**, **Medium cube** and **Large cube** set its size.
+
+To look straight at any flat side of the model, right-click it and choose **Look at this face**.
+
+## 3D mouse
+
+A 3Dconnexion mouse, such as a SpaceMouse, moves the 3D preview while you use Forge. Install the 3Dconnexion software (3DxWare 10) on your computer, open **Preview options** and choose **Connect 3D mouse**. If the browser asks for access to apps or devices on this computer, allow it. Forge then connects by itself the next time on that computer.
+
+- With the 3Dconnexion software, set the speed, directions and buttons in 3Dconnexion Settings.
+- Without it, Chrome and Edge can use the mouse directly: choose **Connect 3D mouse**, then **Connect 3D mouse** again and pick the mouse from the list. The speed, **Keep the model upright** and **Move the camera instead of the model** are then in Preview options. The first button goes to the Home view and the second fits the model.
+- Open Kartotek at an address that starts with https. Chrome and Edge block both ways at an address that starts with http, unless it is localhost.
+- Firefox may also need the certificate of the 3Dconnexion software. In Firefox, open Settings, Privacy & Security, View Certificates, Authorities, Import, and choose `root.crt` from the `3DxNLServer` folder where the software is installed. Allow it to identify websites.
 
 ## Properties panel
 
@@ -61,6 +93,7 @@ Hover over a number to see its limits. Every design change applies at once and c
 | Group | Holds |
 |---|---|
 | View | **Layout guides in the 2D layout** (G) and **Background colors**, one for light and one for dark mode |
+| 3D mouse | Connects a 3Dconnexion mouse, see [3D mouse](#3d-mouse) |
 | Shelf | **Show on shelf** draws the chosen shelf around the drawers, with its opacity (Assembly only) |
 | Preview positions | How far each drawer is open, and where its divider and card are |
 | Card preview | The example card |
