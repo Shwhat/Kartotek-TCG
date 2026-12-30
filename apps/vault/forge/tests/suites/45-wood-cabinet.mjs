@@ -128,7 +128,7 @@ export const tests = {
   },
   'the rod, its knob and the holders clear the boards and the cards': async t => {
     await begin(t);
-    for (const wood of [{}, { rodDiameter: 10, holderGap: 1 }, { rodDiameter: 3, thickness: 9, areaWidth: 600, areaHeight: 600 }]) {
+    for (const wood of [{}, { rodDiameter: 10, holderGap: 1 }, { rodDiameter: 5, thickness: 18, areaWidth: 900, areaHeight: 600 }, { rodDiameter: 3, thickness: 9, areaWidth: 600, areaHeight: 600 }]) {
       await t.eval(wood => updateDrawerDesign(doc => { doc.drawers.wood = { ...woodDefaults(), columns: 1, rows: 1, rod: true, ...wood }; }), wood); await t.built();
       const r = await t.eval(async () => {
         const { Manifold, Mesh } = await drawerManifold(), d = projectDesign('drawers').drawers, dims = VIEW_MODEL.built.dims;
@@ -136,7 +136,8 @@ export const tests = {
         const printed = ['wood-rod', 'wood-knob', 'wood-clip', 'wood-holder', 'wood-cards'];
         for (const [a, x] of solids) if (printed.includes(a)) for (const [b, y] of solids) if (a !== b && x.intersect(y).volume() > 0.5) hits.push(a + '/' + b);
         const clip = await woodClipMesh(d, dims), knob = await woodKnobMesh(d, dims); validatePrintableMeshes([clip]); validatePrintableMeshes([knob]);
-        const b = meshBounds([clip]);
+        const b = meshBounds([clip]), rod = meshBounds(VIEW_MODEL.meshes.filter(m => m.key === 'wood-rod')), floor = VIEW_MODEL.built.boards.find(b => b.kind === 'floor').frame.o[2] + dims.t;
+        if (rod.z1 > floor - 3) hits.push('the rod is not below the floor');
         return { error: BUILD_ERR + VIEW_ERR, warnings: VIEW_MODEL.warnings, keys: printed.filter(k => !solids.some(([key]) => key === k)), hits, flat: b.z0, fits: b.x1 - b.x0 <= dims.cardW, parts: [clip, knob].map(m => Manifold.ofMesh(new Mesh({ numProp: 3, vertProperties: m.pos, triVerts: m.idx })).decompose().length) };
       });
       t.eq(r, { error: '', warnings: [], keys: [], hits: [], flat: 0, fits: true, parts: [1, 1] }, JSON.stringify(wood));

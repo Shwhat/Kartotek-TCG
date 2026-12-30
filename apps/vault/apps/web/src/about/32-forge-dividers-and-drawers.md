@@ -252,7 +252,7 @@ The files hold the true sizes of the pieces. On a laser cutter, turn on the kerf
 
 ### Metal rod and clip-on holders
 
-A drawer of a library card catalog has a metal rod from front to back. Turn on **Metal rod in each drawer** in **Rod and clip-on holders** to add one. It runs under the cards. Cards and toploaders stand on two wooden rails above it, so they need no holes. Each drawer becomes a little taller, 13 mm for a 6 mm rod.
+A drawer of a library card catalog has a metal rod from front to back. Turn on **Metal rod in each drawer** in **Rod and clip-on holders** to add one. It runs below the drawer floor. Cards and toploaders stand on the flat floor above it, so they need no holes, and the holders reach the rod through a gap in the middle. Each drawer becomes a little taller, 13 mm for a 6 mm rod.
 
 - **Holders** are printed and clip onto the rod from above. Each holds one guide card, label card or toploader upright. Slide it along the rod to mark a section or to keep the cards together.
 - **Slot in the holder** is a little wider than what you put in it: 2.4 mm for a toploader, about 1 mm for a sleeved card.
