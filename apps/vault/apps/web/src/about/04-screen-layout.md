@@ -104,7 +104,7 @@ The work area in the middle shows one of the views, chosen with the mode tabs or
 | Play | A solo game with a saved deck; see [Play](/about/play) |
 | Trade | Saved trades: You give and You get with their searches, the balance bar, wishlist matches and other accounts' trade binders; see [Wishlists and trading](/about/wishlists-and-trading) |
 | Proxies | The print list with sheet settings, preview and exports (Print tab), the card maker (Card maker tab) and custom sets with their symbols (Custom sets tab); see [Proxies and the card maker](/about/proxies) |
-| Wiki | The tree of notes pages (search, Pinned, Recent, Decks, Collections, My pages) and the open page; see [Notes and the Wiki](/about/notes-and-the-wiki) |
+| Wiki | The tree of notes pages (search, Pinned, Decks, Collections, My pages, Recent) and the open page; see [Notes and the Wiki](/about/notes-and-the-wiki) |
 
 Click a row to select it; its details appear in the Card panel. Up and Down select the previous or next row. The About guide and the card page also open in the work area and close with **Close**, **Back** or Esc. The About guide also closes when you open a collection, deck, card or view, or select a card in a panel.
 

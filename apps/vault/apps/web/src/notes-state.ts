@@ -135,8 +135,8 @@ export async function createPage(input: { title: string; body?: string; parentId
 
 export type SaveResult = { ok: true; version: number; updatedAt: string; renamed: number } | { ok: false; conflict: Conflict } ;
 
-/** Saves a page. A save made from an older version than the server's comes back as a clash to settle. */
-export async function savePage(id: string, change: { title?: string; body?: string; baseVersion: number; force?: boolean }): Promise<SaveResult> {
+/** Saves a page; with newVersion as a version of its own in its history. A save made from an older version than the server's comes back as a clash to settle. */
+export async function savePage(id: string, change: { title?: string; body?: string; baseVersion: number; force?: boolean; newVersion?: boolean }): Promise<SaveResult> {
   try {
     const result = await request<{ version: number; updatedAt: string; renamed: number }>(`/api/notes/pages/${enc(id)}`, { method: "PUT", body: JSON.stringify(change) });
     return { ok: true, ...result };

@@ -1664,6 +1664,7 @@ input.setcode{width:60px}
 .ntree{border-right:1px solid var(--line);background:var(--panel);overflow:auto;min-height:0;padding:6px 0 20px;display:flex;flex-direction:column;gap:2px}
 .notespane.phone .ntree{border-right:0;flex:1}
 .ntree>.searchbox{margin:0 8px 6px;max-width:none;flex:none}
+.foldall{display:flex;gap:6px;margin:0 8px 4px;flex:none}
 .tsection h4{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:8px 8px 2px;font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
 .tsechead{border:0;background:none;padding:0;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer}
 .trow{display:flex;align-items:center;gap:4px;width:100%;padding:3px 10px 3px 6px;border:0;border-top:2px solid transparent;border-bottom:2px solid transparent;background:none;text-align:left;color:var(--text);cursor:default;min-height:24px;font:inherit}
@@ -1688,7 +1689,7 @@ input.setcode{width:60px}
 .npage{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;padding:8px 14px 0}
 .nhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ntitle{flex:1;min-width:160px;font-size:17px;font-weight:600;margin:0;padding:3px 6px;border:1px solid transparent;border-radius:3px;background:none;color:var(--text)}
-input.ntitle:hover{border-color:var(--line2)}
+input.ntitle{border-color:var(--line);background:var(--panel2)}
 input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outline:0}
 .nstatus{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .nstatus.waiting,.nstatus.saving{color:var(--accent)}
@@ -1750,13 +1751,18 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .wikihead .btnrow{margin-left:auto}
 .ntree.filesover{box-shadow:inset 0 0 0 2px var(--accent)}
 .docmark{flex:none;font-size:10px;font-weight:600;line-height:1;padding:2px 4px;border:1px solid var(--line);border-radius:3px;color:var(--muted);background:var(--panel2)}
+.docmark.draft{color:var(--accent);border-color:var(--accent)}
+.ndraft{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 6px 8px;padding:6px 10px;border:1px solid var(--accent);border-radius:4px;background:var(--accent-soft);flex:none}
+.ndraft span:first-child{flex:1;min-width:200px}
+.docpic{display:block;max-width:calc(100% - 12px);height:auto;margin:0 6px 10px;border-radius:4px;cursor:zoom-in}
+.bigpic{display:block;max-width:100%;max-height:76vh;margin:0 auto}
 .docline{display:flex;align-items:center;gap:8px;margin:0 6px 6px;min-width:0;flex:none}
 .docline>.btn,.docline>.seg{flex:none;white-space:nowrap}
 .docline .docname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .docline .sub{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .seg.doctabs{margin-left:auto}
 /* a phone gives a PDF the room: the commands left out are in More... */
-.phone .reader .nsub,.phone .reader .nhead .btn:not([aria-label=More]),.phone .reader .docname,.phone .reader .docline .sub,.phone .reader .nstatus.saved{display:none}
+.phone .reader .nsub,.phone .reader .nhead .btn:not([aria-label=More]):not(.nsave),.phone .reader .docname,.phone .reader .docline .sub,.phone .reader .nstatus.saved{display:none}
 .phone .reader .docline{margin:6px 0}
 .phone .pdfbar{padding:6px 0;gap:6px;flex-wrap:nowrap;overflow-x:auto}
 .phone .pdfbar>*{flex:none;white-space:nowrap}
@@ -1804,6 +1810,7 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .phone .rulerow.sub{margin-left:8px}
 .phone .notespane .npage{padding:6px 8px 0}
 .phone .ntoolbar{overflow-x:auto;flex-wrap:nowrap}
+.phone .ngroup{flex:none}
 .phone .ntool{min-height:34px;padding:3px 10px}
 .phone .trow{min-height:40px}
 .phone .nhistory{grid-template-columns:1fr;height:auto}
