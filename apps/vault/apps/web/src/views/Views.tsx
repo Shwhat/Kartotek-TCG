@@ -2,9 +2,10 @@
 import { useEffect } from "react";
 import type { Action } from "../actions";
 import type { FoundCard } from "../card-search";
+import { openGuide } from "../components/GuidePages";
 import { ListOptionRows } from "../components/GroupedList";
 import { InDeckMarks } from "../components/CardMarks";
-import { CardResults, countLine, SortPicker } from "../components/CardResults";
+import { CardResults, ResultCount, SortPicker } from "../components/CardResults";
 import { BarOptions, LayoutRows } from "../components/Options";
 import { linkDialog } from "../components/LibraryDialogs";
 import { AddButtons, addCard, addCardToWishlist, addMenuItems } from "../components/AddButtons";
@@ -64,8 +65,8 @@ export function CardsView({ actions, onFilters }: { actions: Record<string, Acti
           <Suggest
             ref={(node) => { store.searchInput.current = node as HTMLInputElement | null; }}
             mode="search"
-            value={filters.query}
-            onValue={(value) => store.setFilters({ query: value })}
+            value={store.searchText}
+            onValue={store.setSearchText}
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") { event.preventDefault(); store.moveSelection(1); (event.target as HTMLInputElement).blur(); }
               if (event.key === "Escape") (event.target as HTMLInputElement).blur();
@@ -75,10 +76,11 @@ export function CardsView({ actions, onFilters }: { actions: Record<string, Acti
           />
           <kbd>/</kbd>
         </label>
+        {!store.phone && <button type="button" className="btn" title="How to search with filters such as t:dragon" onClick={() => openGuide(store, "search-syntax")}>Syntax help</button>}
         {onFilters && <button type="button" className={anyFilter ? "btn on" : "btn"} onClick={onFilters}>Filters</button>}
         <SortPicker scope="cards" />
         <SearchOptions />
-        <span className="phpos">{countLine(search)}</span>
+        <span className="phpos"><ResultCount search={search} /></span>
       </div>
       <CardResults
         search={search} layout={store.searchLayout} filters={filters} size={store.prefs.searchSize} label="Search results" resetKey={filters}

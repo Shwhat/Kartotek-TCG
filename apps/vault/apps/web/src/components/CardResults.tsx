@@ -4,6 +4,7 @@ import { type CardSearch, type FoundCard, useCardSearch } from "../card-search";
 import { Icon } from "../icons";
 import { type Store, useApp } from "../store";
 import { anyPrice, capitalize, type CollectionLayout, type Filters, type GridSize, money, pricesOf, SEARCH_SORTS, type SearchSort, type SortScope } from "../types";
+import { DEFAULT_RECENT_DAYS } from "../../../server/src/search-visibility";
 import { choices, Picker } from "./Picker";
 import { PricePip } from "./CardMarks";
 import { CardFrame } from "./CardFrame";
@@ -50,6 +51,20 @@ export function countLine(search: CardSearch) {
   if (search.loading && !search.cards.length) return "Searching";
   const total = search.total.toLocaleString();
   return `${total} ${search.total === 1 ? "result" : "results"}${search.cards.length < search.total ? `, ${search.cards.length.toLocaleString()} loaded` : ""}`;
+}
+
+/** The line under a search box, with a tag while the search shows only recently added cards. Its button shows every card again. */
+export function ResultCount({ search }: { search: CardSearch }) {
+  const store = useApp();
+  const { recentOnly, recentDays = DEFAULT_RECENT_DAYS } = store.prefs.searchVisibility;
+  const label = `Added in the last ${recentDays === 1 ? "day" : `${recentDays} days`}`;
+  return (
+    <>
+      {recentOnly && !store.searchVisibilityBypass && <><span className="chip">{label}<button type="button" aria-label={`Remove filter ${label}`}
+        title="Show all cards" onClick={() => store.setPrefs({ searchVisibility: { ...store.prefs.searchVisibility, recentOnly: false } })}>×</button></span>{" "}</>}
+      {countLine(search)}
+    </>
+  );
 }
 
 /** Where each results list was scrolled to, by its name, so coming back to a view keeps the place (0.18.0). */

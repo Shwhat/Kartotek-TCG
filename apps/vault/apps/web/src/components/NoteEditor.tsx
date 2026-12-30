@@ -5,11 +5,11 @@ import { noteExtensions, parseNote, writeNote } from "../notes-md";
 import { cardForLink, copyPicture, findByTitle, type NoteKind, notesTree, uploadPicture } from "../notes-state";
 import { simplifyPasted } from "../notes-html";
 import { SYNCED_EVENT } from "../android/offline";
-import { isApp } from "../android/platform";
 import { request } from "../api";
 import { useApp } from "../store";
 import { visibilityParameter } from "../filters";
 import { customDialog, dialog } from "./Dialog";
+import { showPicture } from "./PictureView";
 
 type Near = { kind: NoteKind | null; itemId: string | null };
 
@@ -117,6 +117,15 @@ export function findLink(kind: "page" | "card", onPick: (text: string) => void) 
   customDialog(kind === "page" ? "Link to a page" : "Link to a card", (close) => <LinkFinder kind={kind} close={close} onPick={onPick} />, 440, "Cancel");
 }
 
+/** Puts a picture where the cursor is. After a selected picture (such as the one just added) it goes below it, not in its place. */
+function putPicture(editor: Editor, src: string, fileName: string) {
+  const picture = { src, alt: fileName.replace(/\.[a-z0-9]+$/i, "") };
+  const { selection } = editor.state;
+  if ((selection as { node?: { type: { name: string } } }).node?.type.name === "image") {
+    editor.chain().focus().insertContentAt(selection.to, { type: "image", attrs: picture }).setNodeSelection(selection.to).run();
+  } else editor.chain().focus().setImage(picture).run();
+}
+
 /** Asks for a page or card and puts the link where the cursor was, then puts the cursor after it. */
 function insertLink(editor: Editor, kind: "page" | "card") {
   const at = editor.state.selection.from;
@@ -145,7 +154,7 @@ function Toolbar({ editor, pageId }: { editor: Editor; pageId: string }) {
   const addPicture = async (picked: File) => {
     try {
       const url = await uploadPicture(picked, picked.name, pageId);
-      editor.chain().focus().setImage({ src: url, alt: picked.name.replace(/\.[a-z0-9]+$/i, "") }).run();
+      putPicture(editor, url, picked.name);
     } catch (reason) {
       store.fail(reason, "Could not add the picture.");
     }
@@ -186,8 +195,8 @@ function Toolbar({ editor, pageId }: { editor: Editor; pageId: string }) {
         <Tool label="Page link" title="Page link ([[)" run={() => insertLink(editor, "page")} />
         <Tool label="Card link" run={() => insertLink(editor, "card")} />
         <Tool label="Picture" run={() => file.current?.click()} />
-        <input ref={file} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/svg+xml" hidden aria-label="Picture file"
-          onChange={(event) => { const picked = event.target.files?.[0]; event.target.value = ""; if (picked) void addPicture(picked); }} />
+        <input ref={file} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/svg+xml" multiple hidden aria-label="Picture file"
+          onChange={(event) => { const picked = [...(event.target.files ?? [])]; event.target.value = ""; void (async () => { for (const one of picked) await addPicture(one); })(); }} />
       </span>
       <span className="ngroup">
         <Tool label="Undo" title="Undo (Ctrl+Z)" disabled={!editor.can().undo()} run={() => chain().undo().run()}>&#8630;</Tool>
@@ -216,16 +225,18 @@ function askLink(editor: Editor) {
  * passed on as markdown. `body` replaces what is shown when it changes from outside (another save), unless there are
  * changes not yet passed on.
  */
-export function NoteEditor({ pageId, body, editable, near, onChange, onOpenPage, onTick }: {
+export function NoteEditor({ pageId, body, editable, near, onChange, onOpenPage, ticks, onStartEditing, before }: {
   pageId: string; body: string; editable: boolean; near: Near; onChange: (markdown: string) => void; onOpenPage: (title: string) => void;
-  /** A checklist box ticked while not editing. */
-  onTick?: () => void;
+  /** Whether checklist boxes can be ticked while reading. */
+  ticks?: boolean;
+  /** Opens the page for editing, for a picture dropped on it while reading. */
+  onStartEditing?: () => Promise<void>;
+  /** Shown above the text, and scrolled with it. */
+  before?: ReactNode;
 }) {
   const store = useApp();
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
-  const tickRef = useRef(onTick);
-  tickRef.current = onTick;
   const shown = useRef(body);
   const [hover, setHover] = useState<{ url: string; x: number; y: number } | null>(null);
   const [copying, setCopying] = useState(0);
@@ -261,7 +272,7 @@ export function NoteEditor({ pageId, body, editable, near, onChange, onOpenPage,
   const copyRef = useRef(copyPictures);
   copyRef.current = copyPictures;
   const editor = useEditor({
-    extensions: noteExtensions({ onReadOnlyChecked: () => { window.setTimeout(() => tickRef.current?.(), 0); return true; } }),
+    extensions: noteExtensions({ onReadOnlyChecked: () => !!ticks }),
     content: parseNote(body),
     editable,
     shouldRerenderOnTransaction: true,
@@ -297,14 +308,14 @@ export function NoteEditor({ pageId, body, editable, near, onChange, onOpenPage,
       handlePaste(_view, event) {
         const files = [...(event.clipboardData?.files ?? [])].filter((item) => item.type.startsWith("image/"));
         if (!files.length) return false;
-        for (const picked of files) void addFile(picked);
+        void addFiles(files);
         return true;
       },
       handleDrop(_view, event) {
         const files = [...((event as DragEvent).dataTransfer?.files ?? [])].filter((item) => item.type.startsWith("image/"));
         if (!files.length) return false;
         event.preventDefault();
-        for (const picked of files) void addFile(picked);
+        void addFiles(files);
         return true;
       },
     },
@@ -320,13 +331,20 @@ export function NoteEditor({ pageId, body, editable, near, onChange, onOpenPage,
   const addFile = async (picked: File) => {
     try {
       const url = await uploadPicture(picked, picked.name || "picture", pageId);
-      editorRef.current?.chain().focus().setImage({ src: url, alt: (picked.name || "picture").replace(/\.[a-z0-9]+$/i, "") }).run();
+      if (editorRef.current) putPicture(editorRef.current, url, picked.name || "picture");
     } catch (reason) {
       store.fail(reason, "Could not add the picture.");
     }
   };
 
-  useEffect(() => { editor?.setEditable(editable, false); }, [editor, editable]);
+  /** One after the other, so they stay in the order they were chosen. */
+  const addFiles = async (files: File[]) => { for (const picked of files) await addFile(picked); };
+
+  useEffect(() => {
+    editor?.setEditable(editable, false);
+    // typing can start at once; on a phone the keyboard waits for a tap
+    if (editor && editable && window.matchMedia("(pointer: fine)").matches) editor.commands.focus(null, { scrollIntoView: false });
+  }, [editor, editable]);
   // pictures pasted while offline are copied when the page is opened online, or when the connection comes back
   useEffect(() => {
     if (!editor) return;
@@ -364,8 +382,24 @@ export function NoteEditor({ pageId, body, editable, near, onChange, onOpenPage,
   }, [editor, body]);
 
   if (!editor) return null;
+  /** Changes a checklist item in the text after its box was ticked while reading. */
+  const tick = (box: HTMLInputElement) => {
+    const item = box.closest("li");
+    if (!item || editor.isDestroyed) return;
+    const place = editor.state.doc.resolve(editor.view.posAtDOM(item, 0));
+    for (let depth = place.depth; depth > 0; depth -= 1) {
+      const node = place.node(depth);
+      if (node.type.name !== "taskItem") continue;
+      editor.view.dispatch(editor.state.tr.setNodeMarkup(place.before(depth), undefined, { ...node.attrs, checked: box.checked }));
+      return;
+    }
+  };
   const click = (event: React.MouseEvent) => {
     const target = event.target as HTMLElement;
+    if (!editable && ticks && target instanceof HTMLInputElement && target.type === "checkbox") {
+      window.setTimeout(() => tick(target), 0);
+      return;
+    }
     const page = target.closest<HTMLElement>("[data-page-link]");
     if (page) {
       event.preventDefault();
@@ -386,9 +420,7 @@ export function NoteEditor({ pageId, body, editable, near, onChange, onOpenPage,
     // a picture opens full size with a click while reading, or a double click while editing
     if (target instanceof HTMLImageElement && target.classList.contains("notepic") && (!editable || event.detail >= 2)) {
       event.preventDefault();
-      // only the app itself can load a picture with the phone's sign-in, so it shows it in a window of its own
-      if (isApp()) customDialog(target.alt || "Picture", () => <img src={target.src} alt={target.alt} style={{ maxWidth: "100%" }} />, 1000);
-      else window.open(target.src, "_blank", "noopener,noreferrer");
+      showPicture(target.src, target.alt);
       return;
     }
     const link = target.closest<HTMLAnchorElement>("a[href]");
@@ -426,11 +458,21 @@ export function NoteEditor({ pageId, body, editable, near, onChange, onOpenPage,
     });
   };
   void near;
+  const dragged = (event: React.DragEvent) => !editable && !!onStartEditing && event.dataTransfer.types.includes("Files");
+  const dropped = (event: React.DragEvent) => {
+    if (!dragged(event)) return;
+    event.preventDefault();
+    const files = [...event.dataTransfer.files].filter((item) => item.type.startsWith("image/"));
+    if (files.length) void onStartEditing!().then(() => addFiles(files));
+    else store.flash("Drop documents on the list of pages", "err");
+  };
   return (
     <div className={editable ? "noteedit" : "noteedit reading"}>
       {editable && <Toolbar editor={editor} pageId={pageId} />}
       {copying > 0 && <div className="ncopying" role="status">Copying {copying} {copying === 1 ? "picture" : "pictures"}</div>}
-      <div className="notescroll" onClick={click} onMouseOver={over} onMouseLeave={() => setHover(null)} onContextMenu={menu}>
+      <div className="notescroll" onClick={click} onMouseOver={over} onMouseLeave={() => setHover(null)} onContextMenu={menu}
+        onDragOver={(event) => { if (dragged(event)) event.preventDefault(); }} onDrop={dropped}>
+        {before}
         <EditorContent editor={editor} />
       </div>
       {hover && (

@@ -35,23 +35,30 @@ The left side, from top to bottom:
 
 | Part | Shows |
 |---|---|
-| Search notes and rules | A box that finds pages whose title or text holds every word typed, with the matching text under each result. Words inside a PDF are found too, with their page number. A title match comes first. Formats, Commander bracket pages and rules that match are listed under the pages. Clear the box to see the tree again |
+| Search notes, guides and rules | A box that finds pages whose title or text holds every word typed, with the matching text under each result. Words inside a PDF are found too, with their page number. A title match comes first. Using Kartotek pages, formats, Commander bracket pages and rules that match are listed under the pages. Clear the box to see the tree again |
 | Pinned | The pages you pinned (shown only when there are some) |
-| Recent | The last 10 pages you opened |
 | Decks | Each deck whose notes have text or child pages, as a branch with its pages |
 | Collections | Each collection whose notes have text or child pages, as a branch with its pages |
-| My pages | Pages not attached to anything, with **New page...**. Only you see them |
-| Formats | A page for each format; see Formats below |
-| Commander brackets | What the brackets mean and how a deck gets its bracket; see Commander brackets below |
+| My pages | Pages not attached to anything. Only you see them |
+| Using Kartotek | Short pages for day-to-day use; see Using Kartotek below |
+| Formats | A page for each format, and the Commander brackets; see Formats below |
 | Magic rules | The official Magic rules; see Magic rules below |
+| Recent | The last 10 pages you opened |
 
-Click a page to open it; the small arrow before a page hides or shows the pages under it. Each section heading hides or shows the section.
+Click a page to open it; the small arrow before a page hides or shows the pages under it. Each section heading hides or shows the section. **Expand all** and **Collapse all** under the search box do this for everything at once. **Not saved** beside a page means that you have changes to it that are not saved yet.
 
-**About ManaWorks Vault** is a built-in, read-only guide page at the bottom of My pages when first added. It shows the guide included with the current app version. Drag it or use **Move to...** to put it elsewhere in the tree. It cannot be deleted; move it out before deleting a parent page. A Markdown export includes a link to the guide rather than a copy of its text.
+## Using Kartotek
+
+**Using Kartotek** in the Wiki has short pages for day-to-day use: Start here, Finding cards, Search syntax, Your collection, Scanning cards, Building decks, Filing cards by number, Wishlists and trades, Printing proxies, Purchases, Labels and drawers, and Writing notes. They can be read but not changed, and work without a connection in the Android app. Each page links to its part of this guide, which covers everything in full.
+
+- **Search syntax** also opens with **Syntax help** beside the card search box, and with **Search syntax help** in the Filters panel.
+- **Filing cards by number** explains the Dewey Decimal System and how to use the Library's call numbers on a real shelf. It also opens with **How filing works** in the Library.
+
+They are not part of the Wiki's exports.
 
 ## Formats
 
-**Formats** in the Wiki has a page for each way to play Magic, in groups: Constructed, Commander and Brawl, MTG Arena, Draft and Sealed, Groups and teams, and Older cards and casual. **All formats** lists them side by side. The pages can be read but not changed.
+**Formats** in the Wiki has a page for each way to play Magic, in groups: Constructed, Commander, Brawl, MTG Arena, Draft and Sealed, Groups and teams, and Older cards and casual. **All formats** lists them side by side. The pages can be read but not changed.
 
 - **The table** at the top of a page has the number of players, the deck size, how many copies of a card you may play, the sideboard, the starting life and the cards you may use.
 - **In the Magic rules** opens the matching rules in Magic rules below.
@@ -60,9 +67,9 @@ Click a page to open it; the small arrow before a page hides or shows the pages 
 
 The date under the title says when the pages were last brought up to date. They are not part of the Wiki's exports.
 
-## Commander brackets
+### Commander brackets
 
-**Commander brackets** in the Wiki has three pages, which can be read but not changed:
+**Commander brackets**, under **Commander** in Formats, has three pages, which can be read but not changed:
 
 - **The five brackets:** what each bracket is for and what it allows.
 - **How a deck gets its bracket:** how Kartotek works out the bracket of a deck, and what it cannot tell from the cards.
@@ -84,7 +91,15 @@ The rules are not part of the Wiki's exports or account backups.
 
 ## Editing a page
 
-Pages are shown formatted at all times. On the desktop you can type in a page at once; on a phone tap **Edit** to start and **Done** to finish. Changes are saved 1 second after the last change, when you open another page and when you leave the program. The word beside the title shows **Saved**, **Not saved yet**, **Saving** or **Not saved** (when saving failed; the next change tries again).
+A page opens for reading. Choose **Edit** above it to change its title and text. A new page opens for editing at once.
+
+| Button | What it does |
+|---|---|
+| Edit | Opens the page for editing and shows the formatting buttons |
+| Save (Ctrl+S) | Saves the title and text as a new version and goes back to reading |
+| Cancel | Goes back to the page as it was last saved. When you changed something, it asks first |
+
+Nothing changes for other people until you save. When you open another page or close the program while editing, your changes are kept on that device: the page shows **You have changes to this page that are not saved**, with **Continue editing** and **Discard changes**. They are not on your other devices until you save. While you edit, the words beside the title show **Not saved yet**, **Saving** or **Not saved** (when saving failed; choose **Save** to try again).
 
 | Button | What it does | Typed shortcut |
 |---|---|---|
@@ -99,10 +114,10 @@ Pages are shown formatted at all times. On the desktop you can type in a page at
 | Link | Asks for a web address and links the selected text (or adds the address as a link). An empty address removes the link. Ctrl+click opens a link while editing | Ctrl+K |
 | Page link | A link to another page (see below) | `[[` |
 | Card link | A link to a card (see below) | |
-| Picture | Adds a picture from a file | Paste or drop a picture |
+| Picture | Adds one or more pictures from files | Paste or drop a picture |
 | Undo, Redo | Undo and redo typing in the page | Ctrl+Z, Ctrl+Y |
 
-Checklist boxes tick with a click while reading a page on a phone too, and the change is saved.
+Checklist boxes also tick with a click while reading a page, and that change is saved at once.
 
 ### Page links
 
@@ -116,7 +131,7 @@ Clicking a link opens the page with that title: one in the same deck or collecti
 
 ### Pictures
 
-Pictures (PNG, JPEG, GIF, WebP, AVIF or SVG, up to 20 MB) are kept on the server with the page. Pictures larger than 2,000 pixels on a side are made smaller before they are sent. A picture opens full size with a click while reading, or a double click while editing: in a new tab in the browser, or in a window in the Android app. Only signed-in people who can read a page with the picture can open it, even with its address. Exported pages contain their pictures.
+Pictures (PNG, JPEG, GIF, WebP, AVIF or SVG, up to 20 MB) are kept on the server with the page. Pictures larger than 2,000 pixels on a side are made smaller before they are sent. To put a picture in a page, choose **Edit** and then **Picture**, paste it, or drop it on the text. Dropping a picture on a page you are reading opens the page for editing. Pictures show in the page. A click while reading, or a double click while editing, opens a picture larger in a window over the page. Only signed-in people who can read a page with the picture can open it, even with its address. Exported pages contain their pictures.
 
 ## Documents
 
@@ -128,6 +143,7 @@ Each file gets a page of its own, with a mark such as PDF or DOCX in the list. I
 |---|---|
 | PDF | The PDF opens on the page. **Previous**, **Next** and the page number go through it, and **Smaller**, **Larger** and **Fit width** change its size. **Notes** beside **Document** holds your own text about it |
 | Word (.docx) | A page with the document's text that you can change, and the original file attached. Headings, bold, italic, strikethrough, lists, tables, links, pictures and footnotes are kept; colors, fonts, columns, headers and footers are not. Changing the page does not change the attached file |
+| Picture (PNG, JPEG, GIF, WebP, AVIF, SVG, BMP) | The picture shows on the page, with room for text under it. Click it to see it larger |
 | Markdown, text and HTML | A page, as with **Import pages...** |
 | Any other file, .doc included | A page that keeps the file for download, with room for notes |
 
@@ -140,7 +156,7 @@ Each file gets a page of its own, with a mark such as PDF or DOCX in the list. I
 | Command | Where | What it does |
 |---|---|---|
 | New child page... | The page header, and the right-click menu of a page (long press on a phone) | Makes a page under this one |
-| Rename... | Right-click menu | Changes the title (also done by typing in the title at the top of the page) |
+| Rename... | Right-click menu | Changes the title (also done in the title box while editing the page) |
 | Pin, Unpin | The page header and the right-click menu | Adds the page to Pinned, or takes it off |
 | Save as template... | Right-click menu | Saves the page's text as one of your templates |
 | Move to... | Right-click menu | Moves the page and its child pages under another page, to the top of a deck's or collection's notes, or to My pages (top level) |
@@ -171,9 +187,9 @@ New pages, moves, deletes and template deletes can be undone (Ctrl+Z or the Undo
 
 ## History
 
-Every save keeps a version of the page. Saves from the same browser page or phone within 10 minutes join one version, so typing does not make a new version each second. The newest 50 versions are kept, and older than those, the last version of each day for 90 days.
+Every **Save** keeps a version of the page. Boxes ticked while reading within 10 minutes of each other join one version. The newest 50 versions are kept, and older than those, the last version of each day for 90 days.
 
-**History...** lists the versions with their time and who saved them (the newest is marked Current). Choose one to see it, and **Restore** to make it the page's text again. A restore is a version of its own, so it can be reversed by restoring the version before it.
+**History...** lists the versions with their time and who saved them (the newest is marked Current). Choose one to see it, and **Restore this version** to make it the page's text again. A restore is a version of its own, so it can be reversed by restoring the version before it.
 
 ## Two people editing at once
 
@@ -185,6 +201,8 @@ When someone else (or you, on another device) saved the page after you opened it
 | Keep theirs | Their text is shown and yours is dropped |
 | Keep both | Their text stays on the page, and yours becomes a new page beside it named "title (my copy)" |
 | Decide later | Nothing is saved yet; the page shows **Not saved** and asks again at the next save |
+
+When the other person changed only the title and you only the text, or the other way around, both are kept without asking.
 
 A page that is open but not being changed shows the newest text as soon as someone else saves it.
 

@@ -3,7 +3,7 @@ import { APP_NAME } from "../brand.js";
 // The About guide is a set of Markdown files in src/about, bundled with each build. A file named
 // "NN-slug.md" becomes the page /about/slug, ordered by NN, titled by its first "# " heading.
 import { Picker } from "./Picker";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { APP_VERSION } from "../api";
 import { useApp } from "../store";
 
@@ -77,11 +77,6 @@ function Guide({ slug, open, target }: { slug: string; open: (slug: string) => v
         </div>
       </div>
   );
-}
-
-export function WikiGuide() {
-  const [slug, setSlug] = useState("");
-  return <Guide slug={slug} open={setSlug} />;
 }
 
 export function About() {

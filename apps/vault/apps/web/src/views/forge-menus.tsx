@@ -43,11 +43,12 @@ export function ForgeWorkArea({ editor, disabled, run }: { editor: EditorInterfa
 }
 
 /** The project's own commands, as buttons that open a list. The editor says which commands there are. */
-export function ForgeMenus({ editor, disabled, run, openFile, collectionLabels }: {
+export function ForgeMenus({ editor, disabled, run, openFile, saveFile, collectionLabels }: {
   editor: EditorInterface | null;
   disabled: boolean;
   run: (command: string) => void;
   openFile: () => void;
+  saveFile: () => void;
   collectionLabels: () => void;
 }) {
   const [open, setOpen] = useState<Opened>(null);
@@ -55,7 +56,8 @@ export function ForgeMenus({ editor, disabled, run, openFile, collectionLabels }
   const items = (editor?.menus.find((menu) => menu.id === open?.id)?.items ?? []).flatMap((item) => {
     if (item === "-") return ["-"];
     // only this page can open a file window for a click made on this page
-    actions[item.id] = { label: item.label, icon: "", key: item.key, on: item.on, disabled: item.disabled, run: item.id === "openProjectFile" ? openFile : () => run(item.id) };
+    const here: Record<string, () => void> = { openProjectFile: openFile, saveProject: saveFile };
+    actions[item.id] = { label: item.label, icon: "", key: item.key, on: item.on, disabled: item.disabled, run: here[item.id] ?? (() => run(item.id)) };
     return item.id === "newLabel" ? [item.id, "collectionLabels"] : [item.id];
   });
   return (
@@ -66,6 +68,31 @@ export function ForgeMenus({ editor, disabled, run, openFile, collectionLabels }
           onClick={(event) => setOpen(open?.id === id ? null : under(id, event.currentTarget))}>{name} ▾</button>
       ))}
       {open && <DropDown open={{ ...open, items }} actions={actions} onClose={() => setOpen(null)} />}
+    </span>
+  );
+}
+
+/** Save, and a list with the places a project can be saved in. */
+export function SaveButtons({ kept, disabled, save, toServer, toComputer }: {
+  /** Where the project is kept; null before its first save. */
+  kept: "server" | "computer" | null;
+  disabled: boolean;
+  save: () => void;
+  toServer: () => void;
+  toComputer: () => void;
+}) {
+  const [open, setOpen] = useState<Opened>(null);
+  const actions: Record<string, Action> = {
+    server: { label: "Save to the server", icon: "", run: toServer },
+    computer: { label: kept === "server" ? "Save a copy to this computer..." : kept ? "Save as another file..." : "Save to this computer...", icon: "", run: toComputer },
+  };
+  return (
+    <span className="forgesave" role="group" aria-label="Save project">
+      <button type="button" className="btn primary" disabled={disabled} onClick={save}>Save</button>
+      <button type="button" className="btn primary" aria-label="Where to save" title="Where to save" aria-haspopup="menu" aria-expanded={!!open} disabled={disabled}
+        onMouseDown={(event) => event.stopPropagation()}
+        onClick={(event) => setOpen(open ? null : under("save", event.currentTarget))}>▾</button>
+      {open && <DropDown open={{ ...open, items: ["server", "computer"] }} actions={actions} onClose={() => setOpen(null)} />}
     </span>
   );
 }

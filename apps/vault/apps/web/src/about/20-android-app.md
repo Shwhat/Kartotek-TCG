@@ -62,7 +62,7 @@ The app goes **Offline** only when the server cannot be reached: when a request 
 | Adding and changing deck cards | Collection settings other than the name and description |
 | Renaming collections and decks, creating collections and decks (New collection... and New deck... in Add to, and the Import window's new collection) | Sending, accepting and declining offers |
 | Scanning cards and adding the scanned list | Updating the card database |
-| Reading and searching the Magic rules, formats and Commander brackets in the Wiki | Checking for new Magic rules |
+| Reading and searching Using Kartotek, the formats, the Commander brackets and the Magic rules in the Wiki | Checking for new Magic rules |
 | Undo and redo | Your phones, Change password and statistics not opened before |
 | Reading, searching, changing, making, moving, pinning and deleting notes pages, adding pictures to them, and pasting web pages (pictures are copied once online) | Notes templates, page history, importing and exporting notes, uploading, opening and downloading documents, and New page from web address... |
 

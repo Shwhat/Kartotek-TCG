@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import { initializeDatabase } from "./database.js";
+import { initializeDatabase, knownLanguages } from "./database.js";
 import { importBulkFile } from "./import-bulk.js";
 
 const temporaryDirectories: string[] = [];
@@ -248,5 +248,40 @@ describe("Scryfall bulk importer", () => {
     } finally {
       database.close();
     }
+  });
+
+  it("dates new printings, but not a first download of the cards or of a language", async () => {
+    const database = new DatabaseSync(":memory:");
+    initializeDatabase(database);
+    const printing = (id: string, lang = "en") => ({ id, oracle_id: `o-${id}`, name: id, type_line: "Instant", set: "tst", set_name: "Test", collector_number: "1", rarity: "common", lang });
+    const added = () => Object.fromEntries(database.prepare("SELECT id, added_on FROM cards ORDER BY id").all().map((row) => [String(row.id), row.added_on]));
+    const main = async (...cards: unknown[]) => importBulkFile(await writeBulkData(cards), database);
+    const other = async (keep: string[], ...cards: unknown[]) => importBulkFile(await writeBulkData(cards), database, undefined, { keep: (lang) => keep.includes(lang), metadata: false });
+    const today = new Date().toISOString().slice(0, 10);
+
+    await main(printing("a"), printing("j1", "ja"));
+    await other(["ja"], printing("j1", "ja"), printing("j2", "ja"));
+    expect(added()).toEqual({ a: null, j1: null, j2: null });
+
+    await main(printing("a"), printing("b"));
+    await other(["ja", "ko"], printing("j2", "ja"), printing("j3", "ja"), printing("k1", "ko"));
+    expect(added()).toEqual({ a: null, b: today, j1: null, j2: null, j3: today, k1: null });
+
+    // a later update keeps the day a printing first arrived
+    database.exec("UPDATE cards SET added_on = '2026-01-01' WHERE id = 'b'");
+    await main(printing("a"), printing("b"));
+    expect(added().b).toBe("2026-01-01");
+    database.close();
+  });
+
+  it("knows the languages of a card database from before days were kept", () => {
+    const database = new DatabaseSync(":memory:");
+    initializeDatabase(database);
+    database.exec(`INSERT INTO catalog_metadata (key, value) VALUES ('updated_at', '2026-01-01');
+      INSERT INTO cards (id, oracle_id, name, type_line, set_code, set_name, collector_number, rarity, lang) VALUES ('q', 'q', 'q', '', 'q', 'q', '1', 'common', 'qya');
+      ALTER TABLE cards DROP COLUMN added_on`);
+    initializeDatabase(database);
+    expect([...knownLanguages(database)]).toEqual(["en", "other"]);
+    database.close();
   });
 });

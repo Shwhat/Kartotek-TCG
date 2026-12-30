@@ -1,6 +1,6 @@
 // Tests for 0.18.0: the card layout model (places, moving, hiding, one layout or one per section).
 import { describe, expect, it } from "vitest";
-import { defaultCardLayout, defaultPipLayout, hiddenItems, layoutFor, moveItem, readCardLayout, readPipLayout, readPricesOnPictures, setLayout, setSame, withPricePlaced } from "./card-layout";
+import { defaultCardLayout, defaultPipLayout, hiddenItems, layoutFor, LIBRARY_ITEMS, moveItem, readCardLayout, readPipLayout, readPricesOnPictures, setLayout, setSame, withLocationsPlaced, withPricePlaced } from "./card-layout";
 
 describe("card layout", () => {
   it("starts with the pips in one row, the price at its right and the buttons at the bottom", () => {
@@ -25,12 +25,13 @@ describe("card layout", () => {
     const layout = readPipLayout({ tl: ["count", "nonsense"], left: ["count", "price"], nowhere: ["finish"] });
     expect(layout.tl).toEqual(["count"]);
     expect(layout.left).toEqual(["price"]);
-    expect(hiddenItems(layout)).toEqual(["printings", "finish", "marks", "lines", "roles", "buttons"]);
+    expect(hiddenItems(layout)).toEqual(["printings", "finish", "marks", "lines", ...LIBRARY_ITEMS, "buttons"]);
     expect(readCardLayout(null)).toEqual(defaultCardLayout());
     // 0.19.0: a layout saved before Finish lines shows them on the second line; a newer one keeps them hidden
-    expect(readCardLayout({ all: { left: ["count"] } }).all.full).toEqual(["lines", "roles"]);
-    expect(readCardLayout({ version: 2, all: { left: ["count"] } }).all.full).toEqual(["roles"]);
-    expect(readCardLayout({ version: 3, all: { left: ["count"] } }).all.full).toEqual([]);
+    expect(readCardLayout({ all: { left: ["count"] } }).all.full).toEqual(["lines", ...LIBRARY_ITEMS]);
+    expect(readCardLayout({ version: 2, all: { left: ["count"] } }).all.full).toEqual(LIBRARY_ITEMS);
+    expect(readCardLayout({ version: 4, all: { left: ["count"] } }).all.full).toEqual(["collection", "callnumber", "locations", "decks"]);
+    expect(readCardLayout({ version: 5, all: { left: ["count"] } }).all.full).toEqual([]);
   });
 
   it("shows a placed price unless it was turned off since layout version 4", () => {
@@ -51,11 +52,21 @@ describe("card layout", () => {
     expect(withPricePlaced(allHidden).sections.trade.right).toEqual(["price"]);
   });
 
+  it("puts hidden Library locations back when storage is turned on, for the Library only", () => {
+    const base = defaultCardLayout();
+    expect(withLocationsPlaced(base)).toBe(base);
+    const split = setSame(base, false, "library");
+    const hidden = setLayout(split, "library", moveItem(split.sections.library, "locations", "off"));
+    const placed = withLocationsPlaced(hidden);
+    expect(placed.sections.library.full).toContain("locations");
+    expect(placed.sections.deck).toBe(hidden.sections.deck);
+  });
+
   it("inherits Collections for a new Library section and preserves intentionally hidden roles", () => {
     const old = { version: 2, same: false, all: defaultPipLayout(), sections: { collection: { tl: ["count"], bottom: ["buttons"] } } };
     const upgraded = readCardLayout(old);
     expect(layoutFor(upgraded, "library").tl).toEqual(["count"]);
-    expect(layoutFor(upgraded, "library").full).toEqual(["roles"]);
+    expect(layoutFor(upgraded, "library").full).toEqual(LIBRARY_ITEMS);
     const hidden = setLayout(upgraded, "library", moveItem(layoutFor(upgraded, "library"), "roles", "off"));
     expect(hiddenItems(layoutFor(readCardLayout(hidden), "library"))).toContain("roles");
     expect(layoutFor(readCardLayout(hidden), "collection").full).toContain("roles");

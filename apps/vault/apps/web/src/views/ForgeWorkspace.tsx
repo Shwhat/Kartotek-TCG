@@ -2,13 +2,14 @@ import { StorageTools } from "./StorageTools";
 import { type MouseEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Cursor, DesignDocument, DesignPage, DesignSummary } from "../../../../../../packages/shared-contracts/src/index";
-import { choiceDialog, confirmDialog, dialog } from "../components/Dialog";
+import { choiceDialog, confirmDialog, dialog, type Values } from "../components/Dialog";
 import { RESET_TAB } from "../kept";
 import { usePhone } from "../narrow";
 import { FORGE_PROJECTS, type ForgeAddress, forgePath } from "../navigation";
 import { type ForgePanelId, removePanel } from "../dock";
 import { useApp } from "../store";
-import { type ForgeBar, ForgeMenus, ForgeWorkArea, ProjectSwitcher } from "./forge-menus";
+import { chooseProjectFile, nameOfFile, type ProjectFile, projectFileToWrite, writeProjectFile } from "./forge-files";
+import { type ForgeBar, ForgeMenus, ForgeWorkArea, ProjectSwitcher, SaveButtons } from "./forge-menus";
 import { uncovered } from "./uncovered";
 import { type Editor, type EditorBox as Box, type EditorInterface, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
 
@@ -45,6 +46,10 @@ function dockedFrame(space: HTMLElement): Frame {
 const clip = (boxes: Box[]) => `path("${boxes.map(box => `M${box.left} ${box.top}h${box.width}v${box.height}h${-box.width}z`).join("") || "M0 0"}")`;
 
 const NEW_PROJECT: ForgeAddress = { page: "editor", id: null };
+/** A project that is kept in a file on this computer, not on the server. */
+type LocalProject = { file: ProjectFile; name: string; parameters: DesignDocument["parameters"] };
+type Place = "server" | "computer";
+const FILE_FAILED = "Could not save the file. Check that it still exists and is not open in another program, then try again.";
 const theme = () => {
   const { theme, style } = document.documentElement.dataset;
   const mode = theme === "dark" ? "dark" : "light";
@@ -84,6 +89,8 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   const [labelsOpen, setLabelsOpen] = useState(false);
   const currentName = useRef(name);
   const originalName = useRef(name);
+  // the file the open project is kept in; null for a project on the server and for one never saved
+  const local = useRef<LocalProject | null>(null);
   const [uploads,setUploads] = useState<Library["uploads"]>([]);
   const phone = usePhone();
   const session = useRef<{transport:typeof fetch;host:HostedHost; signal:AbortSignal} | null>(null);
@@ -118,34 +125,61 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
       return false;
     }
     setBusy(true);
+    let place: Place = local.current ? "computer" : "server";
     try {
-      if (handle && await handle.canLeave(async () => await choiceDialog<"save" | "discard">("Unsaved changes",
-        <>Save the changes to {originalName.current} before closing it?</>,
-        [["save", "Save", true], ["discard", "Discard changes"]]) ?? "cancel",
-      currentName.current !== originalName.current, currentName.current.trim() || originalName.current) === "cancel") return false;
+      if (handle && await handle.canLeave(async () => {
+        const unplaced = address.current.page === "editor" && address.current.id === null && !local.current;
+        const answer = await choiceDialog<Place | "save" | "discard">("Unsaved changes",
+          <>Save the changes to {originalName.current} before closing it?</>,
+          [...(unplaced ? [["server", "Save to the server", true], ["computer", "Save to this computer"]] as Array<[Place, string, boolean?]> : [["save", "Save", true]] as Array<["save", string, boolean]>),
+            ["discard", "Discard changes"]]);
+        if (answer === "server" || answer === "computer") place = answer;
+        return answer === null ? "cancel" : answer === "discard" ? "discard" : "save";
+      }, currentName.current !== originalName.current, currentName.current.trim() || originalName.current,
+      () => place === "computer" ? toFile(handle) : handle.save(currentName.current.trim() || originalName.current).then(() => true)) === "cancel") return false;
       if (editor.current !== handle) return false;
       editor.current = null;
       await handle?.dispose();
       next();
       return true;
     } catch (error) {
-      if (!accessLost(error)) setError("Could not close the project safely. Check your connection and save again.");
+      if (!accessLost(error)) setError(place === "computer" ? FILE_FAILED : "Could not close the project safely. Check your connection and save again.");
       return false;
     } finally {
       setBusy(false);
     }
   }
 
-  /** Opens the projects list, a new project or a saved one in this tab. */
-  async function open(target: ForgeAddress) {
+  /** Opens the projects list, a new project, a saved one or one from a file in this tab. */
+  async function open(target: ForgeAddress, from: LocalProject | null = null) {
     const now = address.current;
     const again = forgePath(target) === forgePath(now) && forgePath(target) !== forgePath(NEW_PROJECT);
     if (!again) await closeThen(() => {
       address.current = target;
+      local.current = from;
       setCursor(undefined);
       setRoute({ ...target });
     });
     recordForge(address.current);
+  }
+  // Saves to a file. False when the person cancelled choosing one.
+  async function toFile(handle: Editor, copy = false, other = copy): Promise<boolean> {
+    const name = currentName.current.trim() || originalName.current;
+    // first, while the browser still counts this as part of the click
+    const file = await projectFileToWrite(name, other ? null : local.current?.file ?? null);
+    if (!file) return false;
+    let written = "";
+    await handle.saveFile(name, async text => { await writeProjectFile(file, text); written = text; }, copy);
+    if (handle !== editor.current) return true;
+    if (!copy) {
+      const read = (await loadForge()).readProjectFile(written);
+      if (read.kind === "project") local.current = { file, name, parameters: read.parameters };
+      originalName.current = name;
+      if (!currentName.current.trim()) setName(name);
+    }
+    const time = new Date().toLocaleTimeString();
+    setStatus(file.handle ? `Saved to ${file.name} at ${time}` : `Downloaded ${file.name} at ${time}`);
+    return true;
   }
   const live = useRef({ open, closeThen, run, shortcuts, showPanel });
   live.current = { open, closeThen, run, shortcuts, showPanel };
@@ -197,17 +231,17 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   }
 
   // The sandboxed editor cannot open a file window for a click made in this page's menu.
-  function openFile() {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".json,application/json";
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      try { await editor.current?.openProjectFile(file.name, await file.text()); }
-      catch { setError("Could not open that file."); }
-    };
-    input.click();
+  async function openFile() {
+    setError("");
+    try {
+      const chosen = await chooseProjectFile();
+      if (!chosen) return;
+      const { file, text } = chosen;
+      const read = (await loadForge()).readProjectFile(text);
+      if (read.kind === "project") await open(NEW_PROJECT, { file, name: read.name ?? nameOfFile(file.name), parameters: read.parameters });
+      else if (editor.current) await editor.current.openProjectFile(file.name, text);
+      else setError("This file holds the settings of one design. Open a project first, then choose Open, File on this computer.");
+    } catch { setError("Could not open that file. Choose a project or settings file saved from Forge."); }
   }
 
   async function updateSymbol(file?:File,id?:string) {
@@ -284,12 +318,15 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     setEditorMenus(null);
     setReady(false);
     setStatus("");
+    const fromFile = id === null ? local.current : null;
     if (id === null) {
-      currentName.current = originalName.current = "New project";
-      setName("New project");
+      currentName.current = originalName.current = fromFile?.name ?? "New project";
+      setName(currentName.current);
+      if (fromFile) setStatus(`Opened ${fromFile.file.name}`);
     }
     const saved = (doc: DesignDocument) => {
       if (signal.aborted) return;
+      local.current = null;
       currentName.current = originalName.current = doc.name;
       setName(doc.name);
       setStatus("Saved at " + new Date().toLocaleTimeString());
@@ -347,7 +384,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
           return doc;
         };
         const handle = await runtime.mountForge({
-          host, library, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id,
+          host, library, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id, project: fromFile?.parameters,
           navigate: () => undefined, onSave: saved,
           onInterface: state => { if (!signal.aborted) setEditorMenus(state); },
           onPanel: (panel, close) => live.current.showPanel(panel, close),
@@ -367,29 +404,39 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     return () => { stop(); window.removeEventListener("pageshow", restore); };
   }, [route, cursor, attempt, store.user.name, recordForge]);
 
-  /** Saves the project. The first time it asks for a name, unless the project has one already. */
+  /** Saves the project where it is kept. The first time it asks for a name and a place. */
   function save() {
-    if (id !== null || currentName.current !== "New project") return void storeProject();
-    dialog("Save project", [["name", "Project name", currentName.current]], values => {
-      const next = String(values.name).slice(0, 160);
-      if (!next) return false;
-      currentName.current = next;
-      setName(next);
-      void storeProject();
-    }, "Save");
+    if (id !== null) return void storeProject("server");
+    if (local.current) return void storeProject("computer");
+    dialog("Save project", [["name", "Project name", currentName.current],
+      ["place", "Save to", "server", "select", [["server", "The Kartotek server"], ["computer", "This computer"]]]], values => named(values, values.place === "computer" ? "computer" : "server"), "Save");
   }
-  async function storeProject() {
+  /** Saves in a place chosen from the list beside Save. */
+  function saveTo(place: Place) {
+    if (id !== null || local.current || currentName.current !== "New project") return void storeProject(place, place === "computer" && id !== null, true);
+    dialog("Save project", [["name", "Project name", currentName.current]], values => named(values, place), "Save");
+  }
+  function named(values: Values, place: Place) {
+    const next = String(values.name).slice(0, 160);
+    if (!next) return false;
+    currentName.current = next;
+    setName(next);
+    void storeProject(place);
+  }
+  async function storeProject(place: Place, copy = false, other = copy) {
     const handle = editor.current;
     if (!handle || busy) return;
+    const before = status;
     setBusy(true);
     setError("");
     setStatus("Saving…");
     try {
-      await handle.save(currentName.current.trim());
+      if (place === "server") await handle.save(currentName.current.trim());
+      else if (!await toFile(handle, copy, other)) setStatus(before);
     } catch (error) {
       if (handle === editor.current && !accessLost(error)) {
         setStatus("");
-        setError("Save failed. Check your connection and access. If another editor saved changes, reopen before editing again.");
+        setError(place === "computer" ? FILE_FAILED : "Save failed. Check your connection and access. If another editor saved changes, reopen before editing again.");
       }
     } finally { setBusy(false); }
   }
@@ -440,13 +487,14 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
         <nav id="pagetabs" aria-label="Forge">
           {list && <span className="phname">Forge projects</span>}
           {list && <a className="btn primary" {...link(NEW_PROJECT)}>New project</a>}
+          {list && <button className="btn" disabled={busy} onClick={() => void openFile()}>Open from this computer...</button>}
           {!list && <ProjectSwitcher name={name} id={id} disabled={busy} recent={recentProjects} choose={next => void open({ page: "editor", id: next })}
             create={() => void open(NEW_PROJECT)} rename={rename} all={() => void open(FORGE_PROJECTS)} />}
           {!list && <ForgeWorkArea editor={editorMenus} disabled={!ready || busy} run={run} />}
           <span className="phpos" role="status">{ready || error ? status : "Opening Forge…"}</span>
           {!list && <span className="forgeacts">
-            <ForgeMenus editor={editorMenus} disabled={!ready || busy} run={run} openFile={openFile} collectionLabels={() => setLabelsOpen(true)} />
-            <button className="btn primary" disabled={busy || !ready} onClick={save}>Save</button>
+            <ForgeMenus editor={editorMenus} disabled={!ready || busy} run={run} openFile={() => void openFile()} saveFile={() => saveTo("computer")} collectionLabels={() => setLabelsOpen(true)} />
+            <SaveButtons kept={id !== null ? "server" : local.current ? "computer" : null} disabled={busy || !ready} save={save} toServer={() => saveTo("server")} toComputer={() => saveTo("computer")} />
           </span>}
           {!list && ready && handled === forgeTarget && editor.current && <StorageTools editor={editor.current} disabled={busy} open={labelsOpen} setOpen={setLabelsOpen} />}
         </nav>

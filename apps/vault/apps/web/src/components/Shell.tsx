@@ -201,7 +201,7 @@ export function PhoneShell({ actions, forge }: { actions: Record<string, Action>
       {store.flashMsg && <div className={store.flashMsg.kind === "err" ? "ptoast err" : "ptoast"} role="status" key={store.flashMsg.id}>{store.flashMsg.text}</div>}
       <PhoneTabs current={sheet || store.scannerOpen ? null : phoneTabOf(store.view)} onOpen={(id) => { setSheet(null); store.setScannerOpen(false); store.pressTab(id); }}
         scanning={store.scannerOpen && !sheet && !store.cardPage} onScan={() => { setSheet(null); store.setCardPage(null); store.setScannerOpen(true); }} />
-      {sheet === "filters" && <Sheet title="Filters" onClose={close}><FiltersPanel actions={actions} /></Sheet>}
+      {sheet === "filters" && <Sheet title="Filters" onClose={close}><FiltersPanel actions={actions} leave={close} /></Sheet>}
       {sheet === "menu" && <Sheet title="Menu" onClose={close}><PhoneMenu bar={bar} close={close} /></Sheet>}
       <ContextMenuHost />
     </div>

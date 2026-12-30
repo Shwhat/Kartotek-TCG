@@ -14,13 +14,15 @@ For purchase-linked products, **Separate packs...** records packs taken from con
 
 The **Library** tab browses the entries of every accessible owned-card collection, excluding wishlists and marking proxies. Search by card, rules text, set or location; filter by collection, role or category, color, card type (creatures or noncreatures), mana value and cards within a color identity. Colorless cards are included in a chosen color identity. The color filter uses card colors; color identity is a separate deck-building filter.
 
-The buttons at the top select the same **Grid**, **Binder** and **List** card designs used elsewhere. Grid uses the shared Small/Medium/Large card sizes; Binder has nine pockets per page; List shows the usual thumbnail, name and mana row. Desktop and phone remember their layouts separately. Card pictures show standard count, finish and price bubbles, with compact collection and filing metadata. Click a picture to open its Card page.
+The buttons at the top select the same **Grid**, **Binder** and **List** card designs used elsewhere. Grid uses the shared Small/Medium/Large card sizes; Binder has nine pockets per page; List shows the usual thumbnail, name and mana row. Desktop and phone remember their layouts separately. Card pictures show standard count, finish and price bubbles, with the collection and set, call number, locations and linked decks under them. Click a picture to open its Card page.
 
-Roles appear as bubbles. In picture views, **View > Card layout... > Library roles** moves or hides those bubbles; turn **Same layout everywhere** off and select **Library** for a Library-only placement. Moving or hiding the bubbles does not change the roles.
+Roles appear as bubbles. In picture views, **View > Card layout...** moves or hides those bubbles (**Library roles**) and the other lines: **Library collection and set**, **Library call number**, **Library locations** and **Library linked decks**. Turn **Same layout everywhere** off and select **Library** to change only the Library. Moving or hiding something does not change the card.
 
 Each card has a **call number** made of its class, a name cutter, its set code and its collector number, in that order. Lightning Bolt from Magic 2010 is `530 LIG M10 146`: class 530 Burn/Drain, the first three letters of the name, the set, then the number printed on the card. The cutter ignores spaces, punctuation and accents, and skips a leading A, An or The, so The One Ring files under `ONE`.
 
 The Library is always in call number order, like a library shelf: by class, then cutter, then set, then collector number. The collector number tells apart cards that would otherwise match, such as two burn spells starting with Lightning in the same set, or two versions of one card. Copies of one printing share a call number whatever their finish, condition or language. A card without a class has no call number and comes after the classified cards until you give it a role.
+
+**How filing works**, at the top of the Library, opens a Wiki page that explains the Dewey Decimal System, lists the classes and shows how to put real cards in order.
 
 **Suggest text** in Forge's **Labels from a collection** (in the New list) starts a label with the full call number. A card without a class starts with its name and set instead.
 
@@ -44,7 +46,7 @@ Library reads and edits require a connection on Android so private Library data 
 | Finish rule | Any finish, Regular only, Foil only, or One of each | Yes | Any finish | Which finishes count toward set completion. Etched copies count as foil |
 | Wishlist | Ticked or not | No | Not ticked | Ticked makes the collection a wishlist: its cards are wanted, not owned; see [Wishlists and trading](/about/wishlists-and-trading) |
 | Linked sets | Any number of sets, or none | No | None | The sets whose completion this collection tracks |
-| Cover card | Any card in the collection | No | The most valuable card | Shown in the Collections panel while **Covers** is on. Chosen with **Use as cover card** in a card's right-click menu |
+| Cover card | Any card in the collection | No | The most valuable card | Shown in the Collections panel while its view is **Grid** or **List with covers**. Chosen with **Use as cover card** in a card's right-click menu |
 
 A new account starts with an empty collection named **Main collection** that is not linked to any set.
 
@@ -276,7 +278,13 @@ The Card panel's Owned group shows, for the selected printing, the regular, foil
 
 The Collections panel lists your collections, including those shared with you, with the number of cards, their value and, for collections linked to sets, a completion bar and percentage. One click on a collection opens it in the collection view and makes it where new cards go; it is highlighted until a deck is selected. The collection cards go to shows **Adding here** while it is selected. Right-click or long press a collection for its menu (see [Screen layout](/about/screen-layout)). A **Shared** badge marks collections shared with or by you, and a **Wishlist** badge marks wishlists.
 
-**Covers** at the top of the panel shows each collection's cover card beside its name. To choose the cover card, right-click a card in the collection and choose **Use as cover card**; **Stop using as cover card** in the same menu goes back to the most valuable card. If the cover card leaves the collection, the most valuable card is shown instead. In a shared collection everyone sees the same cover card. Choosing a cover card needs a connection to the server.
+The find box at the top of the panel shows only the collections whose name has the words you type. The three-line menu in its upper right corner holds the panel's settings. **View** has three choices:
+
+- **Grid**: large cover cards side by side, with the name, card count and value under each. A wider panel shows more in a row.
+- **List with covers**: one collection in each row, with its cover card beside the name.
+- **List**: names only.
+
+To choose the cover card, right-click a card in the collection and choose **Use as cover card**; **Stop using as cover card** in the same menu goes back to the most valuable card. If the cover card leaves the collection, the most valuable card is shown instead. In a shared collection everyone sees the same cover card. Choosing a cover card needs a connection to the server.
 
 ## Undo
 

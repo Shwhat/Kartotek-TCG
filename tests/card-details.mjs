@@ -85,6 +85,38 @@ try {
   await viewMenu('Prices on pictures');
   await viewMenu('Prices on pictures');
   await shows('Alpha', ['$1.50'], 'Collection, prices turned on again');
+
+  // the Library's own lines are part of the layout, and can be changed for the Library alone
+  await tab('Library');
+  await shows('Alpha', ['Main collection | TST #1', 'Call number: None until the card has a class'], 'Library');
+  await viewMenu('Card layout...');
+  await dialog.getByLabel('Same layout everywhere').uncheck();
+  assert.ok(await dialog.getByRole('button', { name: 'Library', exact: true }).or(dialog.getByRole('radio', { name: 'Library', exact: true })).first().isVisible());
+  const place = async (item, where) => {
+    await dialog.getByRole('button', { name: item, exact: true }).click();
+    await dialog.getByRole('group', { name: where, exact: true }).click({ position: { x: 5, y: 5 } });
+  };
+  assert.ok(await hidden.getByRole('button', { name: 'Library locations' }).isVisible(), 'locations are off to begin with');
+  await place('Library call number', 'Hidden');
+  await frame('Alpha').getByText('Call number:').waitFor({ state: 'detached' });
+  await place('Library collection and set', 'Bottom left of the picture');
+  await frame('Alpha').locator('.cfcorner.bl').getByText('TST #1').waitFor();
+  await place('Library locations', 'Second line');
+  await frame('Alpha').getByText('No location: 1').waitFor();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/window.png` });
+  await dialog.getByRole('button', { name: 'Decks', exact: true }).or(dialog.getByRole('radio', { name: 'Decks', exact: true })).first().click();
+  assert.equal(await dialog.getByRole('button', { name: 'Library call number' }).count(), 0, 'Library items are only in the Library section');
+  await dialog.getByRole('button', { name: 'Close' }).last().click();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/after.png` });
+
+  // the checkbox on the bar puts hidden locations back
+  await viewMenu('Card layout...');
+  await place('Library locations', 'Hidden');
+  await frame('Alpha').getByText('No location: 1').waitFor({ state: 'detached' });
+  await dialog.getByRole('button', { name: 'Close' }).last().click();
+  await page.getByLabel('Show where cards are stored').uncheck();
+  await page.getByLabel('Show where cards are stored').check();
+  await frame('Alpha').getByText('No location: 1').waitFor();
   console.log('Card pictures show the details the card layout places');
 } finally {
   await browser.close();

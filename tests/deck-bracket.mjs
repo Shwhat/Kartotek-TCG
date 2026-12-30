@@ -99,7 +99,7 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the page fits a phone');
   await shot('wiki-phone');
   await page.setViewportSize({ width: 1400, height: 900 });
-  const tree = page.getByRole('tree', { name: 'Commander brackets' });
+  const tree = page.getByRole('tree', { name: 'Formats' }).getByRole('group', { name: 'Commander brackets' });
   await tree.getByText('The five brackets').click();
   await page.getByRole('cell', { name: 'High-Power' }).waitFor();
   await shot('wiki-brackets');

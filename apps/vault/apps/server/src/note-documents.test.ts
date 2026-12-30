@@ -106,3 +106,30 @@ it("puts documents back on their pages when a backup is restored, but never some
     expect((await ann.call("GET", `/api/notes/documents/${again.id}`)).rawPayload.equals(pdf)).toBe(true);
   } finally { await end(); }
 });
+
+it("keeps each save of a page in its history, and goes back to any of them", async () => {
+  const { account, database, end } = await start();
+  try {
+    const ann = await account("ann");
+    const link = await ann.page("Goblins");
+    const page = await ann.page("Plan", { body: "See [[Goblins]]\n" });
+    const url = `/api/notes/pages/${page}`;
+    const bodies = async () => ((await ann.call("GET", `${url}/versions`)).json() as Array<{ id: number; body: string }>).map((version) => version.body);
+    const save = async (body: string, newVersion: boolean) => (await ann.call("PUT", url, { body, baseVersion: (await ann.call("GET", url)).json().version, ...(newVersion ? { newVersion } : {}) })).statusCode;
+    expect(await save("Two\n", true)).toBe(200);
+    expect(await save("Three\n", true)).toBe(200);
+    expect(await bodies()).toEqual(["Three\n", "Two\n", "See [[Goblins]]\n"]);
+    // a rename changes the links of other pages without a save: the changed text is kept before the next one
+    expect(await save("Back to [[Goblins]]\n", true)).toBe(200);
+    expect((await ann.call("PUT", `/api/notes/pages/${link}`, { title: "Elves" })).statusCode).toBe(200);
+    expect(await save("Four\n", true)).toBe(200);
+    expect((await bodies()).slice(0, 3)).toEqual(["Four\n", "Back to [[Elves]]\n", "Back to [[Goblins]]\n"]);
+    // a page from before versions keeps its text too
+    database.prepare("DELETE FROM note_versions").run();
+    const versions = async () => (await ann.call("GET", `${url}/versions`)).json() as Array<{ id: number }>;
+    expect(await save("Five\n", true)).toBe(200);
+    expect(await bodies()).toEqual(["Five\n", "Four\n"]);
+    expect((await ann.call("POST", `${url}/versions/${(await versions())[1]!.id}/restore`)).json().body).toBe("Four\n");
+    expect(await bodies()).toEqual(["Four\n", "Five\n", "Four\n"]);
+  } finally { await end(); }
+});

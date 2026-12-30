@@ -4,17 +4,13 @@ Android test build of Kartotek TCG, for Android 8.0 or newer.
 
 Update your server to the same version when you install this app.
 
-- **Quicker scans.** A card is added to the list as soon as its name is read. Its set and number follow while it stays in view, and the row shows **Check printing** when the printing is a guess.
-- **Fewer wrong foils.** Foil and regular cards are told apart more reliably, also when the camera picture is a little blurred.
-- **Save a scan as a file.** Tap **Wrong card?**, then **Save scan as file**, and choose where to save it. The same menu can change a card to foil or regular.
-- **Home screens for Decks and Collections.** Both open on a screen with the cover and name of each one, as a grid or a list.
-- **Bigger cards.** An open card fills the width of the screen. Turned sideways, the details are beside the picture.
-- **Fewer tabs at the bottom.** **Play**, **Trade** and **Proxies** are now buttons at the top of **Home**.
-- **A theme for each device.** Light or dark on your phone no longer changes it on your other devices.
+- **Search and filters work together.** Fill in a filter and the search box shows how to type it, such as `set:fdn`. Type it and the filter fills in.
+- **Recently added cards.** In **Filters**, under **Show in search results**, turn on **Only recently added cards** and choose how many days back. The list stays empty until the next card update brings new cards.
+- **Wiki pages open for reading.** Tap **Edit** to change a page, then **Save**. **History...** brings back an older version, and pictures show on the page.
+- **Everyday guides in the Wiki.** Short pages for finding cards, search syntax, scanning, decks and filing cards by number. Commander and Brawl have their own sections.
+- **Library cards your way.** **Card layout...** also moves or hides the call number, collection, storage place and linked decks.
 
-Cards still scanned slowly or wrong? Scan a few regular cards and a few foils, then tap **Wrong card?** and **Save scan as file**, and send the file. It holds the camera pictures and how long each step took on your phone.
-
-In the browser, the Collections and Decks panels can show cover cards. Turn on **Covers** at the top of each panel.
+In the browser, the Decks, Collections and Deck list panels have a find box and a three-line menu with a grid, a list with covers or a plain list. Forge projects can be saved to and opened from your computer.
 
 ## Install
 

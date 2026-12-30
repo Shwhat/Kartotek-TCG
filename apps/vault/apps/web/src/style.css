@@ -146,6 +146,8 @@ button:focus-visible,[role=button]:focus-visible,a:focus-visible{outline:2px sol
 .oracle{white-space:pre-wrap;padding:6px 8px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);margin-top:6px;line-height:1.45;user-select:text}
 .navbar{display:flex;gap:6px;align-items:center;padding:2px 8px 6px}
 .navbar .search{flex:1;min-width:0}
+/* the find box and the settings stay in place while a panel scrolls */
+.panelbar{position:sticky;top:0;z-index:2;background:var(--panel2);padding-top:6px;margin-top:-6px;flex-wrap:nowrap}
 .navgroup{padding:8px 10px 3px;font-weight:600;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;display:flex;gap:6px}
 .navitem{display:flex;gap:8px;align-items:center;padding:3px 10px;cursor:pointer;white-space:nowrap;overflow:hidden}
 .navitem:hover{background:var(--hover)}
@@ -452,9 +454,24 @@ dialog::backdrop{background:rgba(20,28,40,.35)}
 .colline .meter{flex:1}
 .colline.sub{margin:0}
 .colline .cnt{margin-left:0}
-/* with covers on, a panel row has its cover card at the left and its lines beside it */
-.colitem.covers{position:relative;min-height:71px;padding-left:62px;justify-content:center}
-.navcover{position:absolute;left:10px;top:5px;width:44px;height:61px;border-radius:3px;object-fit:cover;border:1px solid var(--line2)}
+/* List with covers: a panel row has its picture at the left and its lines beside it */
+.navitems.covers>.colitem{position:relative;min-height:71px;padding-left:62px;justify-content:center}
+.navcover{width:44px;height:61px;border-radius:3px;object-fit:cover;border:1px solid var(--line2);flex:none}
+.navitems.covers>.colitem>.navcover{position:absolute;left:10px;top:5px}
+.navitems.covers>.dlrow>.navcover{width:30px;height:42px}
+/* Grid: pictures side by side, as many as the panel's width holds, with the text under each */
+.navitems.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;padding:4px 8px;align-items:start}
+.navitems.grid .navcover{display:block;width:100%;height:auto;aspect-ratio:488/680;border-radius:5%/3.6%}
+.navitems.grid>.colitem,.navitems.grid>.dlrow{padding:4px;border-radius:5px;min-width:0}
+.navitems.grid>.colitem{justify-content:flex-start}
+.navitems.grid>.dlrow{flex-wrap:wrap;gap:3px 5px;white-space:normal}
+.navitems.grid .colline{flex-wrap:wrap;gap:2px 5px}
+.navitems.grid .nl{flex:1 1 100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.navitems.grid .target-mark{margin-left:0}
+.navitems.grid>.colitem .nl{font-weight:600}
+.navitems.grid>.dlrow .num{min-width:0}
+.navitems.grid>.dlrow .nl{flex:1 1 60px}
+.navitems.grid>.dlrow .qty{margin-left:auto}
 .navcover.none{background:var(--panel)}
 .deckprofile{display:flex;align-items:center;flex-wrap:wrap;gap:3px;white-space:normal}
 .deckcolors{display:inline-flex;align-items:center;gap:2px}
@@ -654,6 +671,9 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .forgeslot,.forgework{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
 :root[data-theme=dark] #view-forge .seg button.on{background:var(--accent-soft);color:var(--text)}
 .forgemenus,.forgeacts{display:flex;flex-wrap:wrap;gap:6px}
+.forgesave{display:flex}
+.forgesave .btn:first-child{border-top-right-radius:0;border-bottom-right-radius:0}
+.forgesave .btn+.btn{margin-left:1px;padding-left:7px;padding-right:7px;border-top-left-radius:0;border-bottom-left-radius:0}
 /* The editor covers the page and is cut to the places where its work area and panels show. It is above the floating
    panels, which can hold its panels too, and under the drop-down lists and windows. */
 .forgeframe{position:fixed;z-index:41}
@@ -788,6 +808,7 @@ button.tag.badge{border:0;cursor:pointer;font:inherit;font-size:10.5px}
 .optpop{position:fixed;z-index:55;width:290px;padding:8px 10px;background:var(--panel2);border:1px solid #aeb6c2;border-radius:5px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 .optpop.phone{left:8px;right:8px;top:calc(56px + env(safe-area-inset-top));width:auto}
 .optpop .prow{grid-template-columns:80px 1fr}
+.optpop.panelset .prow{grid-template-columns:44px 1fr}
 .optpop select{padding:2px 4px;border:1px solid var(--line);border-radius:3px;background:var(--panel2)}
 .optcheck{display:flex;align-items:center;gap:8px;margin:8px 0 2px;cursor:pointer}
 .phone .optcheck{min-height:40px}
@@ -1664,6 +1685,7 @@ input.setcode{width:60px}
 .ntree{border-right:1px solid var(--line);background:var(--panel);overflow:auto;min-height:0;padding:6px 0 20px;display:flex;flex-direction:column;gap:2px}
 .notespane.phone .ntree{border-right:0;flex:1}
 .ntree>.searchbox{margin:0 8px 6px;max-width:none;flex:none}
+.foldall{display:flex;gap:6px;margin:0 8px 4px;flex:none}
 .tsection h4{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:8px 8px 2px;font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
 .tsechead{border:0;background:none;padding:0;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer}
 .trow{display:flex;align-items:center;gap:4px;width:100%;padding:3px 10px 3px 6px;border:0;border-top:2px solid transparent;border-bottom:2px solid transparent;background:none;text-align:left;color:var(--text);cursor:default;min-height:24px;font:inherit}
@@ -1681,14 +1703,12 @@ input.setcode{width:60px}
 .tfold:disabled{cursor:default}
 .tpin{color:var(--warn);font-weight:700}
 .nmain{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
-.nguide{flex:1}
-.nguide .nhead{padding:8px 14px}
 .notespane.phone .nmain{flex:1}
 .nphonebar{padding:6px 8px 0}
 .npage{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;padding:8px 14px 0}
 .nhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ntitle{flex:1;min-width:160px;font-size:17px;font-weight:600;margin:0;padding:3px 6px;border:1px solid transparent;border-radius:3px;background:none;color:var(--text)}
-input.ntitle:hover{border-color:var(--line2)}
+input.ntitle{border-color:var(--line);background:var(--panel2)}
 input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outline:0}
 .nstatus{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .nstatus.waiting,.nstatus.saving{color:var(--accent)}
@@ -1750,13 +1770,18 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .wikihead .btnrow{margin-left:auto}
 .ntree.filesover{box-shadow:inset 0 0 0 2px var(--accent)}
 .docmark{flex:none;font-size:10px;font-weight:600;line-height:1;padding:2px 4px;border:1px solid var(--line);border-radius:3px;color:var(--muted);background:var(--panel2)}
+.docmark.draft{color:var(--accent);border-color:var(--accent)}
+.ndraft{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 6px 8px;padding:6px 10px;border:1px solid var(--accent);border-radius:4px;background:var(--accent-soft);flex:none}
+.ndraft span:first-child{flex:1;min-width:200px}
+.docpic{display:block;max-width:calc(100% - 12px);height:auto;margin:0 6px 10px;border-radius:4px;cursor:zoom-in}
+.bigpic{display:block;max-width:100%;max-height:76vh;margin:0 auto}
 .docline{display:flex;align-items:center;gap:8px;margin:0 6px 6px;min-width:0;flex:none}
 .docline>.btn,.docline>.seg{flex:none;white-space:nowrap}
 .docline .docname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .docline .sub{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .seg.doctabs{margin-left:auto}
 /* a phone gives a PDF the room: the commands left out are in More... */
-.phone .reader .nsub,.phone .reader .nhead .btn:not([aria-label=More]),.phone .reader .docname,.phone .reader .docline .sub,.phone .reader .nstatus.saved{display:none}
+.phone .reader .nsub,.phone .reader .nhead .btn:not([aria-label=More]):not(.nsave),.phone .reader .docname,.phone .reader .docline .sub,.phone .reader .nstatus.saved{display:none}
 .phone .reader .docline{margin:6px 0}
 .phone .pdfbar{padding:6px 0;gap:6px;flex-wrap:nowrap;overflow-x:auto}
 .phone .pdfbar>*{flex:none;white-space:nowrap}
@@ -1794,6 +1819,13 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .bracketpage li{margin:3px 0}
 .formatfacts th{width:150px;font-weight:600}
 .formatlinks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.guidetext h2{margin:20px 0 4px;font-size:15px}
+.guidetext ol{margin-top:0;margin-bottom:8px;padding-left:22px}
+.guidetext a{color:var(--accent)}
+.guidetext table{border-collapse:collapse;width:100%;margin:0 0 10px}
+.guidetext th,.guidetext td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.guidetext th{background:var(--panel)}
+.phone .guidetext td{overflow-wrap:anywhere}
 .brackettable{overflow-x:auto;margin-top:0;margin-bottom:10px}
 .brackettable table{border-collapse:collapse;width:100%}
 .brackettable.wide table{min-width:440px}
@@ -1804,6 +1836,7 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .phone .rulerow.sub{margin-left:8px}
 .phone .notespane .npage{padding:6px 8px 0}
 .phone .ntoolbar{overflow-x:auto;flex-wrap:nowrap}
+.phone .ngroup{flex:none}
 .phone .ntool{min-height:34px;padding:3px 10px}
 .phone .trow{min-height:40px}
 .phone .nhistory{grid-template-columns:1fr;height:auto}
@@ -1826,6 +1859,10 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .library-roles,.library-locations{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11px;max-width:100%}
 .library-roles .badge{white-space:normal;text-align:left;overflow-wrap:anywhere}
 .library-locations{padding:8px 0}
+.cardframe .library-info{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere;min-width:0}
+.cffull>.library-info,.cffull>.library-roles{flex-basis:100%}
+.cardframe .library-locations{padding:0}
+.cfcorner .library-info{font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--panel2);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .library-settings,.library-editor{padding:12px 0;border-top:1px solid var(--line2)}
 .library-editor fieldset,.library-settings fieldset{border:1px solid var(--line2);padding:10px;margin:8px 0;min-width:0}
 .library-editor fieldset>label{display:block;margin:8px 0}

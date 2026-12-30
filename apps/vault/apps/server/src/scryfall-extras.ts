@@ -181,6 +181,8 @@ export function mergePrinting(database: DatabaseSync, oldId: string, newId: stri
   }
   for (const hook of mergeHooks) hook(database, oldId, newId);
   database.prepare("INSERT OR IGNORE INTO price_history (card_id, day, usd, usd_foil, usd_etched, eur, eur_foil) SELECT ?, day, usd, usd_foil, usd_etched, eur, eur_foil FROM price_history WHERE card_id = ?").run(newId, oldId);
+  // a printing that replaces another one is not a new card
+  database.prepare("UPDATE cards SET added_on = (SELECT o.added_on FROM cards o WHERE o.id = ?1) WHERE id = ?2 AND EXISTS (SELECT 1 FROM cards o WHERE o.id = ?1)").run(oldId, newId);
   // the old printing is gone from search once nothing uses it
   database.prepare("UPDATE cards SET removed = 1 WHERE id = ? AND custom = 0").run(oldId);
 }

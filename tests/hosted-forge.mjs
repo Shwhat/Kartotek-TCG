@@ -82,6 +82,160 @@ try {
     }
     return found;
   };
+  // Projects kept as files on the computer. Browsers can write to a chosen file only in a secure context, so over
+  // plain HTTP every save is a download.
+  async function computerFiles() {
+    const status = text => page.locator('#pagetabs .phpos').getByText(text,{exact:false}).waitFor();
+    const count = () => db.prepare('SELECT count(*) n FROM forge_designs').get().n;
+    const stored = count();
+    const downloaded = async act => {
+      const downloading = page.waitForEvent('download');
+      await act();
+      const download = await downloading;
+      return {name:download.suggestedFilename(),text:readFileSync(await download.path(),'utf8')};
+    };
+    const where = async label => {
+      await page.getByRole('button',{name:'Where to save',exact:true}).click();
+      await row(label).click();
+    };
+    const pickFile = async (act,name,text) => {
+      const choosing = page.waitForEvent('filechooser');
+      await act();
+      await (await choosing).setFiles({name,mimeType:'application/json',buffer:Buffer.from(text)});
+    };
+    // the file windows of the system cannot be used here, so private files of the browser stand in for them
+    const secure = await page.evaluate(()=>isSecureContext);
+    const native = await page.evaluate(()=>{
+      const kept = [window.showSaveFilePicker,window.showOpenFilePicker];
+      window.showSaveFilePicker = window.showOpenFilePicker = undefined;
+      window.restorePickers = () => { [window.showSaveFilePicker,window.showOpenFilePicker] = kept; };
+      return !!kept[0];
+    });
+    assert.equal(native,secure);
+    // a server project is copied to a file, and stays on the server
+    const copy = await downloaded(()=>where('Save a copy to this computer...'));
+    assert.equal(copy.name,'Divider revision.forge.json');
+    await status('Downloaded Divider revision.forge.json');
+    const data = JSON.parse(copy.text);
+    assert.equal(data.project.tabs.label.doc.name,'Demo label');
+    assert.ok(data.project.library.settings);
+    assert.equal(new URL(page.url()).pathname,route);
+    // opening the file gives a project of its own
+    await project('All projects...');
+    const fromList = () => button('Open from this computer...').click();
+    await pickFile(fromList,'broken.json','{"format":"something else"}');
+    await page.getByText('Could not open that file.',{exact:false}).waitFor();
+    await pickFile(fromList,'copy.forge.json',copy.text);
+    await page.waitForURL('**/app/forge/new');
+    await named('Divider revision');
+    await status('Opened copy.forge.json');
+    await editor.waitFor();
+    assert.equal(await label.inputValue(),'Demo label');
+    // Save saves the file again, with the changes, and nothing goes to the server
+    await section('Name and size');
+    await label.fill('From a file');
+    await label.press('Tab');
+    const again = await downloaded(()=>button('Save').click());
+    assert.equal(JSON.parse(again.text).project.tabs.label.doc.name,'From a file');
+    assert.equal(count(),stored);
+    // saved, so nothing is asked when it closes; files without a name of their own go by the file name
+    await project('All projects...');
+    await button('Open from this computer...').waitFor();
+    const {library,...old} = JSON.parse(again.text).project;
+    await pickFile(fromList,'Older.toplabel (2).json',JSON.stringify({format:'TopLabel project',version:'0.1',project:old}));
+    await named('Older');
+    await editor.waitFor();
+    assert.equal(await label.inputValue(),'From a file');
+    // a settings file changes the open project
+    page.once('dialog',question=>void question.accept());
+    await pickFile(()=>choose('Open','File on this computer...'),'settings.json',
+      JSON.stringify({format:'TopLabel settings',kind:'label',document:{...old.tabs.label.doc,name:'From settings'}}));
+    await page.locator('#status').getByText('Imported label settings.').waitFor();
+    await named('Older');
+    await project('All projects...');
+    await answer(page,'Discard changes');
+    await page.evaluate(()=>window.restorePickers());
+    if (secure) {
+      await page.evaluate(async ()=>{
+        const folder = await navigator.storage.getDirectory();
+        window.asked = [];
+        window.showSaveFilePicker = async options => {
+          window.asked.push(options.suggestedName);
+          if (window.cancelPicker) throw new DOMException('','AbortError');
+          return folder.getFileHandle('Chosen.forge.json',{create:true});
+        };
+        window.showOpenFilePicker = async () => [await folder.getFileHandle('Chosen.forge.json')];
+        window.chosen = async () => JSON.parse(await (await (await folder.getFileHandle('Chosen.forge.json')).getFile()).text());
+      });
+      const chosen = () => page.evaluate(()=>window.chosen());
+      await link('New project').click();
+      await named('New project');
+      await editor.waitFor();
+      // leaving a project that was never saved offers both places, and cancelling the file window keeps it open
+      await set.click();
+      await section('Name and size');
+      await label.fill('First');
+      await label.press('Tab');
+      await page.evaluate(()=>{ window.cancelPicker = true; });
+      await project('All projects...');
+      await answer(page,'Save to this computer');
+      await named('New project');
+      assert.equal(await label.inputValue(),'First');
+      await page.evaluate(()=>{ window.cancelPicker = false; });
+      await button('Save').click();
+      const form = page.locator('dialog#dlg[open]');
+      await form.getByLabel('Project name').fill('On my PC');
+      await form.getByLabel('Save to').click();
+      await page.getByRole('option',{name:'This computer',exact:true}).click();
+      await capture('forge-save-dialog');
+      await answer(page,'Save');
+      await status('Saved to Chosen.forge.json');
+      assert.equal((await chosen()).name,'On my PC');
+      // the next save writes to the same file without asking
+      await label.fill('Second');
+      await label.press('Tab');
+      await button('Save').click();
+      await page.waitForFunction(async ()=>(await window.chosen()).project.tabs.label.doc.name === 'Second');
+      assert.deepEqual(await page.evaluate(()=>window.asked),['New project.forge.json','On my PC.forge.json']);
+      await where('Save as another file...');
+      await page.waitForFunction(()=>window.asked.length === 3);
+      await page.locator('#view-forge .switcher:enabled').waitFor();
+      await project('All projects...');
+      await capture('forge-projects');
+      await button('Open from this computer...').click();
+      await named('On my PC');
+      await editor.waitFor();
+      assert.equal(await label.inputValue(),'Second');
+      await section('Name and size');
+      await label.fill('Third');
+      await label.press('Tab');
+      await project('All projects...');
+      await answer(page,'Save');
+      await button('Open from this computer...').waitFor();
+      assert.equal((await chosen()).project.tabs.label.doc.name,'Third');
+      assert.equal(count(),stored);
+      // moving it to the server makes it a server project
+      await button('Open from this computer...').click();
+      await named('On my PC');
+      await page.getByRole('button',{name:'Where to save',exact:true}).click();
+      await page.locator('#dropdown').waitFor();
+      await capture('forge-save-menu');
+      const moving = requests('POST');
+      await row('Save to the server').click();
+      const moved = await (await moving).json();
+      assert.equal(moved.name,'On my PC');
+      await page.waitForURL('**/app/forge/design/'+moved.id);
+      assert.equal(count(),stored+1);
+      await project('All projects...');
+      await page.locator('.wsrow').filter({hasText:'On my PC'}).getByRole('button',{name:'Delete',exact:true}).click();
+      await answer(page,'Delete');
+      await link('On my PC').waitFor({state:'detached'});
+    }
+    await link('Divider revision').click();
+    await page.waitForURL('**'+route);
+    await named('Divider revision');
+    await editor.waitFor();
+  }
   const requests = method => page.waitForResponse(r => r.request().method() === method && new URL(r.url()).pathname.startsWith('/api/v1/designs'));
   await page.goto('/app/home');
   // A network address over plain HTTP is not a secure context, so browsers withhold crypto.subtle and randomUUID.
@@ -247,17 +401,6 @@ try {
   assert.equal(await properties.evaluate(el=>el.classList.contains('away')),false);
   await pick(user,'Forge workspace');
   await sets.waitFor();
-  await choose('Export','Save project file...');
-  await frame.locator('#f_name').fill('Sample file');
-  const downloading = page.waitForEvent('download');
-  await frame.locator('#f_name').press('Enter');
-  const download = await downloading;
-  assert.equal(download.suggestedFilename(),'Sample file.toplabel.json');
-  const projectFile = await download.path();
-  const choosing = page.waitForEvent('filechooser');
-  await choose('Open','Project or settings file...');
-  await (await choosing).setFiles({name:'sample.json',mimeType:'application/json',buffer:readFileSync(projectFile)});
-  await page.locator('#status').getByText('Opened project sample.json').waitFor();
   const undo = page.locator('#titlebar button[aria-label^="Undo"]');
   const set = frame.locator('tr[data-set=demo]');
   await set.click();
@@ -321,8 +464,10 @@ try {
   await tab('Forge').click();
   await name.waitFor();
   await page.locator('#view-forge .switcher:enabled').waitFor();
-  const creating = requests('POST');
   await button('Save').click();
+  await page.locator('dialog#dlg[open]').getByLabel('Save to').getByText('The Kartotek server').waitFor();
+  const creating = requests('POST');
+  await answer(page,'Save');
   const created = await creating;
   assert.equal(created.status(),200);
   const doc = await created.json();
@@ -365,6 +510,7 @@ try {
   await editor.waitFor();
   assert.equal(await label.inputValue(),'Demo label');
   assert.equal(await page.evaluate(()=>window.samePage),true);
+  await computerFiles();
   await owner.setOffline(true);
   await rename('Offline edit');
   await button('Save').click();

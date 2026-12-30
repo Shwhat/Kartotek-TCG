@@ -5,6 +5,9 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { initializeAuthTables } from "./auth.js";
 
+/** The ten languages Wizards prints Magic in besides English. Other Scryfall languages (Phyrexian, Quenya...) are unofficial. */
+export const OFFICIAL_LANGUAGES = new Set(["es", "fr", "de", "it", "pt", "ja", "ko", "ru", "zhs", "zht"]);
+
 export interface CardRow {
   id: string;
   oracle_id: string;
@@ -602,6 +605,31 @@ export function initializeCatalogExtras(database: DatabaseSync): void {
     database.exec("UPDATE price_history SET eur = NULL, eur_foil = NULL WHERE eur IS NOT NULL OR eur_foil IS NOT NULL");
     database.prepare("INSERT INTO catalog_metadata (key, value) VALUES ('eur_dropped', ?)").run(new Date().toISOString());
   }
+  // the day a printing first arrived, for searches of recently added cards. Printings stored before days were kept have
+  // none, and neither do those of a first download.
+  if (!columns.has("added_on")) {
+    database.exec("ALTER TABLE cards ADD COLUMN added_on TEXT");
+    if (database.prepare("SELECT 1 FROM catalog_metadata WHERE key = 'updated_at'").get()) {
+      saveKnownLanguages(database, new Set(["en", ...database.prepare("SELECT DISTINCT lang FROM cards").all().map((row) => languageGroup(String(row.lang || "en")))]));
+    }
+  }
+}
+
+/** The official languages besides English are chosen one by one; the unofficial ones are kept or left out together. */
+export const languageGroup = (lang: string) => (lang === "en" || OFFICIAL_LANGUAGES.has(lang) ? lang : "other");
+
+/**
+ * The languages whose printings were downloaded before. A new printing in one of them is a new card; the first download
+ * of a language brings all its old printings, which are not.
+ */
+export function knownLanguages(database: DatabaseSync): Set<string> {
+  const saved = String(database.prepare("SELECT value FROM catalog_metadata WHERE key = 'known_languages'").get()?.value ?? "");
+  return new Set(saved.split(",").filter(Boolean));
+}
+
+export function saveKnownLanguages(database: DatabaseSync, languages: Set<string>): void {
+  database.prepare("INSERT INTO catalog_metadata (key, value) VALUES ('known_languages', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+    .run([...languages].join(","));
 }
 
 /** Saves the treatments and language of a printing (0.12.0). */

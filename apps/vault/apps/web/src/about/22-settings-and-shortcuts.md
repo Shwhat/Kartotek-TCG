@@ -38,7 +38,8 @@ Preferences are saved for your account on the server and follow you to every bro
 | Include wishlists | On, Off | Off | The bar in All collections |
 | All cards, not only for trade | On, Off | Off | The You give search of a trade |
 | Switcher sort (collections, decks) | Recently opened, Name, Date created, Card count, Value (collections), Format and Commander (decks) | Recently opened | Sort in the switcher list |
-| Covers (collections, decks) | On, Off | Off | Covers at the top of the Collections panel and the Decks panel |
+| Panel view (collections, decks, deck list) | Grid, List with covers (pictures in the Deck list), List | List | View in the three-line menu at the top right of the Collections, Decks and Deck list panels; each keeps its own |
+| Deck list sort | Name, Mana value, Price, Rarity, Color | Name | Sort in the three-line menu of the Deck list panel |
 | Home screen on a phone (collections, decks) | Grid, List | Grid | Grid and List at the top of the Collection and Decks home screens |
 | Recently opened | When each collection and deck was last opened | None | Opening a collection or deck |
 | Collection sort | Name, Price, highest first, Price, lowest first, Quantity, Set and number | Name | The bar in the collection view |
@@ -53,7 +54,7 @@ Preferences are saved for your account on the server and follow you to every bro
 | Print list layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Above the list on the Print tab |
 | Printing chooser layout and card size | Grid, List, Binder; Small, Medium, Large | Grid, Medium | Options in the printing chooser |
 | Add existing copies... layout and card size | List, Grid, Binder; Small, Medium, Large | List, Medium | Options in Add existing copies... |
-| Card layout | Where the count, printings, finish, status marks, price and buttons sit; one layout for all sections or one per section | Pips in one row under the picture with the price at its right, buttons at the bottom, same layout everywhere | View, Card layout... |
+| Card layout | Where the count, printings, finish, status marks, price, buttons and Library details sit; one layout for all sections or one per section | Pips in one row under the picture with the price at its right, buttons at the bottom, same layout everywhere | View, Card layout... |
 | Panel layout | Any arrangement, one for the Forge tab and one for the other tabs | Deck building and Forge workspaces | Drag panels, View menu |
 | Workspace | Built-in or saved | Deck building, and Forge on the Forge tab | Account menu, Manage workspaces... |
 | Saved workspaces | Any number | None | Save workspace..., Manage workspaces... |
@@ -143,10 +144,11 @@ Shortcuts work when no text box, menu or window has focus, except the Ctrl short
 
 ### Notes pages
 
-These work while typing in a notes page; see [Notes and the Wiki](/about/notes-and-the-wiki).
+These work while editing a notes page; see [Notes and the Wiki](/about/notes-and-the-wiki).
 
 | Key | Action |
 |---|---|
+| Ctrl+S | Save the page |
 | Ctrl+B, Ctrl+I | Bold, italic |
 | Ctrl+K | Link |
 | Ctrl+Z, Ctrl+Y | Undo and redo typing in the page |

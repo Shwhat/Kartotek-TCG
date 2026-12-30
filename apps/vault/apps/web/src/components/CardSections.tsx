@@ -268,7 +268,7 @@ export function FoundIn({ store, market }: { store: Store; market: Market | null
           <h5>{label}</h5>
           {items.map((item) => (
             <button key={item.id} type="button" className="lnk" title={item.deckName ? "Open its decklist as a new deck" : "Find the cards this product holds"}
-              onClick={() => { if (item.deckName) void preconAsDeck(store, item.deckCode ?? item.setCode.toUpperCase(), item.deckName); else { store.setFilters({ query: `in:"${item.name}"` }); store.setView("cards"); } }}>
+              onClick={() => { if (item.deckName) void preconAsDeck(store, item.deckCode ?? item.setCode.toUpperCase(), item.deckName); else { store.setSearchText(`in:"${item.name}"`); store.setView("cards"); } }}>
               <SetIcon code={item.setCode} />{item.name} <span className="sub">({finish(item.finishes)})</span>
             </button>
           ))}

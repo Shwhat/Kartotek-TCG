@@ -14,6 +14,8 @@ Card search finds cards in the local card database, one result per card name unl
 
 ## Filter syntax
 
+A shorter version of this list is in the Wiki, under **Using Kartotek**, **Search syntax**. **Syntax help** beside the search box and **Search syntax help** in the Filters panel open it.
+
 A filter is a key, an operator and a value with no spaces, such as `t:dragon`. Put a minus sign in front to exclude matches, such as `-t:creature`.
 
 The search box and the **Advanced search** field at the top of the Filters panel accept the same Scryfall-style syntax by default. Both work against the local card database, including custom cards; they do not send searches to Scryfall. The phone uses its downloaded card list when offline. Local search supports the subset below, not the complete Scryfall language: for example, regular expressions, display keywords and many `is:` categories need online search. Unsupported `is:` words show an error instead of silently matching an unrelated promo type.
@@ -98,6 +100,8 @@ These filters work after the first MTGJSON update. On a phone without a connecti
 
 **Show in search results** follows your account across card searches and printing choices. English printings and spoilers are shown by default; enable other languages or hide unreleased printings as desired. When spoilers are hidden, printings with unknown release dates are hidden too. Grouped search can still show a card when an older matching printing is available.
 
+**Only recently added cards** limits card searches to printings that were added to the card database in the last days, with **Days back** from 1 to 365 (7 to start with). It goes by the day a card update brought the printing, or the day a custom card was made, not by its release date or by when you added it to a collection. A first download of the card database, or of another language, does not count. It works in the Search tab, a deck's **Add** tab and the cards you get in a trade; printing choices still list the older printings.
+
 The universe choices use the catalog's `universesbeyond` promo type for Universes Beyond; other official printings are **Magic sets**, and custom cards or printings of unknown origin are **Custom and other cards**. The catalog may be incomplete. Search terms for language, release year or universe override the corresponding personal choice. **Temporarily show all printings** bypasses these choices across screens until the app is reloaded or closed. Existing collection and deck lists remain visible.
 
 | Field | Default | Effect |
@@ -105,7 +109,7 @@ The universe choices use the catalog's `universesbeyond` promo type for Universe
 | Search in | Kartotek | Kartotek searches the local card database; Scryfall sends the search to Scryfall |
 | Advanced search | Empty | Search terms for the local database, or the expression sent to Scryfall when Search in is Scryfall |
 | Type | Empty | Type line contains the text |
-| Set code | Empty | Set code is exactly the text, or set name contains it. The set's symbol shows beside a code it knows |
+| Set code | Empty | Set code is exactly the text. With four letters or more, sets whose name contains the text are found too. The set's symbol shows beside a code it knows |
 | Color | Any color | Card has the chosen color |
 | Rarity | Any rarity | Common, Uncommon, Rare or Mythic |
 | Legal in | Any format | Commander, Standard, Pioneer, Modern, Legacy, Pauper or Vintage |
@@ -124,6 +128,15 @@ The universe choices use the catalog's `universesbeyond` promo type for Universe
 | Frame | Any frame | Full art, Borderless, Showcase, Extended art or Promo |
 | Released | Empty | From year and To year |
 | Owned | Any | Owned or Not owned, by card name, as `is:owned` |
+
+**Advanced search** and the fields below it fill each other in while **Search in** is Kartotek:
+
+- Filling in a field writes its search term. Typing FDN in **Set code** shows `set:fdn` in **Advanced search**.
+- Typing a term that a field can show fills that field. Clearing the term empties the field.
+- In card search, the search box at the top does the same. Fill in fields to see how a search is written, or type `set:fdn` in the search box to fill **Set code**. Card names and other plain words stay in the search box.
+- Terms without a field, such as `(t:elf or t:goblin)`, `-t:creature` or `c:ur`, stay in **Advanced search** as you typed them. They work together with the fields.
+
+With **Search in** set to Scryfall, **Advanced search** holds only the expression for Scryfall, and the fields filter its results. The search box and the fields still fill each other in.
 
 Art shows, Role, Card text and the other fields that need the card database also work on collection and deck cards: the server works out which printings match and the open view keeps only those.
 

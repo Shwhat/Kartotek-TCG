@@ -49,7 +49,7 @@ import { type NoteFetcher, registerNoteRoutes } from "./notes.js";
 import { registerNoteWebRoutes } from "./notes-web.js";
 import { registerRulesRoutes } from "./rules.js";
 import { createScryfallSearch, type SearchFetcher } from "./scryfall-search.js";
-import { scryfallDirectives } from "./search-expression.js";
+import { scryfallDirectives, searchSetName } from "./search-expression.js";
 import { isSearchVisibility, visibilityClauses } from "./search-visibility.js";
 
 declare module "fastify" {
@@ -692,8 +692,9 @@ export async function buildApp(
         values.push(`%${type.trim().replace(/[\\%_]/g, "\\$&")}%`);
       }
       if (set?.trim()) {
-        conditions.push("set_code = ?");
-        values.push(set.trim().toLowerCase());
+        const code = set.trim().toLowerCase();
+        conditions.push(searchSetName(code) ? "(set_code = ? OR set_name LIKE ? ESCAPE '\\')" : "set_code = ?");
+        values.push(code, ...(searchSetName(code) ? [`%${code.replace(/[\\%_]/g, "\\$&")}%`] : []));
       }
       if (rarity?.trim()) {
         if (!["common", "uncommon", "rare", "mythic", "special", "bonus"].includes(rarity.trim().toLowerCase())) {

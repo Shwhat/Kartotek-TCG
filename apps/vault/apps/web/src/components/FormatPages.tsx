@@ -4,18 +4,20 @@ import { BAN_LIST, findFormats, FORMAT_GROUPS, FORMAT_GUIDES, type FormatFacts, 
 import { useKept } from "../kept";
 import { useApp } from "../store";
 import { EMPTY_FILTERS, formatName } from "../types";
-import { BlockView } from "./BracketPages";
+import { BlockView, BRACKET_PAGES, BracketTree, isBracketPage } from "./BracketPages";
 
 // ---------- page addresses: "formats:all", "formats:modern" ----------
 
 const ALL = "formats:all";
+/** The group that holds the Commander bracket pages too. */
+const BRACKET_GROUP = "Commander";
 const addressOf = (format: FormatGuide) => `formats:${format.id}`;
 const formatAt = (id: string) => FORMAT_GUIDES.find((format) => addressOf(format) === id);
 export const isFormatPage = (id: string) => id === ALL || !!formatAt(id);
 
 export function FormatTree({ openId, open }: { openId: string | null; open: (id: string) => void }) {
   const [unfolded, setUnfolded] = useKept<string[]>("wiki:formats:unfolded", []);
-  const group = FORMAT_GROUPS.find((item) => item.formats.some((format) => addressOf(format) === openId))?.name;
+  const group = openId && isBracketPage(openId) ? BRACKET_GROUP : FORMAT_GROUPS.find((item) => item.formats.some((format) => addressOf(format) === openId))?.name;
   useEffect(() => {
     // the group of the open page shows its formats
     if (group) setUnfolded((before) => (before.includes(group) ? before : [...before, group]));
@@ -37,7 +39,12 @@ export function FormatTree({ openId, open }: { openId: string | null; open: (id:
               <button type="button" className="tfold" aria-label={`${shows ? "Hide" : "Show"} formats under ${name}`} onClick={(event) => { event.stopPropagation(); toggle(); }}>{shows ? "\u25BE" : "\u25B8"}</button>
               <span className="ttitle">{name}</span>
             </div>
-            {shows && <div role="group">{formats.map((format) => row(addressOf(format), format.title, 1))}</div>}
+            {shows && (
+              <div role="group">
+                {formats.map((format) => row(addressOf(format), format.title, 1))}
+                {name === BRACKET_GROUP && <BracketTree openId={openId} open={open} />}
+              </div>
+            )}
           </div>
         );
       })}
@@ -84,6 +91,7 @@ function AllFormats({ open }: { open: (id: string) => void }) {
               ))}</tbody>
             </table>
           </div>
+          {name === BRACKET_GROUP && <p><button type="button" className="rulelink" onClick={() => open("brackets:rules")}>Commander brackets</button> help a group pick decks that make a good game together.</p>}
         </section>
       ))}
     </>
@@ -103,7 +111,11 @@ function OneFormat({ format, open }: { format: FormatGuide; open: (id: string) =
       </tbody></table></div>
       <h3>Good to know</h3>
       <BlockView block={{ list: format.special }} />
-      {format.id === "commander" && <p><button type="button" className="rulelink" onClick={() => open("brackets:rules")}>Read about the Commander brackets</button></p>}
+      {format.id === "commander" && <>
+        <h3>Commander brackets</h3>
+        <p>A bracket is a number from 1 to 5 that says how strong a deck is meant to be.</p>
+        <p className="formatlinks">{BRACKET_PAGES.map((page) => <button key={page.id} type="button" className="rulelink" onClick={() => open(page.id)}>{page.title}</button>)}</p>
+      </>}
       <h3>In the Magic rules</h3>
       <p className="formatlinks">{format.rules.map(([id, label]) => <button key={id} type="button" className="rulelink" onClick={() => open(`rules:${id}`)}>{id} {label}</button>)}</p>
       {deck && deck !== "casual" && <>

@@ -97,9 +97,11 @@ try {
 
   // notes beside the PDF
   await page.getByRole('button', { name: 'Notes (empty)' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.locator('.notebody').click();
   await page.keyboard.type('House changes');
-  await page.getByRole('status', { name: 'Save status' }).getByText('Saved', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Document', exact: true }).click();
   await page.locator('.pdfpage').first().waitFor();
 

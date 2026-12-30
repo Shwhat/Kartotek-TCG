@@ -1,8 +1,9 @@
 // ---------- card frame (0.18.0): one card picture with its pips and buttons placed by the card layout, and the Card layout window ----------
 import { Fragment, type ReactNode, useState } from "react";
 import { useApp } from "../store";
+import type { View } from "../types";
 import {
-  hiddenItems, LAYOUT_SECTIONS, type LayoutSection, layoutFor, moveItem, PIP_ITEMS, PIP_SLOTS, type PipItem, type PipLayout, type PipSlot,
+  hiddenItems, LAYOUT_SECTIONS, LIBRARY_ITEMS, type LayoutSection, layoutFor, moveItem, PIP_ITEMS, PIP_SLOTS, type PipItem, type PipLayout, type PipSlot,
   defaultPipLayout, setLayout, setSame,
 } from "../card-layout";
 import { Segments } from "./Options";
@@ -54,6 +55,9 @@ const ITEM_NAME = Object.fromEntries(PIP_ITEMS) as Record<PipItem, string>;
 const SLOT_NAME = Object.fromEntries(PIP_SLOTS) as Record<PipSlot, string>;
 const SHORT: Record<PipSlot, string> = { tl: "Top left", tr: "Top right", bl: "Bottom left", br: "Bottom right", left: "Under, left", right: "Under, right", full: "Second line", bottom: "Bottom" };
 
+/** The section of the tab that is open, so the window starts on the cards behind it. */
+const VIEW_SECTION: Partial<Record<View, LayoutSection>> = { collection: "collection", library: "library", deck: "deck", trade: "trade", proxies: "proxies" };
+
 /**
  * View, Card layout...: drag each thing into a place around the sample card, or into Hidden. On a phone (or without a
  * mouse) tap a thing, then tap the place. Changes apply at once.
@@ -61,15 +65,18 @@ const SHORT: Record<PipSlot, string> = { tl: "Top left", tr: "Top right", bl: "B
 function CardLayoutEditor() {
   const store = useApp();
   const prefs = store.prefs.cardLayout;
-  const [section, setSection] = useState<LayoutSection>("search");
+  const [section, setSection] = useState<LayoutSection>(VIEW_SECTION[store.view] ?? "search");
   const [picked, setPicked] = useState<PipItem | null>(null);
   const layout = layoutFor(prefs, section);
   const save = (next: PipLayout) => store.setPrefs({ cardLayout: setLayout(prefs, section, next) });
-  // with Prices on pictures off the price is in Hidden here too; giving it a place turns prices on
-  const pricesOff = !store.prefs.pricesOnPictures;
-  const shown = pricesOff ? moveItem(layout, "price", "off") : layout;
+  // with Prices on pictures off the price is in Hidden here too; giving it a place turns prices on. The same goes for the
+  // Library's locations and Show where cards are stored
+  let shown = store.prefs.pricesOnPictures ? layout : moveItem(layout, "price", "off");
+  if (!store.prefs.libraryTracking) shown = moveItem(shown, "locations", "off");
+  const applies = (item: PipItem) => prefs.same || section === "library" || !LIBRARY_ITEMS.includes(item);
   const move = (item: PipItem, slot: PipSlot | "off", before?: PipItem) => {
     if (item === "price" && slot !== "off") store.setPrefs({ pricesOnPictures: true });
+    if (item === "locations" && slot !== "off") store.setPrefs({ libraryTracking: true });
     save(moveItem(layout, item, slot, before));
   };
   const place = (slot: PipSlot | "off", before?: PipItem) => {
@@ -97,7 +104,7 @@ function CardLayoutEditor() {
         setPicked(null);
       }}>
       <span className="clname" aria-hidden="true">{slot === "off" ? "Hidden" : SHORT[slot]}</span>
-      {(slot === "off" ? hiddenItems(shown) : shown[slot]).map(chip)}
+      {(slot === "off" ? hiddenItems(shown) : shown[slot]).filter(applies).map(chip)}
     </div>
   );
   return (

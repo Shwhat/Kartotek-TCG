@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { isAdmin } from "./admin.js";
-import { OFFICIAL_LANGUAGES } from "./import-bulk.js";
+import { OFFICIAL_LANGUAGES } from "./database.js";
 import { CATALOGS, suggest } from "./scryfall-extras.js";
 import { setsWithSymbols } from "./sets.js";
 import type { Settings } from "./settings.js";

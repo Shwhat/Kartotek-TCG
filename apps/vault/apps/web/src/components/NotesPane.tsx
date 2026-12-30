@@ -16,12 +16,15 @@ import { type Store, useApp } from "../store";
 import { Icon } from "../icons";
 import { choiceDialog, closeDialog, confirmDialog, customDialog, dialog } from "./Dialog";
 import { rowMenu } from "./ContextMenu";
+import { type Draft, isEditing, readDraft, setEditingPage, useHasDraft, writeDraft } from "../notes-drafts";
+import { FORMAT_GROUPS } from "../format-guide";
 import { NoteEditor } from "./NoteEditor";
+import { isPicture, PictureView } from "./PictureView";
 import { addDocuments, DocumentLine, documentMark, type DocumentPlace, PDF } from "./DocumentParts";
 import { type PdfPlace, pdfPlaceKey, PdfView } from "./PdfView";
-import { WikiGuide } from "./About";
-import { BracketPage, BracketsFound, BracketTree, isBracketPage } from "./BracketPages";
+import { BracketPage, BracketsFound, isBracketPage } from "./BracketPages";
 import { FormatPage, FormatsFound, FormatTree, isFormatPage } from "./FormatPages";
+import { GuidePage, GuidesFound, GuideTree, isGuidePage, START_PAGE } from "./GuidePages";
 import { isRulesPage, RulesFound, RulesPage, RulesTree } from "./RulesPages";
 
 export type NotesScope = { kind: NoteKind; itemId: string; name: string } | null;
@@ -51,6 +54,8 @@ export function newPageDialog(store: Store, where: { parentId?: string | null; k
         redo: async () => { await createPage({ title, body: template?.body ?? "", ...where }); },
       });
       store.flash(`Page ${title} created`);
+      // a new page is there to be written
+      setEditingPage(page.id, true);
       opened(page);
     } catch (reason) {
       store.fail(reason, "Could not create the page.");
@@ -93,7 +98,7 @@ export function clashDialog(mine: { title: string; body: string }, theirs: Confl
 /** Settles a clash: keep mine (saved over theirs), keep theirs, or keep both (mine becomes a new page beside it). */
 export async function settleClash(store: Pick<Store, "flash">, pageId: string, mine: { title: string; body: string }, theirs: Conflict, answer: "mine" | "theirs" | "both"): Promise<PageDetail | null> {
   if (answer === "mine") {
-    await savePage(pageId, { title: mine.title, body: mine.body, baseVersion: theirs.version, force: true });
+    await savePage(pageId, { title: mine.title, body: mine.body, baseVersion: theirs.version, force: true, newVersion: true });
     store.flash("Your text was kept");
   } else if (answer === "both") {
     const page = await readPage(pageId);
@@ -120,7 +125,7 @@ function HistoryView({ page, close, restored }: { page: PageDetail; close: () =>
         {versions?.length === 0 && <p className="note pad">No versions saved yet</p>}
         {versions?.map((item, index) => (
           <button key={item.id} type="button" role="option" aria-selected={item.id === shown} className={item.id === shown ? "row on" : "row"} onClick={() => setShown(item.id)}>
-            <span className="rowmain"><span className="rowtitle">{when(item.at)}{index === 0 && <span className="badge">Current</span>}</span><span className="rowmeta">{item.by}</span></span>
+            <span className="rowmain"><span className="rowtitle">{when(item.at)}{index === 0 && <span className="badge">Current</span>}</span><span className="rowmeta">{item.by ? `Saved by ${item.by}` : "Saved"}</span></span>
           </button>
         ))}
       </div>
@@ -134,7 +139,7 @@ function HistoryView({ page, close, restored }: { page: PageDetail; close: () =>
                 store.flash(`Version of ${when(version.at)} restored`);
                 restored(next);
               }).catch((reason) => store.fail(reason, "Could not restore the version."));
-            }}>Restore</button>
+            }}>Restore this version</button>
           </div>
           <NoteEditor key={version.id} pageId={`v${version.id}`} body={version.body} editable={false} near={{ kind: page.kind, itemId: page.itemId }} onChange={() => undefined} onOpenPage={() => undefined} />
         </>}
@@ -415,7 +420,7 @@ function pageMenu(store: Store, page: PageMeta, open: (id: string) => void) {
     { label: "New child page from web address...", run: () => newPageFromWeb(store, { parentId: page.id }, (made) => open(made.id)) },
     { label: "Upload document here...", run: () => void uploadDocuments(store, { parentId: page.id }, (made) => open(made.id)) },
     { label: "Import pages here...", run: () => void importPages(store, { parentId: page.id }) },
-    page.builtin !== "about" && { label: "History...", run: () => void readPage(page.id).then((detail) => historyDialog(detail, () => void reloadNotes())) },
+    page.builtin !== "about" && { label: "History...", run: () => void readPage(page.id).then((detail) => historyDialog(detail, () => window.dispatchEvent(new Event(NOTES_CHANGED)))) },
     !page.top && page.builtin !== "about" && { label: "Delete...", run: () => void askDelete(store, page) },
   ]);
 }
@@ -458,6 +463,7 @@ function TreeRows({ pages, parentId, depth, openId, open, drag, setDrag, drop, s
 }) {
   const store = useApp();
   const [folded, setFolded] = useKept<string[]>("wiki:folded", []);
+  const hasDraft = useHasDraft(store.user.id);
   const rows = childrenOf(pages, parentId, filter);
   const dropOn = async (event: DragEvent, target: PageMeta) => {
     event.preventDefault();
@@ -512,6 +518,7 @@ function TreeRows({ pages, parentId, depth, openId, open, drag, setDrag, drop, s
               </button>
               <span className="ttitle">{page.title}</span>
               {page.document && <span className="docmark">{documentMark(page.document)}</span>}
+              {hasDraft(page.id) && <span className="docmark draft" title="Has changes that are not saved">Not saved</span>}
               {page.pinned && <span className="tpin" title="Pinned">*</span>}
             </div>
             {kids > 0 && !isFolded && (
@@ -526,17 +533,32 @@ function TreeRows({ pages, parentId, depth, openId, open, drag, setDrag, drop, s
   );
 }
 
-function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+/** The titles of the sections in the list, for Expand all and Collapse all. */
+const sections = new Set<string>();
+const FOUND = "Notes found";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
   const [folded, setFolded] = useKept<boolean>(`wiki:section:${title}`, false);
+  // the results of a search are not part of the list
+  useEffect(() => { if (title !== FOUND) sections.add(title); }, [title]);
   return (
     <section className="tsection">
       <h4>
         <button type="button" className="tsechead" aria-expanded={!folded} onClick={() => setFolded(!folded)}>{folded ? "\u25B8" : "\u25BE"} {title}</button>
-        {action}
       </h4>
       {!folded && children}
     </section>
   );
+}
+
+/** Shows or hides everything under the sections, the pages with child pages, the format groups and the rules sections. */
+function foldAll(pages: PageMeta[], open: boolean, scope: NotesScope) {
+  setKept("wiki:folded", open ? [] : [...new Set(pages.map((page) => page.parentId).filter((id): id is string => !!id))]);
+  if (scope) return;
+  for (const title of sections) setKept(`wiki:section:${title}`, !open);
+  setKept("wiki:formats:unfolded", open ? FORMAT_GROUPS.map((group) => group.name) : []);
+  setKept("wiki:brackets:unfolded", open);
+  setKept("wiki:rules:unfolded", open ? ["1", "2", "3", "4", "5", "6", "7", "8", "9"] : []);
 }
 
 function SearchResults({ term, open, rules }: { term: string; open: (id: string) => void; rules: boolean }) {
@@ -561,7 +583,7 @@ function SearchResults({ term, open, rules }: { term: string; open: (id: string)
       ))}
     </div>
   );
-  return rules ? <><Section title="Notes found">{pages}</Section><FormatsFound term={term} open={open} /><BracketsFound term={term} open={open} /><RulesFound term={term} open={open} /></> : pages;
+  return rules ? <><Section title={FOUND}>{pages}</Section><GuidesFound term={term} open={open} /><FormatsFound term={term} open={open} /><BracketsFound term={term} open={open} /><RulesFound term={term} open={open} /></> : pages;
 }
 
 function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | null; open: (id: string) => void }) {
@@ -586,7 +608,9 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
   );
   if (!tree) return <div className="ntree"><p className="note pad">Loading the pages</p></div>;
   const top = scope ? topOf(pages, scope.kind, scope.itemId) : null;
-  const myTops = childrenOf(pages, null, (page) => !page.kind);
+  // the built-in About page is replaced by Using Kartotek; it stays only while it holds pages
+  const hiddenGuide = (page: PageMeta) => page.builtin === "about" && !pages.some((child) => child.parentId === page.id);
+  const myTops = childrenOf(pages, null, (page) => !page.kind && !hiddenGuide(page));
   // in the Wiki a deck or collection is listed once it has text or child pages
   const shownItem = (page: PageMeta) => !page.empty || pages.some((child) => child.parentId === page.id);
   // files dragged from the computer: onto a page they go under it, elsewhere to the top
@@ -622,8 +646,14 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
     <nav className={filesOver ? "ntree filesover" : "ntree"} aria-label={scope ? `${scope.name} notes` : "Wiki pages"} {...files}>
       <label className="searchbox">
         <Icon name="find" className="nicon" />
-        <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={scope ? "Search notes" : "Search notes and rules"} aria-label="Search notes" />
+        <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={scope ? "Search notes" : "Search notes, guides and rules"} aria-label="Search notes" />
       </label>
+      {!term.trim() && (!scope || pages.some((page) => page.parentId && page.kind === scope.kind && page.itemId === scope.itemId)) && (
+        <div className="foldall">
+          <button type="button" className="btn small" onClick={() => foldAll(pages, true, scope)}>Expand all</button>
+          <button type="button" className="btn small" onClick={() => foldAll(pages, false, scope)}>Collapse all</button>
+        </div>
+      )}
       {term.trim() ? <SearchResults term={term.trim()} open={open} rules={!scope} /> : scope ? (
         <div role="tree" aria-label="Pages">
           {top ? <TreeRows {...common} parentId={null} depth={0} filter={(page) => page.id === top.id || page.kind === scope.kind && page.itemId === scope.itemId} />
@@ -632,7 +662,6 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
       ) : (
         <>
           {pages.some((page) => page.pinned) && <Section title="Pinned">{list(pages.filter((page) => page.pinned).map((page) => page.id), "Pinned pages")}</Section>}
-          {tree.recent.length > 0 && <Section title="Recent">{list(tree.recent, "Recent pages")}</Section>}
           <Section title="Decks">
             <div role="tree" aria-label="Deck pages">
               <TreeRows {...common} parentId={null} depth={0} filter={(page) => page.kind === "deck" && (!page.top || shownItem(page))} />
@@ -645,15 +674,16 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
             </div>
             {!pages.some((page) => page.kind === "collection" && page.top && shownItem(page)) && <p className="note pad">Notes written in a collection's Notes tab show here</p>}
           </Section>
-          <Section title="My pages" action={<button type="button" className="btn small" onClick={() => newPageDialog(store, {}, (page) => open(page.id))}>New page...</button>}>
+          <Section title="My pages">
             <div role="tree" aria-label="My pages">
-              <TreeRows {...common} parentId={null} depth={0} filter={(page) => !page.kind} />
+              <TreeRows {...common} parentId={null} depth={0} filter={(page) => !page.kind && !hiddenGuide(page)} />
             </div>
             {!myTops.length && <p className="note pad">Pages not attached to a deck or collection</p>}
           </Section>
+          <Section title="Using Kartotek"><GuideTree openId={openId} open={open} /></Section>
           <Section title="Formats"><FormatTree openId={openId} open={open} /></Section>
-          <Section title="Commander brackets"><BracketTree openId={openId} open={open} /></Section>
           <Section title="Magic rules"><RulesTree openId={openId} open={open} /></Section>
+          {tree.recent.length > 0 && <Section title="Recent">{list(tree.recent, "Recent pages")}</Section>}
         </>
       )}
     </nav>
@@ -667,31 +697,45 @@ const when = (at: string) => new Date(`${at.replace(" ", "T")}${/Z$|[+-]\d\d:\d\
 function PageView({ id, open, onGone }: { id: string; open: (id: string) => void; onGone: () => void }) {
   const store = useApp();
   const { flash, fail } = store;
-  const phone = usePhone();
+  const userId = store.user.id;
   const [page, setPage] = useState<PageDetail | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("saved");
-  const [editing, setEditing] = useState(!phone);
-  const [title, setTitle] = useState("");
+  const [editing, setEditing] = useState(() => isEditing(id));
+  // the changes made while editing: kept on this device until they are saved or discarded
+  const [draft, setDraft] = useState<Draft | null>(() => readDraft(userId, id));
+  const draftRef = useRef(draft);
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
+  const keep = useRef<number | undefined>(undefined);
+  const unkept = useRef(false);
   const base = useRef(0);
-  const pending = useRef<{ title?: string; body?: string } | null>(null);
+  // changes made while reading (a ticked box, a copied picture) save by themselves
+  const pending = useRef<{ body?: string } | null>(null);
   const saving = useRef<Promise<void> | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const [notesShown, setNotesShown] = useKept<boolean>(`wiki:docnotes:${id}`, false);
   const current = useRef<PageDetail | null>(null);
   current.current = page;
 
-  const load = useCallback(async (keepEditing = false) => {
+  const load = useCallback(async () => {
     try {
       const detail = await readPage(id);
       setPage(detail);
-      setTitle(detail.title);
       base.current = detail.version;
       setFailed(null);
-      if (!keepEditing) pageOpened(id);
+      pageOpened(id);
     } catch (reason) {
       setFailed(reason instanceof Error ? reason.message : "This page could not be opened.");
     }
+  }, [id]);
+
+  /** Shows the page as it is on the server, when it can be read. */
+  const refresh = useCallback(async () => {
+    const detail = await readPage(id).catch(() => null);
+    if (!detail || pending.current || saving.current || detail.version < base.current) return;
+    setPage(detail);
+    base.current = detail.version;
   }, [id]);
 
   const flush = useCallback(async (): Promise<void> => {
@@ -712,22 +756,19 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
         if (result.ok) {
           base.current = result.version;
           setPage((before) => (before ? { ...before, ...change, version: result.version, updatedAt: result.updatedAt } : before));
-          if (change.title !== undefined || result.renamed) void reloadNotes();
           setStatus(pending.current ? "waiting" : "saved");
         } else {
-          const mine = { title: change.title ?? shown.title, body: change.body ?? shown.body };
+          const mine = { title: shown.title, body: change.body ?? shown.body };
           setStatus("waiting");
           const answer = await clashDialog(mine, result.conflict);
           if (!answer) {
             pending.current = { ...change, ...pending.current };
-            base.current = result.conflict.version;
             setStatus("error");
             return;
           }
           const next = await settleClash({ flash }, id, mine, result.conflict, answer);
           if (next) {
             setPage(next);
-            setTitle(next.title);
             base.current = next.version;
           }
           setStatus("saved");
@@ -745,12 +786,105 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
     if (completed && pending.current) void flush();
   }, [id, flash, fail]);
 
-  const change = useCallback((next: { title?: string; body?: string }) => {
+  const change = useCallback((next: { body: string }) => {
     pending.current = { ...pending.current, ...next };
     setStatus("waiting");
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void flush(), SAVE_DELAY);
   }, [flush]);
+
+  const keepDraft = useCallback(() => {
+    if (keep.current === undefined) return;
+    window.clearTimeout(keep.current);
+    keep.current = undefined;
+    unkept.current = !writeDraft(userId, id, draftRef.current);
+  }, [userId, id]);
+
+  const edit = useCallback((next: { title?: string; body?: string }) => {
+    const shown = current.current;
+    if (!shown) return;
+    const made: Draft = { ...(draftRef.current ?? { base: base.current, from: { title: shown.title, body: shown.body } }), ...next, at: Date.now() };
+    if (made.title === made.from.title) delete made.title;
+    if (made.body === made.from.body) delete made.body;
+    draftRef.current = made.title === undefined && made.body === undefined ? null : made;
+    setDraft(draftRef.current);
+    window.clearTimeout(keep.current);
+    keep.current = window.setTimeout(keepDraft, 300);
+  }, [keepDraft]);
+
+  /** Back to reading, without the changes. */
+  const finish = useCallback(() => {
+    window.clearTimeout(keep.current);
+    keep.current = undefined;
+    unkept.current = false;
+    draftRef.current = null;
+    writeDraft(userId, id, null);
+    setEditingPage(id, false);
+    setDraft(null);
+    setEditing(false);
+    setStatus("saved");
+  }, [userId, id]);
+
+  const startEditing = useCallback(async () => {
+    if (editingRef.current) return;
+    await flush();
+    // a change made while reading that could not be saved goes along
+    const left = pending.current;
+    pending.current = null;
+    if (left) edit(left);
+    setStatus("saved");
+    setEditingPage(id, true);
+    setEditing(true);
+  }, [flush, edit, id]);
+
+  const save = async () => {
+    const made = draftRef.current;
+    const shown = current.current;
+    if (status === "saving" || !shown) return;
+    if (!made) return finish();
+    const title = made.title?.trim();
+    if (title === "") return flash("Type a title for the page", "err");
+    const next = { ...(title !== undefined ? { title } : {}), ...(made.body !== undefined ? { body: made.body } : {}) };
+    setStatus("saving");
+    try {
+      let result = await savePage(id, { ...next, baseVersion: made.base, newVersion: true });
+      if (!result.ok) {
+        // someone else saved the page, but not the part changed here
+        const theirs = result.conflict;
+        const sameText = made.body === undefined || theirs.body === made.from.body || theirs.body === made.body;
+        const sameTitle = title === undefined || theirs.title === made.from.title || theirs.title === title;
+        if (sameText && sameTitle) result = await savePage(id, { ...next, baseVersion: theirs.version, newVersion: true });
+      }
+      if (result.ok) {
+        const { version, updatedAt, renamed } = result;
+        base.current = version;
+        setPage({ ...shown, ...next, version, updatedAt });
+        finish();
+        flash(renamed ? `Page saved, ${renamed} ${renamed === 1 ? "link" : "links"} changed` : "Page saved");
+        void reloadNotes();
+        await refresh();
+        return;
+      }
+      const mine = { title: title ?? shown.title, body: made.body ?? shown.body };
+      const answer = await clashDialog(mine, result.conflict);
+      if (!answer) return setStatus("error");
+      const settled = await settleClash({ flash }, id, mine, result.conflict, answer);
+      if (settled) {
+        setPage(settled);
+        base.current = settled.version;
+      }
+      finish();
+    } catch (reason) {
+      setStatus("error");
+      fail(reason, "Could not save the page.");
+    }
+  };
+
+  const discard = async () => {
+    if (draftRef.current && !(await confirmDialog("Discard changes", <>Discard your changes to {current.current?.title}? The page goes back to how it was last saved.</>, "Discard changes"))) return;
+    finish();
+    await refresh();
+  };
 
   useEffect(() => {
     setPage(null);
@@ -758,14 +892,32 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
     return () => { void flush(); };
   }, [load, flush]);
 
+  // leaving the page or the program keeps the changes
+  useEffect(() => {
+    const hidden = () => { if (document.visibilityState === "hidden") keepDraft(); };
+    const leaving = (event: BeforeUnloadEvent) => {
+      keepDraft();
+      if (unkept.current) event.preventDefault();
+    };
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", keepDraft);
+    window.addEventListener("beforeunload", leaving);
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", keepDraft);
+      window.removeEventListener("beforeunload", leaving);
+      keepDraft();
+      if (!draftRef.current) setEditingPage(id, false);
+    };
+  }, [id, keepDraft]);
+
   useEffect(() => {
     // another page or device saved: show its text when nothing here is waiting
     const changed = () => {
-      if (pending.current || saving.current) return;
+      if (pending.current || saving.current || editingRef.current && draftRef.current) return;
       void readPage(id).then((detail) => {
-        if (pending.current || saving.current || detail.version === base.current && detail.title === current.current?.title) return;
+        if (pending.current || saving.current || editingRef.current && draftRef.current || detail.version === base.current && detail.title === current.current?.title) return;
         setPage(detail);
-        setTitle(detail.title);
         base.current = detail.version;
       }).catch(() => onGone());
     };
@@ -786,7 +938,7 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
       void clashDialog(detail.mine, detail.theirs).then(async (answer) => {
         if (!answer) return;
         const next = await settleClash({ flash }, id, detail.mine, detail.theirs, answer);
-        if (next) { setPage(next); setTitle(next.title); base.current = next.version; }
+        if (next) { setPage(next); base.current = next.version; }
       });
     };
     window.addEventListener(NOTE_CLASH, clash);
@@ -805,26 +957,38 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
     try {
       const made = await createPage({ title: linked, parentId: page.top ? page.id : page.parentId, kind: page.kind, itemId: page.itemId });
       store.flash(`Page ${linked} created`);
+      setEditingPage(made.id, true);
       open(made.id);
     } catch (reason) {
       store.fail(reason, "Could not create the page.");
     }
   };
-  const statusText = status === "saving" ? "Saving" : status === "waiting" ? "Not saved yet" : status === "error" ? "Not saved" : "Saved";
+  const busy = status === "saving";
+  const statusText = busy ? "Saving" : status === "error" ? "Not saved" : status === "waiting" || editing && draft ? "Not saved yet" : "";
   const pdf = page.document?.type === PDF;
+  const reader = pdf && !notesShown;
+  const picture = page.document && isPicture(page.document) ? <PictureView id={page.id} document={page.document} /> : null;
   return (
-    <div className={pdf && !notesShown ? "npage reader" : "npage"}>
+    <div className={reader ? "npage reader" : "npage"} onKeyDown={(event) => {
+      if (!editing || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "s") return;
+      event.preventDefault();
+      void save();
+    }}>
       <div className="nhead">
-        {page.top
+        {page.top || !editing
           ? <h2 className="ntitle">{page.title}</h2>
-          : <input className="ntitle" aria-label="Page title" value={title} readOnly={!editing} maxLength={200}
-            onChange={(event) => { setTitle(event.target.value); if (event.target.value.trim()) change({ title: event.target.value.trim() }); }} />}
-        <span className={`nstatus ${status}`} role="status" aria-label="Save status">{statusText}</span>
+          : <input className="ntitle editing" aria-label="Page title" value={draft?.title ?? page.title} readOnly={busy} maxLength={200} onChange={(event) => edit({ title: event.target.value })} />}
+        <span className={`nstatus ${busy ? "saving" : status === "error" ? "error" : statusText ? "waiting" : "saved"}`} role="status" aria-label="Save status">{statusText}</span>
         <span className="btnrow">
-          {phone && (!pdf || notesShown) && <button type="button" className={editing ? "btn small on" : "btn small"} onClick={() => { if (editing) void flush(); setEditing(!editing); }}>{editing ? "Done" : "Edit"}</button>}
-          <button type="button" className="btn small" onClick={() => newPageDialog(store, { parentId: page.id }, (made) => open(made.id))}>New child page...</button>
-          {meta && <button type="button" className="btn small" aria-pressed={page.pinned} onClick={() => void pinPage(page.id, !page.pinned).then(() => setPage({ ...page, pinned: !page.pinned }))}>{page.pinned ? "Unpin" : "Pin"}</button>}
-          <button type="button" className="btn small" onClick={() => void flush().then(() => historyDialog({ ...page, title }, (next) => { setPage(next); setTitle(next.title); base.current = next.version; }))}>History...</button>
+          {editing ? <>
+            <button type="button" className="btn small primary nsave" title="Save (Ctrl+S)" disabled={busy} onClick={() => void save()}>Save</button>
+            <button type="button" className="btn small nsave" disabled={busy} onClick={() => void discard()}>Cancel</button>
+          </> : <>
+            {!reader && <button type="button" className="btn small primary" onClick={() => void startEditing()}>Edit</button>}
+            <button type="button" className="btn small" onClick={() => void flush().then(() => historyDialog(page, (next) => { setPage(next); base.current = next.version; }))}>History...</button>
+            <button type="button" className="btn small" onClick={() => newPageDialog(store, { parentId: page.id }, (made) => open(made.id))}>New child page...</button>
+            {meta && <button type="button" className="btn small" aria-pressed={page.pinned} onClick={() => void pinPage(page.id, !page.pinned).then(() => setPage({ ...page, pinned: !page.pinned }))}>{page.pinned ? "Unpin" : "Pin"}</button>}
+          </>}
           {meta && <button type="button" className="btn small" aria-label="More" onClick={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
             pageMenu(store, meta, open).onContextMenu({ preventDefault: () => undefined, clientX: box.left, clientY: box.bottom } as unknown as React.MouseEvent);
@@ -832,6 +996,13 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
         </span>
       </div>
       <div className="nsub">{page.updatedBy ? `Saved ${when(page.updatedAt)} by ${page.updatedBy}` : `Saved ${when(page.updatedAt)}`}{page.kind ? `, in ${pathOf(notesTree()?.pages ?? [], page.id).split(" > ")[0]}` : ", in My pages"}</div>
+      {!editing && draft && !reader && (
+        <div className="ndraft" role="note" aria-label="Changes not saved">
+          <span>You have changes to this page from {new Date(draft.at).toLocaleString()} that are not saved.</span>
+          <button type="button" className="btn small" onClick={() => void startEditing()}>Continue editing</button>
+          <button type="button" className="btn small" onClick={() => void discard()}>Discard changes</button>
+        </div>
+      )}
       {page.document && (
         <DocumentLine store={store} id={page.id} document={page.document}>
           {pdf && (
@@ -842,8 +1013,11 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
           )}
         </DocumentLine>
       )}
-      {pdf && !notesShown ? <PdfView id={page.id} /> : <NoteEditor pageId={page.id} body={page.body} editable={editing} near={near} onChange={(body) => change({ body })} onOpenPage={(linked) => void openTitle(linked)}
-        onTick={() => undefined} />}
+      {reader ? <PdfView id={page.id} /> : (
+        <NoteEditor pageId={page.id} body={editing ? draft?.body ?? page.body : page.body} editable={editing && !busy} near={near}
+          onChange={(body) => { if (editingRef.current) edit({ body }); else change({ body }); }} onOpenPage={(linked) => void openTitle(linked)} ticks onStartEditing={startEditing}
+          before={<>{picture}{!editing && !page.body && !picture && <p className="note pad">This page is empty. Choose Edit to write in it.</p>}</>} />
+      )}
       {page.backlinks.length > 0 && (
         <div className="nbacklinks">
           <h4>Linked from</h4>
@@ -855,20 +1029,6 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
 }
 
 // ---------- the pane ----------
-
-function GuidePage({ page, open }: { page: PageMeta; open: (id: string) => void }) {
-  const store = useApp();
-  useEffect(() => { pageOpened(page.id); }, [page.id]);
-  return (
-    <div className="nmain nguide">
-      <div className="nhead">
-        <h2 className="ntitle">{page.title}</h2>
-        <button type="button" className="btn small" aria-label="More" onClick={(event) => pageMenu(store, page, open).onContextMenu(event)}>More...</button>
-      </div>
-      <WikiGuide />
-    </div>
-  );
-}
 
 /** Opens a page in the Wiki tab. */
 export function openWikiPage(id: string) {
@@ -896,12 +1056,13 @@ export function NotesPane({ scope, view }: { scope: NotesScope; view: string }) 
       .catch((reason) => fail(reason, "Could not open the notes."));
     return () => { live = false; };
   }, [scope?.kind, scope?.itemId, openId, setOpenId, fail]);
+  const selected = tree?.pages.find((page) => page.id === openId);
   // a page that was deleted or moved away is closed
   const rulesId = !scope && openId && isRulesPage(openId) ? openId : null;
   const bracketId = !scope && openId && isBracketPage(openId) ? openId : null;
   const formatId = !scope && openId && isFormatPage(openId) ? openId : null;
-  const known = rulesId || bracketId || formatId || openId && tree?.pages.some((page) => page.id === openId);
-  const selected = tree?.pages.find((page) => page.id === openId);
+  const guideId = scope || !openId ? null : isGuidePage(openId) ? openId : selected?.builtin === "about" ? START_PAGE : null;
+  const known = guideId || rulesId || bracketId || formatId || openId && tree?.pages.some((page) => page.id === openId);
   useEffect(() => {
     if (tree && openId && !known && !scope) {
       store.flash("This Wiki page is unavailable or you no longer have access.", "err");
@@ -927,7 +1088,7 @@ export function NotesPane({ scope, view }: { scope: NotesScope; view: string }) 
       {(!phone || !showTree) && (
         <div className="nmain">
           {phone && <div className="btnrow nphonebar"><button type="button" className="btn small" onClick={() => setShowTree(true)}>Pages</button></div>}
-          {rulesId ? <RulesPage id={rulesId} open={open} /> : formatId ? <FormatPage key={formatId} id={formatId} open={open} /> : bracketId ? <BracketPage key={bracketId} id={bracketId} open={open} /> : openId && selected?.builtin === "about" ? <GuidePage key={openId} page={selected} open={open} /> : openId ? <PageView key={openId} id={openId} open={open} onGone={() => setOpenId(null)} /> : (
+          {rulesId ? <RulesPage id={rulesId} open={open} /> : formatId ? <FormatPage key={formatId} id={formatId} open={open} /> : bracketId ? <BracketPage key={bracketId} id={bracketId} open={open} /> : guideId ? <GuidePage key={guideId} id={guideId} open={open} /> : openId ? <PageView key={openId} id={openId} open={open} onGone={() => setOpenId(null)} /> : (
             <div className="empty">
               <Icon name="notes" />
               <b>{scope ? "Loading the notes" : "Open a page from the list, or create one"}</b>

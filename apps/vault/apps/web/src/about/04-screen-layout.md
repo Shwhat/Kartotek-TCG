@@ -104,7 +104,7 @@ The work area in the middle shows one of the views, chosen with the mode tabs or
 | Play | A solo game with a saved deck; see [Play](/about/play) |
 | Trade | Saved trades: You give and You get with their searches, the balance bar, wishlist matches and other accounts' trade binders; see [Wishlists and trading](/about/wishlists-and-trading) |
 | Proxies | The print list with sheet settings, preview and exports (Print tab), the card maker (Card maker tab) and custom sets with their symbols (Custom sets tab); see [Proxies and the card maker](/about/proxies) |
-| Wiki | The tree of notes pages (search, Pinned, Recent, Decks, Collections, My pages) and the open page; see [Notes and the Wiki](/about/notes-and-the-wiki) |
+| Wiki | The tree of notes pages (search, Pinned, Decks, Collections, My pages, Recent) and the open page; see [Notes and the Wiki](/about/notes-and-the-wiki) |
 
 Click a row to select it; its details appear in the Card panel. Up and Down select the previous or next row. The About guide and the card page also open in the work area and close with **Close**, **Back** or Esc. The About guide also closes when you open a collection, deck, card or view, or select a card in a panel.
 
@@ -251,7 +251,11 @@ The things that can be placed:
 | Status marks | Missing, Upgrade wanted, Owned and Other version owned, In deck, Printing removed, Custom |
 | Finish lines | The lines under a picture that stands for more than one kind of copy (such as REGULAR 1 and FOIL 1), one per kind, to pick one. With Finish lines hidden, clicking such a picture asks which kind of copy, listing each with its finish and count |
 | Library roles | Role bubbles on Physical Library pictures; move or hide them without changing the roles of a card |
+| Library collection and set | The collection, set code and collector number on Library pictures |
+| Library call number | The call number on Library pictures |
+| Library locations | **Stored in** and **No location** on Library pictures. With **Show where cards are stored** off it is in Hidden; giving it a place turns that on |
+| Library linked decks | The decks the copies are linked to, on Library pictures |
 | Price | The price, for a card with a known price. With Prices on pictures off it is in Hidden; giving it a place turns prices on |
 | Buttons | The add buttons (+ name, + Wishlist) or the print list count and Remove. Pictures in Collections and Decks have no buttons; right-click a card for its commands |
 
-Drag an item to a place, or click an item and then a place; dropping it on another item puts it before that one. **Same layout everywhere** (on by default) uses one layout for every section; turned off, a section choice (Card search, Collections, Library, Decks, Trade, Proxies) sets each on its own, starting from the current layout. **Reset to default** puts the pips in one row under the picture with the price at its right, finish lines and Library roles on the second line, and buttons at the bottom. Older layouts gain newly introduced bubbles on the second line while preserving existing placements; the new Library section inherits Collections. The layout is kept per account and used on every device.
+Drag an item to a place, or click an item and then a place; dropping it on another item puts it before that one. **Same layout everywhere** (on by default) uses one layout for every section; turned off, a section choice (Card search, Collections, Library, Decks, Trade, Proxies) sets each on its own, starting from the current layout; the window opens on the section of the tab you are in. The Library items are listed only for the Library, or while one layout is used everywhere. The List layout always shows its own details. **Reset to default** puts the pips in one row under the picture with the price at its right, finish lines and the Library items on the second line, and buttons at the bottom. Older layouts gain newly introduced items on the second line while preserving existing placements; the new Library section inherits Collections. The layout is kept per account and used on every device.
