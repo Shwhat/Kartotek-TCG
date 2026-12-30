@@ -110,10 +110,14 @@ The **Labels** tab makes label cards for your drawers and boxes. Each one stands
 | Cards stand | **Upright**, or **Sideways** for cards that lie on their long side |
 | Above the cards | How far the label rises above the sleeve or toploader. New Forge drawers have 10 mm there |
 | Top band | A colored band, or plain to save ink. Labels for a card color use that color |
+| Picture | None, the rarest card behind each label, or one picture on every label |
+| Picture goes | **Under or beside the text**, **Behind the text**, or **Whole card or picture**. On an upright label for sleeved cards, a whole card prints at its real size |
 | List the cards on the label | Prints the names of the cards in the group, as many as fit |
 | Print on both sides | Adds a mirrored page after each page, so the label reads from the front and the back |
 
 In your own labels, put a code before a vertical bar to print it large: `530 | Burn` prints 530 with Burn under it. Untick a label in the list to leave it out. **Export PDF** saves drawer-labels.pdf. Use thick paper, and print at 100%, not fit to page, so the labels keep their size.
+
+**Add picture** beside a label chooses a picture for that label only: one of the cards behind it, any other card, or a picture of your own. **Upload a picture...** puts it in the art library, which every account can see. Pictures are printed on paper labels only, not on 3D prints.
 
 **3D print in Forge...** opens a new Forge project with one design for each label, up to 60 at a time. Choose **Dividers** to stand between the cards or **Front labels** for the holder on a drawer front. Then use **Export**, **Batch export...** to export them all.
 

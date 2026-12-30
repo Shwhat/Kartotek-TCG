@@ -77,6 +77,96 @@ try {
   assert.equal((await pdf()).getPageCount(),2*Math.ceil(byClass.length/6));
   await page.getByLabel('Print on both sides').uncheck();
 
+  // pictures: stand-ins are drawn here, because the real ones come from Scryfall
+  const drawn = (width,height,text,color) => page.evaluate(([w,h,words,fill]) => {
+    const canvas = Object.assign(document.createElement('canvas'),{width:w,height:h}), ctx = canvas.getContext('2d');
+    ctx.fillStyle = fill; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(w/2,h*.4,w*.22,0,7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = `${w/12}px sans-serif`; ctx.fillText(words,w*.06,h*.94);
+    return canvas.toDataURL('image/png').split(',')[1];
+  },[width,height,text,color]).then(data => Buffer.from(data,'base64'));
+  const art = await drawn(626,457,'card art','#2b4c7e'), full = await drawn(745,1040,'whole card','#5a2d6d'), mine = await drawn(900,1200,'my picture','#23705a');
+  db.exec("UPDATE cards SET image_url = 'https://cards.scryfall.io/normal/front/0/0/00000000-0000-0000-0000-00000000000' || (rowid % 10) || '.jpg'");
+  const asked = [];
+  let broken = false;
+  await context.route(/\/api\/card-images\/|cards\.scryfall\.io|\/pictures\//, route => {
+    const url = route.request().url();
+    asked.push(url);
+    return broken ? route.fulfill({status:502,json:{error:'none'}}) : route.fulfill({contentType:'image/png',body:url.includes('art_crop') ? art : full});
+  });
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await labels.locator('.labelrow').first().waitFor();
+  /** The color in the middle of a spot of a label in the preview, from 0 to 1 across and down. */
+  const spot = (index,x,y) => page.locator('.labelpic canvas').nth(index).evaluate((canvas,[px,py]) =>
+    [...canvas.getContext('2d').getImageData(Math.round(canvas.width*px),Math.round(canvas.height*py),1,1).data].slice(0,3).join(),[x,y]);
+  const until = async (index,x,y,color) => {
+    // a label is drawn once it can be seen
+    await page.locator('.labelpic').nth(index).scrollIntoViewIfNeeded();
+    for (let turn = 0; turn < 50; turn++) { if (await spot(index,x,y).catch(()=>'') === color) return; await page.waitForTimeout(100); }
+    assert.equal(await spot(index,x,y),color);
+  };
+  const blue = '43,76,126', purple = '90,45,109', green = '35,112,90', white = '255,255,255';
+  await until(0,.05,.95,white);
+  await pick('Picture','The rarest card behind each label');
+  await until(0,.05,.7,blue);
+  await capture('art-part');
+  await pick('Picture goes','Behind the text');
+  await until(0,.01,.5,blue);
+  await capture('art-full');
+  await pick('Picture goes','Whole card or picture');
+  await until(0,.05,.2,purple);
+  await capture('art-whole');
+  // the PDF asks for the full-size card
+  await pdf();
+  assert.ok(asked.some(url => url.includes('size=png')));
+  await pick('Picture goes','Under or beside the text');
+
+  // a picture of your own on one label, and none on another
+  await page.getByRole('button',{name:/^Picture for /}).first().click();
+  const dialog = page.locator('dialog#dlg[open]');
+  await dialog.locator('.artpick').first().waitFor();
+  await page.waitForTimeout(300);
+  await capture('choose-picture');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'),dialog.getByRole('button',{name:'Upload a picture...',exact:true}).click()]);
+  await chooser.setFiles({name:'My dragon.png',mimeType:'image/png',buffer:mine});
+  await until(0,.05,.7,green);
+  await page.getByRole('button',{name:/^Picture for /}).nth(1).click();
+  await dialog.getByRole('button',{name:'No picture',exact:true}).click();
+  await until(1,.05,.95,white);
+  await until(2,.05,.7,blue);
+  await capture('own-picture');
+  // kept with the account, and offered again from the art library for every label
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await until(0,.05,.7,green);
+  await page.getByRole('button',{name:'Clear pictures chosen for single labels',exact:true}).click();
+  await until(0,.05,.7,blue);
+  await pick('Picture','One picture on every label');
+  await dialog.getByRole('button',{name:'Art library...',exact:true}).click();
+  await dialog.getByTitle('My dragon',{exact:false}).click();
+  await until(1,.05,.7,green);
+  await page.getByText('My dragon',{exact:true}).waitFor();
+  // any card can be found and used for one label
+  await page.getByRole('button',{name:/^Picture for /}).first().click();
+  await dialog.getByLabel('Find a card for its art').fill('wrath');
+  await dialog.getByLabel('Find a card for its art').press('Enter');
+  await dialog.getByTitle(/Wrath of God/).click();
+  await until(0,.05,.7,blue);
+  // a picture that cannot be had is named before anything is printed
+  await pick('Picture','The rarest card behind each label');
+  await page.waitForTimeout(1200);
+  broken = true;
+  await page.reload();
+  await labels.locator('.labelrow').first().waitFor();
+  await button('Export PDF').click();
+  await page.getByText('Some pictures are missing').waitFor();
+  const [without] = await Promise.all([page.waitForEvent('download'),dialog.getByRole('button',{name:'Export without them',exact:true}).click()]);
+  assert.ok(readFileSync(await without.path()).length > 5000);
+  broken = false;
+  await pick('Picture','No picture');
+  await page.getByRole('button',{name:'Clear pictures chosen for single labels',exact:true}).click();
+
   // sideways, for toploaders, by set and then color, with one label unticked
   await pick('Cards stand','Sideways');
   await page.getByText('93 x 74 mm',{exact:true}).waitFor();
@@ -90,6 +180,13 @@ try {
   await page.getByLabel('Your own labels').fill('X1 | Trade box\nCommons to sort');
   await page.getByText('10 of 11 chosen').waitFor();
   await capture('by-set');
+  await pick('Picture','The rarest card behind each label');
+  await until(0,.95,.6,blue);
+  await capture('sideways-part');
+  await pick('Picture goes','Whole card or picture');
+  await page.waitForTimeout(500);
+  await capture('sideways-whole');
+  await pick('Picture','No picture');
   await page.getByLabel('Above the cards').fill('12');
   await page.getByText('can stop the drawer from closing',{exact:false}).waitFor();
   await page.getByLabel('Above the cards').fill('7');
@@ -159,7 +256,7 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await capture('phone');
   assert.deepEqual(errors,[]);
-  console.log('Drawer labels from the Library, the PDF, and dividers and front labels in Forge passed.');
+  console.log('Drawer labels from the Library, their pictures, the PDF, and dividers and front labels in Forge passed.');
 } finally {
   await browser.close();
   await app.close();

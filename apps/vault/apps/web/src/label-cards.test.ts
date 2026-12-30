@@ -1,6 +1,6 @@
 // Drawer labels: groups in shelf order, sizes that fit Forge drawers, and sheets.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LABELS, labelCards, labelFitsPage, labelLayout, labelSheet, labelSize, readLabels, typedLabels } from "./label-cards";
+import { DEFAULT_LABELS, labelCards, labelFitsPage, labelLayout, labelPicture, labelSheet, labelSize, readLabels, typedLabels, withPicture } from "./label-cards";
 import { defaultTaxonomy, type LibraryCollection, type LibraryEntry } from "./physical-library";
 
 const collection: LibraryCollection = { id: "c", name: "Binder", ownerId: 1, canEdit: true, shared: false, revision: 1, taxonomy: defaultTaxonomy() };
@@ -50,6 +50,24 @@ describe("drawer labels", () => {
     expect(wide.pageWidth).toBeCloseTo(279.4);
     expect(labelFitsPage(wide)).toBe(true);
     expect(labelFitsPage(labelSheet({ ...DEFAULT_LABELS, fit: "custom", width: 300, height: 60 }))).toBe(false);
+  });
+
+  it("takes the picture chosen for a label first, then the one for every label or the rarest card behind it", () => {
+    const withImages = entries.map((item) => ({ ...item, image_url: item.name === "Opt" ? null : `/${item.id}.jpg`, rarity: item.name === "Shock" ? "rare" : "common" }));
+    const card = labelCards(withImages, [collection], { by: "class", then: "none", mains: true })[1]!;
+    expect(labelPicture(card, DEFAULT_LABELS)).toBeNull();
+    expect(labelPicture(card, { ...DEFAULT_LABELS, art: "cards" })).toEqual({ kind: "card", id: "aaa-9", name: "Shock" });
+    const mine = { kind: "art" as const, id: "a1", name: "Dragon" };
+    const one = { ...DEFAULT_LABELS, art: "one" as const, onePicture: mine };
+    expect(labelPicture(card, one)).toEqual(mine);
+    expect(labelPicture(card, { ...one, pictures: withPicture({}, card.id, null) })).toBeNull();
+    expect(withPicture({ [card.id]: mine }, card.id, undefined)).toEqual({});
+    expect(readLabels({ art: "one", onePicture: mine, artPlace: "whole", pictures: { x: mine, y: null, z: { kind: "url", id: "q" } } }))
+      .toMatchObject({ art: "one", onePicture: mine, artPlace: "whole", pictures: { x: mine, y: null, z: null } });
+  });
+
+  it("keeps the id of a typed label when lines above it change", () => {
+    expect(typedLabels("Burn\nTrade box\nBurn").map((card) => card.id)).toEqual(["typed:Burn", "typed:Trade box", "typed:Burn:1"]);
   });
 
   it("reads typed labels and saved settings", () => {

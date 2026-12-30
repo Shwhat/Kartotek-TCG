@@ -37,7 +37,7 @@ function ArtThumb({ art }: { art: ArtItem }) {
 }
 
 /** The Art library window: upload, pick (Use on this card), rename and delete. */
-export function ArtLibrary({ store, onUse, canUse }: { store: Store; onUse: (art: ArtItem) => void; canUse: boolean }) {
+export function ArtLibrary({ store, onUse, canUse, useLabel = "Use on this card" }: { store: Store; onUse: (art: ArtItem) => void; canUse: boolean; useLabel?: string }) {
   const [items, setItems] = useState<ArtItem[] | null>(null);
   const [term, setTerm] = useState("");
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
@@ -86,7 +86,7 @@ export function ArtLibrary({ store, onUse, canUse }: { store: Store; onUse: (art
     }
   };
   const menu = (art: ArtItem) => rowMenu(store, art.name, () => [
-    canUse && { label: "Use on this card", run: () => onUse(art) },
+    canUse && { label: useLabel, run: () => onUse(art) },
     art.canChange !== false && { label: "Rename...", run: () => setRenaming({ id: art.id, name: art.name }) },
     art.canChange !== false && { label: "Delete...", run: () => setDeleting(art) },
   ]);
@@ -109,7 +109,7 @@ export function ArtLibrary({ store, onUse, canUse }: { store: Store; onUse: (art
       )}
       {deleting && (
         <div className="btnrow">
-          <span>Delete {deleting.name} from the art library? Cards that use it keep their art.</span>
+          <span>Delete {deleting.name} from the art library? Cards that use it keep their art. Drawer labels that use it lose it.</span>
           <button type="button" className="btn small primary" onClick={() => void remove(deleting)}>Delete</button>
           <button type="button" className="btn small" onClick={() => setDeleting(null)}>Cancel</button>
         </div>
