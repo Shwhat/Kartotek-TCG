@@ -10,6 +10,7 @@ import { Thumb } from "./Views";
 import { choices, Picker } from "../components/Picker";
 import { useKept, useKeptScroll } from "../kept";
 import { useApp } from "../store";
+import { withLocationsPlaced } from "../card-layout";
 import { conditionName, copyPrice, finishLabel, languageName } from "../types";
 import { finishName } from "../components/CardMarks";
 import { entryKey } from "../library-state";
@@ -116,7 +117,8 @@ export function PhysicalLibraryView() {
             onLayout={(value) => store.setPrefs(store.phone ? { libraryLayoutPhone: value } : { libraryLayout: value })}
             onSize={(librarySize) => store.setPrefs({ librarySize })} />
           <label className="optcheck"><input type="checkbox" checked={store.prefs.libraryTracking}
-            onChange={(event) => store.setPrefs({ libraryTracking: event.target.checked })} /> Show where cards are stored</label>
+            onChange={(event) => store.setPrefs(event.target.checked
+              ? { libraryTracking: true, cardLayout: withLocationsPlaced(store.prefs.cardLayout) } : { libraryTracking: false })} /> Show where cards are stored</label>
         </BarOptions>
       </header>
       <p className="note">Browse owned cards across your collections. Cards are in call number order: class, name, set, then collector number. Wishlists are excluded.</p>
@@ -160,16 +162,14 @@ export function PhysicalLibraryView() {
               : <span className="note">The owner has not shared Library data.</span>}
             {store.deck && <button type="button" className="btn small" onClick={() => void store.addToDeck(entry.id, entry.name, undefined, { finish: finishName(entry.foil) })}>Add to {store.deck.name}</button>}
           </div>;
-          const summary = <div className="rowsub library-summary">
-            <span>{entry.collection_name} | {entry.set_code.toUpperCase()} #{entry.collector_number}</span>
-            <span>Call number: {callNumber ?? "None until the card has a class"}</span>
-            {store.prefs.libraryTracking && <div className="library-locations">
-              <b>Stored in</b>
-              {entry.library.locations.map((place) => <span key={place.label}>{place.label}: {place.quantity}</span>)}
-              <span>No location: {entry.quantity - entry.library.locations.reduce((total, place) => total + place.quantity, 0)}</span>
-            </div>}
-            {!!entry.decks?.length && <span>Linked decks: {entry.decks.map((deck) => `${deck.name} (${deck.quantity})`).join(", ")}</span>}
+          const from = <span className="library-info">{entry.collection_name} | {entry.set_code.toUpperCase()} #{entry.collector_number}</span>;
+          const call = <span className="library-info">Call number: {callNumber ?? "None until the card has a class"}</span>;
+          const stored = store.prefs.libraryTracking && <div className="library-info library-locations">
+            <b>Stored in</b>
+            {entry.library.locations.map((place) => <span key={place.label}>{place.label}: {place.quantity}</span>)}
+            <span>No location: {entry.quantity - entry.library.locations.reduce((total, place) => total + place.quantity, 0)}</span>
           </div>;
+          const linked = !!entry.decks?.length && <span className="library-info">Linked decks: {entry.decks.map((deck) => `${deck.name} (${deck.quantity})`).join(", ")}</span>;
           const picture = <button type="button" className="pocket" aria-label={entry.name}
             title={`${entry.name}, ${entry.set_name} ${entry.collector_number}, ${entry.collection_name}`}
             onClick={() => store.setCardPage(entry.id)}>
@@ -186,13 +186,14 @@ export function PhysicalLibraryView() {
                 <div className="rowmain">
                   <div className="rowtitle"><b>{entry.name}</b><ManaCost cost={entry.mana_cost} />{finish}<CountPip count={entry.quantity} /></div>
                   <div className="rowsub">{entry.type_line} | {finishLabel(entry.foil, entry.promo_types)} | {conditionName(entry.condition)}, {languageName(entry.language)}</div>
-                  {badges}{summary}
+                  {badges}<div className="rowsub library-summary">{from}{call}{stored}{linked}</div>
                 </div>
                 {buttons}
-              </div> : <CardFrame section="library" className="stackcell" picture={picture} after={summary} pieces={{
+              </div> : <CardFrame section="library" className="stackcell" picture={picture} pieces={{
                 count: <CountPip count={entry.quantity} />, finish,
                 marks: entry.custom ? <span className="badge custom">Custom</span> : null,
-                price: <PricePip price={copyPrice(entry, store.prefs.currency)} />, roles: badges, buttons,
+                price: <PricePip price={copyPrice(entry, store.prefs.currency)} />, roles: badges,
+                collection: from, callnumber: call, locations: stored, decks: linked, buttons,
               }} />}
             </article>
           );
