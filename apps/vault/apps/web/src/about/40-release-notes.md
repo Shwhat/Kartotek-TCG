@@ -53,6 +53,12 @@
 - **Commander** and **Brawl** are now separate sections under **Formats** in the Wiki.
 - The Commander brackets pages moved into the **Commander** section.
 
+## Filters and search syntax fill each other in
+
+- Filling in a field in the Filters panel now shows its search term in **Advanced search**. Type FDN in **Set code** and it shows `set:fdn`.
+- Typing search terms in **Advanced search** fills in the matching fields. Terms without a field stay as you typed them.
+- **Set code** also finds a set by its name when you type four letters or more, such as foundations.
+
 ## Quicker scans and more room on the phone
 
 ### Quicker scans and fewer wrong foils

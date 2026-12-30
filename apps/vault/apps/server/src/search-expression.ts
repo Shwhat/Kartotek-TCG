@@ -97,6 +97,9 @@ export function scryfallDirectives(query: string): Partial<Record<"unique" | "di
   return found;
 }
 
+/** Whether a Set code filter also looks in set names: three letters or fewer are always a code, such as lea. */
+export const searchSetName = (value: string): boolean => value.trim().length > 3;
+
 export function searchRarity(value: string): string {
   const word = value.toLowerCase();
   return RARITY_NAMES[word] ?? word;

@@ -5,6 +5,7 @@ import { isSearchVisibility, recentlyAdded, visiblePrinting, type SearchVisibili
 import type { Card, Currency, SearchSort } from "../types";
 import { plainWords, sortFound } from "../search-sort";
 import { compileQuery, type QueryCard } from "../query-match";
+import { searchSetName } from "../../../server/src/search-expression";
 import { idbGet, idbSet } from "./idb";
 import { OfflineError } from "./errors";
 
@@ -124,6 +125,8 @@ export async function searchCards(params: URLSearchParams): Promise<Card[] | { t
     visibility = parsed;
   }
   const matches = compileQuery(query, { formats, promoTypes, owned: /\b(is|not):owned\b/i.test(query) ? await ownedOnPhone() : null });
+  const format = params.get("format")?.trim();
+  const legal = compileQuery(format ? `f:${format}` : "", { formats });
   const words = normalize(plainWords(query)).split(" ").filter(Boolean);
   const color = params.get("color")?.toUpperCase();
   const type = params.get("type")?.trim().toLowerCase();
@@ -143,7 +146,8 @@ export async function searchCards(params: URLSearchParams): Promise<Card[] | { t
   const today = new Date().toISOString().slice(0, 10);
   for (const card of cards) {
     if (visibility && (!recentlyAdded(card, visibility, today) || !visiblePrinting(card, visibility, query))) continue;
-    if (set && card.set_code !== set) continue;
+    if (set && card.set_code !== set && !(searchSetName(set) && card.set_name.toLowerCase().includes(set))) continue;
+    if (!legal(card as unknown as QueryCard)) continue;
     if (rarity && card.rarity !== rarity) continue;
     if (color && !card.colors.includes(color)) continue;
     if (type && !card.type_line.toLowerCase().includes(type)) continue;

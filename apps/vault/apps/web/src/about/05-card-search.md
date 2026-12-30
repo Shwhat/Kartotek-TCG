@@ -109,7 +109,7 @@ The universe choices use the catalog's `universesbeyond` promo type for Universe
 | Search in | Kartotek | Kartotek searches the local card database; Scryfall sends the search to Scryfall |
 | Advanced search | Empty | Search terms for the local database, or the expression sent to Scryfall when Search in is Scryfall |
 | Type | Empty | Type line contains the text |
-| Set code | Empty | Set code is exactly the text, or set name contains it. The set's symbol shows beside a code it knows |
+| Set code | Empty | Set code is exactly the text. With four letters or more, sets whose name contains the text are found too. The set's symbol shows beside a code it knows |
 | Color | Any color | Card has the chosen color |
 | Rarity | Any rarity | Common, Uncommon, Rare or Mythic |
 | Legal in | Any format | Commander, Standard, Pioneer, Modern, Legacy, Pauper or Vintage |
@@ -128,6 +128,14 @@ The universe choices use the catalog's `universesbeyond` promo type for Universe
 | Frame | Any frame | Full art, Borderless, Showcase, Extended art or Promo |
 | Released | Empty | From year and To year |
 | Owned | Any | Owned or Not owned, by card name, as `is:owned` |
+
+**Advanced search** and the fields below it fill each other in while **Search in** is Kartotek:
+
+- Filling in a field writes its search term. Typing FDN in **Set code** shows `set:fdn` in **Advanced search**.
+- Typing a term that a field can show fills that field. Clearing the term empties the field.
+- Terms without a field, such as `(t:elf or t:goblin)`, `-t:creature` or `c:ur`, stay in **Advanced search** as you typed them. They work together with the fields.
+
+With **Search in** set to Scryfall, **Advanced search** holds only the expression for Scryfall, and the fields filter its results.
 
 Art shows, Role, Card text and the other fields that need the card database also work on collection and deck cards: the server works out which printings match and the open view keeps only those.
 
