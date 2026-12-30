@@ -214,7 +214,7 @@ function partSettings(key) {
   if(!VIEW_MODEL || !VIEW_DOC) return null;
   const inLabel=k=>/^base/.test(k)?'size':/^symbol/.test(k)?'symbol':/^text/.test(k)?'text':'layout';
   if(VIEW_DOC.kind!=='drawers') return {tab:VIEW_DOC.kind,section:inLabel(key)};
-  if(key.startsWith('wood-')) return {tab:'wood',section:/front|holder|pull/.test(key)?'front':/drawer|small|cards/.test(key)?'drawers':'layout'};
+  if(key.startsWith('wood-')) return {tab:'wood',section:/rod|knob|clip/.test(key)?'rod':/front|holder|pull/.test(key)?'front':/drawer|small|cards/.test(key)?'drawers':'layout'};
   if(['preview-magnets','preview-cavities'].includes(key)) return {tab:'drawers',section:'magnets'};
   if(PREVIEW_LAYERS.includes(key)) return {tab:'drawers',section:'fit'};
   let m=key.match(/^label-(\d+)-(.+)$/);

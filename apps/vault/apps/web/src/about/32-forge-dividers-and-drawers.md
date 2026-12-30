@@ -250,13 +250,23 @@ The files hold the true sizes of the pieces. On a laser cutter, turn on the kerf
 | Printed label holder and pull | A part to print and glue to the front. It holds the label size set in **Drawers**, **Label holder** |
 | Bought pull with two screws | Holes for a pull of your choice. Enter the distance between its screws |
 
+### Metal rod and clip-on holders
+
+A drawer of a library card catalog has a metal rod from front to back. Turn on **Metal rod in each drawer** in **Rod and clip-on holders** to add one. It runs under the cards. Cards and toploaders stand on two wooden rails above it, so they need no holes. Each drawer becomes a little taller, 13 mm for a 6 mm rod.
+
+- **Holders** are printed and clip onto the rod from above. Each holds one guide card, label card or toploader upright. Slide it along the rod to mark a section or to keep the cards together.
+- **Slot in the holder** is a little wider than what you put in it: 2.4 mm for a toploader, about 1 mm for a sleeved card.
+- The rod goes in through the front and has a printed knob. **Rod length** shows how long to cut it. Pull it out before you add or remove the stop peg.
+
+Print one holder first and try it on your rod. Print the holders lying on their back, with supports under the lip.
+
 ### Plans and cut files
 
 Choose **Export plans and cut files**, or **Export** while the wood cabinet is shown. The zip file holds:
 
 - **Plan.pdf**: the list of pieces, how to build a unit and a drawer, where each unit goes, every piece with its measurements, and the sheets to cut.
 - **DXF** and **SVG**: the same sheets in both formats, in millimetres. Each file name says how many times to cut it.
-- The test piece, and the label holder as a 3MF file when you chose it.
+- The test piece, and 3MF files of the parts to print: the label holder, and the knob and holders for the rod.
 
 Cut the layer ENGRAVE lightly, then CUT_INSIDE, then CUT_OUTSIDE. The engraved numbers match the plan and face the inside. If the software of your machine asks for the units of a file, choose millimetres, and check the size of one piece before cutting. Build one unit and try your cards in it before you cut the rest.
 

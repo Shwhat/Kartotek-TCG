@@ -6,6 +6,7 @@
 - Choose how many drawers you want across and high, or fill a KALLAX cube. A cabinet that is larger than your machine is divided into units that stack and bolt together.
 - **Export plans and cut files** gives a PDF plan with every piece measured and the building steps, and DXF and SVG files for a laser cutter or a CNC router.
 - Drawer fronts have a printed label holder with a pull, holes for a pull you buy, or nothing.
+- Drawers can have a metal rod under the cards, as in a library card catalog, with printed holders that clip onto it for guide cards, label cards or toploaders.
 - **Export test piece** gives a small piece to cut first, to find the joint gap that suits your wood.
 
 ## Easier searching, panels and Wiki pages

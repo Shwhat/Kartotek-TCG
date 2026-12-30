@@ -43,7 +43,7 @@ Each tab lists its sections, with the current values under each name. Click a se
 | Drawers | Card fit, Front, Handle, Label holder, Walls and corners, Cut-out pattern, Divider slots, Rear magnets |
 | Labels | The project's labels, then Name and size, Contents and layout, Symbol, Text, Depth, Colors |
 | Dividers | The project's dividers, then Shape and size, Cut-out pattern, Contents and layout, Symbol, Text, Depth (front), Back face, Colors |
-| Wood cabinet | Size and layout, Wood and machine, Drawer fit, Drawer fronts, Plans and cut files, described in [Wood cabinet](/about/forge-dividers-and-drawers#wood-cabinet) |
+| Wood cabinet | Size and layout, Wood and machine, Drawer fit, Rod and clip-on holders, Drawer fronts, Plans and cut files, described in [Wood cabinet](/about/forge-dividers-and-drawers#wood-cabinet) |
 | Drawings | Page setup, contents, dimensions and drawing exports, described in [Engineering drawings](/about/forge-drawings) |
 
 There are two quicker ways to a setting:

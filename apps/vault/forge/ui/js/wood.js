@@ -9,7 +9,7 @@ const WOOD_MAX_DRAWERS = 120, WOOD_EDGE = 2, WOOD_REAR = 2, WOOD_COLORS = { flat
 function woodDefaults() {
   return { place: 'free', columns: 4, rows: 3, cubes: 1, cubeWidth: 333, cubeHeight: 333, cubeDepth: 390, depth: 300,
     thickness: 6, jointGap: 0.1, tool: 'laser', bit: 3.175, areaWidth: 310, areaHeight: 250, spacing: 2,
-    cardRoom: 1.5, above: 18, drawerGap: 1, strips: true, pegs: true, bolts: true,
+    cardRoom: 1.5, above: 18, drawerGap: 1, strips: true, pegs: true, bolts: true, rod: false, rodDiameter: 6, holders: 3, holderGap: 2.4,
     front: 'printed', pullSpacing: 64, pullHole: 4, pullHeight: 40, numbers: true };
 }
 function normalizeWood(value) {
@@ -24,17 +24,20 @@ const WOOD_LIMITS = {
   depth: ['Cabinet depth', 120, 900], thickness: ['Wood thickness', 2.5, 20], jointGap: ['Joint gap', 0, 1],
   bit: ['Bit diameter', 0.5, 12.7], areaWidth: ['Largest piece width', 100, 3000], areaHeight: ['Largest piece height', 100, 3000], spacing: ['Space between pieces', 0, 30],
   cardRoom: ['Space beside the card', 0, 20], above: ['Space above the card', 2, 100], drawerGap: ['Gap around the drawer', 0.3, 5],
+  rodDiameter: ['Rod diameter', 3, 10], holders: ['Holders in each drawer', 0, 40], holderGap: ['Slot in the holder', 0.4, 8],
   pullSpacing: ['Distance between the screws', 10, 200], pullHole: ['Screw hole', 1, 12], pullHeight: ['Height of the screws', 5, 300] };
 // The sizes that follow from the settings. Throws when the settings cannot be built.
 function woodDimensions(d) {
   const w = d.wood, t = Number(w.thickness);
   for (const [key, [name, min, max]] of Object.entries(WOOD_LIMITS)) if (!Number.isFinite(Number(w[key])) || w[key] < min || w[key] > max) throw new Error(`${name}: enter ${min} to ${max}.`);
   const upright = d.orientation !== 'horizontal', cardW = Number(upright ? d.objectWidth : d.objectHeight), cardH = Number(upright ? d.objectHeight : d.objectWidth);
-  const innerW = cardW + 2 * w.cardRoom, wallH = r2(cardH * (d.wallHeightRatio || 0.65));
-  const boxW = innerW + 2 * t, boxH = wallH + t, openW = boxW + 2 * w.drawerGap, openH = t + cardH + w.above;
+  const innerW = cardW + 2 * w.cardRoom, rodRoom = w.rod ? w.rodDiameter + 7 : 0, wallH = r2(cardH * (d.wallHeightRatio || 0.65) + rodRoom);
+  const boxW = innerW + 2 * t, boxH = wallH + t, openW = boxW + 2 * w.drawerGap, openH = t + rodRoom + cardH + w.above;
   const boxD = w.depth - 2 * t - WOOD_REAR, innerD = boxD - 2 * t;
+  if (w.rod && w.holders * (WOOD_HOLDER.plate + w.holderGap + WOOD_HOLDER.lip) > innerD / 2) throw new Error('These holders fill more than half of a drawer. Use fewer.');
   if (innerD < 40) throw new Error('The drawers would be too short. Make the cabinet deeper.');
   if (w.tool === 'router' && w.bit > t) throw new Error(`A ${r2(w.bit)} mm bit cannot cut slots for ${r2(t)} mm wood. Use a smaller bit or thicker wood.`);
+  if (w.rod && 0.32 * cardW - t / 2 < w.rodDiameter / 2 + 6) throw new Error('The rod and its holders do not fit between the rails under the cards. Use a thinner rod or thinner wood.');
   if (w.place === 'kallax' && w.depth > w.cubeDepth) throw new Error(`The cube is ${r2(w.cubeDepth)} mm deep. Choose a cabinet depth of ${r2(w.cubeDepth)} mm or less.`);
   const fits = (a, b) => { const W = w.areaWidth - 2 * WOOD_EDGE, H = w.areaHeight - 2 * WOOD_EDGE; return (a <= W + 1e-6 && b <= H + 1e-6) || (a <= H + 1e-6 && b <= W + 1e-6); };
   const across = n => n * openW + (n + 1) * t, high = m => m * openH + (m + 1) * t, D = Number(w.depth);
@@ -57,7 +60,7 @@ function woodDimensions(d) {
   const cubes = w.place === 'kallax' ? w.cubes : 1, drawers = columns * rows * cubes;
   if (drawers > WOOD_MAX_DRAWERS) throw new Error(`Choose ${WOOD_MAX_DRAWERS} drawers or fewer.`);
   const grid = plan(columns, rows);
-  return { t, cardW, cardH, innerW, innerD, wallH, boxW, boxH, boxD, openW, openH, D, columns, rows, cubes, drawers, grid, width: grid.width, height: grid.height,
+  return { t, cardW, cardH, rodRoom, rodZ: t + 3.4 + w.rodDiameter / 2, holderRoom: w.rod ? w.holders * (WOOD_HOLDER.plate + w.holderGap + WOOD_HOLDER.lip) : 0, rodLength: Math.floor(boxD + t + 7), innerW, innerD, wallH, boxW, boxH, boxD, openW, openH, D, columns, rows, cubes, drawers, grid, width: grid.width, height: grid.height,
     unitCount: grid.cols.length * grid.rows.length * cubes, frontW: openW - 2 * w.drawerGap, frontH: openH - 2 * w.drawerGap, across, high };
 }
 // an odd number of tabs along an edge, about three board thicknesses each
@@ -188,6 +191,16 @@ function woodDrawerBoards(d, dims, x, z, pull = 0) {
   woodEdge(lengthTabs, g, (a, b) => { bottom.cuts.push([-1, a, t, b], [boxW - t, a, boxW + 1, b]); }, () => {});
   woodEdge(widthTabs, g, (a, b) => { bottom.cuts.push([a, -1, b, t], [a, boxD - t, b, boxD + 1]); }, () => {});
   if (w.pegs) { const s = woodSlot(dims), half = (t + 1) / 2; bottom.cuts.push([boxW / 2 - half, s.from, boxW / 2 + half, s.to]); }
+  if (w.rod) {
+    // two rails lift the cards above the rod, which runs from the front through the back of the drawer
+    const room = dims.rodRoom, tabs = [0.2, 0.8].map(k => [dims.innerD * k - 1.6 * t, dims.innerD * k + 1.6 * t]);
+    for (const side of [-1, 1]) {
+      const cx = boxW / 2 + side * 0.32 * dims.cardW, rail = woodBoard('rail', 'Rail under the cards', dims.innerD, room + t - 0.5, { o: [x + cx - t / 2, y0 + t, z + 0.5], u: [0, 1, 0], v: [0, 0, 1], n: [1, 0, 0] }, { group: 'drawer' });
+      let from = -1; for (const [a, b] of [...tabs, [dims.innerD + 1, 0]]) { rail.cuts.push([from, -1, a, t - 0.5]); from = b; }
+      for (const [a, b] of tabs) bottom.cuts.push([cx - t / 2 - g / 2, t + a - g / 2, cx + t / 2 + g / 2, t + b + g / 2]);
+      out.push(rail);
+    }
+  }
   out.push(bottom);
   for (const right of [false, true]) {
     const side = woodBoard('drawer-side', 'Drawer side', boxD, boxH, { o: [x + (right ? boxW - t : 0), y0, z], u: [0, 1, 0], v: [0, 0, 1], n: [1, 0, 0] }, { group: 'drawer', mirror: right });
@@ -201,11 +214,13 @@ function woodDrawerBoards(d, dims, x, z, pull = 0) {
     end.cuts.push([-1, -1, t, t], [boxW - t, -1, boxW + 1, t]);
     woodEdge(widthTabs, g, () => {}, (a, b) => { end.cuts.push([a, -1, b, t]); });
     woodEdge(heightTabs, g, () => {}, (a, b) => { const top = b > boxH - 1e-6 ? b + 1 : b; end.cuts.push([-1, a, t, top], [boxW - t, a, boxW + 1, top]); });
+    if (w.rod) end.holes.push([boxW / 2, dims.rodZ, w.rodDiameter + 0.3]);
     if (!rear && w.front === 'brass' && woodPullInBox(d, dims)) for (const hole of woodPullHoles(d, dims)) end.holes.push([hole.x, hole.z + w.drawerGap, w.pullHole]);
     out.push(end);
   }
   const front = woodBoard('front', 'Drawer front', frontW, frontH, { o: [x, y0 - t, z + w.drawerGap], u: [1, 0, 0], v: [0, 0, 1], n: [0, 1, 0] }, { group: 'front', plain: true });
   if (w.front === 'brass') for (const hole of woodPullHoles(d, dims)) front.holes.push([hole.x, hole.z, w.pullHole]);
+  if (w.rod) front.holes.push([frontW / 2, dims.rodZ - w.drawerGap, w.rodDiameter + 0.3]);
   out.push(front);
   return out;
 }
@@ -216,7 +231,8 @@ const woodPullInBox = (d, dims) => { const z = d.wood.pullHeight + d.wood.drawer
 function woodHolder(d, dims) {
   const labelW = d.labelWidth + 2 * d.labelClearX, labelH = d.labelHeight + d.labelClearY, rail = 2, back = 1.6, gap = 2.4, lip = 1.6, over = 3, pull = 6, reach = 16;
   const width = labelW + 2 * rail, height = pull + rail + labelH;
-  return { labelW, labelH, rail, back, gap, lip, over, pull, reach, width, height, z: (dims.frontH - height) / 2, fits: width <= dims.frontW && height <= dims.frontH - 1 };
+  const z = Math.max((dims.frontH - height) / 2, d.wood.rod ? woodKnob(d, dims).top + 1 : 0);
+  return { labelW, labelH, rail, back, gap, lip, over, pull, reach, width, height, z, fits: width <= dims.frontW && z + height <= dims.frontH - 0.5 };
 }
 // in print position: the back on the bed, x to the right, y up the front of the drawer
 async function woodHolderMesh(d, dims) {
@@ -237,6 +253,36 @@ async function woodHolderMesh(d, dims) {
     const mesh = solid.getMesh();
     return { key: 'wood-holder', name: 'Label holder and pull', slot: d.handleSlot, pos: new Float32Array(mesh.vertProperties), idx: new Uint32Array(mesh.triVerts) };
   } finally { pieces.forEach(p => p.delete()); if (solid) solid.delete(); }
+}
+// ---- printed parts for the rod: a knob on its front end, and holders that clip onto it from above ----
+const woodKnob = (d, dims) => { const radius = Math.max(8, d.wood.rodDiameter / 2 + 4); return { radius, length: 14, depth: 8, top: dims.rodZ - d.wood.drawerGap + radius }; };
+const WOOD_HOLDER = { plate: 2, base: 2, lip: 1.6, height: 35, lipHeight: 6, clip: 14, wall: 2.4 };
+async function woodPrinted(key, name, slot, build) {
+  const { Manifold } = await drawerManifold(), made = [], keep = part => { made.push(part); return part; };
+  const box = (x0, y0, z0, x1, y1, z1) => keep(keep(Manifold.cube([x1 - x0, y1 - y0, z1 - z0])).translate([x0, y0, z0]));
+  const rod = (radius, z0, z1) => keep(keep(Manifold.cylinder(z1 - z0, radius, radius, 64)).translate([0, 0, z0]));
+  try {
+    const solid = build({ box, rod, union: parts => keep(Manifold.union(parts)), cut: (a, b) => keep(a.subtract(b)) });
+    if (solid.status() !== 'NoError') throw new Error(`${name} could not be built.`);
+    const mesh = solid.getMesh();
+    return { key, name, slot, pos: new Float32Array(mesh.vertProperties), idx: new Uint32Array(mesh.triVerts) };
+  } finally { made.forEach(part => part.delete()); }
+}
+const woodKnobMesh = (d, dims) => { const k = woodKnob(d, dims); return woodPrinted('wood-knob', 'Rod knob', d.handleSlot, ({ rod, cut }) => cut(rod(k.radius, 0, k.length), rod(d.wood.rodDiameter / 2 + 0.1, k.length - k.depth, k.length + 1))); };
+// In print position: x across the drawer, y up from the middle of the rod, z along the rod. The slot for the card
+// stands on the clip, and the clip is open at the bottom so that it snaps over the rod between the cards.
+function woodClipMesh(d, dims) {
+  const h = WOOD_HOLDER, r = d.wood.rodDiameter / 2, outer = r + h.wall, half = dims.cardW / 2 - 3, cards = dims.t + dims.rodRoom - dims.rodZ, y0 = cards + 0.4, deep = h.plate + d.wood.holderGap + h.lip;
+  return woodPrinted('wood-clip', 'Clip-on holder', d.drawerSlot, ({ box, rod, union, cut }) => {
+    const clip = cut(union([rod(outer, 0, h.clip), box(-outer, 0, 0, outer, cards - 0.2, h.clip)]), union([rod(r + 0.15, -1, h.clip + 1), box(-0.8 * r, -outer - 1, -1, 0.8 * r, 0, h.clip + 1)]));
+    return union([clip, box(-outer, cards - 1, 0, outer, y0 + 1, deep), box(-half, y0, 0, half, y0 + h.base, deep), box(-half, y0, 0, half, y0 + h.height, h.plate), box(-half, y0, deep - h.lip, half, y0 + h.base + h.lipHeight, deep)]);
+  });
+}
+// a printed part in place in the drawer: `o` is the middle of the rod at the front face of the part
+function woodPlaced(mesh, o, into) {
+  const start = into.pos.length / 3;
+  for (let i = 0; i < mesh.pos.length; i += 3) into.pos.push(o[0] + mesh.pos[i], o[1] - mesh.pos[i + 2], o[2] + mesh.pos[i + 1]);
+  for (const i of mesh.idx) into.idx.push(start + i);
 }
 // ---- the whole cabinet ----
 function woodBoards(d, open = 0) {
@@ -267,7 +313,7 @@ function woodPieces(built) {
     if (!pieces.has(key)) pieces.set(key, { name: board.name, kind: board.kind, plain: board.plain, w: board.w, h: board.h, paths: board.paths, circles: board.circles, quantity: 0 });
     const piece = pieces.get(key); piece.quantity += built.dims.cubes; board.piece = piece;
   }
-  const order = ['bottom', 'shelf', 'top', 'side', 'back', 'divider', 'strip', 'peg', 'pin', 'drawer-bottom', 'drawer-side', 'drawer-end', 'front'];
+  const order = ['bottom', 'shelf', 'top', 'side', 'back', 'divider', 'strip', 'peg', 'pin', 'drawer-bottom', 'drawer-side', 'drawer-end', 'rail', 'front'];
   const list = [...pieces.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || natCmp(a.name, b.name));
   list.forEach((piece, i) => { piece.number = i + 1; });
   return list;
@@ -434,8 +480,32 @@ async function buildWoodCabinet(doc) {
     add('wood-pull', 'Bought pulls (example)', WOOD_COLORS.metal, pos, idx);
   }
   // a block of cards in the open drawer
-  const x = dims.t + w.drawerGap + dims.t + w.cardRoom, y = 2 * dims.t - open;
-  const cards = drawerBox('wood-cards', 'Cards (example)', 1, x, y + 2, dims.t * 2, x + dims.cardW, y + dims.innerD * 0.8, dims.t * 2 + dims.cardH);
+  const x = dims.t + w.drawerGap + dims.t + w.cardRoom, y = 2 * dims.t - open, z = dims.t * 2 + dims.rodRoom, cards = { pos: [], idx: [] };
+  const block = (...b) => { const m = drawerBox('', '', 1, ...b), start = cards.pos.length / 3; cards.pos.push(...m.pos); for (const i of m.idx) cards.idx.push(start + i); };
+  if (!w.rod) block(x, y + 2, z, x + dims.cardW, y + dims.innerD * 0.8, z + dims.cardH);
+  else {
+    // the rod of every drawer, and holders with taller guide cards between the cards of the open one
+    const rods = { pos: [], idx: [] }, knobs = { pos: [], idx: [] }, clips = { pos: [], idx: [] }, knob = await woodKnobMesh(d, dims), clip = await woodClipMesh(d, dims);
+    const bar = await woodPrinted('', '', 1, ({ rod }) => rod(w.rodDiameter / 2, 0, dims.rodLength)), k = woodKnob(d, dims);
+    for (const { frame: { o } } of fronts) {
+      const middle = [o[0] + dims.frontW / 2, 0, o[2] + dims.rodZ - w.drawerGap];
+      woodPlaced(bar, [middle[0], o[1] - k.depth + dims.rodLength, middle[2]], rods);
+      // the knob is printed with its hole up, and the hole faces the drawer: turn it around
+      const start = knobs.pos.length / 3;
+      for (let i = 0; i < knob.pos.length; i += 3) knobs.pos.push(middle[0] + knob.pos[i], o[1] - k.length + knob.pos[i + 2], middle[2] + knob.pos[i + 1]);
+      for (let i = 0; i < knob.idx.length; i += 3) knobs.idx.push(start + knob.idx[i], start + knob.idx[i + 2], start + knob.idx[i + 1]);
+    }
+    const shown = Math.min(w.holders, 4), step = dims.innerD * 0.8 / Math.max(1, shown), deep = WOOD_HOLDER.plate + w.holderGap + WOOD_HOLDER.lip;
+    for (let i = 0; i < shown; i++) {
+      const at = y + 2 + Math.max(0, WOOD_HOLDER.clip - deep) + i * step, top = z + 0.4 + WOOD_HOLDER.base;
+      woodPlaced(clip, [x + dims.cardW / 2, at + deep, dims.t + dims.rodZ], clips);
+      block(x, at + WOOD_HOLDER.lip + 0.2, top, x + dims.cardW, at + WOOD_HOLDER.lip + w.holderGap - 0.2, top + dims.cardH + Math.min(10, w.above - 4));
+      block(x, at + deep + 0.5, z, x + dims.cardW, at + step - 1, z + dims.cardH);
+    }
+    if (!shown) block(x, y + 2, z, x + dims.cardW, y + dims.innerD * 0.8, z + dims.cardH);
+    add('wood-rod', 'Metal rods', WOOD_COLORS.metal, rods.pos, rods.idx); add('wood-knob', 'Rod knobs', slotColor(d.handleSlot), knobs.pos, knobs.idx);
+    if (shown) add('wood-clip', 'Clip-on holders', slotColor(d.drawerSlot), clips.pos, clips.idx);
+  }
   add('wood-cards', 'Cards (example)', WOOD_COLORS.cards, cards.pos, cards.idx);
   if (w.place === 'kallax') {
     const X = (dims.width - w.cubeWidth) / 2, s = 16;
@@ -446,19 +516,20 @@ async function buildWoodCabinet(doc) {
 }
 function woodWarnings(d, dims) {
   const w = d.wood, out = [];
-  if (w.front === 'printed') { const h = woodHolder(d, dims); if (!h.fits) out.push(`The printed label holder is ${r2(h.width)} x ${r2(h.height)} mm, and the drawer front is ${r2(dims.frontW)} x ${r2(dims.frontH)} mm. Choose a smaller label under Drawers, Label holder.`); }
+  if (w.front === 'printed') { const h = woodHolder(d, dims); if (!h.fits) out.push(`The printed label holder is ${r2(h.width)} x ${r2(h.height)} mm, and the drawer front is ${r2(dims.frontW)} x ${r2(dims.frontH)} mm${w.rod ? ', with the rod knob below the holder' : ''}. Choose a smaller label under Drawers, Label holder${w.rod ? ', or add space above the card' : ''}.`); }
   if (w.front === 'brass') {
     const r = w.pullHole / 2;
     if (w.pullSpacing / 2 + r + 3 > dims.frontW / 2 || w.pullHeight + r + 3 > dims.frontH) out.push(`The screw holes do not fit the ${r2(dims.frontW)} x ${r2(dims.frontH)} mm drawer front.`);
     else if (!woodPullInBox(d, dims)) out.push('The screws only pass through the drawer front, not through the board behind it. Glue the front well, or change the height of the screws.');
   }
+  if (w.rod && w.front === 'brass' && w.pullHeight < woodKnob(d, dims).top + 6) out.push(`The pull is too close to the knob of the rod. Set the height of the screws to ${Math.ceil(woodKnob(d, dims).top + 6)} mm or more.`);
   if (dims.grid.cols.length > 1 && w.bolts && !woodBoltsFit(dims, w)) out.push('There is no room for bolts between the units. Add space above the card, or clamp and glue the units together.');
   if (w.strips && woodStrip(d, dims).width > w.drawerGap + dims.t + w.cardRoom) out.push('The strips that stop tipping reach over the cards. Add space beside the card.');
   if (w.place === 'free' && dims.height > 2 * dims.D) out.push('This cabinet is tall for its depth. Fix it to the wall so that open drawers cannot tip it over.');
   return out;
 }
 function woodCapacity(dims) {
-  const count = each => Math.floor(dims.innerD * 0.8 / each) * dims.drawers, round = n => Math.round(n / 50) * 50 || n;
+  const count = each => Math.floor((dims.innerD * 0.8 - dims.holderRoom) / each) * dims.drawers, round = n => Math.round(n / 50) * 50 || n;
   return dims.cardW >= 76 || dims.cardH >= 100 ? `${round(count(1.6)).toLocaleString('en-US')} toploaders or ${round(count(0.6)).toLocaleString('en-US')} sleeved cards` : `${round(count(0.6)).toLocaleString('en-US')} sleeved cards`;
 }
 // ---- settings ----
@@ -489,12 +560,17 @@ function woodSections() {
         <div class="note">The space above the card leaves room for label cards that stand taller than the cards.</div>
         <div class="note">A stop peg goes through the slot in the bottom of the empty drawer into the cabinet. Take it out to remove the drawer.</div>`,
       more: field('Bolt holes between units', 'bolts', 'bool') },
+    { key: 'rod', name: 'Rod and clip-on holders', sum: w.rod ? `${r2(w.rodDiameter)} mm rod, ${w.holders} holders in each drawer` : 'Off',
+      body: `${field('Metal rod in each drawer', 'rod', 'bool')}${w.rod ? `${field('Rod diameter (mm)', 'rodDiameter')}${field('Holders in each drawer', 'holders', 'int')}${field('Slot in the holder (mm)', 'holderGap')}${dims ? readOnlyRow('Rod length (mm)', dims.rodLength) + readOnlyRow('Added to the height of each drawer (mm)', r2(dims.rodRoom)) : ''}` : ''}
+        <div class="note">As in a library card catalog, a rod runs from the front to the back of each drawer. Here it runs under the cards, so cards and toploaders need no holes. Two wooden rails carry the cards above it.</div>
+        <div class="note">Print the holders and clip them onto the rod from above. Each holds one guide card, label card or toploader upright, and slides along the rod to keep the cards together. The slot is a little wider than what you put in it: 2.4 mm for a toploader, about 1 mm for a sleeved card.</div>
+        <div class="note">Pull the rod out by its knob at the front of the drawer. Take it out before you add or remove the stop peg.</div>` },
     { key: 'front', name: 'Drawer fronts', sum: optName(WOOD_FRONTS, w.front),
       body: `${select('Front', 'front', WOOD_FRONTS)}${w.front === 'brass' ? `${field('Distance between the screws (mm)', 'pullSpacing')}${field('Screw hole (mm)', 'pullHole')}${field('Height of the screws (mm)', 'pullHeight')}` : ''}${dims ? readOnlyRow('Front size', `${r2(dims.frontW)} x ${r2(dims.frontH)} mm`) : ''}
         ${w.front === 'printed' ? '<div class="note">Print one holder for each drawer and glue it to the front. It takes the label size set under Drawers, Label holder. The labels are the ones you design under Labels.</div>' : w.front === 'brass' ? '<div class="note">Measure the pull from the center of one screw to the center of the other. The height is from the bottom edge of the front.</div>' : ''}` },
     { key: 'files', name: 'Plans and cut files', sum: 'PDF plan, DXF and SVG',
       body: `<div class="btnrow"><button class="btn" type="button" data-act="exportWood">Export plans and cut files</button></div>
-        <div class="note">One zip file holds a PDF plan with every piece measured, a DXF and an SVG file for each sheet${w.front === 'printed' ? ', and the label holder to print' : ''}. Each file name says how many times to cut that sheet.</div>
+        <div class="note">One zip file holds a PDF plan with every piece measured, a DXF and an SVG file for each sheet${w.front === 'printed' || w.rod ? ', and the parts to print' : ''}. Each file name says how many times to cut that sheet.</div>
         <div class="note">Cut the ENGRAVE layer lightly, then CUT_INSIDE, then CUT_OUTSIDE. Set speed, power or cutting depth in the software of your machine.</div>` }];
 }
 // Applies one setting. The printed drawers do not change.
@@ -504,7 +580,7 @@ function changeWoodSetting(input) {
   const candidate = clone(L.kind === 'drawers' ? L.drawers : projectDesign('drawers').drawers);
   candidate.wood[key] = value;
   try { woodDimensions(candidate); } catch (e) { flash(e.message); renderProps(); return; }
-  if (['place', 'columns', 'rows'].includes(key)) V3.fitted = '';
+  if (['place', 'columns', 'rows', 'rod'].includes(key)) V3.fitted = '';
   updateDrawerDesign(doc => { doc.drawers.wood = candidate.wood; });
 }
 // ---- the plan as PDF pages ----
@@ -534,6 +610,7 @@ function woodPlanPages(d, built, pieces, sheets, types, title) {
   if (w.bolts && seams && woodBoltsFit(dims, w)) hardware.push(`${seams * 2} M4 bolts, ${Math.ceil((2 * dims.t + 4) / 2) * 2} mm long, with low heads and nuts, to join units side by side.`);
   if (w.front === 'printed' && woodHolder(d, dims).fits) hardware.push(`${dims.drawers} printed label holders with a pull (the .3mf file), glued to the drawer fronts.`);
   if (w.front === 'brass') hardware.push(`${dims.drawers} pulls with two screws ${r2(w.pullSpacing)} mm apart. The screws pass through ${woodPullInBox(d, dims) ? r2(2 * dims.t) : r2(dims.t)} mm of wood.`);
+  if (w.rod) hardware.push(`${dims.drawers} round metal rods, ${r2(w.rodDiameter)} mm thick and ${dims.rodLength} mm long, with smooth ends.`, `${dims.drawers} printed knobs${w.holders ? ` and ${dims.drawers * w.holders} printed clip-on holders` : ''} (the .3mf files). Print the holders lying on their back, with supports under the lip.`);
   hardware.push('Wood glue, and wax for the surfaces that slide.');
   if (y + 8 + hardware.length * 5 > height - margin) { p = page('Other materials'); y = margin + 16; }
   y += 4; text(p, margin, y, 'You also need', 10); y += 6; for (const item of hardware) { text(p, margin, y, item); y += 5; }
@@ -618,10 +695,11 @@ function woodAssemblyPages(d, built, types, title) {
       ...(w.strips ? [`Glue the strips (no. ${number('strip')}) to both walls of every opening, before the unit is closed. The space from the floor of the opening to the lower edge of the strip is ${r2(dims.boxH + 1)} mm. The strip starts ${r2(dims.t + 2)} mm behind the front edge.`] : []),
       `Glue the sides${dims.grid.cols[0] > 1 ? ', uprights' : ''}${dims.grid.rows[0] > 1 ? ' and shelves' : ''} into the bottom.`.replace('sides, uprights into', 'sides and uprights into'), 'Glue the back in place. It keeps the unit square.', 'Add the top, check that both diagonals are equal, and clamp until dry.',
       ...(built.units.length > 1 ? [`${number('pin') ? `Glue the pins (no. ${number('pin')}) into the square holes in the top of the lower units and stack the units on them` : 'Put the units side by side'}${dims.grid.cols.length > 1 && w.bolts && woodBoltsFit(dims, w) ? '. Bolt neighboring units together through the round holes' : ''}.`] : [])], woodExploded(boards, dims.t, [0.7, 0.6, dims.high(unit.m) < 200 ? 1.5 : 0.7])),
-    page('Build a drawer', ['Glue the two sides and the two ends to the bottom. Check that the box is square.', `Glue the front (no. ${number('front')}) to the box. Its sides line up with the box, and its lower edge is ${r2(w.drawerGap)} mm above the bottom of the box.`,
-      ...(w.front === 'printed' ? ['Glue the printed label holder to the middle of the front.'] : w.front === 'brass' ? ['Screw the pull to the front.'] : []),
+    page('Build a drawer', [...(w.rod ? [`Glue the two rails (no. ${number('rail')}) upright into the slots in the bottom.`] : []), 'Glue the two sides and the two ends to the bottom. Check that the box is square.', `Glue the front (no. ${number('front')}) to the box. Its sides line up with the box, and its lower edge is ${r2(w.drawerGap)} mm above the bottom of the box.`,
+      ...(w.front === 'printed' ? [`Glue the printed label holder to the front, centered, with its lower edge ${r2(woodHolder(d, dims).z)} mm above the lower edge of the front.`] : w.front === 'brass' ? ['Screw the pull to the front.'] : []),
       'Wax the bottom and the upper edges of the sides.', 'Slide the empty drawer in.',
       ...(w.pegs ? [`Put a stop peg (no. ${number('peg')}) through the slot in the drawer into the square hole below it. Its wide head stays in the slot. Do not glue it. The drawer now opens ${r2(woodSlot(dims).travel)} mm.`] : []),
+      ...(w.rod ? ['Push the knob onto one end of the rod. Slide the rod through the hole in the front until it sits in the back.', ...(w.holders ? ['Clip the holders onto the rod from above, with the slot facing the front.'] : [])] : []),
       'Fill the drawer partly first, open it fully and check that it does not tip.'], woodExploded(drawer, dims.t, [0.7, 0.5, 0.6]))];
 }
 function woodSteps(steps, width) {
@@ -637,6 +715,10 @@ async function woodPackage(doc) {
   sheets.forEach((sheet, i) => { const cuts = woodSheetCuts(sheet, w.numbers), name = `Sheet ${String(i + 1).padStart(digits, '0')} - cut ${sheet.copies} time${sheet.copies === 1 ? '' : 's'}`; files.push({ name: `DXF/${name}.dxf`, data: woodDXF(cuts) }, { name: `SVG/${name}.svg`, data: woodSVG(cuts) }); });
   const test = woodTestPiece(d); files.push({ name: 'DXF/Test piece - cut first.dxf', data: woodDXF(test) }, { name: 'SVG/Test piece - cut first.svg', data: woodSVG(test) });
   if (w.front === 'printed' && woodHolder(d, built.dims).fits) { const mesh = await woodHolderMesh(d, built.dims); validatePrintableMeshes([mesh]); files.push({ name: `Label holder and pull - print ${built.dims.drawers}.3mf`, data: new Uint8Array(await (await standardAssembly3MF([{ name: mesh.name, meshes: [mesh] }], { bed: PREFS.bed, name: mesh.name })).arrayBuffer()) }); }
+  if (w.rod) for (const [mesh, count] of [[await woodKnobMesh(d, built.dims), built.dims.drawers], ...(w.holders ? [[await woodClipMesh(d, built.dims), built.dims.drawers * w.holders]] : [])]) {
+    validatePrintableMeshes([mesh]);
+    files.push({ name: `${mesh.name} - print ${count}.3mf`, data: new Uint8Array(await (await standardAssembly3MF([{ name: mesh.name, meshes: [mesh] }], { bed: PREFS.bed, name: mesh.name })).arrayBuffer()) });
+  }
   return { files, built, pieces, sheets, types, pages };
 }
 async function exportWood() {

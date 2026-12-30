@@ -49,6 +49,7 @@ export const tests = {
     await begin(t);
     const cases = {
       'twelve drawers': [{}, 12], 'one drawer': [{ wood: { columns: 1, rows: 1 } }, 1],
+      'a rod in each drawer': [{ wood: { columns: 2, rows: 1, rod: true } }, 2], 'a rod in a KALLAX, for a router': [{ wood: { place: 'kallax', rod: true, tool: 'router', bit: 3 } }, 6], 'a thick rod in thick wood': [{ wood: { rod: true, rodDiameter: 10, thickness: 18, columns: 1, rows: 1, areaWidth: 900, areaHeight: 600 } }, 1],
       'KALLAX': [{ wood: { place: 'kallax', cubes: 2 } }, 12],
       'a large machine with shelves': [{ wood: { columns: 4, rows: 3, areaWidth: 800, areaHeight: 600, thickness: 9 } }, 12],
       'a router': [{ wood: { tool: 'router', bit: 3.175, columns: 3, rows: 2, areaWidth: 600, areaHeight: 600 } }, 6],
@@ -124,5 +125,24 @@ export const tests = {
     t.ok((await warn({ wood: { front: 'brass', pullSpacing: 96 } })).includes('screw holes do not fit'));
     t.ok((await warn({ wood: { front: 'brass', pullHeight: 90 } })).includes('only pass through the drawer front'));
     t.ok((await warn({ wood: { columns: 1, rows: 6 } })).includes('Fix it to the wall'));
+  },
+  'the rod, its knob and the holders clear the boards and the cards': async t => {
+    await begin(t);
+    for (const wood of [{}, { rodDiameter: 10, holderGap: 1 }, { rodDiameter: 3, thickness: 9, areaWidth: 600, areaHeight: 600 }]) {
+      await t.eval(wood => updateDrawerDesign(doc => { doc.drawers.wood = { ...woodDefaults(), columns: 1, rows: 1, rod: true, ...wood }; }), wood); await t.built();
+      const r = await t.eval(async () => {
+        const { Manifold, Mesh } = await drawerManifold(), d = projectDesign('drawers').drawers, dims = VIEW_MODEL.built.dims;
+        const solids = VIEW_MODEL.meshes.map(m => [m.key, Manifold.ofMesh(new Mesh({ numProp: 3, vertProperties: m.pos, triVerts: m.idx }))]), hits = [];
+        const printed = ['wood-rod', 'wood-knob', 'wood-clip', 'wood-holder', 'wood-cards'];
+        for (const [a, x] of solids) if (printed.includes(a)) for (const [b, y] of solids) if (a !== b && x.intersect(y).volume() > 0.5) hits.push(a + '/' + b);
+        const clip = await woodClipMesh(d, dims), knob = await woodKnobMesh(d, dims); validatePrintableMeshes([clip]); validatePrintableMeshes([knob]);
+        const b = meshBounds([clip]);
+        return { error: BUILD_ERR + VIEW_ERR, warnings: VIEW_MODEL.warnings, keys: printed.filter(k => !solids.some(([key]) => key === k)), hits, flat: b.z0, fits: b.x1 - b.x0 <= dims.cardW, parts: [clip, knob].map(m => Manifold.ofMesh(new Mesh({ numProp: 3, vertProperties: m.pos, triVerts: m.idx })).decompose().length) };
+      });
+      t.eq(r, { error: '', warnings: [], keys: [], hits: [], flat: 0, fits: true, parts: [1, 1] }, JSON.stringify(wood));
+    }
+    const names = Object.keys(unzip(Buffer.from((await t.download(() => t.eval(() => exportWood()))).bytes)));
+    t.ok(names.includes('Rod knob - print 1.3mf') && names.includes('Clip-on holder - print 3.3mf'), names.join());
+    t.ok((await t.eval(() => { const d = clone(projectDesign('drawers').drawers); Object.assign(d.wood, { front: 'brass', pullHeight: 15 }); return woodWarnings(d, woodDimensions(d)).join(' '); })).includes('too close to the knob'));
   },
 };
