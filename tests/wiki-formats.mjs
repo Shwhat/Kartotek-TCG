@@ -41,12 +41,14 @@ try {
   await tree.getByText('Pauper', { exact: true }).waitFor(); // the group of the open page is unfolded
   assert.match(page.url(), /item=formats%3Amodern$/);
 
-  await tree.getByText('Commander and Brawl').click();
-  await tree.getByText('Commander', { exact: true }).click();
+  await tree.getByText('Brawl', { exact: true }).click();
+  await tree.getByText('Standard Brawl', { exact: true }).waitFor();
+  await tree.getByRole('button', { name: 'Show formats under Commander' }).click();
+  await tree.getByText('Commander', { exact: true }).nth(1).click();
   await heading('Commander').waitFor();
   await page.getByRole('row', { name: 'Starting life 40' }).waitFor();
   await shot(page, 'formats-commander');
-  await page.getByRole('button', { name: 'Read about the Commander brackets' }).click();
+  await page.getByRole('button', { name: 'The five brackets' }).click();
   await heading('The five brackets').waitFor();
   await page.goBack();
   await heading('Commander').waitFor();

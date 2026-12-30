@@ -1703,8 +1703,6 @@ input.setcode{width:60px}
 .tfold:disabled{cursor:default}
 .tpin{color:var(--warn);font-weight:700}
 .nmain{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
-.nguide{flex:1}
-.nguide .nhead{padding:8px 14px}
 .notespane.phone .nmain{flex:1}
 .nphonebar{padding:6px 8px 0}
 .npage{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;padding:8px 14px 0}
@@ -1821,6 +1819,13 @@ input.ntitle:focus{border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fa;outli
 .bracketpage li{margin:3px 0}
 .formatfacts th{width:150px;font-weight:600}
 .formatlinks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.guidetext h2{margin:20px 0 4px;font-size:15px}
+.guidetext ol{margin-top:0;margin-bottom:8px;padding-left:22px}
+.guidetext a{color:var(--accent)}
+.guidetext table{border-collapse:collapse;width:100%;margin:0 0 10px}
+.guidetext th,.guidetext td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.guidetext th{background:var(--panel)}
+.phone .guidetext td{overflow-wrap:anywhere}
 .brackettable{overflow-x:auto;margin-top:0;margin-bottom:10px}
 .brackettable table{border-collapse:collapse;width:100%}
 .brackettable.wide table{min-width:440px}

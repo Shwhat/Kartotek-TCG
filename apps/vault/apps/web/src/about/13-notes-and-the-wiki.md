@@ -35,23 +35,30 @@ The left side, from top to bottom:
 
 | Part | Shows |
 |---|---|
-| Search notes and rules | A box that finds pages whose title or text holds every word typed, with the matching text under each result. Words inside a PDF are found too, with their page number. A title match comes first. Formats, Commander bracket pages and rules that match are listed under the pages. Clear the box to see the tree again |
+| Search notes, guides and rules | A box that finds pages whose title or text holds every word typed, with the matching text under each result. Words inside a PDF are found too, with their page number. A title match comes first. Using Kartotek pages, formats, Commander bracket pages and rules that match are listed under the pages. Clear the box to see the tree again |
 | Pinned | The pages you pinned (shown only when there are some) |
 | Decks | Each deck whose notes have text or child pages, as a branch with its pages |
 | Collections | Each collection whose notes have text or child pages, as a branch with its pages |
 | My pages | Pages not attached to anything. Only you see them |
-| Formats | A page for each format; see Formats below |
-| Commander brackets | What the brackets mean and how a deck gets its bracket; see Commander brackets below |
+| Using Kartotek | Short pages for day-to-day use; see Using Kartotek below |
+| Formats | A page for each format, and the Commander brackets; see Formats below |
 | Magic rules | The official Magic rules; see Magic rules below |
 | Recent | The last 10 pages you opened |
 
 Click a page to open it; the small arrow before a page hides or shows the pages under it. Each section heading hides or shows the section. **Expand all** and **Collapse all** under the search box do this for everything at once. **Not saved** beside a page means that you have changes to it that are not saved yet.
 
-**About ManaWorks Vault** is a built-in, read-only guide page at the bottom of My pages when first added. It shows the guide included with the current app version. Drag it or use **Move to...** to put it elsewhere in the tree. It cannot be deleted; move it out before deleting a parent page. A Markdown export includes a link to the guide rather than a copy of its text.
+## Using Kartotek
+
+**Using Kartotek** in the Wiki has short pages for day-to-day use: Start here, Finding cards, Search syntax, Your collection, Scanning cards, Building decks, Filing cards by number, Wishlists and trades, Printing proxies, Purchases, Labels and drawers, and Writing notes. They can be read but not changed, and work without a connection in the Android app. Each page links to its part of this guide, which covers everything in full.
+
+- **Search syntax** also opens with **Syntax help** beside the card search box, and with **Search syntax help** in the Filters panel.
+- **Filing cards by number** explains the Dewey Decimal System and how to use the Library's call numbers on a real shelf. It also opens with **How filing works** in the Library.
+
+They are not part of the Wiki's exports.
 
 ## Formats
 
-**Formats** in the Wiki has a page for each way to play Magic, in groups: Constructed, Commander and Brawl, MTG Arena, Draft and Sealed, Groups and teams, and Older cards and casual. **All formats** lists them side by side. The pages can be read but not changed.
+**Formats** in the Wiki has a page for each way to play Magic, in groups: Constructed, Commander, Brawl, MTG Arena, Draft and Sealed, Groups and teams, and Older cards and casual. **All formats** lists them side by side. The pages can be read but not changed.
 
 - **The table** at the top of a page has the number of players, the deck size, how many copies of a card you may play, the sideboard, the starting life and the cards you may use.
 - **In the Magic rules** opens the matching rules in Magic rules below.
@@ -60,9 +67,9 @@ Click a page to open it; the small arrow before a page hides or shows the pages 
 
 The date under the title says when the pages were last brought up to date. They are not part of the Wiki's exports.
 
-## Commander brackets
+### Commander brackets
 
-**Commander brackets** in the Wiki has three pages, which can be read but not changed:
+**Commander brackets**, under **Commander** in Formats, has three pages, which can be read but not changed:
 
 - **The five brackets:** what each bracket is for and what it allows.
 - **How a deck gets its bracket:** how Kartotek works out the bracket of a deck, and what it cannot tell from the cards.

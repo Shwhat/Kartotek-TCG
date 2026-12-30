@@ -1,4 +1,5 @@
 // ---------- dockable panels: filters, decks, card, deck list and import review ----------
+import { openGuide } from "../components/GuidePages";
 import { SetIcon } from "../components/CardMarks";
 import { DEFAULT_RECENT_DAYS, isRecentDays, MAX_RECENT_DAYS } from "../../../server/src/search-visibility";
 import { Suggest } from "../components/Suggest";
@@ -77,7 +78,7 @@ function SearchVisibilityChoices() {
 }
 
 /** The Filters panel: it filters the open view (card search, the collection, the deck or a search inside it); each keeps its own filters. */
-export function FiltersPanel({ actions }: { actions: Record<string, Action> }) {
+export function FiltersPanel({ actions, leave }: { actions: Record<string, Action>; leave?: () => void }) {
   const store = useApp();
   const filters = store.scopeFilters;
   const [syntaxDraft, setSyntaxDraft] = useState(filters.syntax);
@@ -116,6 +117,7 @@ export function FiltersPanel({ actions }: { actions: Record<string, Action> }) {
           <input id="flt-syntax" value={filters.syntaxMode === "online" ? syntaxDraft : filters.syntax} placeholder="t:dragon mv<=5"
             onChange={(event) => { if (filters.syntaxMode === "online") setSyntaxDraft(event.target.value); else set({ syntax: event.target.value }); }}
             onKeyDown={(event) => { if (filters.syntaxMode === "online" && event.key === "Enter") set({ syntax: syntaxDraft }); }} /></div>
+        <p className="note"><button type="button" className="rulelink" onClick={() => { leave?.(); openGuide(store, "search-syntax"); }}>Search syntax help</button></p>
         {filters.syntaxMode === "online" && <>
           <button type="button" className="btn small" onClick={() => set({ syntax: syntaxDraft })}>Search Scryfall</button>
           <p className="note">Broad searches may take several minutes.</p>

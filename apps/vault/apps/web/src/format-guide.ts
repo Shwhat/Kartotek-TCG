@@ -81,7 +81,7 @@ export const FORMAT_GROUPS: Array<{ name: string; formats: FormatGuide[] }> = [
       rules: CONSTRUCTED, source: official("Pauper", "pauper"),
     },
   ] },
-  { name: "Commander and Brawl", formats: [
+  { name: "Commander", formats: [
     {
       id: "commander", title: "Commander", deck: "commander",
       about: "The most played format: a group of friends, each with a 100-card deck built around a legendary card, all against all. It is also called EDH.",
@@ -140,6 +140,8 @@ export const FORMAT_GROUPS: Array<{ name: string; formats: FormatGuide[] }> = [
       ],
       rules: [["903.4", "Color identity"], ["806", "All against all"]], source: official("Oathbreaker", "oathbreaker"),
     },
+  ] },
+  { name: "Brawl", formats: [
     {
       id: "brawl", title: "Brawl", deck: "brawl",
       about: "Commander for two players on MTG Arena, with 100-card decks.",

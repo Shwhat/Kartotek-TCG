@@ -22,9 +22,9 @@ import { NoteEditor } from "./NoteEditor";
 import { isPicture, PictureView } from "./PictureView";
 import { addDocuments, DocumentLine, documentMark, type DocumentPlace, PDF } from "./DocumentParts";
 import { type PdfPlace, pdfPlaceKey, PdfView } from "./PdfView";
-import { WikiGuide } from "./About";
-import { BracketPage, BracketsFound, BracketTree, isBracketPage } from "./BracketPages";
+import { BracketPage, BracketsFound, isBracketPage } from "./BracketPages";
 import { FormatPage, FormatsFound, FormatTree, isFormatPage } from "./FormatPages";
+import { GuidePage, GuidesFound, GuideTree, isGuidePage, START_PAGE } from "./GuidePages";
 import { isRulesPage, RulesFound, RulesPage, RulesTree } from "./RulesPages";
 
 export type NotesScope = { kind: NoteKind; itemId: string; name: string } | null;
@@ -557,6 +557,7 @@ function foldAll(pages: PageMeta[], open: boolean, scope: NotesScope) {
   if (scope) return;
   for (const title of sections) setKept(`wiki:section:${title}`, !open);
   setKept("wiki:formats:unfolded", open ? FORMAT_GROUPS.map((group) => group.name) : []);
+  setKept("wiki:brackets:unfolded", open);
   setKept("wiki:rules:unfolded", open ? ["1", "2", "3", "4", "5", "6", "7", "8", "9"] : []);
 }
 
@@ -582,7 +583,7 @@ function SearchResults({ term, open, rules }: { term: string; open: (id: string)
       ))}
     </div>
   );
-  return rules ? <><Section title={FOUND}>{pages}</Section><FormatsFound term={term} open={open} /><BracketsFound term={term} open={open} /><RulesFound term={term} open={open} /></> : pages;
+  return rules ? <><Section title={FOUND}>{pages}</Section><GuidesFound term={term} open={open} /><FormatsFound term={term} open={open} /><BracketsFound term={term} open={open} /><RulesFound term={term} open={open} /></> : pages;
 }
 
 function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | null; open: (id: string) => void }) {
@@ -607,7 +608,9 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
   );
   if (!tree) return <div className="ntree"><p className="note pad">Loading the pages</p></div>;
   const top = scope ? topOf(pages, scope.kind, scope.itemId) : null;
-  const myTops = childrenOf(pages, null, (page) => !page.kind);
+  // the built-in About page is replaced by Using Kartotek; it stays only while it holds pages
+  const hiddenGuide = (page: PageMeta) => page.builtin === "about" && !pages.some((child) => child.parentId === page.id);
+  const myTops = childrenOf(pages, null, (page) => !page.kind && !hiddenGuide(page));
   // in the Wiki a deck or collection is listed once it has text or child pages
   const shownItem = (page: PageMeta) => !page.empty || pages.some((child) => child.parentId === page.id);
   // files dragged from the computer: onto a page they go under it, elsewhere to the top
@@ -643,7 +646,7 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
     <nav className={filesOver ? "ntree filesover" : "ntree"} aria-label={scope ? `${scope.name} notes` : "Wiki pages"} {...files}>
       <label className="searchbox">
         <Icon name="find" className="nicon" />
-        <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={scope ? "Search notes" : "Search notes and rules"} aria-label="Search notes" />
+        <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={scope ? "Search notes" : "Search notes, guides and rules"} aria-label="Search notes" />
       </label>
       {!term.trim() && (!scope || pages.some((page) => page.parentId && page.kind === scope.kind && page.itemId === scope.itemId)) && (
         <div className="foldall">
@@ -673,12 +676,12 @@ function Tree({ scope, openId, open }: { scope: NotesScope; openId: string | nul
           </Section>
           <Section title="My pages">
             <div role="tree" aria-label="My pages">
-              <TreeRows {...common} parentId={null} depth={0} filter={(page) => !page.kind} />
+              <TreeRows {...common} parentId={null} depth={0} filter={(page) => !page.kind && !hiddenGuide(page)} />
             </div>
             {!myTops.length && <p className="note pad">Pages not attached to a deck or collection</p>}
           </Section>
+          <Section title="Using Kartotek"><GuideTree openId={openId} open={open} /></Section>
           <Section title="Formats"><FormatTree openId={openId} open={open} /></Section>
-          <Section title="Commander brackets"><BracketTree openId={openId} open={open} /></Section>
           <Section title="Magic rules"><RulesTree openId={openId} open={open} /></Section>
           {tree.recent.length > 0 && <Section title="Recent">{list(tree.recent, "Recent pages")}</Section>}
         </>
@@ -1027,20 +1030,6 @@ function PageView({ id, open, onGone }: { id: string; open: (id: string) => void
 
 // ---------- the pane ----------
 
-function GuidePage({ page, open }: { page: PageMeta; open: (id: string) => void }) {
-  const store = useApp();
-  useEffect(() => { pageOpened(page.id); }, [page.id]);
-  return (
-    <div className="nmain nguide">
-      <div className="nhead">
-        <h2 className="ntitle">{page.title}</h2>
-        <button type="button" className="btn small" aria-label="More" onClick={(event) => pageMenu(store, page, open).onContextMenu(event)}>More...</button>
-      </div>
-      <WikiGuide />
-    </div>
-  );
-}
-
 /** Opens a page in the Wiki tab. */
 export function openWikiPage(id: string) {
   setKept("wiki:open", id);
@@ -1067,12 +1056,13 @@ export function NotesPane({ scope, view }: { scope: NotesScope; view: string }) 
       .catch((reason) => fail(reason, "Could not open the notes."));
     return () => { live = false; };
   }, [scope?.kind, scope?.itemId, openId, setOpenId, fail]);
+  const selected = tree?.pages.find((page) => page.id === openId);
   // a page that was deleted or moved away is closed
   const rulesId = !scope && openId && isRulesPage(openId) ? openId : null;
   const bracketId = !scope && openId && isBracketPage(openId) ? openId : null;
   const formatId = !scope && openId && isFormatPage(openId) ? openId : null;
-  const known = rulesId || bracketId || formatId || openId && tree?.pages.some((page) => page.id === openId);
-  const selected = tree?.pages.find((page) => page.id === openId);
+  const guideId = scope || !openId ? null : isGuidePage(openId) ? openId : selected?.builtin === "about" ? START_PAGE : null;
+  const known = guideId || rulesId || bracketId || formatId || openId && tree?.pages.some((page) => page.id === openId);
   useEffect(() => {
     if (tree && openId && !known && !scope) {
       store.flash("This Wiki page is unavailable or you no longer have access.", "err");
@@ -1098,7 +1088,7 @@ export function NotesPane({ scope, view }: { scope: NotesScope; view: string }) 
       {(!phone || !showTree) && (
         <div className="nmain">
           {phone && <div className="btnrow nphonebar"><button type="button" className="btn small" onClick={() => setShowTree(true)}>Pages</button></div>}
-          {rulesId ? <RulesPage id={rulesId} open={open} /> : formatId ? <FormatPage key={formatId} id={formatId} open={open} /> : bracketId ? <BracketPage key={bracketId} id={bracketId} open={open} /> : openId && selected?.builtin === "about" ? <GuidePage key={openId} page={selected} open={open} /> : openId ? <PageView key={openId} id={openId} open={open} onGone={() => setOpenId(null)} /> : (
+          {rulesId ? <RulesPage id={rulesId} open={open} /> : formatId ? <FormatPage key={formatId} id={formatId} open={open} /> : bracketId ? <BracketPage key={bracketId} id={bracketId} open={open} /> : guideId ? <GuidePage key={guideId} id={guideId} open={open} /> : openId ? <PageView key={openId} id={openId} open={open} onGone={() => setOpenId(null)} /> : (
             <div className="empty">
               <Icon name="notes" />
               <b>{scope ? "Loading the notes" : "Open a page from the list, or create one"}</b>

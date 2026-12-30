@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import type { Action } from "../actions";
 import type { FoundCard } from "../card-search";
+import { openGuide } from "../components/GuidePages";
 import { ListOptionRows } from "../components/GroupedList";
 import { InDeckMarks } from "../components/CardMarks";
 import { CardResults, ResultCount, SortPicker } from "../components/CardResults";
@@ -75,6 +76,7 @@ export function CardsView({ actions, onFilters }: { actions: Record<string, Acti
           />
           <kbd>/</kbd>
         </label>
+        {!store.phone && <button type="button" className="btn" title="How to search with filters such as t:dragon" onClick={() => openGuide(store, "search-syntax")}>Syntax help</button>}
         {onFilters && <button type="button" className={anyFilter ? "btn on" : "btn"} onClick={onFilters}>Filters</button>}
         <SortPicker scope="cards" />
         <SearchOptions />
