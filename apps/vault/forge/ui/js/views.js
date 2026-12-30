@@ -449,47 +449,7 @@ document.addEventListener('keydown', e => {
 }, true);
 
 // ---------- 3D ----------
-const V3 = { renderer: null, scene: null, camera: null, controls: null, group: null, fitted: '' };
-const VIEW_CUBE_FACES = [
-  ['front', 'Front', [0, -1, 0]], ['back', 'Back', [0, 1, 0]],
-  ['left', 'Left', [-1, 0, 0]], ['right', 'Right', [1, 0, 0]],
-  ['top', 'Top', [0, 0, 1]], ['bottom', 'Bottom', [0, 0, -1]]
-];
-function addViewCube(host) {
-  const nav = document.createElement('div');
-  nav.className = 'view-cube-nav';
-  nav.setAttribute('role', 'group');
-  nav.setAttribute('aria-label', '3D orientation');
-  nav.innerHTML = `<div class="view-cube-stage"><div class="view-cube">${VIEW_CUBE_FACES.map(
-    ([id, name]) => `<button type="button" data-cube-view="${id}">${name}</button>`
-  ).join('')}</div></div><div class="view-cube-actions">
-    <button type="button" class="btn small" data-cube-view="iso" aria-label="Isometric">Iso</button>
-    <button type="button" class="btn small" data-cube-view="fit" title="Fit and reset view">Fit</button>
-  </div>`;
-  nav.addEventListener('click', event => {
-    const view = event.target.dataset.cubeView;
-    if (view === 'fit') { fit3D(); return; }
-    const direction = view === 'iso' ? [1, -1, 1] : VIEW_CUBE_FACES.find(([id]) => id === view)?.[2];
-    if (!direction) return;
-    const { camera, controls } = V3;
-    const distance = camera.position.distanceTo(controls.target);
-    V3.moved = true;
-    camera.position.copy(new THREE.Vector3(...direction).setLength(distance).add(controls.target));
-    controls.update();
-    paint3D();
-  });
-  host.appendChild(nav);
-  V3.cube = nav.querySelector('.view-cube');
-}
-function updateViewCube() {
-  // The cube uses screen-aligned CSS axes, with its front facing world -Y.
-  const camera = V3.camera;
-  const columns = [[1,0,0], [0,0,-1], [0,-1,0]].flatMap(axis => {
-    const local = new THREE.Vector3(...axis).transformDirection(camera.matrixWorldInverse);
-    return [local.x, -local.y, local.z, 0];
-  });
-  V3.cube.style.transform = `matrix3d(${[...columns, 0, 0, 0, 1].join(',')})`;
-}
+const V3 = { renderer: null, scene: null, camera: null, controls: null, group: null, fitted: '', roll: 0, turning: 0 };
 function init3D() {
   const host = $('#view3d'); if (V3.renderer || !host) return;
   let r;
@@ -502,10 +462,9 @@ function init3D() {
   const d1 = new THREE.DirectionalLight(0xffffff, 0.7); d1.position.set(-60, -80, 160); scene.add(d1);
   const d2 = new THREE.DirectionalLight(0xffffff, 0.3); d2.position.set(90, 60, 80); scene.add(d2);
   const group = new THREE.Group(); scene.add(group);
-  const controls = new THREE.OrbitControls(cam, r.domElement); controls.enableDamping = false; controls.addEventListener('change', () => paint3D());
+  const controls = cameraControls(cam, r.domElement);
   Object.assign(V3, { renderer: r, scene, camera: cam, controls, group });
   addViewCube(host);
-  controls.addEventListener('start', () => { V3.moved = true; });
   // keep the label in view when the pane changes size, unless the view was turned or moved by hand
   new ResizeObserver(() => { size3D(); if (V3.fitted && !V3.moved) fit3D(); else paint3D(); }).observe(host);
   size3D();
@@ -515,7 +474,7 @@ function paint3D() {
   if (!V3.renderer) return;
   const started = GEOMETRY_DIAGNOSTICS ? performance.now() : 0;
   V3.scene.background = new THREE.Color(surfaceDark() ? PREFS.surfaceDark : PREFS.surfaceLight);
-  V3.renderer.render(V3.scene, V3.camera); updateViewCube();
+  V3.renderer.render(V3.scene, viewCamera()); updateViewCube();
   if (GEOMETRY_DIAGNOSTICS) {
     const previous = GEOMETRY_DIAGNOSTICS.lastRenderAt;
     GEOMETRY_DIAGNOSTICS.frameIntervalMs = previous === null ? null : started - previous;
@@ -679,18 +638,8 @@ function draw3D() {
   previewGeometries = geometries;
   tintOpenPart();
   const key = workViewKind();
-  if (V3.fitted !== key) { fit3D(); V3.fitted = key; }
+  if (V3.fitted !== key) { home3D(); V3.fitted = key; }
   paint3D();
-}
-function fit3D() {
-  if (!V3.camera || !VIEW_DOC || !VIEW_MESHES.length) return;
-  const bounds = VIEW_DOC.kind === 'drawers' ? meshBounds(VIEW_MESHES.filter(m => m.role !== 'shelf-preview' || layerVisible('preview-shelf'))) : null;
-  const w = bounds ? bounds.x1-bounds.x0 : num(VIEW_DOC.size.w,76), h = bounds ? bounds.y1-bounds.y0 : num(VIEW_DOC.size.h,100);
-  const r = Math.hypot(w,h,bounds ? bounds.z1-bounds.z0 : 0)/2+2;
-  const vf = V3.camera.fov * Math.PI / 360, hf = Math.atan(Math.tan(vf) * V3.camera.aspect);
-  const d = r / Math.sin(Math.min(vf, hf)) * 1.05, dir = new THREE.Vector3(0.12, -0.58, 0.8).normalize();
-  const center = bounds ? new THREE.Vector3((bounds.x0+bounds.x1)/2,(bounds.y0+bounds.y1)/2,(bounds.z0+bounds.z1)/2) : new THREE.Vector3();
-  V3.moved = false; V3.camera.position.copy(dir.multiplyScalar(d).add(center)); V3.controls.target.copy(center); V3.camera.lookAt(center); V3.controls.update(); paint3D();
 }
 async function focusDrawerLabel(index) {
   if (pendingBuild || building) { flash('Wait for the drawer preview to finish building.'); return; }
@@ -708,8 +657,7 @@ async function focusDrawerLabel(index) {
   const vf=V3.camera.fov*Math.PI/360, hf=Math.atan(Math.tan(vf)*V3.camera.aspect);
   const distance=1.2*Math.max((b.x1-b.x0)/2/Math.tan(hf),(b.z1-b.z0)/2/Math.tan(vf))+Math.max(0,lb.y1-b.y0);
   const center=new THREE.Vector3((b.x0+b.x1)/2,lb.y0,(b.z0+b.z1)/2);
-  V3.moved=true; V3.controls.target.copy(center); V3.camera.position.set(center.x,center.y-distance,center.z);
-  V3.camera.lookAt(center); V3.controls.update(); paint3D();
+  stopTurn(); V3.moved=true; setPose(levelView([0,-1,0]),center,distance);
 }
 // a PNG of the 3D view, for previews in exports
 function snapshotPNG(size = 512) {
@@ -743,7 +691,7 @@ function shelfPreviewControl() {
   return `<details open data-tree-key="preview:shelf"><summary>Shelf</summary>${shelf ? `<div class="part-control"><label><input type="checkbox" data-layer="preview-shelf" ${layerVisible('preview-shelf') ? 'checked' : ''}>Show on shelf</label>${`<label>Opacity <input type="range" min="0" max="100" step="1" data-opacity="preview-shelf" value="${Math.round((LAYER_OPACITY.get('preview-shelf') ?? 0.35)*100)}" aria-label="Shelf opacity"></label>`}</div><div class="note">${esc(shelf.name)}. The shelf is not exported.</div>` : '<div class="note">Choose a shelf under Assembly, Size and layout, to see your drawers on it.</div>'}</details>`;
 }
 function previewViewControls() {
-  return `<details open data-tree-key="preview:view"><summary>View</summary><div class="part-control"><label title="G"><input type="checkbox" id="preview-guides" ${PREFS.guides ? 'checked' : ''}>Layout guides in the 2D layout</label></div><div class="btnrow"><button class="btn small" type="button" data-act="surfaceColors">Background colors...</button></div></details>`;
+  return `<details open data-tree-key="preview:view"><summary>View</summary><div class="part-control"><label title="G"><input type="checkbox" id="preview-guides" ${PREFS.guides ? 'checked' : ''}>Layout guides in the 2D layout</label></div><div class="btnrow"><button class="btn small" type="button" data-act="surfaceColors">Background colors...</button></div></details>` + mouseControls();
 }
 function renderPartToggles() {
   const el = $('#parttoggles'); if (!el) return;
@@ -850,27 +798,31 @@ function setPartColor(key,slot) {
   flash(`${target.label} set to slot ${slot}.`);
 }
 // the right-click menu for a part, from the visibility list or the 3D view; key null for empty space
-function openPartMenu(key,x,y) {
+let MENU_FACE=null;
+function openPartMenu(key,x,y,face=null) {
   closeMenus();
   const dd=$('#dropdown'), name=key&&(partToggleItems().get(key)||{}).name, target=key&&partColorTarget(key);
   const row=(act,label)=>menuRow(label,`data-part-act="${act}"`);
-  dd.innerHTML=(key?`<div class="ddhead">${esc(name||key)}</div>`+row('only','Show only')+row('show','Show all')+row('hideone','Hide'):row('show','Show all'))+
+  dd.innerHTML=(key?`<div class="ddhead">${esc(name||key)}</div>`+row('only','Show only')+row('show','Show all')+row('hideone','Hide')+(face?row('face','Look at this face'):''):row('show','Show all'))+
     (target?`<div class="ddsep"></div><div class="ddhead">${esc(target.label)}</div><div class="swatches">${palette().map((c,i)=>`<button type="button" class="swatch${i+1===target.slot?' on':''}" data-part-slot="${i+1}" title="Slot ${i+1}" style="background:${esc(c.color||c)}"><span>${i+1}</span></button>`).join('')}</div>`:'');
-  dd.dataset.partKey=key||''; dd.classList.remove('hidden');
+  MENU_FACE=face; dd.dataset.partKey=key||''; dd.classList.remove('hidden');
   dd.style.left=Math.max(4,Math.min(x,window.innerWidth-dd.offsetWidth-4))+'px'; dd.style.top=Math.max(4,Math.min(y,window.innerHeight-dd.offsetHeight-4))+'px';
 }
 $('#dropdown').addEventListener('click',e=>{
   const dd=$('#dropdown'), key=dd.dataset.partKey||null, act=e.target.closest('[data-part-act]'), slot=e.target.closest('[data-part-slot]');
-  if(act) { closeMenus(); showLayers(act.dataset.partAct,key); }
+  if(act) { closeMenus(); if(act.dataset.partAct==='face') lookAtFace(MENU_FACE); else showLayers(act.dataset.partAct,key); }
   else if(slot) { closeMenus(); setPartColor(key,Number(slot.dataset.partSlot)); }
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#dropdown').dataset.partKey!==undefined) closeMenus(); });
 // the part under the pointer in the 3D view: the nearest visible, not fully transparent mesh
-function pickPart3D(x,y) {
+function pick3D(x,y) {
   if(!V3.renderer||!V3.camera) return null;
   const r=V3.renderer.domElement.getBoundingClientRect(), ray=new THREE.Raycaster();
-  ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1),V3.camera);
-  const hit=ray.intersectObjects(V3.group.children,false).find(h=>h.object.visible&&h.object.material.opacity>0.001);
+  ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1),viewCamera());
+  return nearestHit(ray);
+}
+const nearestHit=ray=>ray.intersectObjects(V3.group.children,false).find(h=>h.object.visible&&h.object.material.opacity>0.001)||null;
+function pickPart3D(x,y,hit=pick3D(x,y)) {
   if(!hit) return null;
   const mesh=hit.object.userData.previewSource || VIEW_MESHES.find(m=>m.key===hit.object.userData.key);
   return mesh?previewLayerKey(mesh):hit.object.userData.key;
@@ -905,7 +857,11 @@ function paintOpenPart() { tintOpenPart(); paint3D(); }
 $('#view3d').addEventListener('contextmenu',e=>{
   e.preventDefault();
   if(RIGHT_DOWN&&Math.hypot(e.clientX-RIGHT_DOWN[0],e.clientY-RIGHT_DOWN[1])>4) return;
-  openPartMenu(pickPart3D(e.clientX,e.clientY),e.clientX,e.clientY);
+  if(e.target!==V3.renderer?.domElement) return;
+  const hit=pick3D(e.clientX,e.clientY), normal=hit&&hit.face.normal.clone();
+  // the side that faces the viewer
+  if(normal&&normal.dot(vec([0,0,1]).applyQuaternion(V3.camera.quaternion))<0) normal.negate();
+  openPartMenu(pickPart3D(e.clientX,e.clientY,hit),e.clientX,e.clientY,hit&&{point:hit.point,normal});
 });
 document.addEventListener('contextmenu',e=>{
   const row=e.target.closest('#parttoggles .part-control'); if(!row) return;

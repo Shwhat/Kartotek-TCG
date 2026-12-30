@@ -81,6 +81,7 @@ window.addEventListener('message', async function connect(event) {
       }
       return;
     }
+    if (data.mouse) { if (verified) receiveMouse(data.mouse); return; }
     try {
       if (data.action === 'hello') {
         verified = true;
@@ -138,6 +139,7 @@ window.addEventListener('message', async function connect(event) {
         // The asynchronous preview supplies this same default. Capture it
         // before the baseline so the first render cannot dirty a new project.
         if (!PREFS.workView) PREFS.workView = workViewKind();
+        openMouse(message => port.postMessage({mouse:message}));
         previous = snapshot();
         publish();
         timer = setInterval(check,500);

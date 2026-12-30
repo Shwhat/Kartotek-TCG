@@ -17,6 +17,15 @@
 - **Create label in Forge** in the Library's **Storage & labels** now opens Forge with the label text for that card filled in. Press **Add text row** to put it on the label.
 - Adding text now switches Forge to that label or divider. Before, with **Assembly** or **Drawers** showing, the text was added out of sight or not at all.
 
+## 3D mouse and a full orientation cube in Forge
+
+- A 3Dconnexion mouse, such as a SpaceMouse, can move the 3D preview. Open **Preview options** and choose **Connect 3D mouse**.
+- The orientation cube has clickable edges and corners as well as faces, can be dragged to turn the model, and shows the X, Y and Z directions. Triangles turn to the next face, and curved arrows rotate the view.
+- The view glides to its new position instead of jumping.
+- **Home** goes back to the starting view, and you can make any view your Home. **Fit** now keeps the side you are looking at.
+- The cube's menu switches between perspective and orthographic views and sets the cube's size.
+- Right-click a flat side of the model and choose **Look at this face** to see it straight on.
+
 ## Easier searching, panels and Wiki pages
 
 ### Filters and search syntax fill each other in
