@@ -4,7 +4,7 @@ An open Forge project has the Sets panel on the left, the work area in the middl
 
 ## Forge commands
 
-The row at the top of the Forge tab holds the project name, the work area to preview (**Assembly**, **Drawers**, **Labels** or **Dividers**), these lists, and **Save**. The arrow beside Save chooses between the server and your computer:
+The row at the top of the Forge tab holds the project name, the work area to preview (**Assembly**, **Drawers**, **Labels**, **Dividers** or **Wood cabinet**), these lists, and **Save**. The arrow beside Save chooses between the server and your computer:
 
 | Button | Items |
 |---|---|
@@ -24,7 +24,7 @@ The Sets panel has two views, chosen at its top: **Sets** and **Lands and waterm
 
 ## Work area
 
-The tabs in the Properties panel choose the design to edit. The row above the preview shows the previewed design and, for a label or divider, its set and layout. The **Assembly**, **Drawers**, **Labels** and **Dividers** buttons beside the project name choose what to preview without changing the design being edited. Drawers shows the drawer bodies, housing and preview cards without labels or dividers. The view switch chooses **2D layout**, **3D preview** or **Both**, **Front** and **Back** (divider preview only) choose which face the 2D layout shows, and **Fit** brings the preview back into view. Editing items in the 2D layout and exporting a label or divider PNG require the preview and active design to match.
+The tabs in the Properties panel choose the design to edit. The row above the preview shows the previewed design and, for a label or divider, its set and layout. The **Assembly**, **Drawers**, **Labels**, **Dividers** and **Wood cabinet** buttons beside the project name choose what to preview without changing the design being edited. Drawers shows the drawer bodies, housing and preview cards without labels or dividers. The view switch chooses **2D layout**, **3D preview** or **Both**, **Front** and **Back** (divider preview only) choose which face the 2D layout shows, and **Fit** brings the preview back into view. Editing items in the 2D layout and exporting a label or divider PNG require the preview and active design to match.
 
 | View | Shows |
 |---|---|
@@ -33,7 +33,7 @@ The tabs in the Properties panel choose the design to edit. The row above the pr
 
 ## Properties panel
 
-The tabs at the top choose what to change: **Housing**, **Drawers**, **Labels**, **Dividers** or **Drawings**. The preview follows, so it shows what you are changing.
+The tabs at the top choose what to change: **Housing**, **Drawers**, **Labels**, **Dividers**, **Wood cabinet** or **Drawings**. The preview follows, so it shows what you are changing.
 
 Each tab lists its sections, with the current values under each name. Click a section to open it, and use the link above its name to go back to the list. In the drawer system preview, the parts that the open section changes are tinted blue. The tint is not part of exported pictures.
 
@@ -43,6 +43,7 @@ Each tab lists its sections, with the current values under each name. Click a se
 | Drawers | Card fit, Front, Handle, Label holder, Walls and corners, Cut-out pattern, Divider slots, Rear magnets |
 | Labels | The project's labels, then Name and size, Contents and layout, Symbol, Text, Depth, Colors |
 | Dividers | The project's dividers, then Shape and size, Cut-out pattern, Contents and layout, Symbol, Text, Depth (front), Back face, Colors |
+| Wood cabinet | Size and layout, Wood and machine, Drawer fit, Drawer fronts, Plans and cut files, described in [Wood cabinet](/about/forge-dividers-and-drawers#wood-cabinet) |
 | Drawings | Page setup, contents, dimensions and drawing exports, described in [Engineering drawings](/about/forge-drawings) |
 
 There are two quicker ways to a setting:

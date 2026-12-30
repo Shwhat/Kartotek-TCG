@@ -1,5 +1,13 @@
 # Release notes
 
+## Wooden card file cabinet
+
+- Forge can turn your drawers into a card file cabinet made of wood. Choose **Wood cabinet** beside the project name or in Properties.
+- Choose how many drawers you want across and high, or fill a KALLAX cube. A cabinet that is larger than your machine is divided into units that stack and bolt together.
+- **Export plans and cut files** gives a PDF plan with every piece measured and the building steps, and DXF and SVG files for a laser cutter or a CNC router.
+- Drawer fronts have a printed label holder with a pull, holes for a pull you buy, or nothing.
+- **Export test piece** gives a small piece to cut first, to find the joint gap that suits your wood.
+
 ## Easier searching, panels and Wiki pages
 
 ### Filters and search syntax fill each other in

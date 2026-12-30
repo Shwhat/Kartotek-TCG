@@ -7,7 +7,7 @@ const MENUS = {
   export: () => [
     ['Export...', 'exportDlg', 'Ctrl+E'], ['Batch export...', 'batchDlg', 'Ctrl+Shift+E'], '-',
     ['Save to this computer...', 'saveProject'], ['Export current settings', 'exportSettings'], ['Export all settings', 'exportAllSettings']],
-  work: () => [['Assembly', 'workAssembly', 'assembly'], ['Drawers', 'workDrawers', 'drawers'], ['Labels', 'workLabels', 'label'], ['Dividers', 'workDividers', 'divider']]
+  work: () => [['Assembly', 'workAssembly', 'assembly'], ['Drawers', 'workDrawers', 'drawers'], ['Labels', 'workLabels', 'label'], ['Dividers', 'workDividers', 'divider'], ['Wood cabinet', 'workWood', 'wood']]
     .map(([name, act, kind]) => [name, act, '', kind === workViewKind()]),
   options: () => [
     ['Save design', 'save', 'Ctrl+S'], ['Save design as...', 'saveAs', 'Ctrl+Shift+S'], ['Rename label...', 'renameLabel'], ['Delete saved label...', 'deleteLabel'], '-',
@@ -64,7 +64,8 @@ const ACTIONS = {
   fontsDlg: () => fontsDlg(),
   showSets: () => { PREFS.setsView = 'sets'; savePrefs(); showPanel('sets'); renderSets(true); },
   showWatermarks: () => { PREFS.setsView = 'wm'; savePrefs(); showPanel('sets'); renderSets(true); },
-  workAssembly: () => setWorkView('assembly'), workDrawers: () => setWorkView('drawers'), workLabels: () => setWorkView('label'), workDividers: () => setWorkView('divider'),
+  workAssembly: () => setWorkView('assembly'), workDrawers: () => setWorkView('drawers'), workLabels: () => setWorkView('label'), workDividers: () => setWorkView('divider'), workWood: () => setWorkView('wood'),
+  exportWood: () => exportWood().catch(e=>{console.error(e);flash('Export failed: '+e.message);}), exportWoodTest: () => exportWoodTest().catch(e=>{console.error(e);flash('Export failed: '+e.message);}),
   viewDrawings: () => setView('drawings'),
   view2d: () => setView('2d'), view3d: () => setView('3d'), viewBoth: () => setView('both'),
   fitView: () => { if (PREFS.view === 'drawings') fitDrawingSheet(); else { fit3D(); draw2D(); } flash('Fit to view'); },
@@ -77,7 +78,7 @@ const ACTIONS = {
 };
 function runAction(name) {
   closeMenus();
-  if (L.kind === 'drawers' && !/^(work\w+|newProject|saveProjectProfile|manageProjectProfiles|exportSettings|exportAllSettings|newDrawers|exportDlg|exportDrawers|newLabel|newDivider|openDlg|openProjectFile|save|saveAs|saveProject|renameLabel|deleteLabel|undo|redo|view2d|view3d|viewBoth|viewDrawings|side2dFront|side2dBack|fitView|fitProjectLabel|fitProjectDivider|toggleGuides|surfaceColors|shortcuts|showWarnings)/.test(name)) {
+  if (L.kind === 'drawers' && !/^(work\w+|exportWood|newProject|saveProjectProfile|manageProjectProfiles|exportSettings|exportAllSettings|newDrawers|exportDlg|exportDrawers|newLabel|newDivider|openDlg|openProjectFile|save|saveAs|saveProject|renameLabel|deleteLabel|undo|redo|view2d|view3d|viewBoth|viewDrawings|side2dFront|side2dBack|fitView|fitProjectLabel|fitProjectDivider|toggleGuides|surfaceColors|shortcuts|showWarnings)/.test(name)) {
     flash('Open a label or divider to use this command. Drawer export uses Export drawer 3MF.'); return;
   }
   ACTIONS[name]();

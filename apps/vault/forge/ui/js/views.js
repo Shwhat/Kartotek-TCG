@@ -1,9 +1,10 @@
 // ---------- views: the 2D layout (top view) and the 3D preview ----------
 let MODEL = null, MESHES = [], BUILD_ERR = '';
 let VIEW_MODEL = null, VIEW_MESHES = [], VIEW_DOC = null, VIEW_ERR = '';
-const workViewKind = () => ['assembly','drawers','label','divider'].includes(PREFS.workView) ? PREFS.workView : (L.kind==='drawers'?'assembly':L.kind);
+const WORK_VIEWS = ['assembly','drawers','label','divider','wood'], DRAWER_VIEWS = ['assembly','drawers','wood'];
+const workViewKind = () => WORK_VIEWS.includes(PREFS.workView) ? PREFS.workView : (L.kind==='drawers'?'assembly':L.kind);
 function setWorkView(kind) {
-  if(!['assembly','drawers','label','divider'].includes(kind)) throw new Error('Unsupported work-area view.');
+  if(!WORK_VIEWS.includes(kind)) throw new Error('Unsupported work-area view.');
   PREFS.workView=kind; savePrefs(); V3.fitted=''; scheduleBuild(); applyWorkView();
 }
 function applyWorkView() {
@@ -259,7 +260,7 @@ async function buildPreviewDrawer(doc, seq, signal) {
   const divider = doc.drawers.slotCount ? clone(projectDesign('divider')) : null;
   const geometryDoc = clone(doc);
   for (const field of ['drawerSlot', 'housingSlot', 'handleSlot', 'cardImage', 'sleeveColor',
-    'cardOpacity', 'sleeveOpacity', 'toploaderOpacity', 'showMagnets']) delete geometryDoc.drawers[field];
+    'cardOpacity', 'sleeveOpacity', 'toploaderOpacity', 'showMagnets', 'wood']) delete geometryDoc.drawers[field];
   if (!geometryDoc.drawers.magnetCount)
     for (const field of DRAWER_MAGNET_FIELDS) delete geometryDoc.drawers[field];
   const geometryLabels = clone(labels), geometryDivider = divider && clone(divider);
@@ -308,16 +309,16 @@ async function runBuild() {
     const model = built.model;
     MODEL = model; MESHES = doc.kind === 'drawers' ? drawerPreviewMeshes(model,doc.drawers,PROJECT.preview) : built.meshes; BUILD_ERR = '';
     if(!PREFS.workView) PREFS.workView=doc.kind==='drawers'?'assembly':doc.kind;
-    const viewKind=workViewKind(), targetKind=['assembly','drawers'].includes(viewKind)?'drawers':viewKind;
+    const viewKind=workViewKind(), targetKind=DRAWER_VIEWS.includes(viewKind)?'drawers':viewKind;
     VIEW_DOC=targetKind===doc.kind?doc:clone(projectDesign(targetKind));
     try {
-      const viewed=targetKind===doc.kind?{model,meshes:MESHES}:targetKind==='drawers'
+      const wood=viewKind==='wood', viewed=wood?{model:await buildWoodCabinet(VIEW_DOC)}:targetKind===doc.kind?{model,meshes:MESHES}:targetKind==='drawers'
         ? {model:await buildPreviewDrawer(VIEW_DOC,seq,controller.signal)}
         : await buildPreviewLabel(VIEW_DOC,seq,controller.signal);
       if(controller.signal.aborted || seq!==BUILD_SEQ) return;
       VIEW_MODEL=viewed.model;
-      VIEW_MESHES=targetKind===doc.kind?MESHES:targetKind==='drawers'?drawerPreviewMeshes(VIEW_MODEL,VIEW_DOC.drawers,PROJECT.preview):viewed.meshes;
-      if(targetKind==='drawers') VIEW_MESHES=shownDrawerMeshes(VIEW_MESHES,VIEW_MODEL,VIEW_DOC.drawers);
+      VIEW_MESHES=wood?VIEW_MODEL.meshes:targetKind===doc.kind?MESHES:targetKind==='drawers'?drawerPreviewMeshes(VIEW_MODEL,VIEW_DOC.drawers,PROJECT.preview):viewed.meshes;
+      if(targetKind==='drawers' && !wood) VIEW_MESHES=shownDrawerMeshes(VIEW_MESHES,VIEW_MODEL,VIEW_DOC.drawers);
       VIEW_ERR='';
     } catch(e) { if(controller.signal.aborted || seq!==BUILD_SEQ) return; console.error(e); VIEW_MODEL=null; VIEW_MESHES=[]; VIEW_ERR='The selected view could not be built: '+e.message; flash(VIEW_ERR); }
   } catch (e) {
@@ -370,12 +371,12 @@ function itemTransform(gi, over) {
 function draw2D() {
   const svg = $('#view2d'); if (!svg) return;
   if (!VIEW_MODEL) { svg.innerHTML = ''; return; }
-  if (VIEW_MODEL.kind === 'drawers') {
+  if (['drawers','wood'].includes(VIEW_MODEL.kind)) {
     const b = meshBounds(VIEW_MESHES.filter(m => m.role !== 'shelf-preview' || layerVisible('preview-shelf'))), pad = 15;
     svg.setAttribute('viewBox',`${b.x0-pad} ${-b.z1-pad} ${b.x1-b.x0+pad*2} ${b.z1-b.z0+pad*2}`);
     svg.innerHTML = VIEW_MESHES.filter(m => layerVisible(previewLayerKey(m))).map(m => {
       const b = meshBounds([m]);
-      return `<rect x="${b.x0}" y="${-b.z1}" width="${b.x1-b.x0}" height="${Math.max(.5,b.z1-b.z0)}" fill="${slotColor(m.slot)}" fill-opacity=".3" stroke="${slotColor(m.slot)}" stroke-width=".5" opacity="${drawerGroupOpacity(m)}"><title>${esc(m.name)}</title></rect>`;
+      return `<rect x="${b.x0}" y="${-b.z1}" width="${b.x1-b.x0}" height="${Math.max(.5,b.z1-b.z0)}" fill="${m.color||slotColor(m.slot)}" fill-opacity=".3" stroke="${m.color||slotColor(m.slot)}" stroke-width=".5" opacity="${drawerGroupOpacity(m)}"><title>${esc(m.name)}</title></rect>`;
     }).join('');
     $('#sidetabs').classList.add('hidden'); return;
   }
@@ -645,7 +646,7 @@ function draw3D() {
     }
     const cardColor = m.cardSurface === 'card' ? (texture?'#ffffff':'#bd9b67')
       : m.cardSurface === 'sleeve' ? VIEW_DOC.drawers.sleeveColor : m.cardSurface === 'sleeve-film' ? '#ffffff' : '#cbddeb';
-    const options = { color: new THREE.Color(m.role==='magnet-preview'?'#b9c9d4':m.role==='cavity-preview'?'#ff3030':m.role==='shelf-preview'?'#d9d2c4':m.role==='card-preview'?cardColor:slotColor(m.slot)), map:texture, roughness: 0.62, metalness: m.role==='magnet-preview' ? 0.65 : 0.05, flatShading:indexedPreview, transparent:opacity<1, opacity, depthWrite:opacity>=1, polygonOffset:m.role==='handle', polygonOffsetFactor:-1, polygonOffsetUnits:-1 };
+    const options = { color: new THREE.Color(m.role==='magnet-preview'?'#b9c9d4':m.role==='cavity-preview'?'#ff3030':m.role==='shelf-preview'?'#d9d2c4':m.role==='card-preview'?cardColor:m.color||slotColor(m.slot)), map:texture, roughness: 0.62, metalness: m.role==='magnet-preview' ? 0.65 : 0.05, flatShading:indexedPreview, transparent:opacity<1, opacity, depthWrite:opacity>=1, polygonOffset:m.role==='handle', polygonOffsetFactor:-1, polygonOffsetUnits:-1 };
     const candidates = previous.get(m);
     const mesh = candidates?.shift();
     if (mesh) {
@@ -688,7 +689,7 @@ function fit3D() {
   const w = bounds ? bounds.x1-bounds.x0 : num(VIEW_DOC.size.w,76), h = bounds ? bounds.y1-bounds.y0 : num(VIEW_DOC.size.h,100);
   const r = Math.hypot(w,h,bounds ? bounds.z1-bounds.z0 : 0)/2+2;
   const vf = V3.camera.fov * Math.PI / 360, hf = Math.atan(Math.tan(vf) * V3.camera.aspect);
-  const d = r / Math.sin(Math.min(vf, hf)) * 1.05, dir = new THREE.Vector3(0.12, -0.58, 0.8).normalize();
+  const d = r / Math.sin(Math.min(vf, hf)) * 1.05, dir = (VIEW_MODEL?.kind === 'wood' ? new THREE.Vector3(0.5, -1, 0.45) : new THREE.Vector3(0.12, -0.58, 0.8)).normalize();
   const center = bounds ? new THREE.Vector3((bounds.x0+bounds.x1)/2,(bounds.y0+bounds.y1)/2,(bounds.z0+bounds.z1)/2) : new THREE.Vector3();
   V3.moved = false; V3.camera.position.copy(dir.multiplyScalar(d).add(center)); V3.controls.target.copy(center); V3.camera.lookAt(center); V3.controls.update(); paint3D();
 }
@@ -727,7 +728,7 @@ function partToggleItems() {
   for(const p of VIEW_MODEL.parts) if(visibleKeys.has(p.key) && !items.has(p.key)) items.set(p.key, {
     name: p.role === 'holder' ? `Label Holder ${p.name.split(' ').at(-1)}`
       : p.role === 'handle' ? `Pull handle ${p.name.split(' ').at(-1)}` : p.name,
-    color: slotColor(p.slot)
+    color: p.color || slotColor(p.slot)
   });
   if(VIEW_MODEL.kind==='drawers' && VIEW_DOC.kind==='drawers') {
     if(VIEW_DOC.drawers.magnetCount) { items.set('preview-magnets',{name:'Preview magnets',color:'#b9c9d4'});items.set('preview-cavities',{name:'Magnet cavities',color:'#ff3030'}); }
@@ -787,7 +788,7 @@ function renderPartToggles() {
     return `<div class="part-group"><div class="part-control"><label><input type="checkbox" data-layer="${esc(key)}" ${layerVisible(key) ? 'checked' : ''}>${esc(row.name)}</label>${opacityControl(key, row.name)}</div><details data-pos="parts:${esc(key)}"><summary>${esc(row.name)} parts</summary>${row.children.join('')}</details></div>`;
   };
   const list = rows.map(renderRow).join('');
-  el.innerHTML = previewViewControls() + (!VIEW_MODEL ? '' : shelfPreviewControl() + previewPositionControls() + cardPreviewFields() + '<details open data-tree-key="preview:visibility"><summary>Model visibility</summary><div class="btnrow"><button class="btn small" type="button" data-layers="show">Show all</button><button class="btn small" type="button" data-layers="hide">Hide all</button></div>' + list + '</details>');
+  el.innerHTML = previewViewControls() + (!VIEW_MODEL ? '' : shelfPreviewControl() + (VIEW_MODEL.kind === 'wood' ? woodPreviewControls() : previewPositionControls() + cardPreviewFields()) + '<details open data-tree-key="preview:visibility"><summary>Model visibility</summary><div class="btnrow"><button class="btn small" type="button" data-layers="show">Show all</button><button class="btn small" type="button" data-layers="hide">Hide all</button></div>' + list + '</details>');
   syncPropertyTree($('#preview-options'));
   if(focus) [...el.querySelectorAll('[data-p], [id]')].find(x=>(x.dataset.p||x.id)===focus)?.focus();
 }
@@ -812,7 +813,7 @@ const PREVIEW_LAYERS=['preview-shelf','preview-magnets','preview-cavities','prev
 // the setting behind a part's color: where it lives and what the menu calls it, or null for preview-only parts
 function partColorTarget(key) {
   if(!VIEW_MODEL || !VIEW_DOC || PREVIEW_LAYERS.includes(key)) return null;
-  const part=VIEW_MODEL.parts.find(p=>p.key===key); if(!part) return null;
+  const part=VIEW_MODEL.parts.find(p=>p.key===key); if(!part || part.role==='wood') return null;
   const kind=VIEW_DOC.kind;
   if(kind!=='drawers') return labelPartColorTarget(kind,null,key.replace(/_b$/,''),part.slot);
   if(part.role==='housing') return {kind:'drawers',label:'Housing color',slot:part.slot,apply:(d,s)=>{d.drawers.housingSlot=s;}};
@@ -890,7 +891,7 @@ document.addEventListener('pointercancel',()=>{ LEFT_DOWN=null; },true);
 // the parts of the drawer system that the open section changes are tinted, on screen only
 function partInSection(mesh) {
   const tab=propertyTab(), section=PROPERTY.open[tab], key=mesh.key, role=mesh.role;
-  if(!section || VIEW_DOC?.kind!=='drawers') return false;
+  if(!section || VIEW_DOC?.kind!=='drawers' || role==='wood') return false;
   if(tab==='assembly') return section!=='printer' && (role==='housing' || (section==='stops' && role==='stop-peg'));
   if(tab==='divider') return key.startsWith('divider-');
   if(tab==='label') { const m=key.match(/^label-(\d+)-/), used=m&&VIEW_DOC.drawers.labels[Number(m[1])-1]; return !!used && used.labelId===PROJECT.tabs.label?.pid; }

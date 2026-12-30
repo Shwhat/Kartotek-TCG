@@ -40,7 +40,7 @@ function drawerDefaults(source = null) {
   const firstLabel = typeof PROJECT !== 'undefined' && PROJECT ? { labelId: activeDesignId('label') } : source && source.kind !== 'drawers' ? { label: clone(source), labelId: '', labelName: 'Current open label' } : null;
   const doc = {
     kind: 'drawers', schema: DRAWER_SCHEMA, name: 'Card drawer system',
-    drawers: {
+    drawers: { wood: woodDefaults(),
       preset: 'toploader', width: 76.7, depth: 220, height: 75,
       objectWidth: 76, objectHeight: 100, objectClearance: 0.35, aboveCardClearance: 5, clearanceSizing: true, orientation: 'vertical', autoWallHeight: true, wallHeightRatio: 0.65, objectSizing: true,
       columns: 2, rows: 1, housing: 'single',
@@ -309,6 +309,7 @@ function normalizeDrawerSystem(doc) {
   if(version>DRAWER_SCHEMA)throw new Error('This drawer design was made by a newer version of Kartotek. Update Kartotek to open it.');
   const out = Object.assign({}, d, doc, { kind: 'drawers', schema: DRAWER_SCHEMA });
   out.drawers = Object.assign({}, d.drawers, doc.drawers || {});
+  out.drawers.wood = normalizeWood(doc.drawers?.wood);
   out.drawers.connectors = false;
   if (out.drawers.preset === 'catalog') out.drawers.preset = 'custom';
   for (const key of ['cardWidth','cardHeight','cardThickness']) delete out.drawers[key];
