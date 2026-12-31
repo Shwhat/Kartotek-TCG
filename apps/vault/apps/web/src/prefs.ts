@@ -118,6 +118,7 @@ export type Prefs = {
   scanCamera: "environment" | "user";
   /** Scanner: take the likeliest printing without asking. */
   scanQuick: boolean;
+  scanEngine: "hybrid" | "visual" | "legacy";
   /** Scanner: play a sound when a card is added. */
   scanSounds: boolean;
   /** Scanner: only cards from these sets are added; others give a "Not in set" warning. */
@@ -165,7 +166,7 @@ export function defaultPrefs(): Prefs {
     searchSort: { cards: "best", deckAdd: "best", tradeGive: "best", tradeGet: "best" },
     collectionSwitchSort: "recent", deckSwitchSort: "recent", collectionPanelView: "list", deckPanelView: "list", deckListView: "list", deckListSort: "name", collectionHome: "grid", deckHome: "grid", recent: {}, deckView: "list", deckGroup: "type", deckSort: "name",
     listGroups: { collection: "none", search: "none", print: "none" }, listFolds: [],
-    scanVibrate: true, scanFoil: false, scanCamera: "environment", scanQuick: false, scanSounds: true, scanSets: [], scanIgnorePromos: false,
+    scanVibrate: true, scanFoil: false, scanCamera: "environment", scanEngine: "hybrid", scanQuick: false, scanSounds: true, scanSets: [], scanIgnorePromos: false,
     scanProxy: false, scanCondition: "NM", scanLanguage: "en", scanShowTotal: false, scanShowOwned: false, pricesOnPictures: true, printSort: "added", printLayout: "list", printSize: "m",
     proxySheet: DEFAULT_SHEET, proxyTab: "print", labelCards: DEFAULT_LABELS, cardLayout: defaultCardLayout(), chooserLayout: "grid", chooserSize: "m", tieLayout: "list", tieSize: "m", appVersion: APP_VERSION,
   };
@@ -242,6 +243,7 @@ export function mergePrefs(saved: unknown): Prefs {
     scanFoil: value.scanFoil === true,
     scanCamera: value.scanCamera === "user" ? "user" : "environment",
     scanQuick: value.scanQuick === true,
+    scanEngine: value.scanEngine === "legacy" || value.scanEngine === "visual" ? value.scanEngine : "hybrid",
     scanSounds: value.scanSounds !== false,
     scanSets: Array.isArray(value.scanSets) ? value.scanSets.filter((code): code is string => typeof code === "string" && /^[a-z0-9]{2,8}$/.test(code)).slice(0, 50) : [],
     scanIgnorePromos: value.scanIgnorePromos === true,

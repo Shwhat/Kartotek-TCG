@@ -1,5 +1,9 @@
 # Release notes
 
+## Choose how to recognize cards
+
+- In Settings → Advanced, choose Hybrid, Visual only or Legacy. Hybrid checks the artwork and the whole card alongside the text. When pictures are too similar, choose the printing yourself.
+
 ## Build a scanner test deck from your collection
 
 - Open Settings → Advanced to choose cards from your own collections. See where to find each printing and why it was picked.
