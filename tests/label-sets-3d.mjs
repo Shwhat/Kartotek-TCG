@@ -207,7 +207,8 @@ try {
   const zip = await zipText((await file()).bytes);
   assert.equal(zip.size,5);
   assert.equal([...zip.keys()].filter(name => name.startsWith('2x ')).length,1);
-  await page.waitForLoadState('networkidle');
+  const kept = () => page.evaluate(async () => (await (await fetch('/api/label-sheet')).json()).reduce((sum,line) => sum + line.count,0));
+  for (let turn = 0; turn < 40 && await kept() !== 6; turn++) await page.waitForTimeout(250);
   await page.reload();
   await tab(/^Print sheet/);
   await sheet.getByText('6 to print',{exact:true}).waitFor();
