@@ -146,6 +146,12 @@ def write_set(target, job, styles):
 
 
 def render(job, styles, check=False):
+    # MSE remembers paths to its most recent project and export. Each job uses a
+    # temporary project, so never reuse its per-user settings on the next edit.
+    users = Path.home() / "wine/drive_c/users"
+    for settings in users.glob("*/AppData/*/*/mse.config"):
+        settings.unlink()
+
     with TemporaryDirectory() as folder:
         root = Path(folder)
         write_set(root / "card.mse-set", job, styles)
