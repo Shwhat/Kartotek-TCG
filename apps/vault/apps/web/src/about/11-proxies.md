@@ -134,17 +134,18 @@ This browser stores up to 24 fonts for your account. Backups and other devices r
 
 **Open catalog...** reads a Kartotek-Data `mse-index.json` file up to 4 MB. Search by style name, group, package or font filename. Expand a style for its size, version and dependencies. **Include deprecated styles** shows older entries. **Show more** reveals another 20 matches. The layout button applies a similar Kartotek style and, where available, a card kind. The catalog contains descriptions only. It cannot install fonts, run MSE scripts or reproduce the original frames. **Forget catalog** removes the list from this browser.
 
-### Rendering with Magic Set Editor
+### Shared Magic templates
 
-When the optional renderer is installed, **MSE template** lists the Magic styles on your server. Search by name or package. No catalog file is required. If the renderer is still starting, use **Refresh**.
+On an AMD64 server, an administrator can choose **Add Magic templates** on an editable card. This downloads Full Magic Pack once for the whole server, including its fonts, graphics, scripts and exporter. Use resources you have permission to use. Allow several GB of disk space. You can leave Card maker during the download.
 
-1. Select a template on the face you want to design. **Template options** lists choices and switches supplied by the style. **Reset template options** restores its defaults. For a two-part layout, choose **Split card** and enter both parts. For separate front and back pictures, use **Double-faced card** with a single-face template on each side.
-2. Add your text and art. Choose **Render with MSE**. This renders all faces with an MSE template. The template controls fonts, frame details and art placement.
-3. Review the preview. Choose **Export PNG** to keep the current face at its original size, or save the card for search and printing. After any change, render again before saving.
+1. Open **MSE template** to browse the 370 shared previews. Search by name, group or package. Choose a template on the face you want to design. No catalog file is needed.
+2. Enter the text and choose artwork. **Template options** lists the choices supplied by the style. **Reset template options** restores its defaults. The template sets the fonts, frame and placement. The preview updates automatically after you pause.
+3. For two parts on one sheet, choose **Split card** and enter both parts. For separate front and back pictures, use **Double-faced card** and choose a template on each side.
+4. Review the updated preview. Choose **Export PNG** to keep the current face at its original size, or save the card for search and printing. The saved picture opens immediately the next time you view it.
 
-Use **Kartotek layout** to return to the built-in designs. Saved pictures stay available when the renderer is offline. Changing a set symbol leaves MSE pictures alone. For a card imported as a fixed picture, use **Duplicate** to start a new editable design.
+Use **Kartotek layout** to return to the built-in designs. Changing a set symbol leaves saved Magic Set Editor pictures alone. Use **Duplicate** on an imported picture to start a new editable design.
 
-Some templates use special fields that Card maker does not offer. Check the output before printing. A combined layout can put multiple parts on one sheet. If a render fails, check that the selected package, fonts and dependencies are installed and that the resulting PNG fits the 6 MB limit per face. Only one rendering request per account can run at a time.
+Check combined layouts and printed sizes. Some templates use special fields that Card maker does not offer. If a preview fails, check your artwork and template, then choose **Retry**. A saved picture can be up to 6 MB per face.
 
 ### Card fields
 

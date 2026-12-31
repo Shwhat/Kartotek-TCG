@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'deploy/mse/**'
+      - 'tests/mse-shared.mjs'
       - 'deploy/local/Dockerfile*'
       - 'apps/vault/apps/server/src/mse-render*'
       - '.github/workflows/mse-render.yml'
@@ -17,9 +18,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build the standard Kartotek runtime
+      - name: Build the standard Kartotek application
         run: |
-          docker build -f deploy/local/Dockerfile --target runtime -t kartotek-runtime .
+          docker build -f deploy/local/Dockerfile -t kartotek-runtime .
           docker run --rm --network none -w /opt/kartotek/mse kartotek-runtime python3 -m unittest test_render
       - name: Sync once, reuse offline and check library isolation
         run: |
@@ -32,7 +33,7 @@ jobs:
             -i -v kt-test:/data -w /opt/kartotek/mse "$@"
           SH
           chmod +x "$RUNNER_TEMP/kartotek"
-          "$RUNNER_TEMP/kartotek" kartotek-runtime python3 install.py
+          "$RUNNER_TEMP/kartotek" -w /src/apps/vault kartotek-runtime node --input-type=module < tests/mse-shared.mjs
           "$RUNNER_TEMP/kartotek" --network none kartotek-runtime python3 install.py
           "$RUNNER_TEMP/kartotek" kartotek-runtime sh -ec 'touch /data/private && python3 export.py --test-isolation'
           "$RUNNER_TEMP/kartotek" kartotek-runtime python3 - <<'PY'
@@ -57,6 +58,18 @@ jobs:
           PY
       - name: Render a synthetic card in every shared template
         run: |
-          "$RUNNER_TEMP/kartotek" --network none kartotek-runtime python3 -u export.py --check
+          set -euo pipefail
+          # Three isolated Wine prefixes share the same verified read-only pack.
+          pids=()
+          for i in 0 1 2; do
+            docker run --rm --init --user node --read-only --network none --tmpfs /tmp:mode=1777,size=256m \
+              --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g \
+              -v kt-test:/data:ro --tmpfs /data/mse/work:uid=1000,gid=1000,mode=0700,size=2g \
+              -w /opt/kartotek/mse kartotek-runtime python3 -u export.py --check --shard "$i" 3 &
+            pids+=("$!")
+          done
+          status=0
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          exit "$status"
       - if: always()
         run: docker volume rm kt-test || true

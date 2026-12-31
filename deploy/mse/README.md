@@ -1,32 +1,21 @@
-# Rendering with Magic Set Editor
+# Shared Magic templates in Card maker
 
-Use this optional Docker service when you want Card maker to use an installed Magic Set Editor template. The service calls the pack’s own Windows image exporter under Wine on a Linux AMD64 host. The web app, including a phone browser, uses the same server. The usual Kartotek install continues to work on its own.
+Use the standard Kartotek image and existing library volume. On a Linux AMD64 server, an administrator opens **Proxies → Card maker**, starts an editable card and chooses **Add Magic templates** once. Kartotek retrieves the [Full Magic Pack](https://github.com/MagicSetEditorPacks/Full-Magic-Pack/tree/3bea27c52485bc697ba0d8441e83f4ab98f10bab) directly from GitHub. Allow several GB of disk space. Only add it if you have permission to use its fonts, software and graphics.
 
-## Installation
+The download continues if you leave Card maker. Kartotek checks the revision and prepares all 370 thumbnails and template choices before making them available together. If the download fails or is interrupted, check the server's connection and free disk space and choose **Add Magic templates** again.
 
-1. Use a checkout of Kartotek-TCG that includes `compose.mse.yaml`. Keep your existing Compose project name and library volume. Back up the library before changing the installation.
-2. Extract your trusted [Full Magic Pack](https://github.com/MagicSetEditorPacks/Full-Magic-Pack) outside the checkout. The directory must contain the 64-bit `mse.exe`, `data/magic.mse-game`, the template directories under `data`, and the appropriate fonts in `Magic - Fonts`. Only install resources you have rights to use. The pack includes executable software and scripts. The operator controls this directory. Never mount a user upload directory here.
-3. In the checkout’s `.env` file, set `MSE_PACK_PATH=/absolute/path/to/Full-Magic-Pack` to the extracted folder. The renderer runs as UID 1000 and needs read access to the files.
-4. From the repository root, build and start the local version.
+## Make a card
 
-```sh
-docker compose -f compose.local.yaml -f compose.mse.yaml up -d --build
-docker compose -f compose.local.yaml -f compose.mse.yaml logs mse
-```
+1. Open **MSE template**. Search by name, group or package. Pick a thumbnail. Each signed-in account sees the same list.
+2. Add text and artwork. **Template options** offers the choices the style declares. Use **Split card** for two parts on one layout or **Double-faced card** for separate front and back pictures.
+3. The preview updates automatically after a pause in editing. Choose **Save** or **Export PNG** once it has updated. **Kartotek layout** switches back to the built-in designs.
 
-If your installed Kartotek image already contains this feature, use `compose.yaml` in place of `compose.local.yaml`. Keep both files on subsequent updates. Allow time for the first Wine startup and font scan. To replace the pack, stop the renderer, replace the trusted files and recreate the service. Keep the exact pack version if you want to reproduce previous renders.
+The template sets the fonts, frame, picture placement and output dimensions. Kartotek’s local fonts and zoom controls apply to its own layouts. Check combined or oversized layouts before printing. Some specialized fields are unavailable. The 6 MB saved picture limit applies per face.
 
-## Card maker
+## Server behavior
 
-1. Open **Proxies → Card maker**. Create a card in a custom set or duplicate an imported picture.
-2. Search **MSE template** for a package name. Choose any available **Template options** or leave them at their defaults. Enter the card details, upload artwork and choose **Render with MSE**. Pick **Split card** for two parts on one layout. For separate front and back pictures, choose an individual template on each face.
-3. Check the result. Choose **Export PNG** for a picture or **Save** to store the design, artwork and rendered faces. Render again after any edit. To switch back, choose **Kartotek layout**.
-
-The installed style controls fonts, masks, picture placement and output dimensions. Kartotek’s local font choices and zoom apply to its built-in layouts. A catalog file is optional. The list of renderable templates comes directly from the mounted installation. Existing pictures are still available without the renderer. Re-rendering them needs the original template and its dependencies.
-
-## Operation and limits
-
-- The separate service has no network, no access to the library and no published port. The pack is mounted read-only. A dedicated Docker volume passes short-lived jobs. Anyone with access to the server’s Docker volumes could read intermediate card data. Keep those volumes private.
-- All signed-in users can request renders when the service is enabled. The server accepts one outstanding request per account and two in total. A failed render leaves the saved card untouched. Check `docker compose -f compose.local.yaml -f compose.mse.yaml logs mse` and retry after the renderer is ready.
-- The worker creates a temporary one-card set from the supported Card maker fields. It does not accept arbitrary uploaded scripts or complete MSE projects. Special layouts may need extra fields or manual adjustments in MSE. Check printed sizes, glyphs and positioning, especially for combined cards, packaging and oversize templates. The existing 6 MB limit per saved face applies.
-- To remove the service, run `docker compose -f compose.local.yaml -f compose.mse.yaml stop mse`, then run the usual single-file Compose command for Kartotek. Keep the library volume intact.
+- The normal AMD64 image includes the tools to run the pack’s Windows x64 exporter on demand. There is no separate container, port, Compose override, pack mount or per-user setup. The ARM64 image retains Kartotek’s own layouts and can display saved pictures. It cannot run this x64 exporter.
+- The server keeps the pack, fonts and thumbnail index in `/data/mse/pack` and its Wine environment in `/data/mse/work`. Both survive ordinary image updates that retain the library volume. A database-only restore on a new server may require adding the pack once again. Saved card pictures remain available independently.
+- The fixed Git revision is verified during sync. Kartotek accepts no client-specified installer URL, executable, project archive or template script. Do not allow untrusted writes to the library volume. The upstream resources are downloaded by the operator’s server and are excluded from Kartotek’s image.
+- Exports run as the unprivileged application user with a separate environment, Linux Landlock filesystem rules and a seccomp filter for network sockets and process inspection. They require a host kernel with Landlock enabled. A missing sandbox causes export to fail closed. A temporary one-card project contains the supported fields and decoded artwork. The server serializes exports and accepts one pending preview per account and four total.
+- Browsing, opening and printing saved pictures require no export. After sync, editing works without outbound access to GitHub. The browser or phone still needs access to the Kartotek server.

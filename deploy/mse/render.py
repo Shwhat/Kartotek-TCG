@@ -165,6 +165,14 @@ def render(job, styles, check=False):
 
 
 def check_all(styles):
+    if len(styles) != 370:
+        raise ValueError("Expected all 370 templates")
+    if "--shard" in sys.argv:
+        index = sys.argv.index("--shard")
+        shard, count = map(int, sys.argv[index + 1:index + 3])
+        if not 0 <= shard < count:
+            raise ValueError("Invalid test shard")
+        styles = dict(list(styles.items())[shard::count])
     sample = Image.new("RGB", (500, 340), "#206988")
     ImageDraw.Draw(sample).ellipse((45, 35, 305, 295), fill="#ddd495")
     buf = BytesIO()
@@ -189,17 +197,25 @@ def check_all(styles):
             if len(failures) >= 3 and not prints:
                 break
     print("Styles:", len(styles), "Distinct pictures:", len(prints), "Failures:", failures)
-    if failures or not prints or len(styles) != 370:
+    if failures or len(prints) != len(styles):
         sys.exit(1)
 
 
 if __name__ == "__main__":
-    subprocess.run(["wineserver", "-p60" if "--check" in sys.argv else "-p1"], check=True)
-    if not (PACK.parent / "work/wine/system.reg").exists():
-        subprocess.run(["wine", "wineboot.exe", "-i"], stdout=subprocess.DEVNULL, check=True, timeout=70)
-    catalog = json.loads((PACK / "styles.json").read_bytes())
-    if "--check" in sys.argv:
-        check_all(catalog)
-    else:
-        picture, _ = render(json.load(sys.stdin), catalog)
-        sys.stdout.buffer.write(picture)
+    # Each request has its own temporary display. Stop Wine before closing that
+    # display so the next edit never connects to a stale X session.
+    subprocess.run(["wineserver", "-k"], check=False, timeout=10)
+    subprocess.run(["wineserver", "-w"], check=False, timeout=10)
+    subprocess.run(["wineserver", "-p60"], check=True)
+    try:
+        if not (PACK.parent / "work/wine/system.reg").exists():
+            subprocess.run(["wine", "wineboot.exe", "-i"], stdout=subprocess.DEVNULL, check=True, timeout=70)
+        catalog = json.loads((PACK / "styles.json").read_bytes())
+        if "--check" in sys.argv:
+            check_all(catalog)
+        else:
+            picture, _ = render(json.load(sys.stdin), catalog)
+            sys.stdout.buffer.write(picture)
+    finally:
+        subprocess.run(["wineserver", "-k"], check=False, timeout=10)
+        subprocess.run(["wineserver", "-w"], check=True, timeout=10)

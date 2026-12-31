@@ -38,7 +38,7 @@ RUN --mount=type=cache,target=/root/.npm \
     if [ "$KARTOTEK_DISTRIBUTION" = 1 ]; then python3 scripts/collect-canvas-sources.py; fi && \
     node scripts/collect-third-party-notices.mjs runtime
 
-FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime
+FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 # The pack's Windows exporter targets x86-64. Keep the ARM64 application build native.
 RUN if [ "$(dpkg --print-architecture)" = amd64 ]; then \
     apt-get update && apt-get install -y --no-install-recommends \
@@ -48,8 +48,6 @@ COPY deploy/mse/*.py /opt/kartotek/mse/
 WORKDIR /src/apps/vault
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATABASE_PATH=/data/kartotek.sqlite SCRYFALL_DATA_PATH=/data/default-cards.json
 RUN mkdir /data && chown node:node /data && chmod 700 /data
-
-FROM runtime
 ARG KARTOTEK_VERSION=
 ENV KARTOTEK_VERSION=$KARTOTEK_VERSION
 COPY --from=build /src/packages/card-providers/*.mjs /src/packages/card-providers/

@@ -76,8 +76,8 @@ export function CardTypography({ user, face, disabled, double, fonts, onFonts, c
         onFonts(await loadLocalFonts(user));
       })}>Remove</button>
     </div>)}
-    <h4>Magic Set Editor</h4>
-    <p className="note">Open mse-index.json to browse templates and font filenames. Apply a similar Kartotek layout as a starting point. Original artwork and scripts stay outside the catalog.</p>
+    <h4>Optional catalog</h4>
+    <p className="note">Use this catalog to find a similar Kartotek layout or look up font names. Shared templates appear directly in the MSE template list on supported servers.</p>
     <button type="button" className="btn small" disabled={busy} onClick={() => void action(async () => {
       const file = await pickFile(".json");
       if (!file) return;

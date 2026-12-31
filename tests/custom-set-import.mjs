@@ -112,6 +112,16 @@ try {
   }
   console.log('MSE import and metadata-only picture preservation passed');
 
+  const sharedStyle = 'magic-test.mse-style';
+  const preview = 'data:image/png;base64,' + pictures[0];
+  await page.route('**/api/mse/styles', route => route.fulfill({ json: {
+    enabled: true, styles: { [sharedStyle]: { name: 'Shared template', group: 'magic/Samples', preview, width: 375, height: 523 } },
+  } }));
+  const jobs = [];
+  await page.route('**/api/mse/render', async route => {
+    jobs.push(route.request().postDataJSON());
+    await route.fulfill({ json: { picture: preview } });
+  });
   await page.getByRole('tab', { name: 'Card maker', exact: true }).click();
   await page.getByRole('region', { name: 'Custom cards' }).getByText('Dawn // Dusk', { exact: true }).first().click();
   await page.getByText(/The imported picture stays fixed/).waitFor();
@@ -128,6 +138,17 @@ try {
   await editor.getByText(/A font is missing/).waitFor();
   assert.equal(await editor.getByRole('button', { name: 'Save to card database' }).isDisabled(), true);
   console.log('Local font selection and missing-font protection passed');
+  await page.locator('#cm-mse').click();
+  const choice = page.getByRole('option', { name: /Shared template/ });
+  assert.equal(await choice.locator('img').getAttribute('src'), preview);
+  assert.equal(jobs.length, 0, 'browsing uses shared thumbnails');
+  await choice.click();
+  await page.locator('#cm-name').fill('Nightfall');
+  await page.locator('img[alt="MSE render"]').waitFor();
+  assert.equal(jobs.at(-1).face.name, 'Nightfall');
+  assert.equal(jobs.at(-1).style, sharedStyle);
+  assert.equal(await editor.getByRole('button', { name: 'Save to card database' }).isEnabled(), true);
+  console.log('Shared thumbnails and automatic preview passed');
 } finally {
   await browser.close();
   for (const app of apps) await app.close();
