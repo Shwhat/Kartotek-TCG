@@ -98,7 +98,7 @@ export function SaveButtons({ kept, disabled, save, toServer, toComputer }: {
 }
 
 /** The open project's name. It opens a list with the projects changed last, and the commands for the project itself. */
-export function ProjectSwitcher({ name, id, disabled, recent, choose, create, rename, all }: {
+export function ProjectSwitcher({ name, id, disabled, recent, choose, create, rename, all, labels }: {
   name: string;
   id: string | null;
   disabled: boolean;
@@ -107,6 +107,7 @@ export function ProjectSwitcher({ name, id, disabled, recent, choose, create, re
   create: () => void;
   rename: () => void;
   all: () => void;
+  labels: () => void;
 }) {
   const [open, setOpen] = useState<Opened>(null);
   const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
@@ -114,6 +115,7 @@ export function ProjectSwitcher({ name, id, disabled, recent, choose, create, re
     create: { label: "New project...", icon: "", run: create },
     rename: { label: "Rename project...", icon: "", run: rename },
     all: { label: "All projects...", icon: "", run: all },
+    labels: { label: "Paper labels...", icon: "", run: labels },
   };
   for (const item of projects) actions[`open:${item.id}`] = { label: item.id === id ? name : item.name, icon: "", on: item.id === id, run: () => { if (item.id !== id) choose(item.id); } };
   return (
@@ -128,7 +130,7 @@ export function ProjectSwitcher({ name, id, disabled, recent, choose, create, re
         }}>
         <span className="swname">{name}</span><span className="swcaret" aria-hidden="true">▾</span>
       </button>
-      {open && <DropDown open={{ ...open, items: [...projects.map((item) => `open:${item.id}`), "-", "create", "rename", "all"] }} actions={actions} onClose={() => setOpen(null)} />}
+      {open && <DropDown open={{ ...open, items: [...projects.map((item) => `open:${item.id}`), "-", "create", "rename", "all", "-", "labels"] }} actions={actions} onClose={() => setOpen(null)} />}
     </>
   );
 }

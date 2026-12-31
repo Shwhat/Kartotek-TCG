@@ -29,6 +29,9 @@ const DRAWER_CARD_IMAGES = CARD_BACK_FILES.map(entry => {
   return {id,name,order,url:entry.url || '/card-backs/'+encodeURIComponent(file)};
 }).sort((a,b) => a.order-b.order || a.name.localeCompare(b.name));
 const DRAWER_CARD_BACKS = [...DRAWER_CARD_IMAGES.map(image => [image.id,image.name]), ['', 'Generic']];
+// a card of the card database, chosen in Vault, which also hands over its picture
+const previewCardId = image => /^card:([\w-]{1,100})$/.exec(String(image))?.[1] || '';
+const drawerCardImageKnown = image => DRAWER_CARD_BACKS.some(([id]) => id === image) || !!previewCardId(image);
 const defaultDrawerCardBack = DRAWER_CARD_IMAGES.some(image => image.id === '__builtin_wubrg') ? '__builtin_wubrg' : '';
 const drawerCardPreview = d => d.cardPreviewType === 'auto' ? (d.preset === 'sleeved' ? 'sleeve' : 'toploader') : d.cardPreviewType;
 const DRAWER_LABEL_MODES = [['holder', 'Removable label holder'], ['none', 'No label']];
@@ -314,7 +317,8 @@ function normalizeDrawerSystem(doc) {
   if (out.drawers.preset === 'catalog') out.drawers.preset = 'custom';
   for (const key of ['cardWidth','cardHeight','cardThickness']) delete out.drawers[key];
   if (doc.drawers?.insideRim === undefined && doc.drawers?.insideCorner === 'chamfer') out.drawers.insideRim = 'chamfer';
-  if (!DRAWER_CARD_BACKS.some(([id]) => id === doc.drawers?.cardImage)) out.drawers.cardImage = '';
+  if (!drawerCardImageKnown(doc.drawers?.cardImage)) out.drawers.cardImage = '';
+  out.drawers.cardImageName = previewCardId(out.drawers.cardImage) ? String(doc.drawers.cardImageName || 'Chosen card').slice(0, 200) : '';
   if (!doc.drawers || !Object.prototype.hasOwnProperty.call(doc.drawers, 'housingSlot')) out.drawers.housingSlot = 1;
   if (doc.drawers && !Object.prototype.hasOwnProperty.call(doc.drawers, 'wallHeightRatio')) out.drawers.wallHeightRatio=0.75;
   if (doc.drawers && !Object.prototype.hasOwnProperty.call(doc.drawers, 'aboveCardClearance')) out.drawers.aboveCardClearance=0;
@@ -466,7 +470,7 @@ function validateDrawerSystem(d) {
   if (!Number.isSafeInteger(Number(d.magnetCount)) || d.magnetCount<0) throw new Error('Magnet quantity must be a non-negative whole number.');
   for (const k of ['magnetDiameter','magnetThickness','magnetSkin']) if (!Number.isFinite(Number(d[k])) || d[k]<=0) throw new Error(`${k} must be greater than zero.`);
   if (!DRAWER_CARD_PREVIEWS.some(([id]) => id === d.cardPreviewType)) throw new Error('Choose a card preview type.');
-  if (!DRAWER_CARD_BACKS.some(([id]) => id === d.cardImage)) throw new Error('Choose a bundled card back or Generic.');
+  if (!drawerCardImageKnown(d.cardImage)) throw new Error('Choose a card, a card back or Generic.');
   if ([d.cardOpacity, d.sleeveOpacity, d.toploaderOpacity].some(value => !Number.isFinite(value) || value < 0 || value > 100)) {
     throw new Error('Card preview opacity must be from 0 to 100%.');
   }
@@ -681,9 +685,17 @@ function cardPreviewFields() {
   if (!PROJECT || VIEW_DOC?.kind !== 'drawers') return '';
   const doc = projectDesign('drawers'), d = doc.drawers, kind = drawerCardPreview(d);
   const field = (label, path) => pIn(label, 'drawers.' + path, 'num', '', doc), select = (label, path, values) => pSel(label, 'drawers.' + path, values, 'str', '', doc);
-  return `<details open data-tree-key="preview:cards"><summary>Card preview</summary>${select('Preview type', 'cardPreviewType', DRAWER_CARD_PREVIEWS)}${select('Card back', 'cardImage', DRAWER_CARD_BACKS)}${field('Card opacity (%)','cardOpacity')}
+  return `<details open data-tree-key="preview:cards"><summary>Card preview</summary>${select('Preview type', 'cardPreviewType', DRAWER_CARD_PREVIEWS)}${select('Card shown', 'cardImage', [...(previewCardId(d.cardImage) ? [[d.cardImage, d.cardImageName || 'Chosen card']] : []), ...DRAWER_CARD_BACKS, ...(host.chooseCard ? [['choose', 'Choose a card...']] : [])])}${field('Card opacity (%)','cardOpacity')}
     ${kind!=='card'?field('Sleeve opacity (%)','sleeveOpacity'):''}${kind==='toploader'?field('Toploader opacity (%)','toploaderOpacity'):''}
     ${kind!=='card'?`<div class="prow"><label>Sleeve color</label><input type="color" aria-label="Sleeve color" data-p="drawers.sleeveColor" data-t="str" value="${esc(d.sleeveColor)}"></div>`:''}</details>`;
+}
+// Vault sends back the card chosen from its card search
+function setPreviewCard(id, name) {
+  const image = 'card:' + id;
+  if (!previewCardId(image)) return;
+  if (!CARD_TEXTURES.get(image)) CARD_TEXTURES.delete(image);
+  updateDrawerDesign(doc => { doc.drawers.cardImage = image; doc.drawers.cardImageName = String(name || 'Chosen card').slice(0, 200); }, []);
+  renderPartToggles();
 }
 function drawerDimensions(d) {
   const trayW = d.width + 2 * d.wall, trayD = d.depth + d.wall + d.drawerRearWall, trayH = d.height + d.floor;

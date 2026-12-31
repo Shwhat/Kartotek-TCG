@@ -11,6 +11,7 @@ import { Thumb } from "./Views";
 import { choices, Picker } from "../components/Picker";
 import { setKept, useKept, useKeptScroll } from "../kept";
 import { useApp } from "../store";
+import { openLabels } from "./forge-labels";
 import { withLocationsPlaced } from "../card-layout";
 import { conditionName, copyPrice, finishLabel, languageName } from "../types";
 import { finishName } from "../components/CardMarks";
@@ -112,8 +113,8 @@ export function PhysicalLibraryView() {
         <h2>Physical Library</h2>
         <button type="button" className="btn" onClick={() => {
           setKept("labels:source", Object.values(filters).some(Boolean) ? "shown" : "all");
-          store.setPrefs({ proxyTab: "labels" });
-          store.setView("proxies");
+          setKept("labels:tab", "auto");
+          openLabels(store);
         }}>Print labels</button>
         <StorageTools initial={filters.collection} refresh={reload} />
         <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings(!settings)}>Sharing and filing codes</button>

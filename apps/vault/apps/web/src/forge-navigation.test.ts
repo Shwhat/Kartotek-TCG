@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import { forgeAddress, loginPath } from "./navigation";
+import { FORGE_LABELS_PAGE, forgeAddress, forgePath, loginPath } from "./navigation";
 
 describe("Forge navigation", () => {
   it("keeps project links through authentication", () => {
@@ -8,6 +8,7 @@ describe("Forge navigation", () => {
     expect(forgeAddress(login.searchParams.get("next")!)).toEqual({ page: "editor", id: "p_1-A" });
     expect(forgeAddress("/app/forge/new")).toEqual({ page: "editor", id: null });
     expect(forgeAddress("/app/forge/projects")).toEqual({ page: "projects" });
+    expect(forgeAddress(forgePath(FORGE_LABELS_PAGE))).toEqual(FORGE_LABELS_PAGE);
   });
   it("rejects external, ambiguous and malformed paths", () => {
     for (const path of ["//host/app/forge/new", "/app/forge/design/../", "/app/forge/design/%2f", "/app/forge/design/constructor", "/app/forge/design/" + "a".repeat(129)]) {

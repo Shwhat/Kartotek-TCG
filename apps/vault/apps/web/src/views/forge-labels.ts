@@ -1,5 +1,15 @@
-// ---------- labels on their way from the Labels tab to a new Forge project ----------
+// ---------- labels on their way from the Labels page to a new Forge project ----------
+import { isApp } from "../android/platform";
+import { FORGE_LABELS_PAGE } from "../navigation";
+import type { Store } from "../store";
 import type { ForgeLabel } from "./forge-runtime";
+
+/** Opens the Labels page: in Forge, or in Proxies in the Android app, which has no Forge. */
+export function openLabels(store: Store) {
+  if (!isApp()) return store.openForge(FORGE_LABELS_PAGE);
+  store.setPrefs({ proxyTab: "labels" });
+  store.setView("proxies");
+}
 
 export type ForgeLabels = { kind: "label" | "divider"; items: ForgeLabel[] };
 /** A project keeps every design in it, so a very long list is made in parts. */

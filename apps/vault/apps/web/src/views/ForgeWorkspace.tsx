@@ -2,15 +2,19 @@ import { StorageTools } from "./StorageTools";
 import { type MouseEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Cursor, DesignDocument, DesignPage, DesignSummary } from "../../../../../../packages/shared-contracts/src/index";
-import { choiceDialog, confirmDialog, dialog, type Values } from "../components/Dialog";
+import { fetchFile } from "../api";
+import { ArtSearch } from "../components/CardMaker";
+import { choiceDialog, confirmDialog, customDialog, dialog, type Values } from "../components/Dialog";
 import { RESET_TAB } from "../kept";
 import { usePhone } from "../narrow";
-import { FORGE_PROJECTS, type ForgeAddress, forgePath } from "../navigation";
+import { FORGE_LABELS_PAGE, FORGE_PROJECTS, type ForgeAddress, forgePath } from "../navigation";
 import { type ForgePanelId, removePanel } from "../dock";
 import { useApp } from "../store";
 import { chooseProjectFile, nameOfFile, type ProjectFile, projectFileToWrite, writeProjectFile } from "./forge-files";
 import { type ForgeBar, ForgeMenus, ForgeWorkArea, ProjectSwitcher, SaveButtons } from "./forge-menus";
 import { takeForgeLabels } from "./forge-labels";
+import type { LabelUndo } from "./LabelSets";
+import { LabelsView } from "./LabelsView";
 import { uncovered } from "./uncovered";
 import { type Editor, type EditorBox as Box, type EditorInterface, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
 
@@ -57,6 +61,19 @@ const theme = () => {
   return style === "plain" ? `plain-${mode}` as const : mode;
 };
 
+/** The editor cannot reach the server, so it gets the picture of a card as data. */
+async function previewPicture(id: string): Promise<string | null> {
+  const response = await fetchFile(`/api/card-images/${encodeURIComponent(id)}?size=large`);
+  if (!response.ok) return null;
+  const blob = await response.blob();
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
  * The Forge tab: the projects list and the label, divider and drawer designer. It stays mounted while another tab is
  * shown, so an open project keeps its edits, its undo history and its view.
@@ -100,6 +117,9 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   // a retry after the first save reopens the saved project
   const id = address.current.page === "editor" ? address.current.id : null;
   const list = route.page === "projects";
+  const labelPage = route.page === "labels";
+  const project3d = route.page === "editor";
+  const [labelUndo, setLabelUndo] = useState<LabelUndo | null>(null);
 
   function accessLost(error: unknown) {
     if (!(error instanceof Error && "status" in error && [401, 403, 404].includes(Number(error.status)))) return false;
@@ -203,7 +223,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
       setHandled(forgeTarget);
     });
   }, [forgeTarget, handled]);
-  // labels sent from the Labels tab become designs of the new project
+  // labels sent from the Labels page become designs of the new project
   useEffect(() => {
     const handle = editor.current;
     if (!ready || handled !== forgeTarget || !handle) return;
@@ -212,7 +232,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     setBusy(true);
     handle.addLabels(sent.kind, sent.items)
       .then(() => setStatus(`Added ${sent.items.length} ${sent.kind === "label" ? "labels" : "dividers"}`))
-      .catch(() => setError("Could not add the labels. Go back to the Labels tab and send them again."))
+      .catch(() => setError("Could not add the labels. Go back to the Labels page and send them again."))
       .finally(() => setBusy(false));
   }, [ready, forgeTarget, handled]);
 
@@ -335,8 +355,10 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     setError("");
     setPage(undefined);
     setEditorMenus(null);
-    setReady(false);
+    // the Labels page needs no editor
+    setReady(labelPage);
     setStatus("");
+    if (labelPage) return stop;
     const fromFile = id === null ? local.current : null;
     if (id === null) {
       currentName.current = originalName.current = fromFile?.name ?? "New project";
@@ -408,6 +430,8 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
           onInterface: state => { if (!signal.aborted) setEditorMenus(state); },
           onPanel: (panel, close) => live.current.showPanel(panel, close),
           onShortcuts: () => live.current.shortcuts(),
+          onChooseCard: choosePreviewCard,
+          cardPicture: previewPicture,
         });
         if (signal.aborted) return handle.dispose();
         editor.current = handle;
@@ -422,6 +446,13 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     });
     return () => { stop(); window.removeEventListener("pageshow", restore); };
   }, [route, cursor, attempt, store.user.name, recordForge]);
+
+  function choosePreviewCard() {
+    customDialog("Card for the 3D preview", close => <ArtSearch onPick={card => {
+      close();
+      void editor.current?.previewCard(card.id, card.name).catch(() => store.flash("Could not show this card.", "err"));
+    }} />, 720, "Cancel");
+  }
 
   /** Saves the project where it is kept. The first time it asks for a name and a place. */
   function save() {
@@ -460,11 +491,12 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     } finally { setBusy(false); }
   }
 
-  const docname = list ? "" : `Project: ${name}`;
-  const project = list ? "" : name;
+  const docname = project3d ? `Project: ${name}` : "";
+  const project = project3d ? name : labelPage ? "Labels" : "";
   useEffect(() => {
-    publish({ docname, project, status: editorMenus?.status ?? [], warnings: editorMenus?.warnings ?? "", undo: !!editorMenus?.undo, redo: !!editorMenus?.redo, run: command => live.current.run(command) });
-  }, [publish, docname, project, editorMenus]);
+    publish({ docname, project, status: editorMenus?.status ?? [], warnings: editorMenus?.warnings ?? "", undo: !!(labelPage ? labelUndo : editorMenus)?.undo, redo: !!(labelPage ? labelUndo : editorMenus)?.redo,
+      run: command => { if (labelPage) labelUndo?.run(command); else live.current.run(command); } });
+  }, [publish, docname, project, editorMenus, labelPage, labelUndo]);
   useEffect(() => () => publish(null), [publish]);
 
   // The editor sits over the spaces this page leaves for its work area and panels instead of inside them: moving a
@@ -500,25 +532,28 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
 
   return <>
     {space && ready && shown && over?.modal && <div className="forgeveil" />}
-    {!list && <div ref={root} className={space && ready ? "forgeframe" : "forgeframe away"}
+    {project3d && <div ref={root} className={space && ready ? "forgeframe" : "forgeframe away"}
       style={{ ...(frame.box ?? { inset: 0 }), clipPath: shown && clip(over ? [...shown, over] : shown) }} inert={!space} />}
     {slot && createPortal(<main className="view" id="view-forge">
         <nav id="pagetabs" aria-label="Forge">
-          {list && <span className="phname">Forge projects</span>}
+          {!project3d && <nav className="seg" aria-label="Forge pages">
+            <a {...link(FORGE_PROJECTS)} className={list ? "on" : ""} aria-current={list ? "page" : undefined}>3D projects</a>
+            <a {...link(FORGE_LABELS_PAGE)} className={labelPage ? "on" : ""} aria-current={labelPage ? "page" : undefined}>Labels</a>
+          </nav>}
           {list && <a className="btn primary" {...link(NEW_PROJECT)}>New project</a>}
           {list && <button className="btn" disabled={busy} onClick={() => void openFile()}>Open from this computer...</button>}
-          {!list && <ProjectSwitcher name={name} id={id} disabled={busy} recent={recentProjects} choose={next => void open({ page: "editor", id: next })}
-            create={() => void open(NEW_PROJECT)} rename={rename} all={() => void open(FORGE_PROJECTS)} />}
-          {!list && <ForgeWorkArea editor={editorMenus} disabled={!ready || busy} run={run} />}
+          {project3d && <ProjectSwitcher name={name} id={id} disabled={busy} recent={recentProjects} choose={next => void open({ page: "editor", id: next })}
+            create={() => void open(NEW_PROJECT)} rename={rename} all={() => void open(FORGE_PROJECTS)} labels={() => void open(FORGE_LABELS_PAGE)} />}
+          {project3d && <ForgeWorkArea editor={editorMenus} disabled={!ready || busy} run={run} />}
           <span className="phpos" role="status">{ready || error ? status : "Opening Forge…"}</span>
-          {!list && <span className="forgeacts">
+          {project3d && <span className="forgeacts">
             <ForgeMenus editor={editorMenus} disabled={!ready || busy} run={run} openFile={() => void openFile()} saveFile={() => saveTo("computer")} collectionLabels={() => setLabelsOpen(true)} />
             <SaveButtons kept={id !== null ? "server" : local.current ? "computer" : null} disabled={busy || !ready} save={save} toServer={() => saveTo("server")} toComputer={() => saveTo("computer")} />
           </span>}
-          {!list && ready && handled === forgeTarget && editor.current && <StorageTools editor={editor.current} disabled={busy} open={labelsOpen} setOpen={setLabelsOpen} />}
+          {project3d && ready && handled === forgeTarget && editor.current && <StorageTools editor={editor.current} disabled={busy} open={labelsOpen} setOpen={setLabelsOpen} />}
         </nav>
         {error && <div className="ctxbar" role="alert">{error} {!ready && <button className="btn small" onClick={() => retry(value => value + 1)}>Retry</button>}</div>}
-        {list ? <div className="list homewrap">
+        {labelPage ? <LabelsView undo={setLabelUndo} /> : list ? <div className="list homewrap">
           <section className="homesec">
             <h4>Projects</h4>
             {page?.items.length === 0 && <p className="note">No projects here. Start with New project.</p>}

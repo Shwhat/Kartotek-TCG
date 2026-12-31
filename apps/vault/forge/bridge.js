@@ -62,6 +62,10 @@ window.addEventListener('message', async function connect(event) {
     published = text;
     port.postMessage({interface:state});
   }
+  // The page shows its card search, and gets the pictures of cards; the editor cannot reach the server.
+  const cards = new Map();
+  host.chooseCard = () => port.postMessage({chooseCard:true});
+  host.cardPicture = id => new Promise((resolve,reject) => { cards.set(id,{resolve,reject}); port.postMessage({card:id}); });
   const assets = new Map();
   // Track native ZIP inputs by the exact output Blob, including concurrent exports.
   const archives = new WeakMap();
@@ -79,6 +83,13 @@ window.addEventListener('message', async function connect(event) {
         if (data.error) pending.reject(new Error('Asset unavailable'));
         else pending.resolve(data.svg);
       }
+      return;
+    }
+    if (data.card) {
+      const pending = cards.get(data.card);
+      cards.delete(data.card);
+      if (data.picture) pending?.resolve(data.picture);
+      else pending?.reject(new Error('Picture unavailable'));
       return;
     }
     if (data.mouse) { if (verified) receiveMouse(data.mouse); return; }
@@ -172,6 +183,9 @@ window.addEventListener('message', async function connect(event) {
           L.arr.name = 'Custom';
         });
         if (!L.arr.rows.some(r=>r.items.includes(item))) throw Error();
+        check();
+      } else if (data.action === 'previewCard') {
+        setPreviewCard(String(data.cardId),String(data.name));
         check();
       } else if (data.action === 'addLabels') {
         const text = value => typeof value === 'string' && value.length <= 512;

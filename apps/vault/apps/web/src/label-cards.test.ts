@@ -1,6 +1,7 @@
 // Drawer labels: groups in shelf order, sizes that fit Forge drawers, and sheets.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LABELS, labelCards, labelFitsPage, labelLayout, labelPicture, labelSheet, labelSize, readLabels, typedLabels, withPicture } from "./label-cards";
+import { DEFAULT_LABELS, labelCards, labelDesign, labelFitsPage, labelGroups, labelPicture, labelSheet, labelSize, type PrintLabel, readLabels, typedLabels, withEdit, withPicture } from "./label-cards";
+import { designLines } from "./label-design";
 import { defaultTaxonomy, type LibraryCollection, type LibraryEntry } from "./physical-library";
 
 const collection: LibraryCollection = { id: "c", name: "Binder", ownerId: 1, canEdit: true, shared: false, revision: 1, taxonomy: defaultTaxonomy() };
@@ -44,12 +45,15 @@ describe("drawer labels", () => {
   });
 
   it("turns the paper when more labels fit, and notices labels too large for it", () => {
-    const upright = labelSheet(DEFAULT_LABELS);
-    expect(labelLayout(typedLabels("a\nb"), upright).perPage).toBe(6);
-    const wide = labelSheet({ ...DEFAULT_LABELS, fit: "custom", width: 250, height: 60 });
+    const sheet = DEFAULT_LABELS.sheet;
+    const label = (id: string, width: number, height: number, count = 1): PrintLabel => ({ id, name: id, count, width, height, design: () => labelDesign(typedLabels(id)[0]!, DEFAULT_LABELS) });
+    expect(labelGroups([label("a", 67, 100), label("b", 67, 100)], sheet)[0]!.layout.perPage).toBe(6);
+    const wide = labelSheet(sheet, { width: 250, height: 60 });
     expect(wide.pageWidth).toBeCloseTo(279.4);
     expect(labelFitsPage(wide)).toBe(true);
-    expect(labelFitsPage(labelSheet({ ...DEFAULT_LABELS, fit: "custom", width: 300, height: 60 }))).toBe(false);
+    expect(labelFitsPage(labelSheet(sheet, { width: 300, height: 60 }))).toBe(false);
+    // labels of another size get pages of their own
+    expect(labelGroups([label("a", 67, 100), label("b", 93, 74), label("c", 67, 100, 7)], sheet).map((group) => group.layout.pages.length)).toEqual([2, 1]);
   });
 
   it("takes the picture chosen for a label first, then the one for every label or the rarest card behind it", () => {
@@ -72,6 +76,17 @@ describe("drawer labels", () => {
 
   it("reads typed labels and saved settings", () => {
     expect(typedLabels("530 | Burn\n\nTrade box").map((card) => [card.code, card.title, card.heading])).toEqual([["530", "Burn", "530 Burn"], ["", "Trade box", "Trade box"]]);
-    expect(readLabels({ by: "nope", rise: 900, bandColor: "red", names: false })).toMatchObject({ by: "class", rise: 40, bandColor: DEFAULT_LABELS.bandColor, names: false });
+    expect(readLabels({ by: "nope", rise: 900, bandColor: "red", names: false })).toMatchObject({ by: "class", rise: 40, bandColor: DEFAULT_LABELS.bandColor, parts: { ...DEFAULT_LABELS.parts, names: false } });
+  });
+
+  it("turns parts off on every label or on one, and changes the text of one", async () => {
+    const [burn, box] = typedLabels("530 | Burn\nTrade box") as [ReturnType<typeof typedLabels>[number], ReturnType<typeof typedLabels>[number]];
+    const settings = { ...DEFAULT_LABELS, parts: { ...DEFAULT_LABELS.parts, code: false }, edits: withEdit({}, burn.id, { on: { code: true }, text: { title: "Burn spells" } }) };
+    const lines = async (card: typeof burn) => designLines(await labelDesign(card, settings));
+    expect(await lines(burn)).toContain("Burn spells");
+    expect((await lines(burn)).join(" ")).toContain("530");
+    expect(await lines(box)).toEqual(["Trade box"]);
+    expect(withEdit(settings.edits, burn.id, {})).toEqual({});
+    expect(readLabels({ edits: settings.edits }).edits).toEqual(settings.edits);
   });
 });

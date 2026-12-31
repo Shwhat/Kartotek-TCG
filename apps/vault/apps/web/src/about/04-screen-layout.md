@@ -63,7 +63,8 @@ Commands for one collection, deck, card or trade are where that thing is shown: 
 | Deck history, Playtest | The tabs of the deck view |
 | New trade..., Complete trade..., Send trade..., Copy trade list, Share trade binder... | The Trade view |
 | Print a deck..., Print missing cards... (Print deck, Print missing; From deck..., Missing cards...) | The Print tab of the Proxies view |
-| Print list, Drawer labels (Labels), Card maker, Custom sets | The tabs of the Proxies view |
+| Print list, Card maker, Custom sets | The tabs of the Proxies view |
+| Labels | The Forge tab, or the Proxies view in the Android app |
 | Sell... | Right-click menu of a collection card; see [Purchases](/about/purchases) |
 | Collection cards, Set completion, Missing cards, Collection statistics (Cards, Completion, Missing, Statistics) | The tabs of the collection view |
 | Deck cards, Deck ownership, Deck statistics (Cards, Ownership, Statistics) | The tabs of the deck view |

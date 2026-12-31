@@ -55,6 +55,7 @@ try {
   // from the Library, by class in call number order
   await page.goto('/app/library');
   await button('Print labels').click();
+  await page.waitForURL('**/app/forge/labels');
   await labels.locator('.labelrow').first().waitFor();
   const byClass = await titles();
   assert.ok(byClass.includes('530 Burn/Drain') && byClass.includes('340 Counterspells'), byClass.join());
@@ -65,7 +66,7 @@ try {
   // the PDF: a turned or upright Letter page with labels of 67 x 100 mm
   const pdf = async () => {
     const [download] = await Promise.all([page.waitForEvent('download'),button('Export PDF').click()]);
-    assert.equal(download.suggestedFilename(),'drawer-labels.pdf');
+    assert.equal(download.suggestedFilename(),'labels.pdf');
     const bytes = readFileSync(await download.path());
     if (process.env.KARTOTEK_SCREENSHOTS) await download.saveAs(resolve(process.env.KARTOTEK_SCREENSHOTS,`labels-${Date.now()}.pdf`));
     return PDFDocument.load(bytes);
@@ -231,18 +232,20 @@ try {
   assert.match(file.suggestedFilename(),/\.3mf$/);
   assert.ok(readFileSync(await file.path()).length > 10000);
 
-  // unsaved dividers are kept when the person cancels, and labels on their way do not land in them
-  const tab = name => page.locator('#modetabs').getByRole('tab',{name,exact:true}).click();
-  await tab('Proxies');
+  // back to the labels: unsaved dividers are kept when the person cancels
+  const back = async answer => {
+    await page.getByRole('button',{name:/^Project: /}).click();
+    await page.locator('#dropdown .dd').getByText('Paper labels...',{exact:true}).click();
+    await page.locator('dialog#dlg[open]').getByRole('button',{name:answer,exact:true}).click();
+  };
+  await back('Cancel');
+  await page.waitForTimeout(500);
+  assert.match(page.url(),/forge\/new$/);
+  await back('Discard changes');
+  await page.waitForURL('**/app/forge/labels');
+  await labels.locator('.labelrow').first().waitFor();
   await button('3D print in Forge...').click();
   await page.getByRole('button',{name:'Front labels',exact:true}).click();
-  await page.locator('dialog#dlg[open]').getByRole('button',{name:'Cancel',exact:true}).click();
-  await page.waitForTimeout(800);
-  assert.equal(await frame.evaluate(() => designList('label').length),1);
-  await tab('Proxies');
-  await button('3D print in Forge...').click();
-  await page.getByRole('button',{name:'Front labels',exact:true}).click();
-  await page.locator('dialog#dlg[open]').getByRole('button',{name:'Discard changes',exact:true}).click();
   await page.getByText(`Added ${wanted.length} labels`).waitFor({timeout:30000});
   const second = page.frames().find(item => item !== page.mainFrame());
   assert.deepEqual(await second.evaluate(() => [designList('label').length,PROJECT.active,designById('label',projectDesign('drawers').drawers.labels[0].labelId)?.name]),[wanted.length,'label',wanted[0]]);

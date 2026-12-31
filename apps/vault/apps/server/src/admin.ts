@@ -339,6 +339,7 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
         database.prepare("UPDATE collections SET owner_id = ? WHERE owner_id = ?").run(to, user.id);
         database.prepare("UPDATE decks SET owner_id = ? WHERE owner_id = ?").run(to, user.id);
         database.prepare("UPDATE custom_sets SET owner_id = ? WHERE owner_id = ?").run(to, user.id);
+        database.prepare("UPDATE label_sets SET owner_id = ? WHERE owner_id = ?").run(to, user.id);
         database.prepare("DELETE FROM members WHERE user_id = ? AND item_id IN (SELECT id FROM collections WHERE owner_id = ? UNION SELECT id FROM decks WHERE owner_id = ?)").run(to, to, to);
       }
       database.prepare("DELETE FROM users WHERE id = ?").run(user.id);

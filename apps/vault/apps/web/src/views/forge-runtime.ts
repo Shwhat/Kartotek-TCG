@@ -29,6 +29,8 @@ export type Editor = Omit<WorkspaceHandle, "canLeave"> & {
   appendStorageText(kind:"label"|"divider",text:string):Promise<void>;
   /** Makes one design of the project for each label, in place of the one a new project starts with. */
   addLabels(kind:"label"|"divider",items:ForgeLabel[]):Promise<void>;
+  /** Shows a card of the card database in the 3D preview. */
+  previewCard(card:string,name:string):Promise<void>;
   exportStorage(format:"3mf"|"stl"):Promise<{blob:Blob;metadata:{designRevision:string;parts:string[];byteLength:number;sha256:string}}>;
 };
 export type HostedHost = ForgeHost;
@@ -77,6 +79,10 @@ export interface ForgeRuntime {
     onSave(doc: DesignDocument): void;
     onInterface(state: EditorInterface): void;
     onShortcuts(): void;
+    /** The editor wants a card for its 3D preview. */
+    onChooseCard(): void;
+    /** The picture of a card as a data URL, or null when it cannot be had. */
+    cardPicture(id: string): Promise<string | null>;
     /** The editor wants one of its panels shown, or closed. */
     onPanel(panel: ForgePanelId, close: boolean): void;
   }): Promise<Editor>;

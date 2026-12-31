@@ -15,9 +15,17 @@
 1. Open **Library** and choose **Print labels**.
 2. Under **One label for each**, choose how your cards are sorted, such as **Class** or **Set**.
 3. Under **Made for** and **Cards stand**, choose how the cards sit in the drawer.
-4. For pictures, choose one under **Picture**, or press **Add picture** beside a label.
+4. For pictures, choose one under **Picture**, or press **Add picture** beside a label. Press **Edit...** to change its text or leave a part out.
 5. Choose **Export PDF** to print on paper. Print at 100%, not fit to page, then cut along the lines.
 6. Or choose **3D print in Forge...** to make dividers or drawer front labels.
+
+## Make your own labels
+
+1. Open **Forge**, choose **Labels**, then **Label sets**.
+2. Choose **New label set...** and give it a name.
+3. Click a part of the label to change it, or drag it to move it. Add text, pictures, set symbols and shapes with the buttons above the label.
+4. Choose **Add to print sheet**.
+5. Open **Print sheet**, set how many of each label you want, and choose **Export PDF**.
 
 ## Make other things
 

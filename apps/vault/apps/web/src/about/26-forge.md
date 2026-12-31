@@ -33,11 +33,63 @@ If somebody saved the same project from another window, saving stops and says so
 5. Use **Export**, **Export...** to download it. Check part alignment, including height, and filament assignments in the slicer.
 6. Choose **Save**, give the project a name and choose **The Kartotek server** or **This computer**.
 
+## Paper labels
+
+**Labels** in the Forge tab makes label cards for your drawers and boxes. **Print labels** in the Library and **File**, **Labels** open it too. It has three tabs.
+
+### Automatic labels
+
+One label for each group of your cards. Each label stands taller than the cards behind it, with a band at the top that you can read from above.
+
+| Setting | What it does |
+|---|---|
+| Cards from | All collections, one collection, or the cards the Library shows with its filters |
+| One label for each | Class, main class, every card (full call number), set, color, color identity, card type, subtype, mana value, rarity, first letter, location or collection |
+| Then for each | A second order inside the first, such as colors inside each set. **Also a label for each main group** keeps the labels of the first order |
+| Your own labels | Labels you type, one a line |
+| Made for | Sleeved cards, toploaders or a custom size |
+| Cards stand | **Upright**, or **Sideways** for cards that lie on their long side |
+| Above the cards | How far the label rises above the sleeve or toploader. New Forge drawers have 10 mm there |
+| Top band | A colored band, or plain to save ink. Labels for a card color use that color |
+| Picture | None, the rarest card behind each label, or one picture on every label |
+| Picture goes | **Under or beside the text**, **Behind the text**, or **Whole card or picture**. On an upright label for sleeved cards, a whole card prints at its real size |
+| On every label | Turns each part on or off on all labels: the band, its text, the main group, the code, the name, the number of cards, the first and last card, and the list of the cards |
+
+In your own labels, put a code before a vertical bar to print it large: `530 | Burn` prints 530 with Burn under it. Untick a label in the list to leave it out.
+
+**Edit...** beside a label turns parts on or off and changes the text of that label only. **Undo all changes** brings back the automatic text. To move parts or change their font, size or color, choose **Open in the label editor...**, which puts a copy in a label set.
+
+**Add picture** beside a label chooses a picture for that label only: one of the cards behind it, any other card, or a picture of your own. **Upload a picture...** puts it in the art library, which every account can see.
+
+### Label sets
+
+A label set holds labels you make yourself. Choose **New label set...** and give it a name. Labels are not cards, so they never show in card search. Every account can see and print your label sets; only you can change them.
+
+Above the label, add text, pictures, set symbols and shapes. On the label:
+
+- Drag a part to move it, and drag its handles to change its size. Parts snap to the edges and the middle of the label; hold Alt to stop that.
+- The arrow keys move the chosen part, faster with Shift. Delete removes it. Enter goes to its text.
+- Ctrl+Z and Ctrl+Y undo and redo.
+
+On the right, set the label's name, size and background. **Parts** lists everything on the label, front to back: untick a part to turn it off, and use the arrows to put it in front of or behind another. Click a part to change its text, font, letter height, color, lines, picture, crop, zoom, border, exact place or turn. Changes are saved as you make them.
+
+### Print sheet
+
+Put together what you want to print. **Add from a set** adds one label or all labels of a set, and **Add to print sheet** on the other tabs adds labels from there. Choose how many of each to print. Labels of different sizes go on pages of their own. A label from a set follows later changes to it; an automatic label stays as it was when you added it.
+
+Set the paper, margins, gap, bleed and cutting guides, and check the pages in the preview. **Print on both sides** adds a mirrored page after each page, so a label reads from the front and the back. **Export PDF** saves labels.pdf. Use thick paper, and print at 100%, not fit to page, so the labels keep their size.
+
+### Labels in 3D
+
+**3D print in Forge...** opens a new Forge project with one design for each label, up to 60 at a time. Choose **Dividers** to stand between the cards or **Front labels** for the holder on a drawer front. Then use **Export**, **Batch export...** to export them all. A 3D print has the text of the label, without its pictures, fonts or layout.
+
 ## Where things are
 
 | To | Use |
 |---|---|
 | Pick a set | Sets panel, Sets view |
+| Make paper labels | **Labels** beside **3D projects**, or the project list, **Paper labels...** |
+| Show another card in the 3D preview | Preview options, Card shown, **Choose a card...** |
 | Change size, layout, symbol, text, depth or colors | Properties panel |
 | Change the filament colors | Properties, Colors, Filament colors |
 | Export | Export, Export... |

@@ -186,6 +186,10 @@ type EditorContext = c.MountContext & {
   onShortcuts?:()=>void;
   /** The editor wants one of its panels shown, or closed. */
   onPanel?:(panel:typeof PANELS[number],close:boolean)=>void;
+  /** The editor wants a card for its 3D preview. The page answers with previewCard. */
+  onChooseCard?:()=>void;
+  /** The picture of a card as a data URL, or null when it cannot be had. */
+  cardPicture?:(id:string)=>Promise<string|null>;
   designId?:string|null; name?:string;
   /** The contents of a project file to open, when there is no designId. */
   project?:c.JsonObject|null; theme?:c.DisplayTheme;
@@ -257,10 +261,17 @@ export async function mountForge(ctx:EditorContext) {
         .finally(()=>requests.delete(id));
       return;
     }
+    if (typeof data.card === 'string' && /^[\w-]{1,100}$/.test(data.card)) {
+      const card = data.card;
+      void (ctx.cardPicture?.(card) ?? Promise.resolve(null)).catch(()=>null)
+        .then(picture=>{ if (!signal.aborted) port.postMessage({card,picture}); });
+      return;
+    }
     if (data.mouse) mouse.receive(data.mouse);
     else if (data.interface) {
       try { ctx.onInterface?.(parseInterface(data.interface)); } catch { /* Keep the last valid menus. */ }
     }
+    else if (data.chooseCard) ctx.onChooseCard?.();
     else if (data.shortcuts) ctx.onShortcuts?.();
     else if (data.panel) {
       const panel = PANELS.find(name=>name===data.panel);
@@ -342,6 +353,10 @@ export async function mountForge(ctx:EditorContext) {
       async appendStorageText(kind:'label'|'divider',text:string) {
         const proposal=c.parseLabelProposal({text});
         await ask('appendStorageText',{kind,text:proposal.text});
+      },
+      /** Shows a card of the card database in the 3D preview. */
+      async previewCard(card:string,name:string) {
+        await ask('previewCard',{cardId:card,name});
       },
       async addLabels(kind:'label'|'divider',items:{name:string;lines:string[]}[]) {
         await ask('addLabels',{kind,items:items.map(({name,lines})=>({name:String(name),lines:lines.map(String)}))});

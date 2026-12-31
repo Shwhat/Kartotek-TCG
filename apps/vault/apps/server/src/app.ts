@@ -25,6 +25,7 @@ import { registerDeckBuilderRoutes } from "./deck-builder.js";
 import { registerTradeRoutes } from "./trades.js";
 import { registerCustomRoutes } from "./custom.js";
 import { registerExtrasRoutes } from "./extras.js";
+import { initializeLabelTables, registerLabelRoutes } from "./label-sets.js";
 import { copiesAdded } from "./copy-events.js";
 import { activeOpeningOf, initializePurchases, purchasesFromPrices, registerPurchaseRoutes } from "./purchases.js";
 import { initializeSealedInventory, registerSealedInventoryRoutes } from "./sealed-inventory.js";
@@ -332,6 +333,8 @@ export async function buildApp(
   registerInsightRoutes(app, database);
   registerScanRoutes(app, database);
   registerCustomRoutes(app, database);
+  initializeLabelTables(database);
+  registerLabelRoutes(app, database);
   registerProxyRoutes(app, database, options.fetcher, options.pictureRetryDelay);
 
   // card pictures kept on the server, the picture downloads and Administration

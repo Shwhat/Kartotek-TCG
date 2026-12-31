@@ -37,17 +37,19 @@ export function loginPath(location: Pick<Location, "pathname" | "search" | "hash
   return `/login?${new URLSearchParams({ next: `${location.pathname}${location.search}${location.hash}` })}`;
 }
 
-export type ForgeAddress = { page: "projects" } | { page: "editor"; id: string | null };
+export type ForgeAddress = { page: "projects" } | { page: "labels" } | { page: "editor"; id: string | null };
 export function forgeAddress(path: string): ForgeAddress | null {
   if (path === "/app/forge" || path === "/app/forge/projects") return { page: "projects" };
+  if (path === "/app/forge/labels") return FORGE_LABELS_PAGE;
   if (path === "/app/forge/new") return { page: "editor", id: null };
   const id = /^\/app\/forge\/design\/([A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.exec(path)?.[1];
   return id && id !== "prototype" && id !== "constructor" ? { page: "editor", id } : null;
 }
 
 export const FORGE_PROJECTS: ForgeAddress = { page: "projects" };
+export const FORGE_LABELS_PAGE: ForgeAddress = { page: "labels" };
 
 export function forgePath(address: ForgeAddress): string {
-  if (address.page === "projects") return "/app/forge/projects";
+  if (address.page !== "editor") return `/app/forge/${address.page}`;
   return address.id === null ? "/app/forge/new" : `/app/forge/design/${encodeURIComponent(address.id)}`;
 }

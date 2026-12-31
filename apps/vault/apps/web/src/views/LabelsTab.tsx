@@ -1,65 +1,104 @@
-// ---------- drawer labels: label cards for the groups of the chosen sorting, printed on paper or sent to Forge ----------
+// ---------- automatic labels: one for each group of the chosen sorting, with parts that can be left out or changed ----------
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isApp } from "../android/platform";
-import { downloadBlob, request } from "../api";
-import { ArtLibrary, uploadToLibrary } from "../components/ArtLibrary";
-import { ArtSearch } from "../components/CardMaker";
-import { choiceDialog, customDialog } from "../components/Dialog";
+import { request } from "../api";
+import { customDialog, dialog } from "../components/Dialog";
 import { choices, type Choice, Picker } from "../components/Picker";
-import { keptValue, useKept } from "../kept";
+import { keptValue, setKept, useKept } from "../kept";
 import {
-  DEFAULT_LABELS, drawLabel, FORGE_HEADROOM, LABEL_BY, type LabelBy, type LabelCard, labelCards, labelDrawer, labelFitsPage, labelLayout, labelLines, labelSheet, labelPicture, labelSize,
-  type LabelArt, type LabelArtPlace, type LabelPicture, type LabelSettings, loadLabelPicture, typedLabels, withPicture,
+  DEFAULT_LABELS, FORGE_HEADROOM, LABEL_BY, type LabelBy, type LabelCard, labelCards, labelDesign, LABEL_PARTS, labelPicture, labelSize,
+  type LabelArt, type LabelArtPlace, type LabelEdit, type LabelPart, type LabelSettings, madeText, partShown, partText, type PrintLabel, typedLabels, withEdit, withPicture,
 } from "../label-cards";
+import type { LabelPicture } from "../label-design";
+import { addSetLabels, type LabelSet, loadLabelSets, makeLabelSet, type NewLabel, useLabelSheet } from "../label-store";
 import { EMPTY_LIBRARY_FILTERS, matchesLibrary, PHYSICAL_LIBRARY_CHANGED, type LibraryFilters, type PhysicalLibrary } from "../physical-library";
-import { buildPdf, type SheetSettings } from "../proxy-print";
-import { useApp } from "../store";
-import { FORGE_LABELS, sendForgeLabels } from "./forge-labels";
-import { MARK_CHOICES, NumberField, PAPER_CHOICES } from "./print-sheet";
+import { type Store, useApp } from "../store";
+import { CHOICES, choosePicture, LabelPages, LabelPreview, LabelSheetForm, PrintLabels, roundMm, useLabelSettings } from "./label-parts";
+import { NumberField } from "./print-sheet";
 
-const FIT_CHOICES: Choice[] = choices([["sleeved", "Sleeved cards (67 x 93 mm)"], ["toploader", "Toploaders (76 x 100 mm)"], ["custom", "Custom size"]]);
-const DIRECTION_CHOICES: Choice[] = choices([["upright", "Upright"], ["sideways", "Sideways"]]);
-const BAND_CHOICES: Choice[] = choices([["filled", "Colored"], ["plain", "Plain (saves ink)"]]);
-const ART_CHOICES: Choice[] = choices([["none", "No picture"], ["cards", "The rarest card behind each label"], ["one", "One picture on every label"]]);
-const PLACE_CHOICES: Choice[] = choices([["part", "Under or beside the text"], ["full", "Behind the text"], ["whole", "Whole card or picture"]]);
-const PAGES_SHOWN = 6;
+/** Asks for one of your label sets, or a new one, puts the labels in it and shows it. */
+export async function addToSet(store: Store, labels: () => Promise<NewLabel[]>, done?: () => void) {
+  let sets: LabelSet[];
+  try {
+    sets = (await loadLabelSets()).filter((item) => item.canEdit);
+  } catch (reason) {
+    return store.fail(reason, "Could not load the label sets.");
+  }
+  const save = async (set: LabelSet) => {
+    try {
+      const added = await addSetLabels(set.id, await labels());
+      setKept("labels:set", set.id);
+      setKept("labels:label", added[0]?.id ?? null);
+      setKept("labels:tab", "sets");
+      store.flash(`${added.length} ${added.length === 1 ? "label" : "labels"} added to ${set.name}`);
+      done?.();
+    } catch (reason) {
+      store.fail(reason, "Could not add the labels to the set.");
+      return false;
+    }
+  };
+  dialog("Add to a label set", [
+    ...(sets.length ? [["set", "Label set", sets[0]!.id, "select", [...sets.map((item) => [item.id, item.name] as [string, string]), ["", "New label set"]]] as [string, string, string, "select", Array<[string, string]>]] : []),
+    ["name", sets.length ? "Name of a new set" : "Name of the new set", sets.length ? "" : "My labels"],
+  ], async (values) => {
+    const chosen = sets.find((item) => item.id === values.set);
+    if (chosen) return save(chosen);
+    const name = String(values.name);
+    if (!name) { store.flash("Give the new label set a name", "err"); return false; }
+    try {
+      return await save(await makeLabelSet(name));
+    } catch (reason) {
+      store.fail(reason, "Could not make the label set.");
+      return false;
+    }
+  }, "Add");
+}
 
-const round = (value: number) => Math.round(value * 10) / 10;
-
-/** One label as a picture, drawn only once it is near the visible part of the page. */
-function LabelPreview({ card, settings, className }: { card: LabelCard; settings: LabelSettings; className?: string }) {
-  const holder = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const element = holder.current;
-    if (!element) return;
-    let live = true;
-    const draw = () => {
-      if (!labelPicture(card, settings)) return element.replaceChildren(drawLabel(card, settings, 5));
-      void loadLabelPicture(card, settings, false).then((picture) => { if (live) element.replaceChildren(drawLabel(card, settings, 5, 0, picture)); });
-    };
-    const watch = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      watch.disconnect();
-      draw();
-    }, { rootMargin: "200px" });
-    watch.observe(element);
-    return () => { live = false; watch.disconnect(); };
-  }, [card, settings]);
-  return <span ref={holder} className={className} />;
+/** The Edit window of one automatic label: each part with its check box and its text. */
+function EditLabel({ card, choose, customize }: { card: LabelCard; choose: () => void; customize: () => void }) {
+  const [settings, set] = useLabelSettings();
+  const edit = settings.edits[card.id] ?? {};
+  const change = (next: (now: LabelEdit) => LabelEdit) => set((now) => ({ edits: withEdit(now.edits, card.id, next(now.edits[card.id] ?? {})) }));
+  const made = madeText(card);
+  const write = (part: LabelPart, text: string) => change((now) => {
+    const { [part]: _old, ...rest } = now.text ?? {};
+    return { ...now, text: text === made[part] ? rest : { ...rest, [part]: text } };
+  });
+  const design = useMemo(() => () => labelDesign(card, settings), [card, settings]);
+  const size = labelSize(settings);
+  return (
+    <div className="labeledit">
+      <LabelPreview design={design} className={size.width > size.height ? "labelbig wide" : "labelbig"} perMm={8} />
+      <div>
+        {LABEL_PARTS.map(([part, name]) => {
+          const id = `le-${part}`;
+          return (
+            <div key={part} className="prow top">
+              <label className="ck"><input type="checkbox" checked={partShown(card, settings, part)} onChange={(event) => change((now) => ({ ...now, on: { ...now.on, [part]: event.target.checked } }))} /> {name}</label>
+              {part === "names" ? <textarea id={id} rows={4} aria-label={`${name} text`} value={partText(card, settings, part)} onChange={(event) => write(part, event.target.value)} />
+                : part !== "band" && <input id={id} aria-label={`${name} text`} value={partText(card, settings, part)} maxLength={300} onChange={(event) => write(part, event.target.value)} />}
+            </div>
+          );
+        })}
+        <div className="btnrow labelart">
+          <button type="button" className="btn small" onClick={choose}>Picture...</button>
+          <button type="button" className="btn small" disabled={!edit.on && !edit.text} onClick={() => change(() => ({}))}>Undo all changes</button>
+          <button type="button" className="btn small" onClick={customize}>Open in the label editor...</button>
+        </div>
+        <p className="note">The label editor makes a copy in a label set, where you can move every part and change its size, font and color.</p>
+      </div>
+    </div>
+  );
 }
 
 export function LabelsTab() {
   const store = useApp();
-  const settings = store.prefs.labelCards;
-  const set = (change: Partial<LabelSettings>) => store.setPrefs({ labelCards: { ...settings, ...change } });
-  const setSheet = (change: Partial<SheetSettings>) => set({ sheet: { ...settings.sheet, ...change } });
+  const [settings, set] = useLabelSettings();
+  const sheet = useLabelSheet();
   const [data, setData] = useState<PhysicalLibrary | null>(null);
   const [error, setError] = useState("");
   const [source, setSource] = useKept("labels:source", "all");
   const [off, setOff] = useKept<string[]>("labels:off", []);
   const [typed, setTyped] = useKept("labels:typed", "");
-  const [pagesShown, setPagesShown] = useState(PAGES_SHOWN);
-  const [busy, setBusy] = useState("");
 
   useEffect(() => {
     let current = true;
@@ -86,101 +125,31 @@ export function LabelsTab() {
   }, [data, from, filters, by, then, mains, typed]);
   const skipped = useMemo(() => new Set(off), [off]);
   const chosen = useMemo(() => cards.filter((card) => !skipped.has(card.id)), [cards, skipped]);
-  const sheet = useMemo(() => labelSheet(settings), [settings]);
-  const fits = labelFitsPage(sheet);
-  const layout = useMemo(() => labelLayout(chosen, sheet), [chosen, sheet]);
-  const byId = useMemo(() => new Map(chosen.map((card) => [card.id, card])), [chosen]);
   const size = labelSize(settings);
+  const labels = useMemo(() => chosen.map((card): PrintLabel => ({ id: card.id, name: card.heading, count: 1, ...labelSize(settings), design: () => labelDesign(card, settings),
+    // a front label has room for the main group and the code on their own
+    lines: { divider: [partText(card, settings, "heading")], label: (["under", "code", "title"] as const).filter((part) => partShown(card, settings, part)).map((part) => partText(card, settings, part)) },
+  })), [chosen, settings]);
+  /** Copies of the chosen labels as they are now, for the print sheet or a label set. */
+  const copies = (from: PrintLabel[]): Promise<NewLabel[]> => Promise.all(from.map(async (label) => ({ name: label.name.slice(0, 160) || "Label", design: await label.design() })));
   const toggle = (id: string) => setOff((now) => (now.includes(id) ? now.filter((item) => item !== id) : [...now, id]));
 
-  /** Asks for a picture: one of the cards behind the label, any other card, or a picture of your own. */
-  const choosePicture = (title: string, offered: LabelCard["cards"], done: (picture: LabelPicture) => void, others: Array<[string, () => void]> = []) => customDialog(title, (close) => {
-    const use = (picture: LabelPicture) => { close(); done(picture); };
-    const upload = async () => {
-      try {
-        const added = await uploadToLibrary(store);
-        if (added) use({ kind: "art", id: added.art.id, name: added.art.name });
-      } catch (reason) {
-        store.fail(reason, "Could not upload the picture.");
-      }
-    };
-    const library = () => {
-      close();
-      customDialog("Art library", (shut) => (
-        <ArtLibrary store={store} canUse useLabel="Use on the label" onUse={(art) => { shut(); done({ kind: "art", id: art.id, name: art.name }); }} />
-      ), 760, "Cancel");
-    };
-    return <>
-      <div className="btnrow labelart">
-        <button type="button" className="btn small" onClick={() => void upload()}>Upload a picture...</button>
-        <button type="button" className="btn small" onClick={library}>Art library...</button>
-        {others.map(([label, run]) => <button key={label} type="button" className="btn small" onClick={() => { close(); run(); }}>{label}</button>)}
-      </div>
-      <p className="note">Uploaded pictures go to the art library, which every account can see.</p>
-      <ArtSearch first={offered} onPick={(card) => use({ kind: "card", id: card.id, name: card.name })} />
-    </>;
-  }, 720, "Cancel");
-  const chooseOne = () => choosePicture("Picture for every label", [], (onePicture) => set({ art: "one", onePicture }));
+  const chooseOne = () => choosePicture(store, "Picture for every label", [], (onePicture) => set({ art: "one", onePicture }));
   const chooseFor = (card: LabelCard) => {
-    const keep = (picture: LabelPicture | null | undefined) => set({ pictures: withPicture(settings.pictures, card.id, picture) });
-    choosePicture(`Picture for ${card.heading}`, card.cards, keep, [
+    const keep = (picture: LabelPicture | null | undefined) => set((now) => ({ pictures: withPicture(now.pictures, card.id, picture) }));
+    choosePicture(store, `Picture for ${card.heading}`, card.cards, keep, [
       ...(labelPicture(card, settings) ? [["No picture", () => keep(null)] as [string, () => void]] : []),
       ...(settings.pictures[card.id] !== undefined ? [["Same as the other labels", () => keep(undefined)] as [string, () => void]] : []),
     ]);
   };
+  const live = useRef(settings);
+  live.current = settings;
   const pictured = cards.some((card) => labelPicture(card, settings));
 
-  /** Loads every picture first, so a label is never printed without its picture unnoticed. */
-  const picturesReady = async (): Promise<boolean> => {
-    const wanted = chosen.filter((card) => labelPicture(card, settings));
-    for (;;) {
-      let done = 0;
-      const missing = (await Promise.all(wanted.map(async (card) => {
-        const picture = await loadLabelPicture(card, settings, true);
-        done += 1;
-        setBusy(`Loading the pictures: ${done} of ${wanted.length}`);
-        return picture ? null : card.heading;
-      }))).filter((name) => name !== null);
-      if (!missing.length) return true;
-      setBusy("");
-      const answer = await choiceDialog("Some pictures are missing", <>
-        The {missing.length === 1 ? "picture of this label" : `pictures of these ${missing.length} labels`} could not be loaded.
-        <span className="misslist">{missing.join(", ")}</span>
-      </>, [["again", "Try again", true], ["anyway", "Export without them"]]);
-      if (answer === "anyway") return true;
-      if (answer !== "again") return false;
-    }
-  };
-
-  const pdf = async () => {
-    try {
-      setBusy("Making the PDF");
-      if (!await picturesReady()) return;
-      const bytes = await buildPdf(labelLines(chosen), sheet, (done, total) => setBusy(`Making the PDF: label ${done} of ${total}`),
-        { title: "Drawer labels", draw: labelDrawer(chosen, settings), bothSides: settings.both });
-      downloadBlob("drawer-labels.pdf", new Blob([bytes as BlobPart], { type: "application/pdf" }));
-      store.flash(`PDF with ${chosen.length} ${chosen.length === 1 ? "label" : "labels"} saved. Print it at 100%, not fit to page`);
-    } catch (reason) {
-      store.fail(reason, "Could not make the PDF.");
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const print3d = async () => {
-    if (chosen.length > FORGE_LABELS) return store.flash(`Forge makes up to ${FORGE_LABELS} at a time. Untick some labels first`, "err");
-    const kind = await choiceDialog<"divider" | "label">("3D print these labels", <>
-      <p>Forge opens a new project with one design for each of the {chosen.length} chosen labels.</p>
-      <p><b>Dividers</b> stand between the cards in a drawer. <b>Front labels</b> slide into the holder on a drawer front.</p>
-      {pictured && <p>Pictures are printed on paper labels only.</p>}
-    </>, [["divider", "Dividers", true], ["label", "Front labels"]]);
-    if (!kind) return;
-    // a divider shows one line above the cards; a front label has room for the main group and the code on their own
-    sendForgeLabels({ kind, items: chosen.map((card) => ({
-      name: card.heading.slice(0, 160), lines: kind === "divider" ? [card.heading] : [card.under, card.code, card.title].filter(Boolean),
-    })) });
-    store.openForge({ page: "editor", id: null });
-  };
+  const editLabel = (card: LabelCard) => customDialog(`Edit ${card.heading}`, (close) => (
+    <EditLabel card={card} choose={() => { close(); chooseFor(card); }} customize={() => { close(); void addToSet(store, () => copies(labelsOf(card))); }} />
+  ), 760);
+  const labelsOf = (card: LabelCard): PrintLabel[] => [{ id: card.id, name: card.heading, count: 1, ...size, design: () => labelDesign(card, live.current) }];
 
   return (
     <div className="proxybody">
@@ -209,6 +178,8 @@ export function LabelsTab() {
               {card.count > 0 && <span className="sub">{card.count.toLocaleString()}</span>}
               <button type="button" className="btn small" aria-label={`Picture for ${card.heading}`} title={labelPicture(card, settings)?.name || "No picture"}
                 onClick={(event) => { event.preventDefault(); chooseFor(card); }}>{labelPicture(card, settings) ? "Picture" : "Add picture"}</button>
+              <button type="button" className={settings.edits[card.id] ? "btn small on" : "btn small"} aria-label={`Edit ${card.heading}`} title={settings.edits[card.id] ? "This label was changed" : undefined}
+                onClick={(event) => { event.preventDefault(); editLabel(card); }}>Edit...</button>
             </label>
           ))}
         </div>
@@ -220,71 +191,42 @@ export function LabelsTab() {
         </div>
       </section>
       <div className="pside">
-        <section className="pexport" aria-label="Print labels">
-          <h4>Print <span className="cnt">{chosen.length} {chosen.length === 1 ? "label" : "labels"}</span></h4>
-          <div className="btnrow">
-            <button type="button" className="btn primary" disabled={!!busy || !chosen.length || !fits} onClick={() => void pdf()}>Export PDF</button>
-            {!isApp() && <button type="button" className="btn" disabled={!!busy || !chosen.length} onClick={() => void print3d()}>3D print in Forge...</button>}
-          </div>
-          {busy && <p className="note" role="status">{busy}</p>}
-          {!fits && <p className="note err" role="alert">A label of {round(size.width)} x {round(size.height)} mm does not fit on this paper. Choose larger paper or smaller margins.</p>}
-        </section>
+        <PrintLabels labels={labels}>
+          <button type="button" className="btn" disabled={!labels.length} onClick={() => void copies(labels).then(sheet.add)}>Add to print sheet</button>
+          <button type="button" className="btn" disabled={!labels.length} onClick={() => void addToSet(store, () => copies(labels))}>Add to a label set...</button>
+        </PrintLabels>
         <section className="psheet" aria-label="Label settings">
-          <h4>Label <span className="cnt">{round(size.width)} x {round(size.height)} mm</span></h4>
-          <div className="prow"><label htmlFor="lb-fit">Made for</label><Picker id="lb-fit" label="Made for" value={settings.fit} options={FIT_CHOICES} onChange={(value) => set({ fit: value as LabelSettings["fit"] })} /></div>
+          <h4>Label <span className="cnt">{roundMm(size.width)} x {roundMm(size.height)} mm</span></h4>
+          <div className="prow"><label htmlFor="lb-fit">Made for</label><Picker id="lb-fit" label="Made for" value={settings.fit} options={CHOICES.fit} onChange={(value) => set({ fit: value as LabelSettings["fit"] })} /></div>
           {settings.fit === "custom" ? <>
             <NumberField label="Label width" value={settings.width} min={30} max={300} unit="mm" onChange={(width) => set({ width })} />
             <NumberField label="Label height" value={settings.height} min={30} max={300} unit="mm" onChange={(height) => set({ height })} />
           </> : <>
-            <div className="prow"><label htmlFor="lb-dir">Cards stand</label><Picker id="lb-dir" label="Cards stand" value={settings.direction} options={DIRECTION_CHOICES} onChange={(value) => set({ direction: value as LabelSettings["direction"] })} /></div>
+            <div className="prow"><label htmlFor="lb-dir">Cards stand</label><Picker id="lb-dir" label="Cards stand" value={settings.direction} options={CHOICES.direction} onChange={(value) => set({ direction: value as LabelSettings["direction"] })} /></div>
             <NumberField label="Above the cards" value={settings.rise} min={4} max={40} unit="mm" onChange={(rise) => set({ rise })} />
             {settings.rise >= FORGE_HEADROOM
               ? <p className="note err">New Forge drawers have {FORGE_HEADROOM} mm above the cards. A label this tall can stop the drawer from closing.</p>
               : <p className="note">Fits a new Forge drawer for {settings.fit === "sleeved" ? "sleeved cards" : "toploaders"}, which has {FORGE_HEADROOM} mm above the cards.</p>}
           </>}
-          <div className="prow"><label htmlFor="lb-band">Top band</label><Picker id="lb-band" label="Top band" value={settings.band} options={BAND_CHOICES} onChange={(value) => set({ band: value as LabelSettings["band"] })} /></div>
+          <div className="prow"><label htmlFor="lb-band">Top band</label><Picker id="lb-band" label="Top band" value={settings.band} options={CHOICES.band} onChange={(value) => set({ band: value as LabelSettings["band"] })} /></div>
           {settings.band === "filled" && <div className="prow"><label htmlFor="lb-color">Band color</label>
             <input id="lb-color" type="color" value={settings.bandColor} onChange={(event) => set({ bandColor: event.target.value })} /></div>}
           {settings.band === "filled" && (by === "color" || then === "color") && <p className="note">Labels for a card color use that color.</p>}
-          <div className="prow"><label htmlFor="lb-art">Picture</label><Picker id="lb-art" label="Picture" value={settings.art} options={ART_CHOICES}
+          <div className="prow"><label htmlFor="lb-art">Picture</label><Picker id="lb-art" label="Picture" value={settings.art} options={CHOICES.art}
             onChange={(value) => { set({ art: value as LabelArt }); if (value === "one" && !settings.onePicture) chooseOne(); }} /></div>
           {settings.art === "one" && <div className="btnrow"><button type="button" className="btn small" onClick={chooseOne}>{settings.onePicture ? "Change picture..." : "Choose picture..."}</button>
             {settings.onePicture && <span className="sub">{settings.onePicture.name}</span>}</div>}
-          {pictured && <div className="prow"><label htmlFor="lb-place">Picture goes</label><Picker id="lb-place" label="Picture goes" value={settings.artPlace} options={PLACE_CHOICES} onChange={(value) => set({ artPlace: value as LabelArtPlace })} /></div>}
+          {pictured && <div className="prow"><label htmlFor="lb-place">Picture goes</label><Picker id="lb-place" label="Picture goes" value={settings.artPlace} options={CHOICES.place} onChange={(value) => set({ artPlace: value as LabelArtPlace })} /></div>}
           {Object.keys(settings.pictures).length > 0 && <div className="btnrow"><button type="button" className="btn small" onClick={() => set({ pictures: {} })}>Clear pictures chosen for single labels</button></div>}
-          <label className="ck"><input type="checkbox" checked={settings.names} onChange={(event) => set({ names: event.target.checked })} /> List the cards on the label</label>
-          <label className="ck"><input type="checkbox" checked={settings.both} onChange={(event) => set({ both: event.target.checked })} /> Print on both sides</label>
+          <h4>On every label</h4>
+          <div className="labelparts">
+            {LABEL_PARTS.map(([part, name]) => <label key={part} className="ck"><input type="checkbox" checked={settings.parts[part]}
+              onChange={(event) => set((now) => ({ parts: { ...now.parts, [part]: event.target.checked } }))} /> {name}</label>)}
+          </div>
+          <p className="note">Press Edit beside a label to change its text or leave a part out on that label only.</p>
         </section>
-        <section className="psheet" aria-label="Sheet settings">
-          <h4>Sheet</h4>
-          <div className="prow"><label htmlFor="lb-paper">Paper</label><Picker id="lb-paper" label="Paper" value={settings.sheet.paper} options={PAPER_CHOICES} onChange={(value) => setSheet({ paper: value as SheetSettings["paper"] })} /></div>
-          {settings.sheet.paper === "custom" && <>
-            <NumberField label="Page width" value={settings.sheet.pageWidth} min={50} max={1000} unit="mm" onChange={(pageWidth) => setSheet({ pageWidth })} />
-            <NumberField label="Page height" value={settings.sheet.pageHeight} min={50} max={1000} unit="mm" onChange={(pageHeight) => setSheet({ pageHeight })} />
-          </>}
-          <NumberField label="Margins" value={settings.sheet.margin} min={0} max={50} unit="mm" onChange={(margin) => setSheet({ margin })} />
-          <NumberField label="Gap" value={settings.sheet.gap} min={0} max={20} unit="mm" onChange={(gap) => setSheet({ gap })} />
-          <NumberField label="Bleed" value={settings.sheet.bleed} min={0} max={3} step={0.25} unit="mm" onChange={(bleed) => setSheet({ bleed })} />
-          <div className="prow"><label htmlFor="lb-marks">Cutting guides</label><Picker id="lb-marks" label="Cutting guides" value={settings.sheet.marks} options={MARK_CHOICES} onChange={(value) => setSheet({ marks: value as SheetSettings["marks"] })} /></div>
-          <div className="btnrow"><button type="button" className="btn small" onClick={() => store.setPrefs({ labelCards: { ...DEFAULT_LABELS, by, then, mains, pictures: settings.pictures } })}>Reset label and sheet</button></div>
-        </section>
-        <section className="ppreview" aria-label="Page preview">
-          <h4>Preview <span className="cnt">{layout.pages.length} {layout.pages.length === 1 ? "page" : "pages"}, {layout.columns} x {layout.rows} per page</span></h4>
-          {!chosen.length && <p className="note pad">Choose labels to see the pages</p>}
-          {fits && <div className="ppages labelpages">
-            {layout.pages.slice(0, pagesShown).map((slots, index) => (
-              <div key={index} className="ppage" style={{ aspectRatio: `${layout.width} / ${layout.height}`, background: "#ffffff" }} aria-label={`Page ${index + 1}`} role="img">
-                {slots.map((slot) => (
-                  <div key={slot.cardId} className="pslot" style={{ left: `${(slot.x / layout.width) * 100}%`, top: `${(slot.y / layout.height) * 100}%`, width: `${(slot.width / layout.width) * 100}%`, height: `${(slot.height / layout.height) * 100}%` }}>
-                    <LabelPreview card={byId.get(slot.cardId)!} settings={settings} className="labelpic" />
-                  </div>
-                ))}
-                <span className="pnum">{index + 1}</span>
-              </div>
-            ))}
-          </div>}
-          {fits && layout.pages.length > pagesShown && <button type="button" className="btn small" onClick={() => setPagesShown(pagesShown + 12)}>Show more pages</button>}
-        </section>
+        <LabelSheetForm reset={() => set((now) => ({ ...DEFAULT_LABELS, by, then, mains, pictures: now.pictures, edits: now.edits }))} />
+        <LabelPages labels={labels} empty="Choose labels to see the pages" />
       </div>
     </div>
   );

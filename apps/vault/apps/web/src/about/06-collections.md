@@ -24,7 +24,7 @@ The Library is always in call number order, like a library shelf: by class, then
 
 **How filing works**, at the top of the Library, opens a Wiki page that explains the Dewey Decimal System, lists the classes and shows how to put real cards in order.
 
-**Print labels** makes label cards for the groups in the Library, on paper or in 3D. See [Drawer labels](/about/proxies).
+**Print labels** makes label cards for the groups in the Library, on paper or in 3D. See [Paper labels](/about/forge#paper-labels).
 
 **Suggest text** in Forge's **Labels from a collection** (in the New list) starts a label with the full call number. **Create label in Forge** in the Library fills it in for you. A card without a class starts with its name and set instead.
 

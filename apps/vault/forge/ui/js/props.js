@@ -406,6 +406,7 @@ function propertyChange(e) {
     draw3D();
     return;
   }
+  if (p === 'drawers.cardImage' && t.value === 'choose') { renderPartToggles(); host.chooseCard?.(); return; }
   if (p?.startsWith('drawers.wood.')) { changeWoodSetting(t); return; }
   if (L.kind === 'drawers' || p?.startsWith('drawers.')) {
     const previous = L.kind === 'drawers' ? L.drawers : projectDesign('drawers').drawers;

@@ -259,7 +259,7 @@ async function buildPreviewDrawer(doc, seq, signal) {
   const project = PROJECT, labels = projectLabelDocs(doc);
   const divider = doc.drawers.slotCount ? clone(projectDesign('divider')) : null;
   const geometryDoc = clone(doc);
-  for (const field of ['drawerSlot', 'housingSlot', 'handleSlot', 'cardImage', 'sleeveColor',
+  for (const field of ['drawerSlot', 'housingSlot', 'handleSlot', 'cardImage', 'cardImageName', 'sleeveColor',
     'cardOpacity', 'sleeveOpacity', 'toploaderOpacity', 'showMagnets', 'wood']) delete geometryDoc.drawers[field];
   if (!geometryDoc.drawers.magnetCount)
     for (const field of DRAWER_MAGNET_FIELDS) delete geometryDoc.drawers[field];
@@ -584,11 +584,17 @@ function draw3D() {
     geometries.set(geometryKey, ng);
     let texture=null;
     if(m.cardSurface==='card' && VIEW_DOC?.kind==='drawers' && VIEW_DOC.drawers.cardImage) {
-      const image = DRAWER_CARD_IMAGES.find(item => item.id === VIEW_DOC.drawers.cardImage);
+      const cardId = previewCardId(VIEW_DOC.drawers.cardImage);
+      const image = cardId ? { id:VIEW_DOC.drawers.cardImage } : DRAWER_CARD_IMAGES.find(item => item.id === VIEW_DOC.drawers.cardImage);
       if(image) {
         if(!CARD_TEXTURES.has(image.id)) {
           CARD_TEXTURES.set(image.id,null);
-          new THREE.TextureLoader().load(image.url,tex=>{CARD_TEXTURES.set(image.id,tex);draw3D();},undefined,()=>{CARD_TEXTURES.delete(image.id);flash('Could not load the card preview image.');});
+          // a picture that cannot be had is not asked for again on every redraw; choosing the card again does
+          const failed = () => { if (!cardId) CARD_TEXTURES.delete(image.id); flash('Could not load the card preview image.'); };
+          const load = url => new THREE.TextureLoader().load(url,tex=>{CARD_TEXTURES.set(image.id,tex);draw3D();},undefined,failed);
+          if (!cardId) load(image.url);
+          else if (host.cardPicture) host.cardPicture(cardId).then(load,failed);
+          else failed();
         }
         texture=CARD_TEXTURES.get(image.id);
         if(texture && !ng.getAttribute('uv')) {
