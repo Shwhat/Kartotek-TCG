@@ -1,4 +1,4 @@
-"""File-only bridge to the administrator's MSE installation. Never evaluate client scripts."""
+"""Local export for a single card or a verification batch. Never evaluate client scripts."""
 import base64
 import hashlib
 from io import BytesIO
@@ -8,13 +8,12 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-import time
 from zipfile import ZipFile
 
 from PIL import Image, ImageDraw
 
-DATA = Path("/pack/data")
-QUEUE = Path("/queue")
+PACK = Path("/data/mse/pack")
+DATA = PACK / "data"
 Image.MAX_IMAGE_PIXELS = 25_000_000
 
 
@@ -149,7 +148,7 @@ def render(job, styles, check=False):
     with TemporaryDirectory() as folder:
         root = Path(folder)
         write_set(root / "card.mse-set", job, styles)
-        run = subprocess.run(["wine", "/pack/mse.exe", "--export-images", "card.mse-set", "result.png"],
+        run = subprocess.run(["wine", str(PACK / "mse.exe"), "--export-images", "card.mse-set", "result.png"],
                              cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, timeout=35)
         result = root / "result.png"
@@ -163,44 +162,6 @@ def render(job, styles, check=False):
             picture.load()
             size = picture.size
         return result.read_bytes(), size
-
-
-def publish(path, data):
-    temp = path.with_suffix(".partial")
-    temp.write_bytes(data)
-    temp.replace(path)
-
-
-def serve(styles):
-    index = json.dumps(styles).encode()
-    heartbeat = 0
-    while True:
-        if time.monotonic() >= heartbeat:
-            publish(QUEUE / "styles.json", index)
-            heartbeat = time.monotonic() + 10
-        for path in sorted(QUEUE.glob("*.job"), key=lambda p: p.name):
-            if not re.fullmatch(r"[a-f0-9-]{36}", path.stem):
-                continue
-            try:
-                if time.time() - path.stat().st_mtime > 60:
-                    continue
-                data, _ = render(json.loads(path.read_bytes()), styles)
-                if path.exists():
-                    publish(path.with_suffix(".png"), data)
-            except Exception as exc:
-                print("Render failed:", type(exc).__name__)
-                if path.exists():
-                    publish(path.with_suffix(".error"), b"error")
-            finally:
-                path.unlink(missing_ok=True)
-        for path in QUEUE.iterdir():
-            if path.suffix in (".error", ".png", ".partial", ".input"):
-                try:
-                    if time.time() - path.stat().st_mtime > 180:
-                        path.unlink(missing_ok=True)
-                except FileNotFoundError:
-                    pass
-        time.sleep(.25)
 
 
 def check_all(styles):
@@ -233,10 +194,12 @@ def check_all(styles):
 
 
 if __name__ == "__main__":
-    catalog = inventory(DATA)
-    if not catalog:
-        raise RuntimeError("No Magic styles installed")
+    subprocess.run(["wineserver", "-p60" if "--check" in sys.argv else "-p1"], check=True)
+    if not (PACK.parent / "work/wine/system.reg").exists():
+        subprocess.run(["wine", "wineboot.exe", "-i"], stdout=subprocess.DEVNULL, check=True, timeout=70)
+    catalog = json.loads((PACK / "styles.json").read_bytes())
     if "--check" in sys.argv:
         check_all(catalog)
     else:
-        serve(catalog)
+        picture, _ = render(json.load(sys.stdin), catalog)
+        sys.stdout.buffer.write(picture)

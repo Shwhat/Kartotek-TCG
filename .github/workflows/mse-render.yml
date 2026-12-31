@@ -3,7 +3,8 @@ on:
   pull_request:
     paths:
       - 'deploy/mse/**'
-      - 'compose.mse.yaml'
+      - 'deploy/local/Dockerfile*'
+      - 'apps/vault/apps/server/src/mse-render*'
       - '.github/workflows/mse-render.yml'
   workflow_dispatch:
 permissions:
@@ -11,71 +12,51 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build the isolated renderer
+      - name: Build the standard Kartotek runtime
         run: |
-          docker build -t kartotek-mse-check deploy/mse
-          docker run --rm --network none --entrypoint python3 -v "$PWD/deploy/mse/test_render.py:/app/test_render.py:ro" kartotek-mse-check -m unittest test_render
-      - uses: actions/checkout@v4
-        with:
-          repository: MagicSetEditorPacks/Full-Magic-Pack
-          ref: 3bea27c52485bc697ba0d8441e83f4ab98f10bab
-          path: pack
-          persist-credentials: false
-      - name: Exercise the service and job queue with the read-only pack
-        env:
-          MSE_PACK_PATH: ${{ github.workspace }}/pack
+          docker build -f deploy/local/Dockerfile --target runtime -t kartotek-runtime .
+          docker run --rm --network none -w /opt/kartotek/mse kartotek-runtime python3 -m unittest test_render
+      - name: Sync once, reuse offline and check library isolation
         run: |
           set -euo pipefail
-          compose() { docker compose -p kt-render-check -f compose.local.yaml -f compose.mse.yaml "$@"; }
-          compose config -q
-          docker tag kartotek-mse-check kt-render-check-mse:latest
-          compose up -d --no-build --no-deps mse
-          trap 'compose logs mse | tail -40; compose down -v' EXIT
-          compose exec -T mse python3 - <<'PY'
-          from pathlib import Path
-          from uuid import uuid4
-          import json, time
+          docker volume create kt-test
+          cat > "$RUNNER_TEMP/kartotek" <<'SH'
+          #!/bin/bash
+          exec docker run --rm --init --user node --read-only --tmpfs /tmp:mode=1777,size=256m \
+            --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g \
+            -i -v kt-test:/data -w /opt/kartotek/mse "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/kartotek"
+          "$RUNNER_TEMP/kartotek" kartotek-runtime python3 install.py
+          "$RUNNER_TEMP/kartotek" --network none kartotek-runtime python3 install.py
+          "$RUNNER_TEMP/kartotek" kartotek-runtime sh -ec 'touch /data/private && python3 export.py --test-isolation'
+          "$RUNNER_TEMP/kartotek" kartotek-runtime python3 - <<'PY'
+          from io import BytesIO
+          import json, subprocess
           from PIL import Image
-          def wait(path):
-              for _ in range(450):
-                  if path.exists():
-                      return
-                  if path.with_suffix(".error").exists():
-                      raise RuntimeError("Renderer reported an error")
-                  time.sleep(.2)
-              raise TimeoutError(path.name)
-          path = Path("/queue/styles.json")
-          wait(path)
-          styles = json.loads(path.read_bytes())
-          assert len(styles) == 370 and path.stat().st_size < 10000000
+          styles = json.load(open("/data/mse/pack/styles.json"))
+          assert len(styles) == 370
           template = "magic-old.mse-style"
+          assert styles[template]["preview"].startswith("data:image/png;base64,")
           options = styles[template]["options"]
-          assert options
           key = next(iter(options))
           results = []
           for name in ["Daybreak", "Evening"]:
               job = dict(style=template, face=dict(name=name, typeLine="Land"), options={key:options[key][0]})
-              path = Path("/queue") / str(uuid4())
-              path.write_text(json.dumps(job))
-              path.rename(path.with_suffix(".job"))
-              output = path.with_suffix(".png")
-              wait(output)
-              with Image.open(output) as image:
+              output = subprocess.check_output(["python3", "export.py"], input=json.dumps(job).encode(), timeout=120)
+              with Image.open(BytesIO(output)) as image:
                   print(name, image.size)
                   assert image.width > 100 and image.height > 100
                   results.append(image.convert("RGB").tobytes())
-              output.unlink()
           assert results[0] != results[1], "Changing a card name must change its pixels"
-          print("Native renderer and queue passed")
           PY
-      - name: Render a synthetic card in every installed Magic style
+      - name: Render a synthetic card in every shared template
         run: |
-          file pack/mse.exe
-          docker run --rm --init --network none --read-only --tmpfs /tmp:mode=1777,size=3g \
-            --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g \
-            -v "$PWD/pack:/pack:ro" kartotek-mse-check --check
+          "$RUNNER_TEMP/kartotek" --network none kartotek-runtime python3 -u export.py --check
+      - if: always()
+        run: docker volume rm kt-test || true
