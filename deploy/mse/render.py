@@ -145,26 +145,14 @@ def write_set(target, job, styles):
             archive.writestr(filename, content)
 
 
-def render(job, styles, check=False):
-    # MSE remembers paths to its most recent project and export. Each job uses a
-    # temporary project, so never reuse its per-user settings on the next edit.
-    users = Path.home() / "wine/drive_c/users"
-    for settings in users.glob("*/AppData/*/*/mse.config"):
-        settings.unlink()
-
+def render(job, styles):
     with TemporaryDirectory() as folder:
         root = Path(folder)
         write_set(root / "card.mse-set", job, styles)
-        # Wine child processes can keep a pipe open after the exporter has exited.
-        # Wait for the exporter itself and keep diagnostics only for synthetic tests.
-        with (root / "diagnostics").open("w+b") as log:
-            run = subprocess.run(["wine", str(PACK / "mse.exe"), "--export-images", "card.mse-set", "result.png"],
-                                 cwd=root, stdin=subprocess.DEVNULL, stdout=log if check else subprocess.DEVNULL,
-                                 stderr=subprocess.STDOUT, timeout=45)
-            result = root / "result.png"
-            if check and (run.returncode or not result.exists()):
-                log.seek(0)
-                print(log.read().decode(errors="replace")[-1200:], flush=True)
+        run = subprocess.run(["wine", str(PACK / "mse.exe"), "--export-images", "card.mse-set", "result.png"],
+                             cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.STDOUT, timeout=45)
+        result = root / "result.png"
         if run.returncode or not result.is_file():
             raise ValueError("MSE did not return an image")
         with Image.open(result, formats=["PNG"]) as picture:
@@ -195,8 +183,12 @@ def check_all(styles):
     prints = set()
     for index, (package, style) in enumerate(styles.items()):
         try:
-            data, size = render(dict(style=package, face=face, second=dict(face, name="Dusk"),
-                                     setCode="ABC", number="17", rarity="rare", artist="Sample"), styles, True)
+            job = dict(style=package, face=face, second=dict(face, name="Dusk"),
+                       setCode="ABC", number="17", rarity="rare", artist="Sample")
+            data = subprocess.check_output([sys.executable, str(Path(__file__).with_name("export.py"))],
+                                           input=json.dumps(job).encode(), timeout=120)
+            with Image.open(BytesIO(data), formats=["PNG"]) as image:
+                size = image.size
             digest = hashlib.sha256(data).hexdigest()[:12]
             prints.add(digest)
             print(index + 1, package, size, digest)
@@ -213,27 +205,18 @@ def check_all(styles):
 
 
 if __name__ == "__main__":
-    # A burst of edits uses one private display and a fresh temporary prefix.
-    subprocess.run(["wineserver", "-p300"], check=True)
+    if "--check" in sys.argv:
+        check_all(json.loads((PACK / "styles.json").read_bytes()))
+        sys.exit(0)
+    # Never reuse an exporter profile across cards. A new Windows environment
+    # prevents a prior card's settings or recent paths from reaching another job.
+    subprocess.run(["wineserver", "-p60"], check=True)
     try:
         subprocess.run(["wine", "wineboot.exe", "-i"], stdin=subprocess.DEVNULL,
-                       stdout=subprocess.DEVNULL, check=True, timeout=55)
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=55)
         catalog = json.loads((PACK / "styles.json").read_bytes())
-        if "--check" in sys.argv:
-            check_all(catalog)
-        elif "--session" in sys.argv:
-            for line in sys.stdin.buffer:
-                try:
-                    picture, _ = render(json.loads(line), catalog)
-                    if len(picture) > 6 * 1024 * 1024:
-                        raise ValueError("Oversize picture")
-                    print(base64.b64encode(picture).decode(), flush=True)
-                except Exception as error:
-                    print(type(error).__name__, file=sys.stderr)
-                    print("", flush=True)
-        else:
-            picture, _ = render(json.load(sys.stdin), catalog)
-            sys.stdout.buffer.write(picture)
+        picture, _ = render(json.load(sys.stdin), catalog)
+        sys.stdout.buffer.write(picture)
     finally:
         subprocess.run(["wineserver", "-k"], check=False, timeout=10)
         subprocess.run(["wineserver", "-w"], check=True, timeout=10)

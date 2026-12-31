@@ -13,7 +13,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,7 +65,7 @@ jobs:
             docker run --rm --init --user node --read-only --network none --tmpfs /tmp:mode=1777,size=256m \
               --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g \
               -v kt-test:/data:ro --tmpfs /data/mse/work:uid=1000,gid=1000,mode=0700,size=2g \
-              -w /opt/kartotek/mse kartotek-runtime python3 -u export.py --check --shard "$i" 3 &
+              -w /opt/kartotek/mse kartotek-runtime python3 -u render.py --check --shard "$i" 3 &
             pids+=("$!")
           done
           status=0
