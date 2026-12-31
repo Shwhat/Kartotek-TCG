@@ -1,0 +1,32 @@
+name: MSE render verification
+on:
+  pull_request:
+    paths:
+      - 'deploy/mse/**'
+      - 'compose.mse.yaml'
+      - '.github/workflows/mse-render.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the isolated renderer
+        run: docker build -t kartotek-mse-check deploy/mse
+      - uses: actions/checkout@v4
+        with:
+          repository: MagicSetEditorPacks/Full-Magic-Pack
+          ref: 3bea27c52485bc697ba0d8441e83f4ab98f10bab
+          path: pack
+          persist-credentials: false
+      - name: Render a synthetic card in every installed Magic style
+        run: |
+          file pack/mse.exe
+          docker run --rm --init --network none --read-only --tmpfs /tmp:mode=1777,size=3g \
+            --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g \
+            -v "$PWD/pack:/pack:ro" kartotek-mse-check --check

@@ -1,0 +1,34 @@
+# Add to compose.yaml or compose.local.yaml with a second -f.
+services:
+  kartotek:
+    environment:
+      KARTOTEK_MSE_QUEUE: /mse
+    volumes:
+      - mse_jobs:/mse
+    depends_on:
+      mse:
+        condition: service_started
+  mse:
+    platform: linux/amd64
+    build: ./deploy/mse
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ${MSE_PACK_PATH:?Set MSE_PACK_PATH to your extracted Full Magic Pack directory}
+        target: /pack
+        read_only: true
+        bind:
+          create_host_path: false
+      - mse_jobs:/queue
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=3g
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 4g
+    pids_limit: 256
+volumes:
+  mse_jobs:
