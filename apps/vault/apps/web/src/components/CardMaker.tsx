@@ -362,7 +362,7 @@ export function CardMaker() {
   }, [codes, symbols]);
   const set = sets.find((item) => item.code === draft.setCode) ?? null;
   // the symbol of the card's rarity, or the set's main symbol (0.20.0)
-  const mse = useMseRenderer(draft, arts, set?.name ?? "", artStatus === "ready");
+  const mse = useMseRenderer(draft, arts, set?.name ?? "", artStatus === "ready", dirty || !id);
   const needsRender = mse.active && !mse.pictures;
   const rendered = mse.pictures?.[face];
   const symbol = symbolFor(set, draft.rarity);
@@ -477,7 +477,7 @@ export function CardMaker() {
   };
 
   const save = async () => {
-    if (needsRender) return store.flash("Render with MSE before saving.", "err");
+    if (needsRender) return store.flash("Wait for the preview to finish updating.", "err");
     if (!draft.setCode) return store.flash("Create a custom set first (Custom sets tab)", "err");
     if (!draft.front.name.trim()) return store.flash("Give the card a name", "err");
     if (!draft.front.typeLine.trim()) return store.flash("Give the card a type line", "err");
@@ -850,7 +850,7 @@ export function CardMaker() {
         ) : savedPreview ? (
           <img className="cardcanvas" style={{ aspectRatio: "auto", objectFit: "contain", borderRadius: 0 }} src={face === "back" ? `${savedPreview}&face=back` : savedPreview} alt={`Saved preview of ${current.name || "the card"}`} />
         ) : current.mseStyle ? (
-          <p className="note" role="status">{mse.progress || "Choose Render with MSE to preview this template."}</p>
+          <p className="note" role="status">{mse.progress || mse.error || "Preview unavailable."}</p>
         ) : (
           <canvas ref={canvas} className="cardcanvas" width={WIDTH * SCALE} height={HEIGHT * SCALE} aria-label={`Preview of ${current.name || "the card"}`} role="img"
             onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={() => { drag.current = null; tap.current = null; }} onClick={showFull} />

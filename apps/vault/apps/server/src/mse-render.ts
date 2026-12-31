@@ -1,9 +1,7 @@
 import type { FastifyInstance } from "fastify";
-import { randomUUID } from "node:crypto";
-import { constants } from "node:fs";
-import { open, rename, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 
 const STYLE = /^magic-[A-Za-z0-9_-]+\.mse-style$/;
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
@@ -27,46 +25,102 @@ function face(input: unknown) {
   };
 }
 
-// Only consume regular files in the dedicated queue. The renderer never has access to /data.
-async function read(path: string, limit: number) {
-  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try {
-    const stat = await handle.stat();
-    if (!stat.isFile() || stat.size > limit || stat.mtimeMs < Date.now() - 120000) throw new Error("Stale or oversized response");
-    return await handle.readFile();
-  } finally { await handle.close(); }
+const runtime = "/opt/kartotek/mse/";
+const enabled = process.platform === "linux" && process.arch === "x64" && existsSync(runtime + "install.py");
+type Styles = Record<string, { options?: Record<string, string[]> }>;
+
+function run(script: "install" | "export", input = "") {
+  return new Promise<Buffer>((resolve, reject) => {
+    const child = spawn("/usr/bin/python3", ["-B", runtime + script + ".py"], {
+      cwd: runtime, detached: true, stdio: ["pipe", "pipe", "inherit"],
+      env: { PATH: "/usr/bin:/bin", LANG: "C.UTF-8", GIT_TERMINAL_PROMPT: "0", HOME: "/nonexistent" },
+    });
+    const chunks: Buffer[] = [];
+    let length = 0;
+    const stop = () => {
+      if (child.pid) {
+        try { process.kill(-child.pid, "SIGKILL"); } catch { /* already exited */ }
+      }
+    };
+    const timer = setTimeout(stop, script === "install" ? 30 * 60_000 : 120_000);
+    child.stdin.on("error", () => { /* exit code handles early close */ });
+    child.on("error", error => { clearTimeout(timer); reject(error); });
+    child.stdout.on("data", (chunk: Buffer) => {
+      length += chunk.length;
+      if (length > 6 * 1024 * 1024) stop();
+      else chunks.push(chunk);
+    });
+    child.on("close", code => {
+      clearTimeout(timer);
+      if (code === 0 && length <= 6 * 1024 * 1024) resolve(Buffer.concat(chunks));
+      else reject(new Error("Template operation failed"));
+    });
+    child.stdin.end(input);
+  });
 }
 
-export function registerMseRoutes(app: FastifyInstance, directory = process.env.KARTOTEK_MSE_QUEUE) {
-  const pending = new Set<number>();
-  async function catalog(): Promise<Record<string, unknown>> {
-    if (!directory) return {};
+const builtIn = {
+  enabled,
+  async load(): Promise<Styles> {
+    if (!enabled) return {};
     try {
-      const value = JSON.parse((await read(join(directory, "styles.json"), 10_000_000)).toString());
-      return Object.fromEntries(Object.entries(value).filter(([key]) => STYLE.test(key)));
-    } catch { return {}; }
-  }
+      const data = JSON.parse(await readFile("/data/mse/pack/styles.json", "utf8")) as Styles;
+      if (Object.keys(data).length === 370 && Object.keys(data).every(key => STYLE.test(key))) return data;
+    } catch { /* first use or interrupted sync */ }
+    return {};
+  },
+  install: () => run("install"),
+  render: (job: string) => run("export", job),
+};
 
-  app.get("/api/mse/styles", async (_, reply) => {
+export function registerMseRoutes(app: FastifyInstance, admin: (id: number) => boolean, engine = builtIn) {
+  const pending = new Set<number>();
+  let tail = Promise.resolve();
+  let catalog = engine.load();
+  let syncing = false;
+  let failed = false;
+
+  app.get("/api/mse/styles", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
-    return { enabled: !!directory, styles: await catalog() };
+    if (!request.user) return reply.code(401).send({ error: "Sign in to view templates." });
+    const styles = await catalog;
+    return { enabled: engine.enabled, styles, canSync: admin(request.user.id), syncing, failed };
+  });
+
+  app.post("/api/mse/sync", async (request, reply) => {
+    if (!request.user || !admin(request.user.id)) return reply.code(403).send({ error: "Only an administrator can add templates." });
+    if (!engine.enabled) return reply.code(503).send({ error: "This server does not support the Magic pack." });
+    if (Object.keys(await catalog).length) return { syncing: false };
+    if (!syncing) {
+      syncing = true;
+      failed = false;
+      void engine.install().then(async () => {
+        const styles = await engine.load();
+        if (!Object.keys(styles).length) throw new Error("Empty template list");
+        catalog = Promise.resolve(styles);
+      }).catch(() => {
+        failed = true;
+        app.log.warn("Full Magic Pack sync failed");
+      }).finally(() => { syncing = false; });
+    }
+    return reply.code(202).send({ syncing: true });
   });
 
   app.post<{ Body: Input }>("/api/mse/render", { bodyLimit: 28 * 1024 * 1024 }, async (request, reply) => {
     reply.header("Cache-Control", "no-store");
     const owner = request.user?.id;
     if (owner == null) return reply.code(401).send({ error: "Sign in to render." });
-    if (!directory) return reply.code(503).send({ error: "The MSE renderer is disabled." });
+    if (!engine.enabled) return reply.code(503).send({ error: "The MSE renderer is disabled." });
     const data = request.body;
     const style = data?.style;
-    const styles = await catalog();
+    const styles = await catalog;
     if (typeof style !== "string" || !STYLE.test(style) || !Object.hasOwn(styles, style)) {
-      return reply.code(400).send({ error: "This MSE template is unavailable. Check your installation." });
+      return reply.code(400).send({ error: "This template is unavailable. Refresh the template list." });
     }
-    if (pending.size >= 2 || pending.has(owner)) return reply.code(429).send({ error: "Renderer busy. Please retry shortly." });
-    let job;
+    if (pending.size >= 4 || pending.has(owner)) return reply.code(429).send({ error: "Waiting for another preview." });
+    let job: string;
     try {
-      const allowed = (styles[style] as { options?: Record<string, string[]> }).options ?? {};
+      const allowed = styles[style]!.options ?? {};
       const options: Record<string, string> = {};
       for (const [key, choice] of Object.entries(data.options ?? {})) {
         if (!Object.hasOwn(allowed, key) || typeof choice !== "string" || !allowed[key]?.includes(choice)) {
@@ -80,29 +134,18 @@ export function registerMseRoutes(app: FastifyInstance, directory = process.env.
     } catch {
       return reply.code(400).send({ error: "Check the dimensions of your pictures and the length of the card text." });
     }
-    const path = join(directory, randomUUID());
+    // A single Wine prefix is shared by all accounts. Only one export runs at a time.
     pending.add(owner);
+    const result = tail.then(() => {
+      if (reply.raw.destroyed) throw new Error("Client disconnected");
+      return engine.render(job);
+    });
+    tail = result.then(() => {}, () => {});
     try {
-      await writeFile(path + ".input", job, { flag: "wx", mode: 0o600 });
-      await rename(path + ".input", path + ".job");
-      const deadline = Date.now() + 75000;
-      while (Date.now() < deadline && !reply.raw.destroyed) {
-        await delay(200);
-        try {
-          const bytes = await read(path + ".png", 6 * 1024 * 1024);
-          if (!bytes.subarray(0, 8).equals(PNG)) break;
-          return { picture: "data:image/png;base64," + bytes.toString("base64") };
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") break;
-        }
-        try { await read(path + ".error", 100); break; }
-        catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") break; }
-      }
-    } catch { /* Return a user-facing error without server paths or artwork. */ }
-    finally {
-      pending.delete(owner);
-      await Promise.allSettled([".input", ".job", ".error", ".png"].map(ext => rm(path + ext, { force: true })));
-    }
-    return reply.code(502).send({ error: "MSE could not render this face. Check the pack, artwork and template, then retry." });
+      const bytes = await result;
+      if (bytes.subarray(0, 8).equals(PNG)) return { picture: "data:image/png;base64," + bytes.toString("base64") };
+    } catch { /* Never expose paths or artwork in errors. */ }
+    finally { pending.delete(owner); }
+    return reply.code(502).send({ error: "Could not update this preview. Check the artwork and template or try again." });
   });
 }

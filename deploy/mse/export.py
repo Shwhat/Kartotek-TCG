@@ -63,6 +63,7 @@ if __name__ == "__main__":
     WORK.mkdir(exist_ok=True)
     os.chdir(WORK)
     restrict()
+    (WORK / "wine").mkdir(exist_ok=True)
     if "--test-isolation" in sys.argv:
         try:
             Path("/data/private").read_bytes()

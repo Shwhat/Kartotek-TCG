@@ -1,7 +1,6 @@
 import { APP_NAME } from "./brand.js";
 // ---------- custom cards and custom sets: cards made in the card maker, stored in the card database for every account ----------
 import { randomUUID } from "node:crypto";
-import { registerMseRoutes } from "./mse-render.js";
 import type { FastifyInstance } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { insertBackupCard, insertCustomCard, insertCustomSet, parseBackup } from "./backup.js";
@@ -312,7 +311,6 @@ export function importCustomSets(database: DatabaseSync, source: string, userId:
 }
 
 export function registerCustomRoutes(app: FastifyInstance, database: DatabaseSync) {
-  registerMseRoutes(app);
   // the phone downloads the card list again when a custom card changes
   const onChange = () => database.prepare(
     "INSERT INTO catalog_metadata (key, value) VALUES ('custom_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

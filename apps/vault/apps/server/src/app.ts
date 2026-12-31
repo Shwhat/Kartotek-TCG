@@ -24,6 +24,7 @@ import { logDeck, registerDeckRoutes } from "./decks.js";
 import { registerDeckBuilderRoutes } from "./deck-builder.js";
 import { registerTradeRoutes } from "./trades.js";
 import { registerCustomRoutes } from "./custom.js";
+import { registerMseRoutes } from "./mse-render.js";
 import { registerExtrasRoutes } from "./extras.js";
 import { initializeLabelTables, registerLabelRoutes } from "./label-sets.js";
 import { copiesAdded } from "./copy-events.js";
@@ -333,6 +334,7 @@ export async function buildApp(
   registerInsightRoutes(app, database);
   registerScanRoutes(app, database);
   registerCustomRoutes(app, database);
+  registerMseRoutes(app, id => isAdmin(database, id));
   initializeLabelTables(database);
   registerLabelRoutes(app, database);
   registerProxyRoutes(app, database, options.fetcher, options.pictureRetryDelay);

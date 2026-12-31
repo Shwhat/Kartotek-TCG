@@ -63,7 +63,9 @@ def install():
             raise ValueError("Incomplete template list")
         for name, style in styles.items():
             style["preview"] = preview(stage / "data" / name)
-        print("Shared previews:", sum(bool(s["preview"]) for s in styles.values()), flush=True)
+        if not all(s["preview"] for s in styles.values()):
+            raise ValueError("Missing template preview")
+        print("Shared previews:", len(styles), flush=True)
         (stage / "styles.json").write_text(json.dumps(styles))
         (stage / "revision").write_text(REVISION)
         stage.rename(PACK)
