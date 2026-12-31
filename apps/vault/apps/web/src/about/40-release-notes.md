@@ -1,5 +1,11 @@
 # Release notes
 
+## Custom card fonts and Magic Set Editor imports
+
+- Choose local fonts for titles and rules, preview them on each face and save pairs by style.
+- Browse a Magic Set Editor catalog and try a similar Kartotek layout.
+- Import custom sets from Egg’s All-in-One Exporter. Keep the original pictures or duplicate a card to start an editable design.
+
 ## Label sets and print sheets in Forge
 
 - Labels moved from Proxies to Forge: open **Forge** and choose **Labels**. **Print labels** in the Library opens them there. The Android app keeps them in Proxies.

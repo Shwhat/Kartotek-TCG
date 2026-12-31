@@ -124,6 +124,16 @@ Custom sets are reached from the **Custom sets** tab beside Print and Card maker
 
 "Not saved yet" shows while there are changes. A card made by another account opens for looking, exporting and printing; its fields cannot be changed.
 
+### Fonts and templates
+
+Open **Fonts and templates** under the face you are editing. **Add fonts...** accepts TTF, OTF, WOFF and WOFF2 files up to 8 MB each. Choose files you have permission to use for your cards. Preview the samples and select a font for **Title and type** and **Rules and flavor**. The title font also covers the power and toughness box. Choose **Built-in** to return to the original font for either role.
+
+**Save pair for style** remembers both choices for the current style. Choose that style on another face and use **Apply saved pair** to reuse them. Each face keeps its own choices when saved. **Remove** deletes a local font. You can add the same file again.
+
+This browser stores up to 24 fonts for your account. Backups and other devices receive the saved pictures and font references only. Clearing site data removes your local fonts, pairs and catalog. When a font is missing the editor previews and exports with a built-in substitute. Restore the file or select a replacement before saving. Changes to set symbols skip cards with missing fonts.
+
+**Open catalog...** reads a Kartotek-Data `mse-index.json` file up to 4 MB. Search by style name, group, package or font filename. Expand a style for its size, version and dependencies. **Include deprecated styles** shows older entries. **Show more** reveals another 20 matches. The layout button applies a similar Kartotek style and, where available, a card kind. The catalog contains descriptions only. It cannot install fonts, run MSE scripts or reproduce the original frames. **Forget catalog** removes the list from this browser.
+
 ### Card fields
 
 | Field | Notes |
@@ -232,6 +242,17 @@ A right-click (a long press on a phone) on a set opens its menu, the same as on 
 | **Show its cards** | Card search for `set:` and the set's code |
 | **New card in this set** | Opens the card maker on a new card in the set, numbered after its last card |
 | **Delete...** | Your own sets without cards: asks, then deletes the set |
+
+### Importing Magic Set Editor cards
+
+1. In Magic Set Editor, use **Egg’s All-in-One Exporter** with PNG or JPEG output.
+2. Open **Custom sets** and choose **Import MSE...**. Choose the exported JSON with **Set JSON...**, then select all the pictures from the export’s img folder with **Pictures...**.
+3. Choose **Check files**. Up to 2,000 cards fit in one import. The JSON limit is 12 MB and each picture can be up to 6 MB. Picture names follow the export position, such as `0.png` or `1_front.jpg` and `1_back.jpg`. Include both pictures for double-faced cards. An optional `icon.png` up to 512 KB supplies the set symbol.
+4. Review the card count, set name and unused 2–6 character code. Choose **Import new set**. The cards become visible to everyone on your server. Only import work you may share with them.
+
+Kartotek reads names, costs, types, text, power and toughness, loyalty, artist, color identity, rarity and collector numbers. Unrecognized rarities become Special. A two-part card with one picture uses the split layout for editable fields. A missing picture or a duplicate number stops the file check. Correct the files and select them again. An interrupted upload keeps cards already added. Use **Continue import** in the same window to retry the remaining cards. Closing stops the import after the current card. There is no automatic undo.
+
+The original pictures stay fixed, including their printed names and set codes. Editing card details updates search and collection data. **Export PNG** uses the original picture dimensions. **Duplicate** starts a new editable Kartotek design with the card details. Supply your own art for the copy.
 
 ### Importing sets
 

@@ -14,6 +14,8 @@ import { ArtLibrary, type ArtItem } from "./ArtLibrary";
 import { blobToData, type CustomSet, customSetMenuItems, makerAsked, openSetsTab, symbolFor, takeMakerAsk } from "./CustomSets";
 import { CardLegalities, CardRulings } from "./CardSections";
 import { rowMenu } from "./ContextMenu";
+import { CardTypography } from "./CardTypography";
+import { loadLocalFonts, type LocalFont } from "../local-fonts";
 import { loadCardFonts } from "../card-fonts";
 import { confirmDialog, customDialog } from "./Dialog";
 import { choices, type Choice, Picker } from "./Picker";
@@ -31,6 +33,7 @@ type CustomCardDetail = { id: string; ownerId: number | null; ownerName: string;
 
 /** Everything the card maker edits, saved as the card's design. */
 type Draft = {
+  importedPicture?: boolean;
   front: FaceDesign; back: FaceDesign | null; setCode: string; collectorNumber: string; rarity: string; artist: string; finishes: string[];
   priceUsd: string; priceEur: string; legal: string[]; colorsAuto: boolean; colors: string[]; identityAuto: boolean; identity: string[];
   tokens: Array<{ id: string; name: string }>; printingOf: { id: string; name: string } | null;
@@ -49,7 +52,7 @@ const COLORS = ["W", "U", "B", "R", "G"] as const;
 const COLOR_NAMES: Record<string, string> = { W: "White", U: "Blue", B: "Black", R: "Red", G: "Green" };
 const FINISH_NAMES: Array<[string, string]> = [["nonfoil", "Regular"], ["foil", "Foil"], ["etched", "Etched"]];
 const LEGAL_FORMATS = FORMATS.filter((format) => format !== "casual");
-const newDraft = (setCode = ""): Draft => ({
+export const newDraft = (setCode = ""): Draft => ({
   front: blankFace(), back: null, setCode, collectorNumber: "1", rarity: "common", artist: "", finishes: ["nonfoil"], priceUsd: "", priceEur: "",
   legal: [], colorsAuto: true, colors: [], identityAuto: true, identity: [], tokens: [], printingOf: null,
 });
@@ -66,7 +69,7 @@ function setSymbolPicture(url: string): Promise<HTMLImageElement | null> {
   return promise;
 }
 /** The card data sent to the server from the card maker's fields. */
-function cardData(draft: Draft) {
+export function cardData(draft: Draft) {
   const face = (design: FaceDesign) => ({
     name: design.name.trim(), manaCost: design.manaCost.trim(), typeLine: design.typeLine.trim(), oracleText: design.rulesText.trim(),
     power: design.power.trim(), toughness: design.toughness.trim(), loyalty: design.loyalty.trim(),
@@ -96,11 +99,13 @@ export async function redrawSetCards(store: Store, code: string): Promise<number
   const [cards, sets] = await Promise.all([request<CustomCardSummary[]>("/api/custom/cards"), request<CustomSet[]>("/api/custom/sets")]);
   const set = sets.find((item) => item.code === code) ?? null;
   await loadCardFonts();
+  const local = await loadLocalFonts(store.user.id).catch(() => []);
   let drawn = 0;
   for (const summary of cards.filter((card) => card.setCode === code && card.ownerId === store.user.id)) {
     try {
       const detail = await request<CustomCardDetail>(`/api/custom/cards/${encodeURIComponent(summary.id)}`);
       const design = detail.design ?? {};
+      if (design.importedPicture || missingFonts(design, local)) continue;
       const draft: Draft = {
         ...newDraft(code), ...design, setCode: code, collectorNumber: summary.collectorNumber, printingOf: detail.printingOf,
         front: { ...blankFace(), ...(design.front ?? {}) }, back: design.back ? { ...blankFace(), ...design.back } : null,
@@ -235,6 +240,10 @@ function TokenPicker({ value, onChange, disabled }: { value: Draft["tokens"]; on
 let memory: { id: string | null; ownerId: number | null; draft: Draft; arts: { front: Art; back: Art }; artSources: ArtSources | null; artStatus: ArtStatus; face: "front" | "back"; dirty: boolean } | null = null;
 
 // ---------- the editor ----------
+function missingFonts(design: Partial<Draft>, fonts: LocalFont[]) {
+  return [design.front, design.back].some(side => [side?.titleFont, side?.rulesFont].some(key => key && !fonts.some(f => f.key === key)));
+}
+
 export function CardMaker() {
   const store = useApp();
   const [cards, setCards] = useState<CustomCardSummary[] | null>(null);
@@ -260,6 +269,14 @@ export function CardMaker() {
   // the card fonts load once; the card is drawn again when they are ready
   const [, setFontsReady] = useState(false);
   useEffect(() => { void loadCardFonts().then(setFontsReady); }, []);
+  const [local, setLocal] = useState<LocalFont[]>([]);
+  const [storageError, setStorageError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void loadLocalFonts(store.user.id).then(list => { if (active) setLocal(list); }, () => { if (active) setStorageError(true); });
+    return () => { active = false; };
+  }, [store.user.id]);
+  const unavailable = missingFonts(draft, local);
   const lastField = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const drag = useRef<{ x: number; y: number; art: FaceDesign["art"] } | null>(null);
   const tap = useRef<{ x: number; y: number } | null>(null);
@@ -449,7 +466,7 @@ export function CardMaker() {
 
   const duplicate = () => {
     setId(null); setOwnerId(store.user.id);
-    setDraft((value) => ({ ...value, front: { ...value.front, name: value.front.name ? `${value.front.name} (copy)` : "" }, collectorNumber: nextNumber(value.setCode, null) }));
+    setDraft((value) => ({ ...value, importedPicture: false, front: { ...value.front, name: value.front.name ? `${value.front.name} (copy)` : "" }, collectorNumber: nextNumber(value.setCode, null) }));
     setArts((value) => ({ front: { ...value.front, changed: !!value.front.data }, back: { ...value.back, changed: !!value.back.data } }));
     setDirty(true);
     store.flash("Copy made, not saved yet");
@@ -464,8 +481,10 @@ export function CardMaker() {
     try {
       const body: Record<string, unknown> = {
         card: cardData(draft), design: draft,
-        picture: pictureData(draft.front, info("front"), assets("front")),
-        backPicture: draft.back ? pictureData(draft.back, info("back"), assets("back")) : null,
+        ...(draft.importedPicture ? {} : {
+          picture: pictureData(draft.front, info("front"), assets("front")),
+          backPicture: draft.back ? pictureData(draft.back, info("back"), assets("back")) : null,
+        }),
       };
       if (arts.front.changed) body.art = arts.front.data;
       if (arts.back.changed) body.backArt = arts.back.data;
@@ -512,9 +531,18 @@ export function CardMaker() {
     }
   };
 
-  const exportPng = () => {
+  const exportPng = async () => {
     const output = document.createElement("canvas");
-    renderCard(output, current, info(face), assets(face));
+    if (draft.importedPicture && id) {
+      try {
+        const res = await fetchFile(`/api/custom/cards/${encodeURIComponent(id)}/picture?face=${face}&v=${Date.now()}`);
+        const image = res.ok && await loadPicture(await res.blob());
+        if (!image) throw new Error("Could not load the saved picture.");
+        output.width = image.naturalWidth;
+        output.height = image.naturalHeight;
+        output.getContext("2d")!.drawImage(image, 0, 0);
+      } catch (error) { store.fail(error, "Could not export this picture."); return; }
+    } else renderCard(output, current, info(face), assets(face));
     output.toBlob((blob) => { if (blob) downloadBlob(`${slugify(current.name || "custom-card")}${face === "back" ? "-back" : ""}.png`, blob); }, "image/png");
   };
 
@@ -601,7 +629,7 @@ export function CardMaker() {
 
   const words = term.trim().toLowerCase();
   const shown = (cards ?? []).filter((card) => `${card.name} ${card.setCode} ${card.typeLine}`.toLowerCase().includes(words));
-  const savedPreview = artStatus !== "ready" && !dirty ? cards?.find((card) => card.id === id)?.imageUrl : null;
+  const savedPreview = draft.importedPicture || (artStatus !== "ready" && !dirty) ? cards?.find((card) => card.id === id)?.imageUrl : null;
   const textField = (key: "name" | "manaCost" | "typeLine" | "power" | "toughness" | "loyalty", label: string, placeholder = "") => (
     <div className="prow"><label htmlFor={`cm-${key}`}>{label}</label>
       <input id={`cm-${key}`} data-field={key} value={current[key]} placeholder={placeholder} disabled={!mine}
@@ -648,7 +676,7 @@ export function CardMaker() {
       <section className="makerform" aria-label="Card fields">
         {!mine && <p className="note">Made by {cards?.find((card) => card.id === id)?.ownerName ?? "another account"}. Only its maker can change it.</p>}
         <div className="btnrow">
-          <button type="button" className="btn primary" disabled={!mine || busy || artStatus !== "ready"} onClick={() => void save()}>{id ? "Save" : "Save to card database"}</button>
+          <button type="button" className="btn primary" disabled={!mine || busy || unavailable || artStatus !== "ready"} onClick={() => void save()}>{id ? "Save" : "Save to card database"}</button>
           <button type="button" className="btn small" disabled={!id || artStatus !== "ready"} onClick={duplicate}>Duplicate</button>
           <button type="button" className="btn small" disabled={artStatus !== "ready"} onClick={exportPng}>Export PNG</button>
           <button type="button" className="btn small" disabled={!id || dirty}
@@ -659,6 +687,9 @@ export function CardMaker() {
         {artStatus === "error" && <p className="note" role="alert">Card art could not be loaded. <button type="button" className="btn small" onClick={() => setArtStatus("loading")}>Retry loading art</button></p>}
         {dirty && <p className="note">Not saved yet</p>}
 
+        {draft.importedPicture && <p className="note">The imported picture stays fixed when you edit card details. Duplicate to make an editable layout with new art.</p>}
+        {storageError && <p className="note">Browser storage is unavailable. Local fonts could not be loaded.</p>}
+        {unavailable && <p role="alert" className="note">A font is missing. Preview and PNG use a built-in font. Add the original file or choose another font on each affected face to save.</p>}
         <h4>Card</h4>
         <div className="prow"><label htmlFor="cm-set">Custom set</label>
           {sets.length
@@ -681,7 +712,7 @@ export function CardMaker() {
           <Picker id="cm-rarity" label="Rarity" value={draft.rarity} options={RARITY_CHOICES} disabled={!mine} onChange={(value) => change({ rarity: value })} /></div>
         <div className="prow"><label htmlFor="cm-artist">Artist</label>
           <input id="cm-artist" value={draft.artist} maxLength={100} disabled={!mine} onChange={(event) => change({ artist: event.target.value })} /></div>
-        <label className="ck"><input type="checkbox" checked={!!draft.back} disabled={!mine || draft.front.kind === "split"}
+        <label className="ck"><input type="checkbox" checked={!!draft.back} disabled={!mine || draft.importedPicture || draft.front.kind === "split"}
           onChange={(event) => { change({ back: event.target.checked ? { ...blankFace(), frame: draft.front.frame } : null }); if (!event.target.checked) setFace("front"); }} /> Double-faced card</label>
 
         {draft.back && (
@@ -694,6 +725,9 @@ export function CardMaker() {
         <div className="facehead"><h4>{draft.back ? (face === "front" ? "Front face" : "Back face") : "Face"}</h4>
           <button type="button" className={symbolsOpen ? "btn small on" : "btn small"} aria-expanded={symbolsOpen} disabled={!mine}
             onMouseDown={(event) => event.preventDefault()} onClick={() => setSymbolsOpen(!symbolsOpen)}>Symbols</button></div>
+        {!draft.importedPicture && <CardTypography user={store.user.id} face={current} double={!!draft.back} disabled={!mine || busy}
+          fonts={local} onFonts={setLocal} change={changeFace} />}
+        {!draft.importedPicture && <>
         <div className="prow"><label htmlFor="cm-kind">Kind</label>
           <Picker id="cm-kind" label="Kind" value={current.kind} options={KIND_CHOICES} disabled={!mine} onChange={(value) => changeFace({ kind: value as CardKind })} /></div>
         <div className="prow"><label htmlFor="cm-style">Style</label>
@@ -708,6 +742,7 @@ export function CardMaker() {
           <div className="prow"><label htmlFor="cm-pt">Power and toughness box</label>
             <Picker id="cm-pt" label="Power and toughness box" value={current.ptBox ?? "auto"} options={AUTO_CHOICES} disabled={!mine} onChange={(value) => changeFace({ ptBox: value as Auto })} /></div>
         )}
+        </>}
         <div className="prow"><label htmlFor="cm-name">Name</label>
           <Suggest id="cm-name" data-field="name" mode="name" value={current.name} disabled={!mine}
             onFocus={(event) => focusField(event.currentTarget)} onValue={(value) => changeFace({ name: value })} /></div>
@@ -749,6 +784,7 @@ export function CardMaker() {
           </>
         )}
 
+        {!draft.importedPicture && <>
         <h4>Art</h4>
         {current.kind === "split" && (
           <div className="seg" role="tablist" aria-label="Art of">
@@ -766,6 +802,7 @@ export function CardMaker() {
           <span className="numfield"><input id="cm-zoom" type="range" min={50} max={300} value={Math.round(artPlace.zoom * 100)} disabled={!mine || !arts[artWhich].image}
             onChange={(event) => setPlace({ ...artPlace, zoom: Number(event.target.value) / 100 })} /> {Math.round(artPlace.zoom * 100)}%</span></div>
 
+        </>}
         <h4>Card data</h4>
         <label className="ck"><input type="checkbox" checked={draft.colorsAuto} disabled={!mine} onChange={(event) => change({ colorsAuto: event.target.checked })} /> Colors from the mana cost</label>
         {!draft.colorsAuto && <div className="chips">{COLORS.map((color) => (
