@@ -69,6 +69,65 @@ try {
   await choose('mana-vault-backup.json', backup);
   await dialog.getByText('Already here').first().waitFor();
   console.log('Custom set import passed');
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  // A second import path reads Egg exports and keeps the exact pixels of each face.
+  const upload = async (label, files) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: label, exact: true }).click();
+    await (await chooser).setFiles(files);
+  };
+  const sample = { name: 'Shoreline', cards: [{ position: '0', number: 5, set: 'sho', rarity: 'rare',
+    shape: 'double faced', card_name: 'Dawn', type: 'Land', card_name2: 'Dusk', type2: 'Land' }] };
+  const pictures = await page.evaluate(() => ['red', 'blue'].map(color => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 75;
+    canvas.height = 105;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 75, 105);
+    return canvas.toDataURL().split(',')[1];
+  }));
+  await page.getByRole('button', { name: 'Import MSE...' }).click();
+  await upload('Set JSON...', { name: 'sho.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sample)) });
+  await upload('Pictures...', ['front', 'back'].map((side, i) => ({
+    name: '0_' + side + '.png', mimeType: 'image/png', buffer: Buffer.from(pictures[i], 'base64'),
+  })));
+  await dialog.getByRole('button', { name: 'Check files' }).click();
+  await dialog.getByRole('button', { name: 'Import new set' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  const imported = (await here.get('/api/custom/cards')).find(c => c.setCode === 'sho');
+  assert.equal(imported.name, 'Dawn // Dusk');
+  assert.equal(imported.hasBack, true);
+  const path = '/api/custom/cards/' + imported.id;
+  const detail = await here.get(path);
+  assert.equal(detail.design.importedPicture, true);
+  const edit = await here.context.request.put(path, { headers, data: {
+    card: { setCode: 'sho', collectorNumber: '6', front: { name: 'Dawn', typeLine: 'Land' }, back: { name: 'Dusk', typeLine: 'Land' } },
+    design: { ...detail.design, collectorNumber: '6' },
+  } });
+  assert.ok(edit.ok(), await edit.text());
+  for (const [i, side] of ['front', 'back'].entries()) {
+    const image = await here.context.request.get(path + '/picture?face=' + side);
+    assert.deepEqual(await image.body(), Buffer.from(pictures[i], 'base64'));
+  }
+  console.log('MSE import and metadata-only picture preservation passed');
+
+  await page.getByRole('tab', { name: 'Card maker', exact: true }).click();
+  await page.getByRole('region', { name: 'Custom cards' }).getByText('Dawn // Dusk', { exact: true }).first().click();
+  await page.getByText(/The imported picture stays fixed/).waitFor();
+  await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
+  await page.getByText('Fonts and templates', { exact: true }).click();
+  const font = 'crimson-pro-latin-400-normal.woff2';
+  await upload('Add fonts...', resolve('node_modules/@fontsource/crimson-pro/files', font));
+  const editor = page.getByRole('region', { name: 'Card fields' });
+  await editor.getByRole('button', { name: 'Remove', exact: true }).waitFor();
+  await page.locator('#cm-titleFont').click();
+  await page.getByRole('option', { name: font, exact: true }).click();
+  assert.match(await page.locator('#cm-titleFont').getAttribute('data-value'), /^ktfont-/);
+  await editor.getByRole('button', { name: 'Remove', exact: true }).click();
+  await editor.getByText(/A font is missing/).waitFor();
+  assert.equal(await editor.getByRole('button', { name: 'Save to card database' }).isDisabled(), true);
+  console.log('Local font selection and missing-font protection passed');
 } finally {
   await browser.close();
   for (const app of apps) await app.close();
