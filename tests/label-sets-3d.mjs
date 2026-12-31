@@ -109,7 +109,7 @@ try {
 
   // looking at another label is no change, so the way back asks nothing
   await page.getByRole('group',{name:'Work area'}).getByRole('button',{name:'Labels',exact:true}).click();
-  assert.equal(await editor().evaluate(() => PROJECT.active),'label');
+  await editor().waitForFunction(() => PROJECT.active === 'label');
   await page.waitForTimeout(700);
   await button('Label sets').click();
   await page.waitForURL('**/app/forge/labels');
@@ -134,8 +134,7 @@ try {
   await button('Add all 3 to the print sheet').click();
   await button('New label').click();
   await ready();
-  await page.waitForTimeout(700);
-  assert.equal(await editor().evaluate(() => designList('label').length),3);
+  await editor().waitForFunction(() => designList('label').length === 3);
   // without its last divider the set shows labels only
   await page.getByRole('group',{name:'Work area'}).getByRole('button',{name:'Dividers',exact:true}).click();
   page.once('dialog',question => void question.accept());
@@ -187,6 +186,7 @@ try {
   const sheet = page.getByRole('region',{name:'3D print sheet',exact:true});
   await pick(sheet,'Add from a set','From a project');
   await sheet.getByRole('button',{name:/^Add all/}).click();
+  await sheet.locator('.sheetline').nth(4).waitFor();
   assert.equal(await sheet.locator('.sheetline').count(),5);
   await sheet.locator('.sheetline').first().getByRole('button',{name:/^Add one /}).click();
   await sheet.getByText('6 to print',{exact:true}).waitFor();
@@ -207,7 +207,7 @@ try {
   const zip = await zipText((await file()).bytes);
   assert.equal(zip.size,5);
   assert.equal([...zip.keys()].filter(name => name.startsWith('2x ')).length,1);
-  await page.waitForTimeout(500);
+  await page.waitForLoadState('networkidle');
   await page.reload();
   await tab(/^Print sheet/);
   await sheet.getByText('6 to print',{exact:true}).waitFor();
