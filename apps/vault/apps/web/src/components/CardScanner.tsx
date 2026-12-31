@@ -655,6 +655,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
     if (engine !== "ready") return;
     let stopped = false;
     let lastHit: string | undefined;
+    let lastHitAt = 0;
     let cached: { id: string; options: ScanCard[] } | undefined;
     let lastSight: Float32Array | null = null;
     void (async () => {
@@ -705,9 +706,14 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
               if (!visual) throw error;
             }
             const hit = await pending;
-            if (stopped || started <= swapped.current || isPaused()) continue;
-            const choice = decide(hit, match?.card ? { oracle: match.card.oracle_id, exact: isCertain(match), score: match.score } : null);
-            const repeated = hit && lastHit === hit.id;
+            if (stopped || started <= swapped.current || isPaused()) {
+              lastHit = undefined;
+              await sleep(80);
+              continue;
+            }
+            const choice = decide(hit, match?.card ? { oracle: match.card.oracle_id, id: match.card.id, exact: isCertain(match), score: match.score } : null);
+            const repeated = hit && lastHit === hit.id && started - lastHitAt < 1800 && lastHitAt > swapped.current;
+            lastHitAt = started;
             lastHit = hit?.id;
             if (choice === "retry") {
               lastHit = undefined;
@@ -732,7 +738,11 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
                 const options = await request<ScanCard[]>("/api/cards/" + hit.id + "/printings").catch(() => []);
                 cached = options.length ? { id: hit.id, options } : undefined;
               }
-              if (stopped || started <= swapped.current || isPaused()) continue;
+              if (stopped || started <= swapped.current || isPaused()) {
+                lastHit = undefined;
+                await sleep(80);
+                continue;
+              }
               const before = look.still && grayView(look.still, look.outline);
               const after = grayView(element, card);
               if (before && after && likeness(before, after) < SAME_VIEW) {

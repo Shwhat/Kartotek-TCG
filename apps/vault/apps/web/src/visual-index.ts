@@ -112,9 +112,12 @@ export function search(index: VisualIndex, pixels: Uint8ClampedArray): VisualHit
 }
 
 // A disagreement between two confident sources is safer to re-read than to auto-add.
-export function decide(hit: VisualHit | null, text: { oracle: string; exact: boolean; score: number } | null) {
+export function decide(hit: VisualHit | null, text: { oracle: string; id?: string; exact: boolean; score: number } | null) {
   if (!hit) return "legacy";
   if (text && text.oracle !== hit.oracle && text.score >= .85) return "retry";
-  if (text?.oracle === hit.oracle && text.exact) return "legacy";
+  if (text?.oracle === hit.oracle && text.exact) {
+    if (hit.certain && text.id && text.id !== hit.id) return "review";
+    return "legacy";
+  }
   return hit.certain ? "picture" : "review";
 }

@@ -1,4 +1,4 @@
-import { decide, describe, search, stride } from "./visual-index";
+import { decide, describe as describePixels, search, stride } from "./visual-index";
 import { describe, expect, it } from "vitest";
 import type { ScanMatch } from "./scan-state";
 import { holdCard, INFO_WAIT_MS, likeness, newTracker, releaseCard, SwapWatch, track } from "./scan-tracker";
@@ -142,13 +142,14 @@ describe("visual search", () => {
     expect(decide(hit, null)).toBe("picture");
     expect(decide(hit, { oracle: "other", score: 1, exact: true })).toBe("retry");
     expect(decide(hit, { oracle: "shared", score: 1, exact: true })).toBe("legacy");
+    expect(decide(hit, { oracle: "shared", id: "reprint", score: 1, exact: true })).toBe("review");
     expect(decide({ ...hit, certain: false }, null)).toBe("review");
   });
   it("rejects blank frames and separates identical art from a different identity", () => {
     const pixels = new Uint8ClampedArray(8192);
-    expect(describe(pixels)).toBeNull();
+    expect(describePixels(pixels)).toBeNull();
     for (let i = 0; i < pixels.length; i++) pixels[i] = (i * 13 + (i >> 7) * 7) % 251;
-    const q = describe(pixels)!;
+    const q = describePixels(pixels)!;
     const bytes = new Uint8Array(stride * 2), weights = new Float32Array(4);
     for (let i = 0; i < 2; i++) {
       bytes[i * stride] = i + 1;
