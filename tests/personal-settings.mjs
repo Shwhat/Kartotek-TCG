@@ -73,13 +73,14 @@ try {
   await go('Prices');
   await pick('Main price source', 'Card Kingdom');
   // what only one tab uses is in that tab
-  assert.deepEqual(await view.getByRole('navigation').locator('a').allTextContents(), ['Account', 'Appearance', 'Prices']);
+  const pages = ['Account', 'Appearance', 'Prices', 'Advanced'];
+  assert.deepEqual(await view.getByRole('navigation').locator('a').allTextContents(), pages);
   // beside docked panels in a narrow window, every choice stays readable and inside the page
   const toc = view.getByRole('navigation');
   for (const width of [1400, 1100, 960]) {
     await page.setViewportSize({ width, height: 900 });
     await until(async () => await toc.isVisible() === (width === 1400), 'the list of pages makes room');
-    for (const name of ['Account', 'Appearance', 'Prices']) {
+    for (const name of pages) {
       if (width === 1400) await go(name);
       else await pick('Settings page', name);
       await view.getByRole('heading', { name, exact: true, level: 1 }).waitFor();
@@ -189,7 +190,7 @@ try {
   await inMenu(member.page, 'settings').click();
   await member.page.locator('#view-settings').getByRole('button', { name: 'Change password...' }).waitFor();
   await capture(member.page, 'settings-phone');
-  for (const name of ['Appearance', 'Prices']) {
+  for (const name of pages.slice(1)) {
     await member.page.getByRole('button', { name: /^Settings page:/ }).click();
     await member.page.getByRole('option', { name, exact: true }).click();
     assert.ok(await member.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} fits a phone`);

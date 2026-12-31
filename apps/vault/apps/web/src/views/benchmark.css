@@ -1,0 +1,60 @@
+.bm fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+.bm label {
+  display: block;
+  margin: 0.65em 0;
+}
+.bm select,
+.bm input {
+  max-width: 100%;
+  font: inherit;
+}
+.bm button {
+  margin: 0.25em 0.4em 0.25em 0;
+}
+.bm summary {
+  cursor: pointer;
+  padding: 0.6em 0;
+  font-weight: 600;
+}
+.bm table {
+  width: 100%;
+  font-size: 0.9em;
+  text-align: left;
+  border-collapse: collapse;
+}
+.bm th,
+.bm td {
+  padding: 0.35em 0.2em;
+  border-bottom: 1px solid currentColor;
+}
+.bm .bm-label {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.bm .bm-label > img {
+  width: 5rem;
+  border-radius: 0.25em;
+}
+.bm .bm-item {
+  padding: 0.75em 0;
+  border-top: 1px solid currentColor;
+}
+.bm .bm-item label {
+  display: inline-block;
+  margin-right: 1em;
+}
+.bm .bm-camera {
+  display: block;
+  width: min(100%, 21rem, 42vh);
+  aspect-ratio: 63/88;
+  object-fit: cover;
+  outline: 2px solid currentColor;
+  margin: 1em auto;
+}
