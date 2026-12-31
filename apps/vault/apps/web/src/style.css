@@ -1190,6 +1190,13 @@ body:has(.labelsview) :is(.dock,.dfloat){display:none}
 .labelwork{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
 .labeltools{flex-wrap:wrap;margin:0;padding:6px 8px;border-bottom:1px solid var(--line2);align-items:center}
 .labelspace{flex:1;min-height:260px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg);outline:none}
+.solidpic img{max-width:100%;max-height:100%;object-fit:contain}
+.labelsmall.solidpic{align-items:center}
+.sheetline .labelsmall img{max-height:56px;max-width:64px;margin:auto}
+.solidbig{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:20px;box-sizing:border-box}
+.labelsview>.sheetkinds{align-self:flex-start}
+.phone .labelsview>.sheetkinds{flex:none}
+.forgehidden{position:fixed;left:0;top:0;width:800px;height:600px;visibility:hidden;pointer-events:none;z-index:-1}
 .labelspace:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 .labelstage{position:relative;flex:none;box-shadow:0 1px 8px rgba(0,0,0,.3)}
 .labelpaint,.labelpaint canvas{position:absolute;inset:0;width:100%;height:100%;display:block}

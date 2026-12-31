@@ -4,14 +4,16 @@ import { isApp } from "../android/platform";
 import { downloadBlob } from "../api";
 import { ArtLibrary, uploadToLibrary } from "../components/ArtLibrary";
 import { ArtSearch } from "../components/CardMaker";
-import { choiceDialog, customDialog } from "../components/Dialog";
+import { choiceDialog, customDialog, dialog } from "../components/Dialog";
 import { choices, Picker } from "../components/Picker";
 import { type LabelCard, labelGroups, type LabelSettings, type PrintLabel } from "../label-cards";
 import { designLines, drawDesign, type LabelDesign, type LabelPicture, loadPictures, type Pictures } from "../label-design";
 import { buildPdf, type SheetSettings } from "../proxy-print";
 import { type Store, useApp } from "../store";
-import { FORGE_LABELS, sendForgeLabels } from "./forge-labels";
+import { SOLIDS_IN_SET } from "../label-solids";
+import { FORGE_LABELS, openLabelSet, sendForgeLabels } from "./forge-labels";
 import { MARK_CHOICES, NumberField, PAPER_CHOICES } from "./print-sheet";
+import { chosenSolidSet, ownSolidSets, solidSetFields } from "./solid-sets";
 
 export const roundMm = (value: number) => Math.round(value * 10) / 10;
 
@@ -123,18 +125,41 @@ async function labelsPdf(labels: PrintLabel[], sheet: SheetSettings, bothSides: 
 
 async function print3d(store: Store, labels: PrintLabel[]) {
   if (labels.length > FORGE_LABELS) return store.flash(`Forge makes up to ${FORGE_LABELS} at a time. Leave some labels out first`, "err");
-  const kind = await choiceDialog<"divider" | "label">("3D print these labels", <>
-    <p>Forge opens a new project with one design for each of the {labels.length} labels. The designs hold the text of the labels, not their pictures.</p>
+  let sets: Awaited<ReturnType<typeof ownSolidSets>>;
+  try {
+    sets = await ownSolidSets();
+  } catch (reason) {
+    return store.fail(reason, "Could not load the label sets.");
+  }
+  dialog("3D print these labels", [
+    ["kind", "Make", "divider", "select", [["divider", "Dividers"], ["label", "Front labels"]]],
+    ...solidSetFields(sets, [["project", "A new 3D project"]]),
+  ], async (values) => {
+    const kind = values.kind === "label" ? "label" : "divider";
+    try {
+      // a divider shows one line above the cards; a front label has room for the rest
+      const made = await Promise.all(labels.map(async (label) => {
+        const lines = (label.lines?.[kind] ?? designLines(await label.design())).map((line) => line.slice(0, 512)).filter((line) => line.trim());
+        return { name: label.name.slice(0, 160) || "Label", lines: kind === "divider" ? lines.slice(0, 1) : lines };
+      }));
+      const items = made.map((item) => ({ ...item, lines: item.lines.length ? item.lines : [item.name] }));
+      if (values.set === "project") {
+        sendForgeLabels({ kind, items });
+        store.openForge({ page: "editor", id: null });
+        return;
+      }
+      const set = await chosenSolidSet(store, sets, values);
+      if (!set) return false;
+      if (set.labelCount + items.length > SOLIDS_IN_SET) { store.flash(`A 3D label set holds up to ${SOLIDS_IN_SET} labels`, "err"); return false; }
+      openLabelSet(store, set.id, { add: { kind, items } });
+    } catch (reason) {
+      store.fail(reason, "Could not send the labels to Forge.");
+      return false;
+    }
+  }, "Open in Forge", <>
+    <p>Forge makes one design for each of the {labels.length} labels. The designs hold the text of the labels, not their pictures.</p>
     <p><b>Dividers</b> stand between the cards in a drawer. <b>Front labels</b> slide into the holder on a drawer front.</p>
-  </>, [["divider", "Dividers", true], ["label", "Front labels"]]);
-  if (!kind) return;
-  // a divider shows one line above the cards; a front label has room for the rest
-  const items = await Promise.all(labels.map(async (label) => {
-    const lines = (label.lines?.[kind] ?? designLines(await label.design())).map((line) => line.slice(0, 512)).filter((line) => line.trim());
-    return { name: label.name.slice(0, 160) || "Label", lines: kind === "divider" ? lines.slice(0, 1) : lines };
-  }));
-  sendForgeLabels({ kind, items: items.map((item) => ({ ...item, lines: item.lines.length ? item.lines : [item.name] })) });
-  store.openForge({ page: "editor", id: null });
+  </>);
 }
 
 /** The Print section: the PDF, the 3D print, and what the page adds. */

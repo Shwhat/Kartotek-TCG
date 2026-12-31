@@ -23,3 +23,23 @@ export function takeForgeLabels(): ForgeLabels | null {
   waiting = null;
   return labels;
 }
+
+// ---------- what the editor does once it has opened a 3D label set ----------
+export type SetRequest = {
+  /** The label to show. */
+  label?: string;
+  /** Starts with a new one. */
+  make?: "label" | "divider";
+  /** Adds these. */
+  add?: ForgeLabels;
+};
+let asked: SetRequest | null = null;
+export function openLabelSet(store: Store, id: string, request: SetRequest = {}) {
+  asked = request;
+  store.openForge({ page: "set", id });
+}
+export function takeSetRequest(): SetRequest | null {
+  const request = asked;
+  asked = null;
+  return request;
+}

@@ -5,15 +5,18 @@ import { loadCardFonts } from "../card-fonts";
 import { rowMenu } from "../components/ContextMenu";
 import { confirmDialog, customDialog, dialog } from "../components/Dialog";
 import { choices, type Choice, Picker } from "../components/Picker";
-import { useKept } from "../kept";
+import { isApp } from "../android/platform";
+import { setKept, useKept } from "../kept";
 import { autoDesign, DEFAULT_LABELS, type LabelFit, labelSize, typedLabels } from "../label-cards";
 import {
   drawDesign, itemId, LABEL_FONTS, type LabelDesign, type LabelImage, type LabelItem, type LabelShape, type LabelText, type LabelTurn, loadPictures, MAX_ITEMS, pictureItem, type Pictures, shapeItem, textItem,
 } from "../label-design";
-import { addSetLabels, deleteLabel, deleteLabelSet, type LabelSet, loadLabelSets, loadSetLabels, makeLabelSet, renameLabelSet, saveLabel, type SetLabel, useLabelSheet } from "../label-store";
+import { addSetLabels, deleteLabel, deleteLabelSet, type LabelKind, type LabelSet, loadLabelSets, loadSetLabels, loadSetSolids, makeLabelSet, renameLabelSet, saveLabel, type SetLabel, useLabelSheet } from "../label-store";
 import { useApp } from "../store";
+import { openLabelSet } from "./forge-labels";
 import { choosePicture, LabelPreview, roundMm, useLabelSettings } from "./label-parts";
 import { NumberField } from "./print-sheet";
+import { SolidSet } from "./solid-sets";
 
 export type LabelUndo = { undo: boolean; redo: boolean; run: (command: string) => void };
 type Working = { id: string; name: string; design: LabelDesign };
@@ -222,6 +225,7 @@ export function LabelSets({ undo }: { undo: (state: LabelUndo | null) => void })
   const [future, setFuture] = useState<Working[]>([]);
   const textBox = useRef<HTMLTextAreaElement>(null);
   const set = sets?.find((item) => item.id === setId) ?? null;
+  const kind = set?.kind;
   const editable = !!set?.canEdit;
   const live = useRef({ working, past, future, editable });
   live.current = { working, past, future, editable };
@@ -317,7 +321,8 @@ export function LabelSets({ undo }: { undo: (state: LabelUndo | null) => void })
     let current = true;
     setLabels(null);
     setWorking(null);
-    if (!setId) return;
+    // a 3D set loads its own labels
+    if (!setId || kind !== "paper") return;
     // a change still on its way is in the list that comes back
     void flush().then(() => loadSetLabels(setId)).then((list) => {
       if (!current) return;
@@ -325,14 +330,21 @@ export function LabelSets({ undo }: { undo: (state: LabelUndo | null) => void })
       open(list.find((label) => label.id === wantedLabel.current) ?? list[0] ?? null);
     }).catch((reason: unknown) => { if (current) setError(reason instanceof Error ? reason.message : "Could not load the labels."); });
     return () => { current = false; };
-  }, [setId, flush]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [setId, kind, flush]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- sets ----------
-  const newSet = () => dialog("New label set", [["name", "Name", ""]], async (values) => {
+  const newSet = () => dialog("New label set", [["name", "Name", ""], ...(isApp() ? [] : [["kind", "Labels for", "paper", "select", [["paper", "Paper"], ["3d", "3D printing"]]] as [string, string, string, "select", Array<[string, string]>]])], async (values) => {
     const name = String(values.name);
     if (!name) { store.flash("Give the label set a name", "err"); return false; }
     try {
-      const made = await makeLabelSet(name);
+      const type: LabelKind = values.kind === "3d" ? "3d" : "paper";
+      const made = await makeLabelSet(name, type);
+      if (type === "3d") {
+        // its first label is made in the editor
+        setKept("labels:label", null);
+        setKept("labels:set", made.id);
+        return void openLabelSet(store, made.id, { make: "label" });
+      }
       const [first] = await addSetLabels(made.id, [blank()]);
       await reloadSets();
       setLabelId(first!.id);
@@ -364,7 +376,10 @@ export function LabelSets({ undo }: { undo: (state: LabelUndo | null) => void })
     }
   };
   const setMenu = (item: LabelSet) => rowMenu(store, item.name, () => [
-    { label: "Add all to the print sheet", run: () => void flush().then(() => loadSetLabels(item.id)).then((list) => { if (list.length) sheet.add(list.map(({ id, name, design }) => ({ labelId: id, name, design }))); }).catch((reason: unknown) => store.fail(reason, "Could not load the labels.")) },
+    item.labelCount > 0 && { label: "Add all to the print sheet", run: () => void flush().then(async () => {
+      if (item.kind === "3d") sheet.add((await loadSetSolids(item.id)).map(({ id, name, design }) => ({ kind: "3d", labelId: id, setId: item.id, name, design })));
+      else sheet.add((await loadSetLabels(item.id)).map(({ id, name, design }) => ({ labelId: id, setId: item.id, name, design })));
+    }).catch((reason: unknown) => store.fail(reason, "Could not load the labels.")) },
     item.canEdit && { label: "Rename...", run: () => renameSet(item) },
     item.canEdit && { label: "Delete...", run: () => void removeSet(item) },
   ]);
@@ -400,7 +415,7 @@ export function LabelSets({ undo }: { undo: (state: LabelUndo | null) => void })
       store.fail(reason, "Could not delete the label.");
     }
   };
-  const toSheet = (label: { id: string; name: string; design: LabelDesign }) => { void flush(); sheet.add([{ labelId: label.id, name: label.name, design: label.design }]); };
+  const toSheet = (label: { id: string; name: string; design: LabelDesign }) => { void flush(); sheet.add([{ labelId: label.id, setId: set!.id, name: label.name, design: label.design }]); };
   const labelMenu = (label: SetLabel) => rowMenu(store, label.name, () => [
     { label: "Add to print sheet", run: () => toSheet(label) },
     editable && { label: "Duplicate", run: () => void duplicate(label) },
@@ -466,25 +481,29 @@ export function LabelSets({ undo }: { undo: (state: LabelUndo | null) => void })
     apply({ design: { ...design, ...size, items: design.items.map((part) => ({ ...part, x: part.x * wide, width: part.width * wide, y: part.y * high, height: part.height * high })) } }, "size");
   };
 
-  return (
-    <div className="makerbody labelstudio">
-      <section className="makerlist" aria-label="Label sets">
+  const list = <>
         <div className="navbar"><button type="button" className="btn small" onClick={newSet}>New label set...</button></div>
         {error && <p role="alert" className="note err pad">{error}</p>}
         {!sets && !error && <p className="note pad" role="status">Loading the label sets</p>}
-        {sets?.length === 0 && <p className="note pad">No label sets yet. A label set holds labels you make yourself. They stay out of card search.</p>}
+        {sets?.length === 0 && <p className="note pad">No label sets yet. A label set holds labels you make yourself, for paper or for 3D printing. They stay out of card search.</p>}
         {sets?.map((entry) => (
           <div key={entry.id} role="button" tabIndex={0} className={entry.id === setId ? "navitem colitem active" : "navitem colitem"} {...setMenu(entry)}
             onClick={() => { if (entry.id !== setId) setSetId(entry.id); }} onKeyDown={(event) => { if (event.key === "Enter" && entry.id !== setId) setSetId(entry.id); }}>
             <span className="colline"><span className="nl">{entry.name}</span></span>
-            <span className="colline sub"><span className="cnt">{entry.labelCount} {entry.labelCount === 1 ? "label" : "labels"}{entry.canEdit ? "" : `, by ${entry.ownerName}`}</span></span>
+            <span className="colline sub"><span className="cnt">{entry.labelCount} {entry.kind === "3d" ? "3D " : ""}{entry.labelCount === 1 ? "label" : "labels"}{entry.canEdit ? "" : `, by ${entry.ownerName}`}</span></span>
           </div>
         ))}
         {set && <div className="navbar labelhead"><b>Labels</b>
-          {editable && <button type="button" className="btn small" onClick={() => void addLabel(blank())}>New label</button>}
+          {editable && kind === "paper" && <button type="button" className="btn small" onClick={() => void addLabel(blank())}>New label</button>}
           {editable && <button type="button" className="btn small" onClick={() => renameSet(set)}>Rename set...</button>}
           {editable && <button type="button" className="btn small" onClick={() => void removeSet(set)}>Delete set...</button>}
         </div>}
+  </>;
+  if (set?.kind === "3d") return <SolidSet key={set.id} set={set} list={list} changed={() => void reloadSets()} />;
+  return (
+    <div className="makerbody labelstudio">
+      <section className="makerlist" aria-label="Label sets">
+        {list}
         {set && !labels && !error && <p className="note pad" role="status">Loading the labels</p>}
         {labels?.length === 0 && <p className="note pad">No labels in this set yet</p>}
         <div className="labelthumbs">

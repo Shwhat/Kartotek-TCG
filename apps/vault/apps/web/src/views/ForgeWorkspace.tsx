@@ -2,21 +2,23 @@ import { StorageTools } from "./StorageTools";
 import { type MouseEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Cursor, DesignDocument, DesignPage, DesignSummary } from "../../../../../../packages/shared-contracts/src/index";
-import { fetchFile } from "../api";
 import { ArtSearch } from "../components/CardMaker";
 import { choiceDialog, confirmDialog, customDialog, dialog, type Values } from "../components/Dialog";
-import { RESET_TAB } from "../kept";
+import { RESET_TAB, setKept } from "../kept";
+import { filamentsOf, loadSetContent, projectOfSet, saveSetContent, setOfProject } from "../label-solids";
 import { usePhone } from "../narrow";
 import { FORGE_LABELS_PAGE, FORGE_PROJECTS, type ForgeAddress, forgePath } from "../navigation";
 import { type ForgePanelId, removePanel } from "../dock";
 import { useApp } from "../store";
 import { chooseProjectFile, nameOfFile, type ProjectFile, projectFileToWrite, writeProjectFile } from "./forge-files";
 import { type ForgeBar, ForgeMenus, ForgeWorkArea, ProjectSwitcher, SaveButtons } from "./forge-menus";
-import { takeForgeLabels } from "./forge-labels";
+import { takeForgeLabels, takeSetRequest } from "./forge-labels";
+import { openForgeSession, previewPicture } from "./forge-session";
+import { addProjectLabels } from "./solid-sets";
 import type { LabelUndo } from "./LabelSets";
 import { LabelsView } from "./LabelsView";
 import { uncovered } from "./uncovered";
-import { type Editor, type EditorBox as Box, type EditorInterface, type HostedHost, type Library, loadLibrary, loadForge } from "./forge-runtime";
+import { type Editor, type EditorBox as Box, type EditorInterface, type HostedHost, type Library, loadForge } from "./forge-runtime";
 
 /** Where the editor frame is, what of it shows, and where the editor puts its parts in it. */
 type Frame = { box: Box | null; shown?: Box[]; parts?: Record<string, Box> };
@@ -54,25 +56,14 @@ const NEW_PROJECT: ForgeAddress = { page: "editor", id: null };
 /** A project that is kept in a file on this computer, not on the server. */
 type LocalProject = { file: ProjectFile; name: string; parameters: DesignDocument["parameters"] };
 type Place = "server" | "computer";
+/** The 3D label set that is open: what the server has of it, to save only over that. */
+type OpenSet = { id: string; revision: number; colors: string; /** By the id a label has in the editor. */ labels: Map<string, { id: string; doc: string; picture: string }> };
 const FILE_FAILED = "Could not save the file. Check that it still exists and is not open in another program, then try again.";
 const theme = () => {
   const { theme, style } = document.documentElement.dataset;
   const mode = theme === "dark" ? "dark" : "light";
   return style === "plain" ? `plain-${mode}` as const : mode;
 };
-
-/** The editor cannot reach the server, so it gets the picture of a card as data. */
-async function previewPicture(id: string): Promise<string | null> {
-  const response = await fetchFile(`/api/card-images/${encodeURIComponent(id)}?size=large`);
-  if (!response.ok) return null;
-  const blob = await response.blob();
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(blob);
-  });
-}
 
 /**
  * The Forge tab: the projects list and the label, divider and drawer designer. It stays mounted while another tab is
@@ -109,6 +100,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   const originalName = useRef(name);
   // the file the open project is kept in; null for a project on the server and for one never saved
   const local = useRef<LocalProject | null>(null);
+  const labelSet = useRef<OpenSet | null>(null);
   const [uploads,setUploads] = useState<Library["uploads"]>([]);
   const phone = usePhone();
   const session = useRef<{transport:typeof fetch;host:HostedHost; signal:AbortSignal} | null>(null);
@@ -118,7 +110,8 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   const id = address.current.page === "editor" ? address.current.id : null;
   const list = route.page === "projects";
   const labelPage = route.page === "labels";
-  const project3d = route.page === "editor";
+  const setPage3d = route.page === "set";
+  const project3d = route.page === "editor" || setPage3d;
   const [labelUndo, setLabelUndo] = useState<LabelUndo | null>(null);
 
   function accessLost(error: unknown) {
@@ -157,14 +150,14 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
         if (answer === "server" || answer === "computer") place = answer;
         return answer === null ? "cancel" : answer === "discard" ? "discard" : "save";
       }, currentName.current !== originalName.current, currentName.current.trim() || originalName.current,
-      () => place === "computer" ? toFile(handle) : handle.save(currentName.current.trim() || originalName.current).then(() => true)) === "cancel") return false;
+      () => labelSet.current ? saveSet(handle).then(() => true) : place === "computer" ? toFile(handle) : handle.save(currentName.current.trim() || originalName.current).then(() => true)) === "cancel") return false;
       if (editor.current !== handle) return false;
       editor.current = null;
       await handle?.dispose();
       next();
       return true;
     } catch (error) {
-      if (!accessLost(error)) setError(place === "computer" ? FILE_FAILED : "Could not close the project safely. Check your connection and save again.");
+      if (!accessLost(error)) setError(labelSet.current ? setFailed(error) : place === "computer" ? FILE_FAILED : "Could not close the project safely. Check your connection and save again.");
       return false;
     } finally {
       setBusy(false);
@@ -185,6 +178,38 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     recordForge(address.current);
     return opened;
   }
+  /** Saves the label set with a picture of each label. Labels that did not change keep the picture they have. */
+  async function saveSet(handle: Editor) {
+    const set = labelSet.current;
+    if (!set) return;
+    const name = currentName.current.trim().slice(0, 100) || originalName.current;
+    await handle.saveFile(name, async text => {
+      const { kind: _kind, ...parameters } = (JSON.parse(text) as { project: Record<string, unknown> }).project;
+      const { project, labels } = setOfProject(parameters);
+      const colors = JSON.stringify(filamentsOf(project));
+      const next = [];
+      for (const { pid, name: label, doc } of labels) {
+        const before = set.labels.get(pid), now = JSON.stringify(doc);
+        const same = !!before?.picture && before.doc === now && set.colors === colors;
+        next.push({ pid, now, id: before?.id, name: label, design: { doc, picture: same ? before.picture : await handle.labelPicture(doc).catch(() => "") } });
+      }
+      const saved = await saveSetContent(set.id, { name, revision: set.revision, project, labels: next.map(({ id, name, design }) => ({ ...(id ? { id } : {}), name, design })) });
+      set.revision = saved.revision;
+      set.colors = colors;
+      set.labels = new Map(next.map(({ pid, now, design }, at) => [pid, { id: saved.ids[at]!, doc: now, picture: design.picture }]));
+    });
+    if (handle !== editor.current) return;
+    originalName.current = name;
+    if (!currentName.current.trim()) setName(name);
+    setStatus("Saved at " + new Date().toLocaleTimeString());
+  }
+  const setFailed = (error: unknown) => `Could not save the label set. ${error instanceof Error ? error.message : "Check your connection and try again"}`.replace(/\.?$/, ".");
+  /** Back to the label sets, with this one chosen. */
+  function toSets() {
+    if (labelSet.current) setKept("labels:set", labelSet.current.id);
+    setKept("labels:tab", "sets");
+    void open(FORGE_LABELS_PAGE);
+  }
   // Saves to a file. False when the person cancelled choosing one.
   async function toFile(handle: Editor, copy = false, other = copy): Promise<boolean> {
     const name = currentName.current.trim() || originalName.current;
@@ -204,8 +229,8 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     setStatus(file.handle ? `Saved to ${file.name} at ${time}` : `Downloaded ${file.name} at ${time}`);
     return true;
   }
-  const live = useRef({ open, closeThen, run, shortcuts, showPanel });
-  live.current = { open, closeThen, run, shortcuts, showPanel };
+  const live = useRef({ open, closeThen, run, shortcuts, showPanel, save });
+  live.current = { open, closeThen, run, shortcuts, showPanel, save };
 
   useEffect(() => {
     recordForge(address.current);
@@ -219,7 +244,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   useEffect(() => {
     if (forgeTarget !== handled) void live.current.open(forgeTarget).then(opened => {
       // the open project was kept: labels on their way to a new one do not go into it
-      if (!opened) takeForgeLabels();
+      if (!opened) { takeForgeLabels(); takeSetRequest(); }
       setHandled(forgeTarget);
     });
   }, [forgeTarget, handled]);
@@ -252,11 +277,12 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
   }
 
   function rename() {
-    dialog("Rename project", [["name", "Project name", currentName.current]], values => {
-      const next = String(values.name).slice(0, 160);
+    const kind = setPage3d ? "label set" : "project";
+    dialog(`Rename ${kind}`, [["name", setPage3d ? "Name" : "Project name", currentName.current]], values => {
+      const next = String(values.name).slice(0, setPage3d ? 100 : 160);
       if (!next) return false;
       setName(next);
-      if (next !== originalName.current) store.flash("Save the project to keep the new name");
+      if (next !== originalName.current) store.flash(`Save the ${kind} to keep the new name`);
     }, "Rename");
   }
 
@@ -358,8 +384,10 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     // the Labels page needs no editor
     setReady(labelPage);
     setStatus("");
+    labelSet.current = null;
     if (labelPage) return stop;
-    const fromFile = id === null ? local.current : null;
+    const setId = address.current.page === "set" ? address.current.id : null;
+    const fromFile = id === null && setId === null ? local.current : null;
     if (id === null) {
       currentName.current = originalName.current = fromFile?.name ?? "New project";
       setName(currentName.current);
@@ -375,28 +403,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
       recordForge(address.current, true);
     };
     async function load() {
-      const runtime = await loadForge();
-      if (signal.aborted) return;
-      async function identity() {
-        const result = await fetch("/api/v1/me",{signal,cache:"no-store",redirect:"error"});
-        if (!result.ok) throw Object.assign(new Error("Sign in again"),{status:result.status});
-        const {userId, displayName} = await result.json();
-        if (displayName !== store.user.name || typeof userId !== "string" || !userId)
-          throw Object.assign(new Error("Account changed"),{status:403});
-        return userId as string;
-      }
-      const account = await identity();
-      if (signal.aborted) return;
-      const transport:typeof fetch = (url,options) => {
-        const headers = new Headers(options?.headers);
-        headers.set("x-kartotek-account",account);
-        return fetch(url,{...options,headers});
-      };
-      const host = runtime.createHostedHost(transport);
-      await host.getPreferences(signal);
-      if (signal.aborted) return;
-      const library = await loadLibrary(transport,signal,!list);
-      if (signal.aborted) return;
+      const { runtime, transport, host, library } = await openForgeSession(store.user.name, signal, !list);
       setUploads(library.uploads);
       session.current = {transport,host,signal};
       const checkAccess = async () => {
@@ -424,8 +431,19 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
           }
           return doc;
         };
+        const asked = setId === null ? null : takeSetRequest();
+        const content = setId === null ? null : await loadSetContent(setId);
+        if (signal.aborted) return;
+        if (content && !content.canEdit) throw Object.assign(new Error(), { text: "Only the account that made this label set can change it. Go back to Labels to print from it." });
+        if (content) {
+          currentName.current = originalName.current = content.name;
+          setName(content.name);
+          labelSet.current = { id: content.id, revision: content.revision, colors: JSON.stringify(filamentsOf(content.project)),
+            labels: new Map(content.labels.map(({ id, design }) => [id, { id, doc: JSON.stringify(design.doc), picture: design.picture }])) };
+        }
         const handle = await runtime.mountForge({
-          host, library, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id, project: fromFile?.parameters,
+          host, library, get name() { return currentName.current.trim(); }, root: root.current!, signal, theme: theme(), designId: id, project: content ? projectOfSet(content, asked?.label) as DesignDocument["parameters"] | null : fromFile?.parameters,
+          labelSet: !!content, start: asked?.make ?? asked?.add?.kind, onSaveSet: () => live.current.save(),
           navigate: () => undefined, onSave: saved,
           onInterface: state => { if (!signal.aborted) setEditorMenus(state); },
           onPanel: (panel, close) => live.current.showPanel(panel, close),
@@ -436,13 +454,19 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
         if (signal.aborted) return handle.dispose();
         editor.current = handle;
         handle.setTheme(theme());
+        const filled = !!content?.labels.length;
+        if (asked?.add) {
+          await handle.addLabels(asked.add.kind, asked.add.items, filled);
+          if (!signal.aborted) setStatus(`Added ${asked.add.items.length} ${asked.add.kind === "label" ? "labels" : "dividers"}`);
+        } else if (asked?.make && filled) await handle.command(asked.make === "label" ? "newLabel" : "newDivider");
       }
       if (!signal.aborted) setReady(true);
     }
-    void load().catch(() => {
-      if (!signal.aborted) setError(navigator.onLine
-        ? "Forge is unavailable or you no longer have access to this project."
-        : "Forge needs a connection to the server. Reconnect and try again.");
+    void load().catch((reason: unknown) => {
+      if (!signal.aborted) setError(reason instanceof Error && "text" in reason ? String(reason.text) : !navigator.onLine
+        ? "Forge needs a connection to the server. Reconnect and try again."
+        : setId !== null ? "Could not open this label set. It may have been deleted."
+        : "Forge is unavailable or you no longer have access to this project.");
     });
     return () => { stop(); window.removeEventListener("pageshow", restore); };
   }, [route, cursor, attempt, store.user.name, recordForge]);
@@ -456,6 +480,7 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
 
   /** Saves the project where it is kept. The first time it asks for a name and a place. */
   function save() {
+    if (labelSet.current) return void storeProject("server");
     if (id !== null) return void storeProject("server");
     if (local.current) return void storeProject("computer");
     dialog("Save project", [["name", "Project name", currentName.current],
@@ -481,17 +506,18 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
     setError("");
     setStatus("Saving…");
     try {
-      if (place === "server") await handle.save(currentName.current.trim());
+      if (labelSet.current) await saveSet(handle);
+      else if (place === "server") await handle.save(currentName.current.trim());
       else if (!await toFile(handle, copy, other)) setStatus(before);
     } catch (error) {
       if (handle === editor.current && !accessLost(error)) {
         setStatus("");
-        setError(place === "computer" ? FILE_FAILED : "Save failed. Check your connection and access. If another editor saved changes, reopen before editing again.");
+        setError(labelSet.current ? setFailed(error) : place === "computer" ? FILE_FAILED : "Save failed. Check your connection and access. If another editor saved changes, reopen before editing again.");
       }
     } finally { setBusy(false); }
   }
 
-  const docname = project3d ? `Project: ${name}` : "";
+  const docname = project3d ? `${setPage3d ? "Label set" : "Project"}: ${name}` : "";
   const project = project3d ? name : labelPage ? "Labels" : "";
   useEffect(() => {
     publish({ docname, project, status: editorMenus?.status ?? [], warnings: editorMenus?.warnings ?? "", undo: !!(labelPage ? labelUndo : editorMenus)?.undo, redo: !!(labelPage ? labelUndo : editorMenus)?.redo,
@@ -542,13 +568,16 @@ export default function ForgeWorkspace({ slot, leave, publish, shortcuts }: {
           </nav>}
           {list && <a className="btn primary" {...link(NEW_PROJECT)}>New project</a>}
           {list && <button className="btn" disabled={busy} onClick={() => void openFile()}>Open from this computer...</button>}
-          {project3d && <ProjectSwitcher name={name} id={id} disabled={busy} recent={recentProjects} choose={next => void open({ page: "editor", id: next })}
+          {setPage3d && <button type="button" className="btn" disabled={busy} onClick={toSets}>Label sets</button>}
+          {setPage3d && <button type="button" className="switcher" title="Rename the label set" aria-label={`Label set: ${name}`} disabled={!ready || busy} onClick={rename}><span className="swname">{name}</span></button>}
+          {project3d && !setPage3d && <ProjectSwitcher name={name} id={id} disabled={busy} recent={recentProjects} choose={next => void open({ page: "editor", id: next })}
             create={() => void open(NEW_PROJECT)} rename={rename} all={() => void open(FORGE_PROJECTS)} labels={() => void open(FORGE_LABELS_PAGE)} />}
           {project3d && <ForgeWorkArea editor={editorMenus} disabled={!ready || busy} run={run} />}
           <span className="phpos" role="status">{ready || error ? status : "Opening Forge…"}</span>
           {project3d && <span className="forgeacts">
-            <ForgeMenus editor={editorMenus} disabled={!ready || busy} run={run} openFile={() => void openFile()} saveFile={() => saveTo("computer")} collectionLabels={() => setLabelsOpen(true)} />
-            <SaveButtons kept={id !== null ? "server" : local.current ? "computer" : null} disabled={busy || !ready} save={save} toServer={() => saveTo("server")} toComputer={() => saveTo("computer")} />
+            <ForgeMenus editor={editorMenus} disabled={!ready || busy} run={run} openFile={() => void openFile()} saveFile={() => saveTo("computer")} labelSet={setPage3d}
+              collectionLabels={() => setLabelsOpen(true)} addToSet={() => { if (editor.current) void addProjectLabels(store, editor.current); }} />
+            {setPage3d ? <button type="button" className="btn primary" disabled={busy || !ready} onClick={save}>Save</button> : <SaveButtons kept={id !== null ? "server" : local.current ? "computer" : null} disabled={busy || !ready} save={save} toServer={() => saveTo("server")} toComputer={() => saveTo("computer")} />}
           </span>}
           {project3d && ready && handled === forgeTarget && editor.current && <StorageTools editor={editor.current} disabled={busy} open={labelsOpen} setOpen={setLabelsOpen} />}
         </nav>

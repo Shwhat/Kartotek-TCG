@@ -19,7 +19,7 @@ import { NumberField } from "./print-sheet";
 export async function addToSet(store: Store, labels: () => Promise<NewLabel[]>, done?: () => void) {
   let sets: LabelSet[];
   try {
-    sets = (await loadLabelSets()).filter((item) => item.canEdit);
+    sets = (await loadLabelSets()).filter((item) => item.canEdit && item.kind === "paper");
   } catch (reason) {
     return store.fail(reason, "Could not load the label sets.");
   }

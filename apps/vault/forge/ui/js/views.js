@@ -6,6 +6,8 @@ const workViewKind = () => WORK_VIEWS.includes(PREFS.workView) ? PREFS.workView 
 function setWorkView(kind) {
   if(!WORK_VIEWS.includes(kind)) throw new Error('Unsupported work-area view.');
   PREFS.workView=kind; savePrefs(); V3.fitted=''; scheduleBuild(); applyWorkView();
+  // a label set has no drawers to look at beside the open label
+  if(LABEL_SET && PROJECT.active!==kind) switchDesign(kind);
 }
 function applyWorkView() {
   $('[data-drawing-capture]').classList.toggle('hidden',workViewKind()!=='assembly');
@@ -367,6 +369,18 @@ const backView = () => VIEW_DOC && VIEW_DOC.kind === 'divider' && PREFS.side2d =
 function itemTransform(gi, over) {
   const o = Object.assign({ x: gi.x, y: gi.y, scale: gi.scale, rot: gi.rot }, over || {}), r = gi.rect, cx = r.cx, cy = -r.cy, s = clamp(o.scale, 5, 1000) / 100;
   return `translate(${o.x} ${-o.y}) rotate(${o.rot} ${cx} ${cy}) translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`;
+}
+// a small picture of a label or divider, as a data URL, for the lists of Vault
+async function labelPicture(doc) {
+  const model = await buildLabel(normalizeLabel(clone(doc))), w = num(doc.size.w, 76), h = num(doc.size.h, 100);
+  const base = model.parts.find(p => p.key === 'base'), top = model.parts.filter(p => p.key !== 'base' && p.side !== 'bottom');
+  const path = (d, fill) => `<path d="${d}" fill="${fill}" fill-rule="evenodd"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-w / 2} ${-h / 2} ${w} ${h}" width="${w}" height="${h}">${base ? path(gPathD(base.slabs[base.slabs.length - 1].paths), slotColor(base.slot)) : ''}${model.engraved.map(e => path(gPathD(e.paths), 'rgba(0,0,0,.35)')).join('')}${top.map(p => path(gPathD(p.paths), slotColor(p.slot))).join('')}</svg>`;
+  const image = new Image(); image.src = 'data:image/svg+xml,' + encodeURIComponent(svg); await image.decode();
+  const canvas = document.createElement('canvas'), scale = 420 / Math.max(w, h);
+  canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
 }
 function draw2D() {
   const svg = $('#view2d'); if (!svg) return;

@@ -18,6 +18,7 @@ on:
       - 'tests/storage-integration.mjs'
       - 'tests/drawer-labels.mjs'
       - 'tests/label-sets.mjs'
+      - 'tests/label-sets-3d.mjs'
       - 'tests/android-labels.mjs'
       - 'tests/branding-integration.mjs'
       - 'scripts/android-debug.sh'
@@ -200,7 +201,7 @@ jobs:
           set -euo pipefail
           cp -R apps/vault/forge/build/workspace apps/vault/apps/web/dist/forge
           node --test packages/card-providers/provider.test.mjs
-          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs tests/wiki-formats.mjs tests/android-rules.mjs tests/android-speed.mjs tests/deck-bracket.mjs tests/collection-bar.mjs tests/filter-syntax.mjs tests/trade-tabs.mjs tests/linked-card-rules.mjs tests/owned-copies.mjs tests/recent-cards.mjs tests/panel-covers.mjs tests/item-homes.mjs tests/cards-and-pictures.mjs tests/wiki-documents.mjs tests/android-documents.mjs tests/reopen-cards.mjs tests/phone-home.mjs tests/wiki-pages.mjs tests/wiki-guides.mjs tests/drawer-labels.mjs tests/label-sets.mjs tests/android-labels.mjs apps/vault/
+          cp tests/catalog-integration.mjs tests/hosted-forge.mjs tests/android-offline.mjs tests/storage-integration.mjs tests/branding-integration.mjs tests/android-signin.mjs tests/android-cards.mjs tests/android-scan.mjs tests/collection-picked.mjs tests/custom-set-import.mjs tests/personal-settings.mjs tests/card-details.mjs tests/wiki-rules.mjs tests/wiki-formats.mjs tests/android-rules.mjs tests/android-speed.mjs tests/deck-bracket.mjs tests/collection-bar.mjs tests/filter-syntax.mjs tests/trade-tabs.mjs tests/linked-card-rules.mjs tests/owned-copies.mjs tests/recent-cards.mjs tests/panel-covers.mjs tests/item-homes.mjs tests/cards-and-pictures.mjs tests/wiki-documents.mjs tests/android-documents.mjs tests/reopen-cards.mjs tests/phone-home.mjs tests/wiki-pages.mjs tests/wiki-guides.mjs tests/drawer-labels.mjs tests/label-sets.mjs tests/label-sets-3d.mjs tests/android-labels.mjs apps/vault/
           cd apps/vault
           node --import tsx catalog-integration.mjs
           node --import tsx hosted-forge.mjs
@@ -208,6 +209,7 @@ jobs:
           node --import tsx storage-integration.mjs
           node --import tsx drawer-labels.mjs
           node --import tsx label-sets.mjs
+          node --import tsx label-sets-3d.mjs
           node --import tsx android-labels.mjs
           # Repeat over plain HTTP on a network address, where browsers restrict crypto.
           KARTOTEK_TEST_HOST="$(hostname -I | awk '{print $1}')"

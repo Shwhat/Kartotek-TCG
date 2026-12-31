@@ -27,8 +27,14 @@ export type Editor = Omit<WorkspaceHandle, "canLeave"> & {
   closeList():void;
   openProjectFile(name:string,text:string):Promise<void>; save(name?: string): Promise<DesignDocument>; isDirty(): boolean;
   appendStorageText(kind:"label"|"divider",text:string):Promise<void>;
-  /** Makes one design of the project for each label, in place of the one a new project starts with. */
-  addLabels(kind:"label"|"divider",items:ForgeLabel[]):Promise<void>;
+  /** Makes one design of the project for each label, in place of the one a new project starts with, or next to the others with `append`. */
+  addLabels(kind:"label"|"divider",items:ForgeLabel[],append?:boolean):Promise<void>;
+  /** The project as it is in the editor now, saved or not. */
+  contents():Promise<Record<string,unknown>>;
+  /** A small picture of a label or divider, as a data URL. */
+  labelPicture(document:Record<string,unknown>):Promise<string>;
+  /** One print file with these labels, each as many times as asked. */
+  exportLabels(items:{name:string;count:number;doc:Record<string,unknown>}[],options:{mode:string;plates:string;bed:string;palette:{name:string;color:string}[]}):Promise<{name:string;blob:Blob}>;
   /** Shows a card of the card database in the 3D preview. */
   previewCard(card:string,name:string):Promise<void>;
   exportStorage(format:"3mf"|"stl"):Promise<{blob:Blob;metadata:{designRevision:string;parts:string[];byteLength:number;sha256:string}}>;
@@ -76,6 +82,12 @@ export interface ForgeRuntime {
     designId: string | null;
     project?: DesignDocument["parameters"] | null;
     theme: DisplayTheme;
+    /** The project is a label set: only labels and dividers, saved by the page. */
+    labelSet?: boolean;
+    /** What an empty label set starts with. */
+    start?: "label" | "divider";
+    /** Save was chosen in the editor of a label set. */
+    onSaveSet?(): void;
     onSave(doc: DesignDocument): void;
     onInterface(state: EditorInterface): void;
     onShortcuts(): void;

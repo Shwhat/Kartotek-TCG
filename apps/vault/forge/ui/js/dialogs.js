@@ -315,7 +315,7 @@ function deleteLabelDlg(id = labelId) {
 // Batch export: what to build (the open item, a saved label or a divider shape), and a checklist with tabs for
 // sets, basic lands and watermarks; picks on every tab export together
 function batchBuildOpts() {
-  const all = kind => PROJECT ? [['p:' + kind, `Every ${kind} in this project (${designList(kind).length})`]] : [];
+  const all = kind => PROJECT ? [['p:' + kind, `Every ${kind} in this ${LABEL_SET ? 'set' : 'project'} (${designList(kind).length})`]] : [];
   return [['open', L.kind === 'divider' ? 'The open divider' : 'The open label'], ...all('label'), ...all('divider')]
     .concat(SAVED.labels.filter(x => x.label && (!x.label.kind || ['label', 'divider'].includes(x.label.kind))).sort((a, b) => natCmp(a.name, b.name)).map(x => ['l:' + x.id, 'Saved label: ' + x.name]))
     .concat(DIVIDER_SHAPES.concat((SAVED.presets && SAVED.presets.dividers) || []).map(d => ['d:' + d.id, 'Divider: ' + d.name]));
@@ -324,11 +324,11 @@ function batchBuildOpts() {
 function createLabelsDlg() {
   if (!LIB.sets.length) { flash('The set list is not available yet'); return; }
   const list = batchChecklist(new Set());
-  dialog('Create labels from sets', [['mode', 'Drawers', 'empty', 'select', [['empty', 'Fill empty drawers only'], ['replace', 'Replace all drawer labels']]]], v => {
+  dialog('Create labels from sets', LABEL_SET ? [] : [['mode', 'Drawers', 'empty', 'select', [['empty', 'Fill empty drawers only'], ['replace', 'Replace all drawer labels']]]], v => {
     const keys = list.keys();
     if (!keys.length) { alert('Choose at least one set, land or watermark.'); return false; }
     createLabelsFromSets(keys, v.mode);
-  }, 'Create', list.html + `<div class="note">Each item becomes a new project label built from the selected label, with that set's symbol and text, or the land's or watermark's symbol and name, named after it. The labels go into drawers along the top row first, left to right, then each row below. Labels left over when every drawer is filled are kept in the project. Undo reverts the drawer assignments; the new labels stay in the list.</div>`);
+  }, 'Create', list.html + (LABEL_SET ? '<div class="note">Each item becomes a new label built from the open label, with the symbol and name of that set, land or watermark.</div>' : `<div class="note">Each item becomes a new project label built from the selected label, with that set's symbol and text, or the land's or watermark's symbol and name, named after it. The labels go into drawers along the top row first, left to right, then each row below. Labels left over when every drawer is filled are kept in the project. Undo reverts the drawer assignments; the new labels stay in the list.</div>`));
   $('#dlg').style.width = '620px'; list.wire();
 }
 // the Sets, Basic lands and Watermarks checklist shared by Batch export and Create labels from sets

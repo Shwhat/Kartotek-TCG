@@ -63,9 +63,9 @@ In your own labels, put a code before a vertical bar to print it large: `530 | B
 
 ### Label sets
 
-A label set holds labels you make yourself. Choose **New label set...** and give it a name. Labels are not cards, so they never show in card search. Every account can see and print your label sets; only you can change them.
+A label set holds labels you make yourself. Choose **New label set...**, give it a name, and choose **Paper** or **3D printing**. Labels are not cards, so they never show in card search. Every account can see and print your label sets; only you can change them.
 
-Above the label, add text, pictures, set symbols and shapes. On the label:
+On a paper label, add text, pictures, set symbols and shapes with the buttons above it. On the label:
 
 - Drag a part to move it, and drag its handles to change its size. Parts snap to the edges and the middle of the label; hold Alt to stop that.
 - The arrow keys move the chosen part, faster with Shift. Delete removes it. Enter goes to its text.
@@ -73,15 +73,28 @@ Above the label, add text, pictures, set symbols and shapes. On the label:
 
 On the right, set the label's name, size and background. **Parts** lists everything on the label, front to back: untick a part to turn it off, and use the arrows to put it in front of or behind another. Click a part to change its text, font, letter height, color, lines, picture, crop, zoom, border, exact place or turn. Changes are saved as you make them.
 
+### 3D label sets
+
+A 3D label set holds labels and dividers for a 3D printer, up to 200. **New label**, **New divider** and **Edit in 3D** open the set in the 3D editor, with all its labels in **Saved labels** and in **Properties**. The editor works as in a project, without the drawers. **More** duplicates, renames and deletes the open label. **Save** keeps the whole set, and **Label sets** goes back to the list.
+
+There are two more ways to fill a set:
+
+- **3D print in Forge...** beside automatic or paper labels makes one label or divider with the text of each, up to 60 at a time. Under **Put them in**, choose a 3D label set. Press **Save** in the editor to keep them.
+- In a 3D project, **More**, **Add to a 3D label set...** copies the open label, or all labels and dividers.
+
+Labels that come from a project with other filament colors keep their colors. A set has up to 16 colors; after that the closest one is used. If a label uses a symbol you uploaded, other accounts see its picture but cannot export it.
+
 ### Print sheet
 
-Put together what you want to print. **Add from a set** adds one label or all labels of a set, and **Add to print sheet** on the other tabs adds labels from there. Choose how many of each to print. Labels of different sizes go on pages of their own. A label from a set follows later changes to it; an automatic label stays as it was when you added it.
+Put together what you want to print. **Paper** and **3D** each have their own list. **Add from a set** adds one label or all labels of a set, and **Add to print sheet** on the other tabs adds labels from there. Choose how many of each to print. Labels of different sizes go on pages of their own. A label from a set follows later changes to it; an automatic label stays as it was when you added it.
 
 Set the paper, margins, gap, bleed and cutting guides, and check the pages in the preview. **Print on both sides** adds a mirrored page after each page, so a label reads from the front and the back. **Export PDF** saves labels.pdf. Use thick paper, and print at 100%, not fit to page, so the labels keep their size.
 
+For **3D**, choose the file: a 3MF for any slicer, a Bambu Studio project, or a ZIP with one STL for each label, where the file names start with how many to print. Choose your printer, and whether a plate holds as many labels as fit or one each. **Export** then builds every copy into one file.
+
 ### Labels in 3D
 
-**3D print in Forge...** opens a new Forge project with one design for each label, up to 60 at a time. Choose **Dividers** to stand between the cards or **Front labels** for the holder on a drawer front. Then use **Export**, **Batch export...** to export them all. A 3D print has the text of the label, without its pictures, fonts or layout.
+**3D print in Forge...** makes one design for each label, up to 60 at a time, in a new project or in a 3D label set. Choose **Dividers** to stand between the cards or **Front labels** for the holder on a drawer front. In a project, use **Export**, **Batch export...** to export them all. From a set, use the print sheet. A 3D print has the text of the label, without its pictures, fonts or layout.
 
 ## Where things are
 
@@ -89,6 +102,7 @@ Set the paper, margins, gap, bleed and cutting guides, and check the pages in th
 |---|---|
 | Pick a set | Sets panel, Sets view |
 | Make paper labels | **Labels** beside **3D projects**, or the project list, **Paper labels...** |
+| Make a set of 3D labels | **Labels**, **Label sets**, **New label set...**, then **3D printing** |
 | Show another card in the 3D preview | Preview options, Card shown, **Choose a card...** |
 | Change size, layout, symbol, text, depth or colors | Properties panel |
 | Change the filament colors | Properties, Colors, Filament colors |

@@ -206,7 +206,7 @@ try {
   await page.getByLabel('Your own labels').fill('');
   const wanted = await titles();
   await button('3D print in Forge...').click();
-  await page.getByRole('button',{name:'Dividers',exact:true}).click();
+  await page.locator('dialog#dlg[open]').getByRole('button',{name:'Open in Forge',exact:true}).click();
   await page.waitForURL('**/app/forge/new');
   await page.getByText(`Added ${wanted.length} dividers`).waitFor({timeout:30000});
   const frame = page.frames().find(item => item !== page.mainFrame());
@@ -245,7 +245,9 @@ try {
   await page.waitForURL('**/app/forge/labels');
   await labels.locator('.labelrow').first().waitFor();
   await button('3D print in Forge...').click();
-  await page.getByRole('button',{name:'Front labels',exact:true}).click();
+  await page.locator('dialog#dlg[open]').getByRole('button',{name:/^Make[:,]/}).click();
+  await page.getByRole('option',{name:'Front labels',exact:true}).click();
+  await page.locator('dialog#dlg[open]').getByRole('button',{name:'Open in Forge',exact:true}).click();
   await page.getByText(`Added ${wanted.length} labels`).waitFor({timeout:30000});
   const second = page.frames().find(item => item !== page.mainFrame());
   assert.deepEqual(await second.evaluate(() => [designList('label').length,PROJECT.active,designById('label',projectDesign('drawers').drawers.labels[0].labelId)?.name]),[wanted.length,'label',wanted[0]]);

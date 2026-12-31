@@ -43,26 +43,31 @@ export function ForgeWorkArea({ editor, disabled, run }: { editor: EditorInterfa
 }
 
 /** The project's own commands, as buttons that open a list. The editor says which commands there are. */
-export function ForgeMenus({ editor, disabled, run, openFile, saveFile, collectionLabels }: {
+export function ForgeMenus({ editor, disabled, run, openFile, saveFile, collectionLabels, labelSet, addToSet }: {
   editor: EditorInterface | null;
   disabled: boolean;
   run: (command: string) => void;
   openFile: () => void;
   saveFile: () => void;
   collectionLabels: () => void;
+  /** A 3D label set is open instead of a project. */
+  labelSet: boolean;
+  addToSet: () => void;
 }) {
   const [open, setOpen] = useState<Opened>(null);
-  const actions: Record<string, Action> = { collectionLabels: { label: "Labels from a collection...", icon: "", run: collectionLabels } };
+  const actions: Record<string, Action> = { collectionLabels: { label: "Labels from a collection...", icon: "", run: collectionLabels }, addToSet: { label: "Add to a 3D label set...", icon: "", run: addToSet } };
   const items = (editor?.menus.find((menu) => menu.id === open?.id)?.items ?? []).flatMap((item) => {
     if (item === "-") return ["-"];
     // only this page can open a file window for a click made on this page
     const here: Record<string, () => void> = { openProjectFile: openFile, saveProject: saveFile };
     actions[item.id] = { label: item.label, icon: "", key: item.key, on: item.on, disabled: item.disabled, run: here[item.id] ?? (() => run(item.id)) };
+    if (labelSet) return [item.id];
+    if (item.id === "managePresets") return ["addToSet", "-", item.id];
     return item.id === "newLabel" ? [item.id, "collectionLabels"] : [item.id];
   });
   return (
     <span className="forgemenus" role="group" aria-label="Forge commands">
-      {NAMES.map(([id, name]) => (
+      {NAMES.filter(([id]) => !editor || editor.menus.find((menu) => menu.id === id)?.items.length).map(([id, name]) => (
         <button key={id} type="button" className={open?.id === id ? "btn on" : "btn"} aria-label={name} aria-haspopup="menu" aria-expanded={open?.id === id} disabled={disabled || !editor}
           onMouseDown={(event) => event.stopPropagation()}
           onClick={(event) => setOpen(open?.id === id ? null : under(id, event.currentTarget))}>{name} ▾</button>

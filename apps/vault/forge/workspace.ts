@@ -193,6 +193,12 @@ type EditorContext = c.MountContext & {
   designId?:string|null; name?:string;
   /** The contents of a project file to open, when there is no designId. */
   project?:c.JsonObject|null; theme?:c.DisplayTheme;
+  /** The project is a label set: only labels and dividers, saved by the page. */
+  labelSet?:boolean;
+  /** What an empty label set starts with. */
+  start?:'label'|'divider';
+  /** Save was chosen in the editor of a label set. */
+  onSaveSet?:()=>void;
   onSave?:(doc:c.DesignDocument)=>void;
   editorHTML?:string;
   library?: {
@@ -233,11 +239,11 @@ export async function mountForge(ctx:EditorContext) {
       return value;
     });
   }
-  function request(action:string,params:Record<string,unknown>) {
+  function request(action:string,params:Record<string,unknown>,wait=30000) {
     signal.throwIfAborted();
     return new Promise<unknown>((resolve,reject)=>{
       const id = ++serial;
-      const timer = setTimeout(()=>pending.get(id)?.(),30000);
+      const timer = setTimeout(()=>pending.get(id)?.(),wait);
       pending.set(id,value=>{
         pending.delete(id);
         clearTimeout(timer);
@@ -272,6 +278,7 @@ export async function mountForge(ctx:EditorContext) {
       try { ctx.onInterface?.(parseInterface(data.interface)); } catch { /* Keep the last valid menus. */ }
     }
     else if (data.chooseCard) ctx.onChooseCard?.();
+    else if (data.save) ctx.onSaveSet?.();
     else if (data.shortcuts) ctx.onShortcuts?.();
     else if (data.panel) {
       const panel = PANELS.find(name=>name===data.panel);
@@ -299,7 +306,7 @@ export async function mountForge(ctx:EditorContext) {
     frame.addEventListener('load',()=>frame.contentWindow?.postMessage('kartotek-editor','*',[port2]),{once:true});
     ctx.root.append(frame);
     if (await ask('hello') !== nonce) throw new Error('Could not verify editor.');
-    baseline = await ask('init',{project:doc?.parameters??ctx.project??undefined,theme:ctx.theme??'light',library:ctx.library});
+    baseline = await ask('init',{project:doc?.parameters??ctx.project??undefined,theme:ctx.theme??'light',library:ctx.library,labelSet:ctx.labelSet===true,start:ctx.start});
     signal.throwIfAborted();
     let retry: {key:c.IdempotencyKey; body:string}|undefined;
     let saving:Promise<c.DesignDocument>|undefined;
@@ -358,8 +365,22 @@ export async function mountForge(ctx:EditorContext) {
       async previewCard(card:string,name:string) {
         await ask('previewCard',{cardId:card,name});
       },
-      async addLabels(kind:'label'|'divider',items:{name:string;lines:string[]}[]) {
-        await ask('addLabels',{kind,items:items.map(({name,lines})=>({name:String(name),lines:lines.map(String)}))});
+      /** The project as it is in the editor now, saved or not. */
+      async contents():Promise<c.JsonObject> { return JSON.parse(await ask('snapshot')); },
+      /** A small picture of a label, as a data URL. */
+      async labelPicture(document:c.JsonObject) {
+        const picture = await request('labelPicture',{doc:document},120000);
+        if (typeof picture !== 'string' || !picture.startsWith('data:image/png;base64,')) throw new Error('Invalid picture.');
+        return picture;
+      },
+      /** One print file with these labels, each as many times as asked. */
+      async exportLabels(items:{name:string;count:number;doc:c.JsonObject}[],options:{mode:string;plates:string;bed:string;palette:{name:string;color:string}[]}) {
+        const file = await request('exportLabels',{items,...options},900000) as {name:string;blob:Blob};
+        if (typeof file.name !== 'string' || !(file.blob instanceof Blob)) throw new Error('Invalid export.');
+        return file;
+      },
+      async addLabels(kind:'label'|'divider',items:{name:string;lines:string[]}[],append=false) {
+        await ask('addLabels',{kind,append,items:items.map(({name,lines})=>({name:String(name),lines:lines.map(String)}))});
       },
       async exportStorage(format:'stl'|'3mf') {
         if (!doc || saving || dirty) throw new Error('Save the project before exporting.');

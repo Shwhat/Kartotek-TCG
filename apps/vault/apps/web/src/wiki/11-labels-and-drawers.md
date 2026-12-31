@@ -17,7 +17,7 @@
 3. Under **Made for** and **Cards stand**, choose how the cards sit in the drawer.
 4. For pictures, choose one under **Picture**, or press **Add picture** beside a label. Press **Edit...** to change its text or leave a part out.
 5. Choose **Export PDF** to print on paper. Print at 100%, not fit to page, then cut along the lines.
-6. Or choose **3D print in Forge...** to make dividers or drawer front labels.
+6. Or choose **3D print in Forge...** to make dividers or drawer front labels, in a new project or in a 3D label set.
 
 ## Make your own labels
 
@@ -26,6 +26,14 @@
 3. Click a part of the label to change it, or drag it to move it. Add text, pictures, set symbols and shapes with the buttons above the label.
 4. Choose **Add to print sheet**.
 5. Open **Print sheet**, set how many of each label you want, and choose **Export PDF**.
+
+## Make a set of 3D labels
+
+1. In **Label sets**, choose **New label set...**, give it a name, and choose **3D printing** under **Labels for**.
+2. Design the first label in the 3D editor. Choose **New** to add more labels and dividers, then **Save**.
+3. Choose **Label sets** to go back, and add the labels to the print sheet.
+4. Open **Print sheet**, choose **3D**, and set how many of each you want.
+5. Choose your printer, then **Export**, and open the file in your slicer.
 
 ## Make other things
 

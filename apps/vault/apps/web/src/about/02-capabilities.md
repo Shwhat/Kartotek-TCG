@@ -279,11 +279,12 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Every set of the card database with its icon: search by name or code, sort by code, name or date, filter by set type, release year and whether a symbol exists. Picking a set builds the label at once.
 - Private SVG symbols for your own designs.
 
-### Forge: Paper labels
+### Forge: Label sets and print sheets
 
 - Label cards taller than the cards, for each class, set, color, type, location or other group. Turn every part on or off for all labels or for one, and change the text of each.
 - Label sets of your own, kept out of card search, with a label editor for text, pictures, set symbols and shapes.
-- A print sheet put together from any labels, with the number of each, exported as a PDF at 300 DPI or sent to Forge as 3D printed dividers and front labels.
+- 3D label sets with labels and dividers from the 3D editor, filled by hand, from automatic labels or from a project.
+- A print sheet put together from any labels, with the number of each, exported as a PDF at 300 DPI and a 3D print sheet that makes one 3MF, Bambu Studio project or ZIP from any 3D labels.
 
 ### Forge: Labels
 
