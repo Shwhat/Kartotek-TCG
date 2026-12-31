@@ -1,3 +1,5 @@
+import { sample, useVisualScanner } from "../visual-scanner";
+import { decide, type VisualHit } from "../visual-index";
 import { APP_NAME } from "../brand.js";
 // ---------- card scanner: live camera, continuous recognition, and the scanned list ----------
 import { currentOpening, packLabel, useActiveOpening } from "../purchase-state";
@@ -296,6 +298,9 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
   // a scanner opened from a purchase window gives the purchase window back when it closes
   useEffect(() => () => finishPurchaseScan(), []);
   const camera = useCamera(prefs.scanCamera);
+  const { scanEngine } = prefs;
+  const { query, status: indexStatus } = useVisualScanner(store.user.id, scanEngine !== "legacy");
+  const textReady = useRef(false);
   const frame = useRef<HTMLDivElement>(null);
   const [hint, setHint] = useState("Loading text recognition");
   const [engine, setEngine] = useState<"loading" | "ready" | "failed">("loading");
@@ -352,17 +357,24 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
 
   useEffect(() => {
     let active = true;
+    textReady.current = false;
+    if (scanEngine !== "legacy") {
+      setEngine("ready");
+      setHint("Point the camera at a card and fill the outline");
+    } else setEngine("loading");
+    if (scanEngine === "visual") return;
     loadRecognizer().then(() => {
       if (!active) return;
+      textReady.current = true;
       setEngine("ready");
       setHint("Point the camera at a card and fill the outline");
     }).catch((reason: unknown) => {
       if (!active) return;
-      setEngine("failed");
+      if (scanEngine === "legacy") setEngine("failed");
       setHint(`Text recognition could not start: ${message(reason)}`);
     });
     return () => { active = false; };
-  }, []);
+  }, [scanEngine]);
 
   /** Tells that a card was added. */
   const signal = useCallback(() => {
@@ -642,6 +654,8 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
   useEffect(() => {
     if (engine !== "ready") return;
     let stopped = false;
+    let lastHit: string | undefined;
+    let cached: { id: string; options: ScanCard[] } | undefined;
     let lastSight: Float32Array | null = null;
     void (async () => {
       while (!stopped) {
@@ -666,9 +680,89 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
             const mode = modes[tracker.current.mode]!;
             const tilted = straighten.current ? cornersOf(look) : null;
             const prepared = performance.now();
-            const text = await readCard(element, card, tilted ? "card" : mode, tilted);
-            const read = performance.now();
-            const match = text && (text.lines.length || text.info.trim()) ? await matchText(text.lines, text.info) : null;
+            const visual = scanEngine !== "legacy" && !testing && query.current;
+            if (scanEngine === "visual" && !visual) {
+              await sleep(300);
+              continue;
+            }
+            // Sample once, then let the worker search while OCR reads the same presentation.
+            let pending: Promise<VisualHit | null> = Promise.resolve(null);
+            if (visual && look.still) {
+              try {
+                pending = visual(sample(look.still, tiltedCard(look.still, look.outline) ?? quadOf(look.outline)));
+              } catch { /* Hybrid still has text. */ }
+            }
+            let text: ReadText | null = null;
+            let match: ScanMatch | null = null;
+            let read = prepared;
+            try {
+              if (scanEngine !== "visual" && textReady.current) {
+                text = await readCard(element, card, tilted ? "card" : mode, tilted);
+                read = performance.now();
+                if (text && (text.lines.length || text.info.trim())) match = await matchText(text.lines, text.info);
+              }
+            } catch (error) {
+              if (!visual) throw error;
+            }
+            const hit = await pending;
+            if (stopped || started <= swapped.current || isPaused()) continue;
+            const choice = decide(hit, match?.card ? { oracle: match.card.oracle_id, exact: isCertain(match), score: match.score } : null);
+            const repeated = hit && lastHit === hit.id;
+            lastHit = hit?.id;
+            if (choice === "retry") {
+              lastHit = undefined;
+              handle(null);
+              setHint("Picture and text disagree. Hold the card steady.");
+              await sleep(180);
+              continue;
+            }
+            if (hit && choice !== "legacy") {
+              const state = tracker.current;
+              if (state.held === hit.oracle) {
+                state.misses = 0;
+                await sleep(180);
+                continue;
+              }
+              if (!repeated) {
+                setHint("Checking the card picture");
+                await sleep(80);
+                continue;
+              }
+              if (cached?.id !== hit.id) {
+                const options = await request<ScanCard[]>("/api/cards/" + hit.id + "/printings").catch(() => []);
+                cached = options.length ? { id: hit.id, options } : undefined;
+              }
+              if (stopped || started <= swapped.current || isPaused()) continue;
+              const before = look.still && grayView(look.still, look.outline);
+              const after = grayView(element, card);
+              if (before && after && likeness(before, after) < SAME_VIEW) {
+                lastHit = undefined;
+                await sleep(80);
+                continue;
+              }
+              const settings = live.current.store.prefs;
+              const options = allowedPrintings(cached?.options ?? [], settings.scanSets, settings.scanIgnorePromos, settings.scanLanguage)
+                .filter(c => c.oracle_id === hit.oracle && (c.lang || "en") === settings.scanLanguage);
+              const winner = options.find(c => c.id === hit.id);
+              if (winner) {
+                match = { card: winner, score: hit.score, by: "printing", read: text?.lines.join(" ") ?? "",
+                  exact: true, sure: true, language: winner.lang };
+                text ??= { lines: [], info: "" };
+                if (choice === "review") {
+                  const seen = { ...look, tilted, text, time: { picture: Math.round(performance.now() - started), text: 0, match: 0 } };
+                  holdCard(state, hit.oracle);
+                  setHint("Confirm the printing of " + winner.name);
+                  setPicker({ name: winner.name, match, seen, options: [winner, ...options.filter(c => c !== winner)] });
+                  await sleep(180);
+                  continue;
+                }
+              } else if (scanEngine === "visual") {
+                handle(null);
+                setHint("Check the card catalog, language and set filters.");
+                await sleep(250);
+                continue;
+              }
+            }
             if (!stopped && started > swapped.current) {
               const picture = text?.pictureTime ?? 0;
               const time = { picture: Math.round(prepared - started) + picture, text: Math.round(read - prepared) - picture, match: Math.round(performance.now() - read) };
@@ -690,7 +784,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
       }
     })();
     return () => { stopped = true; };
-  }, [engine, camera.ready, camera.video, handle, isPaused]);
+  }, [engine, camera.ready, camera.video, handle, isPaused, query, scanEngine]);
 
   // while a counted card stays in view, a few times a second: a hand or another card in the way means that it is being
   // swapped, so that the next copy of the same card counts without first showing an empty table
@@ -742,7 +836,7 @@ export default function CardScanner({ phone = false, onClose }: { phone?: boolea
   const filters = prefs.scanSets.length + (prefs.scanIgnorePromos ? 1 : 0);
   // the active opening (0.18.0): scanned cards added to its collection are tied to it
   const opening = useActiveOpening();
-  const status = camera.status || camera.note || warning || hint;
+  const status = camera.status || camera.note || warning || (scanEngine === "visual" && !query.current ? indexStatus : hint);
   const count = scanCount(store.scanItems);
   const last = store.scanItems[0] ?? null;
   const total = useMemo(() => store.scanItems.reduce((sum, item) => sum + (item.proxy ? 0 : (priceOf({

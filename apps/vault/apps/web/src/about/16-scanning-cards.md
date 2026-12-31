@@ -2,6 +2,14 @@
 
 The scanner watches the camera continuously, recognizes each card held in front of it, and collects the cards in a scanned list. Nothing is added to a collection or deck until **Add to...** is chosen.
 
+## Recognition modes
+
+Open **Settings → Advanced → Scanner mode**. **Hybrid** compares the full card and its artwork with a visual index on this device. It checks the text and asks for a steadier view if the two disagree. If the index is missing or there is no strong visual match, it uses the text scanner.
+
+**Visual only** skips text recognition. Fill the outline and hold the card still for two matching views. Check the language, set filters and finish. Similar printings require a choice even in Quick mode. **Legacy** restores the original text-first scanner described below.
+
+For offline visual scanning on Android, sync the card catalog and open Advanced while connected. Wait for the card face count before disconnecting. Updates run while Advanced or the scanner is open. An unavailable index requires a connection to a configured server for the first download.
+
 ## Opening the scanner
 
 | Where | How |
