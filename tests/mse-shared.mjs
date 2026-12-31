@@ -40,6 +40,9 @@ try {
   const front = { name: "Daybreak", typeLine: "Land" };
   const { picture } = (await maker("/api/mse/render", { style, face: front })).json();
   assert.ok(picture.startsWith("data:image/png;base64,"));
+  const changed = (await maker("/api/mse/render", { style, face: { ...front, name: "Evening" } })).json();
+  assert.ok(changed.picture.startsWith("data:image/png;base64,"));
+  assert.notEqual(changed.picture, picture);
   await maker("/api/custom/sets", { code: "sun", name: "Sunrise" }, 201);
   const card = { setCode: "sun", collectorNumber: "1", front, rarity: "rare", finishes: ["nonfoil"] };
   const design = { front: { ...front, mseStyle: style } };

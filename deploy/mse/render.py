@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import shutil
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -206,21 +207,30 @@ def check_all(styles):
 
 
 if __name__ == "__main__":
-    # Each request has its own temporary display. Stop Wine before closing that
-    # display so the next edit never connects to a stale X session.
-    subprocess.run(["wineserver", "-k"], check=False, timeout=10)
-    subprocess.run(["wineserver", "-w"], check=False, timeout=10)
-    subprocess.run(["wineserver", "-p60"], check=True)
+    # A burst of edits uses one private display and a fresh temporary prefix.
+    subprocess.run(["wineserver", "-p300"], check=True)
     try:
-        # Initialize each new display, including the first request after a restart.
         subprocess.run(["wine", "wineboot.exe", "-i"], stdin=subprocess.DEVNULL,
                        stdout=subprocess.DEVNULL, check=True, timeout=55)
         catalog = json.loads((PACK / "styles.json").read_bytes())
         if "--check" in sys.argv:
             check_all(catalog)
+        elif "--session" in sys.argv:
+            for line in sys.stdin.buffer:
+                try:
+                    picture, _ = render(json.loads(line), catalog)
+                    if len(picture) > 6 * 1024 * 1024:
+                        raise ValueError("Oversize picture")
+                    print(base64.b64encode(picture).decode(), flush=True)
+                except Exception as error:
+                    print(type(error).__name__, file=sys.stderr)
+                    print("", flush=True)
         else:
             picture, _ = render(json.load(sys.stdin), catalog)
             sys.stdout.buffer.write(picture)
     finally:
         subprocess.run(["wineserver", "-k"], check=False, timeout=10)
         subprocess.run(["wineserver", "-w"], check=True, timeout=10)
+        home = Path.home()
+        if home.parent == PACK.parent / "work" and home.name.startswith("session-"):
+            shutil.rmtree(home, ignore_errors=True)

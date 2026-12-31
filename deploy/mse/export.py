@@ -4,6 +4,9 @@ import errno
 import os
 from pathlib import Path
 import socket
+import tempfile
+import time
+import shutil
 import struct
 import sys
 
@@ -63,7 +66,6 @@ if __name__ == "__main__":
     WORK.mkdir(exist_ok=True)
     os.chdir(WORK)
     restrict()
-    (WORK / "wine").mkdir(exist_ok=True)
     if "--test-isolation" in sys.argv:
         try:
             Path("/data/private").read_bytes()
@@ -76,11 +78,18 @@ if __name__ == "__main__":
         except OSError as exc:
             assert exc.errno == errno.EAFNOSUPPORT
         sys.exit(0)
-    fonts = WORK / ".local/share/fonts"
+    # Reclaim abandoned temporary prefixes after a container crash.
+    for old in WORK.glob("session-*"):
+        if old.stat().st_mtime < time.time() - 3600:
+            shutil.rmtree(old, ignore_errors=True)
+    home = Path(tempfile.mkdtemp(prefix="session-", dir=WORK))
+    os.chdir(home)
+    (home / "wine").mkdir()
+    fonts = home / ".local/share/fonts"
     fonts.mkdir(parents=True, exist_ok=True)
     if not (fonts / "pack").is_symlink():
         (fonts / "pack").symlink_to(ROOT / "pack/Magic - Fonts")
-    env = dict(HOME=str(WORK), PATH="/usr/bin:/bin", LANG="C.UTF-8", WINEPREFIX=str(WORK / "wine"),
+    env = dict(HOME=str(home), PATH="/usr/bin:/bin", LANG="C.UTF-8", WINEPREFIX=str(home / "wine"),
                WINEDEBUG="-all", WINEDLLOVERRIDES="mscoree,mshtml=", PYTHONDONTWRITEBYTECODE="1")
     os.execve("/usr/bin/xvfb-run", ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24 -nolisten tcp",
               "python3", "-u", str(HERE / "render.py"), *sys.argv[1:]], env)

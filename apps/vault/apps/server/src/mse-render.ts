@@ -29,37 +29,85 @@ const runtime = "/opt/kartotek/mse/";
 const enabled = process.platform === "linux" && process.arch === "x64" && existsSync(runtime + "install.py");
 type Styles = Record<string, { options?: Record<string, string[]> }>;
 
-function run(script: "install" | "export", input = "") {
+function launch(script: "install" | "export") {
+  const child = spawn("/usr/bin/python3", ["-B", runtime + script + ".py", ...(script === "export" ? ["--session"] : [])], {
+    cwd: runtime, detached: true, stdio: ["pipe", "pipe", "inherit"],
+    env: { PATH: "/usr/bin:/bin", LANG: "C.UTF-8", GIT_TERMINAL_PROMPT: "0", HOME: "/nonexistent" },
+  });
+  const stop = () => {
+    if (child.pid) {
+      try { process.kill(-child.pid, "SIGKILL"); } catch { /* already exited */ }
+    }
+  };
+  child.stdin.on("error", stop);
+  return { child, stop };
+}
+
+function install() {
   return new Promise<Buffer>((resolve, reject) => {
-    const child = spawn("/usr/bin/python3", ["-B", runtime + script + ".py"], {
-      cwd: runtime, detached: true, stdio: ["pipe", "pipe", "inherit"],
-      env: { PATH: "/usr/bin:/bin", LANG: "C.UTF-8", GIT_TERMINAL_PROMPT: "0", HOME: "/nonexistent" },
-    });
-    const chunks: Buffer[] = [];
-    let length = 0;
-    const stop = () => {
-      if (child.pid) {
-        try { process.kill(-child.pid, "SIGKILL"); } catch { /* already exited */ }
-      }
-    };
-    const timer = setTimeout(stop, script === "install" ? 30 * 60_000 : 120_000);
-    child.stdin.on("error", () => { /* exit code handles early close */ });
-    child.on("error", error => { clearTimeout(timer); reject(error); });
-    child.stdout.on("data", (chunk: Buffer) => {
-      length += chunk.length;
-      if (length > 6 * 1024 * 1024) stop();
-      else chunks.push(chunk);
-    });
+    const { child, stop } = launch("install");
+    const timer = setTimeout(stop, 30 * 60_000);
+    child.stdin.end();
+    child.stdout.resume();
+    child.on("error", reject);
     child.on("close", code => {
       clearTimeout(timer);
-      if (code === 0 && length <= 6 * 1024 * 1024) resolve(Buffer.concat(chunks));
-      else reject(new Error("Template operation failed"));
+      if (code === 0) resolve(Buffer.alloc(0));
+      else reject(new Error("Template sync failed"));
     });
-    child.stdin.end(input);
   });
 }
 
-const builtIn = {
+// One pipe per editing session. The route serializes requests, so exactly one
+// bounded PNG response belongs to the current edit. There is no listening service.
+function exporter() {
+  let session: ReturnType<typeof launch> | undefined;
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  const close = () => {
+    clearTimeout(idle);
+    session?.child.stdin.end();
+    session = undefined;
+  };
+  const render = (job: string) => new Promise<Buffer>((resolve, reject) => {
+    clearTimeout(idle);
+    if (!session) {
+      const started = launch("export");
+      session = started;
+      const discard = () => { if (session === started) session = undefined; };
+      started.child.on("error", discard);
+      started.child.on("close", discard);
+    }
+    const { child, stop } = session;
+    let output = "";
+    const timer = setTimeout(stop, 120_000);
+    const finish = () => {
+      clearTimeout(timer);
+      child.stdout.off("data", receive);
+      child.off("close", failed);
+    };
+    const failed = () => {
+      finish();
+      reject(new Error("Preview stopped"));
+    };
+    const receive = (chunk: Buffer) => {
+      output += chunk.toString("ascii");
+      if (output.length > 8 * 1024 * 1024 + 1) { stop(); return; }
+      if (!output.endsWith("\n")) return;
+      finish();
+      idle = setTimeout(close, 120_000);
+      if (output.length === 1) {
+        close();
+        reject(new Error("Preview failed"));
+      } else resolve(Buffer.from(output.trim(), "base64"));
+    };
+    child.once("close", failed);
+    child.stdout.on("data", receive);
+    child.stdin.write(job + "\n");
+  });
+  return { render, close };
+}
+
+const builtIn = () => ({
   enabled,
   async load(): Promise<Styles> {
     if (!enabled) return {};
@@ -69,11 +117,12 @@ const builtIn = {
     } catch { /* first use or interrupted sync */ }
     return {};
   },
-  install: () => run("install"),
-  render: (job: string) => run("export", job),
-};
+  install,
+  ...exporter(),
+});
 
-export function registerMseRoutes(app: FastifyInstance, admin: (id: number) => boolean, engine = builtIn) {
+export function registerMseRoutes(app: FastifyInstance, admin: (id: number) => boolean, engine: Omit<ReturnType<typeof builtIn>, "close"> & { close?: () => void } = builtIn()) {
+  app.addHook("onClose", async () => { engine.close?.(); });
   const pending = new Set<number>();
   let tail = Promise.resolve();
   let catalog = engine.load();
