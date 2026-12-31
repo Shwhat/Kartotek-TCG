@@ -1,5 +1,5 @@
 // ---------- Settings: everything that belongs to the signed-in account. What applies to the whole server is in Administration ----------
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { type Action, PRICE_SOURCE_NOTE, PRICE_SOURCES, setPriceSource } from "../actions";
 import { DeviceList } from "../android/AppScreens";
 import { isApp } from "../android/platform";
@@ -7,10 +7,12 @@ import { choices, Picker } from "../components/Picker";
 import type { Prefs } from "../prefs";
 import { useApp } from "../store";
 
+const CollectionBenchmark = lazy(() => import("./CollectionBenchmark").then(m => ({ default: m.CollectionBenchmark })));
+
 type Actions = Record<string, Action>;
 
 const TABS = [
-  ["account", "Account"], ["appearance", "Appearance"], ["prices", "Prices"],
+  ["account", "Account"], ["appearance", "Appearance"], ["prices", "Prices"], ["benchmark", "Advanced"],
 ] as const;
 type SettingsTab = (typeof TABS)[number][0];
 
@@ -57,6 +59,7 @@ function TabBody({ tab, actions }: { tab: SettingsTab; actions: Actions }) {
     case "account": return <AccountTab actions={actions} />;
     case "appearance": return <AppearanceTab actions={actions} />;
     case "prices": return <PricesTab />;
+    case "benchmark": return <Suspense fallback={<p>Loading scanner benchmark…</p>}><CollectionBenchmark /></Suspense>;
   }
 }
 

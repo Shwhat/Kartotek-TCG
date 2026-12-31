@@ -132,6 +132,7 @@ export function registerPhysicalLibraryRoutes(app: FastifyInstance, database: Da
   app.get("/api/physical-library", async (request, reply) => {
     reply.header("cache-control", "no-store");
     const userId = request.user!.id;
+    const benchmark = (request.query as { benchmark?: string } | undefined)?.benchmark === "1";
     const collections = listCollections(database, userId)
       .filter((collection) => collection.kind === "collection")
       .map((collection) => {
@@ -157,10 +158,16 @@ export function registerPhysicalLibraryRoutes(app: FastifyInstance, database: Da
           taxonomy: settings.taxonomy,
         };
       });
+    // Use the existing collection permissions. Only the optional pull-list view needs print details.
+    const details = benchmark ? `, c.frame, c.frame_effects, c.border_color, c.full_art,
+       (c.back_image_url IS NOT NULL AND c.back_image_url <> '') AS double_faced,
+       (SELECT group_concat(illustration_id) FROM card_illustrations WHERE card_id = c.id) AS art_ids,
+       (SELECT icon_svg_uri FROM sets WHERE code = c.set_code) AS benchmark_symbol` : "";
     const entries = collections.flatMap((collection) => {
+      if (benchmark && collection.ownerId !== userId) return [];
       const links = collectionLinks(database, collection.id);
       return database.prepare(
-        `SELECT ${entryColumns()}, c.oracle_text, i.collection_id
+        `SELECT ${entryColumns()}, c.oracle_text, i.collection_id${details}
          FROM collection_cards i JOIN cards c ON c.id = i.card_id
          WHERE i.collection_id = ? ORDER BY c.name COLLATE NOCASE, c.set_code, c.collector_number, i.foil, i.condition, i.language, i.proxy`,
       ).all(collection.id).map((row) => {
