@@ -26,6 +26,7 @@ export type Auto = "auto" | "on" | "off";
 export type SplitHalf = { name: string; manaCost: string; typeLine: string; rulesText: string; flavorText: string; art: ArtPlace };
 
 export type FaceDesign = {
+  mseStyle?: string;
   titleFont?: string;
   rulesFont?: string;
   kind: CardKind;

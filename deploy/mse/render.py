@@ -95,7 +95,19 @@ def write_set(target, job, styles):
             body += field("sub type" + suffix, types[1])
         cost = re.sub(r"[{}\s]", "", text(face.get("manaCost", "")))
         body += field("casting cost" + suffix, cost)
-        body += field("rule text" + suffix, rules(face.get("rulesText", "")))
+        lines = rules(face.get("rulesText", ""))
+        body += field("rule text" + suffix, lines)
+        # The M15 and other multipart layouts use individual ability fields.
+        if not suffix and ("planeswalker" in package.lower() or "saga" in package.lower()
+                           or face.get("kind") in ("saga", "planeswalker")):
+            for index, line in enumerate(lines.splitlines()[:6], 1):
+                match = re.match(r"^([+−-]?(?:[0-9]+|X)):\s*(.*)$", line)
+                if match:
+                    body += field(f"loyalty cost {index}", match[1].replace("−", "-"))
+                    line = match[2]
+                else:
+                    line = re.sub(r"^[IVX]+(?:, *[IVX]+)*:\s*", "", line)
+                body += field(f"level {index} text", line)
         body += field("flavor text" + suffix, rules(face.get("flavorText", "")))
         if face.get("art"):
             filename = side + ".png"
@@ -135,8 +147,11 @@ def publish(path, data):
 
 def serve(styles):
     index = json.dumps(styles).encode()
+    heartbeat = 0
     while True:
-        publish(QUEUE / "styles.json", index)
+        if time.monotonic() >= heartbeat:
+            publish(QUEUE / "styles.json", index)
+            heartbeat = time.monotonic() + 10
         for path in sorted(QUEUE.glob("*.job"), key=lambda p: p.name):
             if not re.fullmatch(r"[a-f0-9-]{36}", path.stem):
                 continue
@@ -153,8 +168,12 @@ def serve(styles):
             finally:
                 path.unlink(missing_ok=True)
         for path in QUEUE.iterdir():
-            if path.suffix in (".error", ".png", ".partial") and path.exists() and time.time() - path.stat().st_mtime > 180:
-                path.unlink(missing_ok=True)
+            if path.suffix in (".error", ".png", ".partial", ".input"):
+                try:
+                    if time.time() - path.stat().st_mtime > 180:
+                        path.unlink(missing_ok=True)
+                except FileNotFoundError:
+                    pass
         time.sleep(.25)
 
 
@@ -176,12 +195,14 @@ def check_all(styles):
             prints.add(digest)
             print(index + 1, package, size, digest)
         except Exception as error:
+            if isinstance(error, subprocess.TimeoutExpired):
+                print((error.stdout or b"")[-500:])
             print("FAIL", package, error)
             failures.append(package)
             if len(failures) >= 3 and not prints:
                 break
     print("Styles:", len(styles), "Distinct pictures:", len(prints), "Failures:", failures)
-    if failures or not prints:
+    if failures or not prints or len(styles) != 370:
         sys.exit(1)
 
 

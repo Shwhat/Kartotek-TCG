@@ -14,6 +14,7 @@ import { ArtLibrary, type ArtItem } from "./ArtLibrary";
 import { blobToData, type CustomSet, customSetMenuItems, makerAsked, openSetsTab, symbolFor, takeMakerAsk } from "./CustomSets";
 import { CardLegalities, CardRulings } from "./CardSections";
 import { rowMenu } from "./ContextMenu";
+import { MseRenderer, useMseRenderer } from "./MseRenderer";
 import { CardTypography } from "./CardTypography";
 import { loadLocalFonts, type LocalFont } from "../local-fonts";
 import { loadCardFonts } from "../card-fonts";
@@ -105,7 +106,7 @@ export async function redrawSetCards(store: Store, code: string): Promise<number
     try {
       const detail = await request<CustomCardDetail>(`/api/custom/cards/${encodeURIComponent(summary.id)}`);
       const design = detail.design ?? {};
-      if (design.importedPicture || missingFonts(design, local)) continue;
+      if (design.importedPicture || design.front?.mseStyle || design.back?.mseStyle || missingFonts(design, local)) continue;
       const draft: Draft = {
         ...newDraft(code), ...design, setCode: code, collectorNumber: summary.collectorNumber, printingOf: detail.printingOf,
         front: { ...blankFace(), ...(design.front ?? {}) }, back: design.back ? { ...blankFace(), ...design.back } : null,
@@ -241,7 +242,7 @@ let memory: { id: string | null; ownerId: number | null; draft: Draft; arts: { f
 
 // ---------- the editor ----------
 function missingFonts(design: Partial<Draft>, fonts: LocalFont[]) {
-  return [design.front, design.back].some(side => [side?.titleFont, side?.rulesFont].some(key => key && !fonts.some(f => f.key === key)));
+  return [design.front, design.back].some(side => !side?.mseStyle && [side?.titleFont, side?.rulesFont].some(key => key && !fonts.some(f => f.key === key)));
 }
 
 export function CardMaker() {
@@ -361,6 +362,9 @@ export function CardMaker() {
   }, [codes, symbols]);
   const set = sets.find((item) => item.code === draft.setCode) ?? null;
   // the symbol of the card's rarity, or the set's main symbol (0.20.0)
+  const mse = useMseRenderer(draft, arts, set?.name ?? "", artStatus === "ready");
+  const needsRender = mse.active && !mse.pictures;
+  const rendered = mse.pictures?.[face];
   const symbol = symbolFor(set, draft.rarity);
   useEffect(() => {
     let active = true;
@@ -473,6 +477,7 @@ export function CardMaker() {
   };
 
   const save = async () => {
+    if (needsRender) return store.flash("Render with MSE before saving.", "err");
     if (!draft.setCode) return store.flash("Create a custom set first (Custom sets tab)", "err");
     if (!draft.front.name.trim()) return store.flash("Give the card a name", "err");
     if (!draft.front.typeLine.trim()) return store.flash("Give the card a type line", "err");
@@ -482,8 +487,8 @@ export function CardMaker() {
       const body: Record<string, unknown> = {
         card: cardData(draft), design: draft,
         ...(draft.importedPicture ? {} : {
-          picture: pictureData(draft.front, info("front"), assets("front")),
-          backPicture: draft.back ? pictureData(draft.back, info("back"), assets("back")) : null,
+          picture: mse.pictures?.front ?? pictureData(draft.front, info("front"), assets("front")),
+          backPicture: draft.back ? mse.pictures?.back ?? pictureData(draft.back, info("back"), assets("back")) : null,
         }),
       };
       if (arts.front.changed) body.art = arts.front.data;
@@ -533,7 +538,12 @@ export function CardMaker() {
 
   const exportPng = async () => {
     const output = document.createElement("canvas");
-    if (draft.importedPicture && id) {
+    if (rendered) {
+      const bytes = Uint8Array.from(atob(rendered.slice(rendered.indexOf(",") + 1)), c => c.charCodeAt(0));
+      downloadBlob(slugify(current.name || "custom-card") + (face === "back" ? "-back" : "") + ".png", new Blob([bytes], { type: "image/png" }));
+      return;
+    }
+    if ((draft.importedPicture || current.mseStyle) && id) {
       try {
         const res = await fetchFile(`/api/custom/cards/${encodeURIComponent(id)}/picture?face=${face}&v=${Date.now()}`);
         const image = res.ok && await loadPicture(await res.blob());
@@ -629,7 +639,7 @@ export function CardMaker() {
 
   const words = term.trim().toLowerCase();
   const shown = (cards ?? []).filter((card) => `${card.name} ${card.setCode} ${card.typeLine}`.toLowerCase().includes(words));
-  const savedPreview = draft.importedPicture || (artStatus !== "ready" && !dirty) ? cards?.find((card) => card.id === id)?.imageUrl : null;
+  const savedPreview = draft.importedPicture || (current.mseStyle && !dirty) || (artStatus !== "ready" && !dirty) ? cards?.find((card) => card.id === id)?.imageUrl : null;
   const textField = (key: "name" | "manaCost" | "typeLine" | "power" | "toughness" | "loyalty", label: string, placeholder = "") => (
     <div className="prow"><label htmlFor={`cm-${key}`}>{label}</label>
       <input id={`cm-${key}`} data-field={key} value={current[key]} placeholder={placeholder} disabled={!mine}
@@ -676,9 +686,9 @@ export function CardMaker() {
       <section className="makerform" aria-label="Card fields">
         {!mine && <p className="note">Made by {cards?.find((card) => card.id === id)?.ownerName ?? "another account"}. Only its maker can change it.</p>}
         <div className="btnrow">
-          <button type="button" className="btn primary" disabled={!mine || busy || unavailable || artStatus !== "ready"} onClick={() => void save()}>{id ? "Save" : "Save to card database"}</button>
+          <button type="button" className="btn primary" disabled={!mine || busy || needsRender || unavailable || artStatus !== "ready"} onClick={() => void save()}>{id ? "Save" : "Save to card database"}</button>
           <button type="button" className="btn small" disabled={!id || artStatus !== "ready"} onClick={duplicate}>Duplicate</button>
-          <button type="button" className="btn small" disabled={artStatus !== "ready"} onClick={exportPng}>Export PNG</button>
+          <button type="button" className="btn small" disabled={artStatus !== "ready" || (!!current.mseStyle && !rendered && (!id || dirty))} onClick={exportPng}>Export PNG</button>
           <button type="button" className="btn small" disabled={!id || dirty}
             onClick={() => id && void store.addToPrintList([{ card: { id, name: draft.back ? `${draft.front.name} // ${draft.back.name}` : draft.front.name, set_code: draft.setCode, collector_number: draft.collectorNumber, custom: true, hasBack: !!draft.back }, count: 1, faces: draft.back ? "both" : "front" }], draft.front.name)}>Add to print list</button>
           <button type="button" className="btn small" disabled={!id || !mine} onClick={() => void remove()}>Delete...</button>
@@ -725,11 +735,13 @@ export function CardMaker() {
         <div className="facehead"><h4>{draft.back ? (face === "front" ? "Front face" : "Back face") : "Face"}</h4>
           <button type="button" className={symbolsOpen ? "btn small on" : "btn small"} aria-expanded={symbolsOpen} disabled={!mine}
             onMouseDown={(event) => event.preventDefault()} onClick={() => setSymbolsOpen(!symbolsOpen)}>Symbols</button></div>
-        {!draft.importedPicture && <CardTypography user={store.user.id} face={current} double={!!draft.back} disabled={!mine || busy}
+        {!draft.importedPicture && <MseRenderer engine={mse} face={current} disabled={!mine || busy} change={changeFace} />}
+        {!draft.importedPicture && !current.mseStyle && <CardTypography user={store.user.id} face={current} double={!!draft.back} disabled={!mine || busy}
           fonts={local} onFonts={setLocal} change={changeFace} />}
         {!draft.importedPicture && <>
         <div className="prow"><label htmlFor="cm-kind">Kind</label>
           <Picker id="cm-kind" label="Kind" value={current.kind} options={KIND_CHOICES} disabled={!mine} onChange={(value) => changeFace({ kind: value as CardKind })} /></div>
+        {!current.mseStyle && <>
         <div className="prow"><label htmlFor="cm-style">Style</label>
           <Picker id="cm-style" label="Style" value={current.style} options={STYLE_CHOICES} disabled={!mine} onChange={(value) => changeFace({ style: value as FrameStyle })} /></div>
         <div className="prow"><label htmlFor="cm-frame">Frame</label>
@@ -742,6 +754,7 @@ export function CardMaker() {
           <div className="prow"><label htmlFor="cm-pt">Power and toughness box</label>
             <Picker id="cm-pt" label="Power and toughness box" value={current.ptBox ?? "auto"} options={AUTO_CHOICES} disabled={!mine} onChange={(value) => changeFace({ ptBox: value as Auto })} /></div>
         )}
+        </>}
         </>}
         <div className="prow"><label htmlFor="cm-name">Name</label>
           <Suggest id="cm-name" data-field="name" mode="name" value={current.name} disabled={!mine}
@@ -798,9 +811,9 @@ export function CardMaker() {
           <button type="button" className="btn small" disabled={!mine || artStatus !== "ready"} onClick={artFromCard}>Art of a card...</button>
           <button type="button" className="btn small" disabled={!mine || artStatus !== "ready" || !arts[artWhich].image} onClick={() => setArt(artWhich, null, null)}>Remove art</button>
         </div>
-        <div className="prow"><label htmlFor="cm-zoom">Zoom</label>
+        {!current.mseStyle && <div className="prow"><label htmlFor="cm-zoom">Zoom</label>
           <span className="numfield"><input id="cm-zoom" type="range" min={50} max={300} value={Math.round(artPlace.zoom * 100)} disabled={!mine || !arts[artWhich].image}
-            onChange={(event) => setPlace({ ...artPlace, zoom: Number(event.target.value) / 100 })} /> {Math.round(artPlace.zoom * 100)}%</span></div>
+            onChange={(event) => setPlace({ ...artPlace, zoom: Number(event.target.value) / 100 })} /> {Math.round(artPlace.zoom * 100)}%</span></div>}
 
         </>}
         <h4>Card data</h4>
@@ -825,8 +838,13 @@ export function CardMaker() {
       </section>
 
       <section className="makerpreview" aria-label="Card preview">
-        {savedPreview ? (
-          <img className="cardcanvas" src={face === "back" ? `${savedPreview}&face=back` : savedPreview} alt={`Saved preview of ${current.name || "the card"}`} />
+        {rendered ? (
+          <img className="cardcanvas" style={{ aspectRatio: "auto", objectFit: "contain", borderRadius: 0, cursor: "zoom-in" }}
+            src={rendered} alt="MSE render" onClick={() => setFull(rendered)} />
+        ) : savedPreview ? (
+          <img className="cardcanvas" style={{ aspectRatio: "auto", objectFit: "contain", borderRadius: 0 }} src={face === "back" ? `${savedPreview}&face=back` : savedPreview} alt={`Saved preview of ${current.name || "the card"}`} />
+        ) : current.mseStyle ? (
+          <p className="note" role="status">{mse.progress || "Choose Render with MSE to preview this template."}</p>
         ) : (
           <canvas ref={canvas} className="cardcanvas" width={WIDTH * SCALE} height={HEIGHT * SCALE} aria-label={`Preview of ${current.name || "the card"}`} role="img"
             onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={() => { drag.current = null; tap.current = null; }} onClick={showFull} />

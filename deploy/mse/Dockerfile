@@ -1,6 +1,6 @@
 FROM debian:trixie-slim
-RUN dpkg --add-architecture i386 && apt-get update && apt-get install -y --no-install-recommends \
-    python3 python3-pil wine wine32:i386 wine64 xvfb xauth fonts-liberation fontconfig \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 python3-pil wine wine64 fonts-wine libgl1 xvfb xauth fonts-liberation fontconfig \
     && rm -rf /var/lib/apt/lists/* && useradd -u 1000 -m renderer \
     && install -d -o renderer -g renderer /queue
 ENV HOME=/tmp/home WINEPREFIX=/tmp/wine WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" LANG=C.UTF-8
