@@ -23,7 +23,9 @@ import { deckSettingsDialog, editTextDialog, tagsDialog } from "./components/Dec
 import { entryKey } from "./library-state";
 import { exportDialog, importPages, newPageDialog, newPageFromWeb, openWikiPage, templatesDialog, uploadDocuments } from "./components/NotesPane";
 import { DEFAULT_WORKSPACE, FORGE_PANELS, FORGE_WORKSPACE, isForgeWorkspace, isOpen, type PanelId, PANELS, PRESET_NAMES, removePanel } from "./dock";
+import { FORGE_LABELS_PAGE, forgePath } from "./navigation";
 import { type Store, useApp, zoneLabel } from "./store";
+import { openLabels } from "./views/forge-labels";
 import { capitalize, type CollectionTab, type DeckTab, formatName, type Zone } from "./types";
 
 export type Action = {
@@ -263,9 +265,9 @@ export function useActions(store: Store): Record<string, Action> {
         label: "Print list", short: "Print list", icon: "print", on: store.view === "proxies" && prefs.proxyTab === "print",
         run: () => { store.setPrefs({ proxyTab: "print" }); store.setView("proxies"); },
       },
-      "proxies.labels": {
-        label: "Drawer labels", short: "Labels", icon: "print", on: store.view === "proxies" && prefs.proxyTab === "labels",
-        run: () => { store.setPrefs({ proxyTab: "labels" }); store.setView("proxies"); },
+      "forge.labels": {
+        label: "Labels", short: "Labels", icon: "print", on: isApp() ? store.view === "proxies" && prefs.proxyTab === "labels" : window.location.pathname === forgePath(FORGE_LABELS_PAGE),
+        run: () => openLabels(store),
       },
       "proxies.maker": {
         label: "Card maker", short: "Card maker", icon: "maker", on: store.view === "proxies" && prefs.proxyTab === "maker",

@@ -122,7 +122,10 @@ function startProject() {
   for (const kind of DESIGN_KINDS) projectDesign(kind);
   applyNewProjectDefaults();
 }
+// a label set has no drawers; what asks for them gets a plain drawer system that is not kept
+let noDrawers = null;
 function projectDesign(kind) {
+  if (LABEL_SET && kind === 'drawers') return noDrawers ||= newDrawerSystem();
   if (!PROJECT.tabs[kind]) { PROJECT.tabs[kind] = { doc: makeProjectDesign(kind), id: '', dirty: false, undo: [], redo: [] }; if (LISTED_KINDS.includes(kind)) designList(kind); }
   return PROJECT.tabs[kind].doc;
 }
@@ -510,7 +513,7 @@ function addDesign(kind, doc, name) {
   let n = list.length + 1; while (!name && list.some(t => t.name === designName(kind, n))) n++;
   const tab = { doc: normalizeLabel(doc), id: '', dirty: true, undo: [], redo: [], pid: DESIGN_PREFIX[kind] + uid(), name: name || designName(kind, n) };
   const d = projectDesign('drawers').drawers;
-  if (projectDrawerFits(d,kind)) try { fitDocumentToDrawer(tab.doc, d, true); } catch (e) { flash(e.message); }
+  if (!LABEL_SET && projectDrawerFits(d,kind)) try { fitDocumentToDrawer(tab.doc, d, true); } catch (e) { flash(e.message); }
   list.push(tab); projectChanged(); return tab;
 }
 // how many drawers use a project label
@@ -544,6 +547,14 @@ function renameProjectDesign(kind) {
 }
 function deleteProjectDesign(kind) {
   const list = designList(kind), tab = PROJECT.tabs[kind];
+  if (list.length < 2 && LABEL_SET) {
+    const other = LISTED_KINDS.find(k => k !== kind && PROJECT.tabs[k]);
+    if (!other) { flash('A label set keeps at least one label while it is open.'); return; }
+    if (!confirm(`Delete "${tab.name}"?`)) return;
+    selectDesign(other, designList(other)[0].pid); PREFS.workView = other;
+    PROJECT.lists[kind] = []; delete PROJECT.tabs[kind];
+    projectChanged(); render(); scheduleAutosave(); flash(`Deleted ${tab.name}.`); return;
+  }
   if (list.length < 2) { flash(kind === 'label' ? 'A project keeps at least one label.' : 'A project keeps at least one divider.'); return; }
   const uses = kind === 'label' ? labelUses(tab.pid) : 0;
   if (!confirm(`Delete "${tab.name}"?` + (uses ? ` ${uses === 1 ? 'One drawer uses' : uses + ' drawers use'} it and will have no label.` : ''))) return;
@@ -569,8 +580,8 @@ function addSavedDesigns(kind) {
 function drawerFillOrder(d) {
   const out = []; for (let r = d.rows - 1; r >= 0; r--) for (let c = 0; c < d.columns; c++) out.push(r * d.columns + c); return out;
 }
-// one label or divider per item, in place of the one a new project starts with
-function createLabelsFromText(kind, items) {
+// one label or divider per item, in place of the one a new project starts with; with append they join the designs that are there
+function createLabelsFromText(kind, items, append = false) {
   const started = activeDesignId(kind), made = [];
   for (const item of items) {
     const doc = kind === 'label' ? newLabel() : newDivider();
@@ -582,8 +593,8 @@ function createLabelsFromText(kind, items) {
   }
   selectDesign(kind, made[0].pid);
   const list = designList(kind), at = list.findIndex(t => t.pid === started);
-  if (at >= 0) list.splice(at, 1);
-  if (kind === 'label') updateDrawerDesign(doc => {
+  if (at >= 0 && !append) list.splice(at, 1);
+  if (kind === 'label' && !LABEL_SET) updateDrawerDesign(doc => {
     const d = doc.drawers, queue = made.slice();
     for (const i of drawerFillOrder(d)) d.labels[i] = queue.length ? { labelId: queue.shift().pid } : null;
   });
@@ -601,6 +612,7 @@ function createLabelsFromSets(keys, mode) {
     made.push(addDesign('label', item.l, name));
   }
   if (!made.length) { flash('None of the chosen items could be built.'); return; }
+  if (LABEL_SET) { selectDesign('label', made[0].pid); setWorkView('label'); render(); flash(`Created ${made.length} label${made.length === 1 ? '' : 's'}.`); return; }
   let assigned = 0;
   updateDrawerDesign(doc => {
     const d = doc.drawers, queue = made.slice();

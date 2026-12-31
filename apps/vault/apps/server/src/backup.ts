@@ -1,3 +1,4 @@
+import { labelBackup, restoreLabels } from "./label-sets.js";
 import { APP_NAME } from "./brand.js";
 import { cleanSvg } from "./svg.js";
 import { documentsBeforeRestore, type NotesBackup, notesBackup, restoreNotes } from "./notes.js";
@@ -96,13 +97,15 @@ export interface ManaVaultBackup {
   /** Version 7: the purchase history, entry by entry as kept. */
   purchases: unknown[];
   sealedInventory?: unknown;
+  /** Label sets with their labels, and the label print sheet. */
+  labels?: unknown;
   /** 0.22.0: notes pages, their versions and pictures, pins and templates. */
   notes?: NotesBackup;
   /** Physical Library data, stored only for the backup owner's collections. */
   physicalLibrary?: BackupPhysicalLibrary;
 }
 
-export type BackupArt = { name: string; type: string; bytes: string; created_at: string };
+export type BackupArt = { id?: string; name: string; type: string; bytes: string; created_at: string };
 
 export interface BackupSummary {
   createdAt: string;
@@ -207,10 +210,11 @@ export function createBackup(database: DatabaseSync, userId: number): ManaVaultB
     purchases: purchaseBackup(database, userId),
     sealedInventory: sealedInventoryBackup(database, userId),
     notes: notesBackup(database, userId),
+    labels: labelBackup(database, userId),
     customSets,
     customCards,
-    artLibrary: database.prepare("SELECT name, type, bytes, created_at FROM art_library WHERE user_id = ? ORDER BY created_at, rowid").all(userId)
-      .map((row) => ({ name: String(row.name), type: String(row.type), bytes: base64(row.bytes)!, created_at: String(row.created_at) })),
+    artLibrary: database.prepare("SELECT id, name, type, bytes, created_at FROM art_library WHERE user_id = ? ORDER BY created_at, rowid").all(userId)
+      .map((row) => ({ id: String(row.id), name: String(row.name), type: String(row.type), bytes: base64(row.bytes)!, created_at: String(row.created_at) })),
     cardBack: back ? { bytes: base64(back.bytes)!, type: String(back.type) } : null,
     createdAt: new Date().toISOString(),
     cards,
@@ -301,14 +305,20 @@ export function restoreBackup(database: DatabaseSync, source: string, userId: nu
       insertCustomSet(database, set, userId);
     }
     // version 6: the art library and the card back are replaced by the backup's (older backups leave them as they are)
+    const art = new Map<string, string>();
     if (layoutOf(backup) >= 6) {
       database.prepare("DELETE FROM art_library WHERE user_id = ?").run(userId);
       const insertArt = database.prepare("INSERT INTO art_library (id, user_id, name, bytes, type, created_at) VALUES (?, ?, ?, ?, ?, ?)");
       // the library is shared: a picture someone else already added stays theirs
-      const kept = database.prepare("SELECT 1 FROM art_library WHERE length(bytes) = ? AND bytes = ?");
-      for (const art of backup.artLibrary) {
-        const picture = bytes(art.bytes)!;
-        if (!kept.get(picture.length, picture)) insertArt.run(randomUUID(), userId, art.name, picture, art.type, art.created_at);
+      const kept = database.prepare("SELECT id FROM art_library WHERE length(bytes) = ? AND bytes = ?");
+      const used = database.prepare("SELECT 1 FROM art_library WHERE id = ?");
+      for (const item of backup.artLibrary) {
+        const picture = bytes(item.bytes)!;
+        // labels name their pictures by id, so a picture keeps its id where it can
+        const same = kept.get(picture.length, picture)?.id as string | undefined;
+        const id = same ?? (item.id && !used.get(item.id) ? item.id : randomUUID());
+        if (!same) insertArt.run(id, userId, item.name, picture, item.type, item.created_at);
+        if (item.id) art.set(item.id, id);
       }
       database.prepare("DELETE FROM card_backs WHERE id = ?").run(`user:${userId}`);
       if (backup.cardBack) database.prepare("INSERT INTO card_backs (id, bytes, type) VALUES (?, ?, ?)").run(`user:${userId}`, bytes(backup.cardBack.bytes)!, backup.cardBack.type);
@@ -437,6 +447,7 @@ export function restoreBackup(database: DatabaseSync, source: string, userId: nu
     }
     // version 7: the purchase history is replaced by the backup's, tied to the restored collections
     if (layoutOf(backup) >= 7) restorePurchases(database, userId, backup.purchases, (id) => collectionIds.get(id) ?? null);
+    restoreLabels(database, userId, backup.labels, art);
     restoreSealedInventory(database, userId, backup.sealedInventory, (id) => collectionIds.get(id) ?? null);
     // 0.22.0: the notes pages, on the restored decks and collections and on their own
     restoreNotes(database, userId, backup.notes, (kind, id) => (kind === "deck" ? deckIds : collectionIds).get(id) ?? null, documents);
@@ -648,7 +659,7 @@ function validateBackup(value: unknown): ManaVaultBackup {
   // version 6 adds the art library and the card back
   const artLibrary = (Array.isArray(value.artLibrary) ? value.artLibrary : []).map((entry: unknown, index: number) => {
     if (!isRecord(entry) || typeof entry.name !== "string" || !base64(entry.bytes) || !pictureType(entry.type)) throw new Error(`Backup art ${index + 1} is invalid`);
-    return { name: entry.name.slice(0, 80) || "Art", type: pictureType(entry.type)!, bytes: base64(entry.bytes)!, created_at: typeof entry.created_at === "string" ? entry.created_at : new Date().toISOString() };
+    return { ...(typeof entry.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(entry.id) ? { id: entry.id } : {}), name: entry.name.slice(0, 80) || "Art", type: pictureType(entry.type)!, bytes: base64(entry.bytes)!, created_at: typeof entry.created_at === "string" ? entry.created_at : new Date().toISOString() };
   });
   const back = isRecord(value.cardBack) && base64(value.cardBack.bytes) && pictureType(value.cardBack.type)
     ? { bytes: base64(value.cardBack.bytes)!, type: pictureType(value.cardBack.type)! } : null;
@@ -657,6 +668,7 @@ function validateBackup(value: unknown): ManaVaultBackup {
     version: Number(value.version) === 7 ? 7 : Number(value.version) === 6 ? 6 : 5,
     purchases: Number(value.version) === 7 && Array.isArray(value.purchases) ? value.purchases : [],
     sealedInventory: value.sealedInventory,
+    labels: value.labels,
     notes: isRecord(value.notes) && Array.isArray(value.notes.pages) ? value.notes as unknown as NotesBackup : undefined,
     customSets,
     customCards,

@@ -20,7 +20,8 @@ import {
   type PrintSort, type SheetSettings, sortPrintLines,
 } from "../proxy-print";
 import type { CardForPrint } from "../proxy-state";
-import { LabelsTab } from "./LabelsTab";
+import { LabelsView } from "./LabelsView";
+import { isApp } from "../android/platform";
 import { MARK_CHOICES, NumberField, PAPER_CHOICES } from "./print-sheet";
 import { type Store, useApp } from "../store";
 import type { Card, CollectionEntry, DeckDetail } from "../types";
@@ -549,19 +550,20 @@ function PrintTab() {
 
 export function ProxiesView({ actions }: { actions: Record<string, Action> }) {
   const store = useApp();
-  const tab = store.prefs.proxyTab;
+  // labels are in Forge, which the Android app does not have
+  const tab = store.prefs.proxyTab === "labels" && !isApp() ? "print" : store.prefs.proxyTab;
   return (
     <div className="view" id="view-proxies">
       <div id="pagetabs" className="colhead">
         <span className="phname">Proxies</span>
         <div className="seg" role="tablist" aria-label="Proxies view">
           <button type="button" role="tab" aria-selected={tab === "print"} className={tab === "print" ? "on" : ""} onClick={actions["proxies.print"]?.run}>Print</button>
-          <button type="button" role="tab" aria-selected={tab === "labels"} className={tab === "labels" ? "on" : ""} onClick={actions["proxies.labels"]?.run}>Labels</button>
+          {isApp() && <button type="button" role="tab" aria-selected={tab === "labels"} className={tab === "labels" ? "on" : ""} onClick={actions["forge.labels"]?.run}>Labels</button>}
           <button type="button" role="tab" aria-selected={tab === "maker"} className={tab === "maker" ? "on" : ""} onClick={actions["proxies.maker"]?.run}>Card maker</button>
           <button type="button" role="tab" aria-selected={tab === "sets"} className={tab === "sets" ? "on" : ""} onClick={actions["proxies.sets"]?.run}>Custom sets</button>
         </div>
       </div>
-      {tab === "print" ? <PrintTab /> : tab === "labels" ? <LabelsTab /> : tab === "sets" ? <SetMaker /> : <CardMaker />}
+      {tab === "print" ? <PrintTab /> : tab === "labels" ? <LabelsView /> : tab === "sets" ? <SetMaker /> : <CardMaker />}
     </div>
   );
 }

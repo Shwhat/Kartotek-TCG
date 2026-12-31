@@ -197,13 +197,16 @@ async function inTurn<T>(run: () => Promise<T>): Promise<T> {
  * The full-size picture of a card face, through the server, or null when it cannot be had. A picture is tried twice; a
  * failure is not remembered, so the next request (another preview, Try again, the PDF) asks again.
  */
-export function cardPicture(cardId: string, face: "front" | "back", size: "png" | "normal" | "art_crop" = "png"): Promise<HTMLImageElement | null> {
+export function cardPicture(cardId: string, face: "front" | "back", size: "png" | "large" | "art_crop" = "png"): Promise<HTMLImageElement | null> {
   const version = pictureVersions.get(cardId);
   return keptPicture(size === "png" ? `${cardId}:${face}` : `${cardId}:${face}:${size}`, `/api/card-images/${encodeURIComponent(cardId)}?face=${face}&size=${size}${version ? `&v=${version}` : ""}`);
 }
 
 /** A picture of the art library, or null when it cannot be had. */
 export const libraryPicture = (id: string) => keptPicture(`art:${id}`, `/api/art/${encodeURIComponent(id)}/picture`);
+
+/** The symbol of a set, or null when it has none. */
+export const setSymbolPicture = (code: string) => keptPicture(`set:${code}`, `/api/set-symbols/${encodeURIComponent(code)}`);
 
 function keptPicture(key: string, address: string): Promise<HTMLImageElement | null> {
   let promise = pictureCache.get(key);

@@ -107,6 +107,7 @@ const slotSel = (label, path) => pSel(label, path, slotOpts(), 'int', `<span cla
 // The panel has a tab for each thing being designed. A tab lists its sections with their current values, and one
 // section is open at a time. Every section of the tab is in the page, so a redraw keeps the field in use.
 const PROPERTY_TABS = [['assembly','Housing'],['drawers','Drawers'],['label','Labels'],['divider','Dividers'],['wood','Wood cabinet'],['drawings','Drawings']];
+const propertyTabs = () => LABEL_SET ? PROPERTY_TABS.filter(([key]) => LISTED_KINDS.includes(key) && PROJECT.tabs[key]) : PROPERTY_TABS;
 // Which tab and section are open is interface state and never changes a design.
 const PROPERTY = { drawerTab:'drawers', drawings:null, open:{}, query:'' };
 // until a tab or view is chosen, the Drawings view opens with its own tab
@@ -156,7 +157,7 @@ function tidySection(section) {
 }
 function propertyResults() {
   const words=PROPERTY.query.trim().toLowerCase().split(/\s+/), found=[];
-  for(const [tab,tabName] of PROPERTY_TABS) {
+  for(const [tab,tabName] of propertyTabs()) {
     if(tab==='drawings') continue;
     for(const s of sectionsOf(tab)) {
       const box=document.createElement('template'); box.innerHTML=s.body+(s.more||'');
@@ -185,7 +186,7 @@ function propertyPanel(el) {
 }
 function propertyPanelHTML(el) {
   const tab=propertyTab(), query=PROPERTY.query.trim();
-  const head=`<div class="phead"><div class="ptabs" role="group" aria-label="What to edit">${PROPERTY_TABS.map(([key,name])=>`<button type="button" data-property-tab="${key}" aria-pressed="${key===tab}">${name}</button>`).join('')}</div>
+  const head=`<div class="phead"><div class="ptabs" role="group" aria-label="What to edit">${propertyTabs().map(([key,name])=>`<button type="button" data-property-tab="${key}" aria-pressed="${key===tab}">${name}</button>`).join('')}</div>
     <input class="search" id="prop-search" type="search" placeholder="Find a setting" aria-label="Find a setting" value="${esc(PROPERTY.query)}"></div><div id="propwarn"></div>`;
   if(tab==='drawings') { el.innerHTML=head+`<div id="prop-results" ${query?'':'hidden'}>${query?propertyResults():''}</div><div id="prop-body" ${query?'hidden':''}></div>`; renderDrawingProperties(); return; }
   const sections=propertySections(tab);
@@ -248,7 +249,7 @@ function designListHTML(kind) {
   const active=PROJECT.tabs[kind], label=kind==='label';
   return `<div class="designlist" data-list-kind="${kind}"><div class="dlist">${designList(kind).map(t=>`<button type="button" class="drow${t===active?' on':''}" data-design-pick="${esc(t.pid)}" aria-pressed="${t===active}"><span>${esc(t.name)}</span>${label&&labelUses(t.pid)?`<span class="n">in ${labelUses(t.pid)} drawer${labelUses(t.pid)===1?'':'s'}</span>`:''}</button>`).join('')}</div>
     <div class="btnrow"><button class="btn small" type="button" data-design-act="add">Add</button><button class="btn small" type="button" data-design-act="duplicate">Duplicate</button><button class="btn small" type="button" data-design-act="rename">Rename...</button><button class="btn small" type="button" data-design-act="delete">Delete</button></div>
-    <div class="btnrow"><button class="btn small" type="button" data-design-act="saved">Add saved ${label?'labels':'dividers'}...</button>${label?'<button class="btn small" type="button" data-design-act="sets">Create from sets...</button>':''}</div></div>`;
+    <div class="btnrow">${LABEL_SET?'':`<button class="btn small" type="button" data-design-act="saved">Add saved ${label?'labels':'dividers'}...</button>`}${label?'<button class="btn small" type="button" data-design-act="sets">Create from sets...</button>':''}</div></div>`;
 }
 function fontOpts() {
   const cats = [...new Set(LIB.fonts.map(f => f.cat))];
@@ -302,7 +303,7 @@ const nameField = word => pIn('Name', 'name', 'str', `placeholder="${esc(L.set ?
 function labelSections() {
   return [{ key: 'size', name: 'Name and size', sum: `${mm(L.size.w).replace(' mm', '')} x ${mm(L.size.h)}, ${mm(L.size.t)} thick`, action: headAction('saveSize', 'Save size...'),
     body: `${nameField('Label')}${pSel('Size', 'size.preset', sizeOpts())}${pIn('Width (mm)', 'size.w')}${pIn('Height (mm)', 'size.h')}${pIn('Base (mm)', 'size.t')}
-      <div class="btnrow"><button class="btn small" data-act="sizeDlg">Scale...</button><button class="btn small" data-act="fitDrawer">Size to drawer holder</button></div>`,
+      <div class="btnrow"><button class="btn small" data-act="sizeDlg">Scale...</button>${LABEL_SET?'':'<button class="btn small" data-act="fitDrawer">Size to drawer holder</button>'}</div>`,
     more: `${pIn('Corners (mm)', 'size.r')}${edgeFields()}` },
   layoutSection(), symbolSection(), textSection(), depthSection('Depth'), colorsSection()];
 }
@@ -406,6 +407,7 @@ function propertyChange(e) {
     draw3D();
     return;
   }
+  if (p === 'drawers.cardImage' && t.value === 'choose') { renderPartToggles(); host.chooseCard?.(); return; }
   if (p?.startsWith('drawers.wood.')) { changeWoodSetting(t); return; }
   if (L.kind === 'drawers' || p?.startsWith('drawers.')) {
     const previous = L.kind === 'drawers' ? L.drawers : projectDesign('drawers').drawers;

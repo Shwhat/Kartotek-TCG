@@ -2,14 +2,16 @@
 // The commands of an open project. Vault draws them as lists on the Forge page (see bridge.js) and
 // sends back the chosen command. Items are [label, action, shortcut, checked, disabled].
 const MENUS = {
-  new: () => [['Label', 'newLabel', 'Ctrl+N'], ['Divider', 'newDivider', 'Ctrl+Shift+N'], ['Drawer system', 'newDrawers']],
-  open: () => [['Saved design...', 'openDlg', 'Ctrl+O'], ['File on this computer...', 'openProjectFile']],
+  new: () => [['Label', 'newLabel', 'Ctrl+N'], ['Divider', 'newDivider', 'Ctrl+Shift+N'], ...(LABEL_SET ? [['Labels from sets...', 'labelsFromSets']] : [['Drawer system', 'newDrawers']])],
+  open: () => LABEL_SET ? [] : [['Saved design...', 'openDlg', 'Ctrl+O'], ['File on this computer...', 'openProjectFile']],
   export: () => [
-    ['Export...', 'exportDlg', 'Ctrl+E'], ['Batch export...', 'batchDlg', 'Ctrl+Shift+E'], '-',
-    ['Save to this computer...', 'saveProject'], ['Export current settings', 'exportSettings'], ['Export all settings', 'exportAllSettings']],
+    ['Export...', 'exportDlg', 'Ctrl+E'], ['Batch export...', 'batchDlg', 'Ctrl+Shift+E'], ...(LABEL_SET ? [] : ['-',
+    ['Save to this computer...', 'saveProject'], ['Export current settings', 'exportSettings'], ['Export all settings', 'exportAllSettings']])],
   work: () => [['Assembly', 'workAssembly', 'assembly'], ['Drawers', 'workDrawers', 'drawers'], ['Labels', 'workLabels', 'label'], ['Dividers', 'workDividers', 'divider'], ['Wood cabinet', 'workWood', 'wood']]
-    .map(([name, act, kind]) => [name, act, '', kind === workViewKind()]),
-  options: () => [
+    .filter(([, , kind]) => !LABEL_SET || (LISTED_KINDS.includes(kind) && PROJECT.tabs[kind])).map(([name, act, kind]) => [name, act, '', kind === workViewKind()]),
+  options: () => LABEL_SET ? [
+    ...[['Duplicate', 'duplicateLabel'], ['Rename', 'renameLabel'], ['Delete', 'deleteLabel']].map(([name, act]) => [`${name} ${L.kind}${act === 'duplicateLabel' ? '' : '...'}`, act]), '-',
+    ['Manage presets...', 'managePresets'], [`Reset ${L.kind} to defaults`, 'resetLabel'], ['Fonts and notices...', 'fontsDlg']] : [
     ['Save design', 'save', 'Ctrl+S'], ['Save design as...', 'saveAs', 'Ctrl+Shift+S'], ['Rename label...', 'renameLabel'], ['Delete saved label...', 'deleteLabel'], '-',
     ['Manage presets...', 'managePresets'], ['Save as project template...', 'saveProjectProfile'], ['Manage project templates...', 'manageProjectProfiles'], '-',
     ['Reset label to defaults', 'resetLabel'], ['Reset project to defaults', 'newProject'], '-',
@@ -42,15 +44,17 @@ const ACTIONS = {
   exportAllSettings: () => exportProjectSettings('all').catch(e=>{console.error(e);flash('Could not export settings: '+e.message);}),
   newDrawers: () => { if (!confirmDiscard()) return; openLabel(applyProjectDrawerDefaults(newDrawerSystem(L)),''); showPanel('properties'); flash('New drawer system'); },
   exportDrawers: () => exportDrawers().catch(e=>{console.error(e);flash('Export failed: '+e.message);}),
-  newLabel: () => { if (!confirmDiscard()) return; openLabel(applyProjectLabelDefaults(newLabel()), ''); flash('New label'); },
-  newDivider: () => { if (!confirmDiscard()) return; openLabel(keepSet(applyProjectDividerDefaults(newDivider())), ''); flash('New divider'); },
+  labelsFromSets: () => createLabelsDlg(), duplicateLabel: () => duplicateProjectDesign(L.kind),
+  newLabel: () => { if (LABEL_SET) { newProjectDesign('label'); setWorkView('label'); return; } if (!confirmDiscard()) return; openLabel(applyProjectLabelDefaults(newLabel()), ''); flash('New label'); },
+  newDivider: () => { if (LABEL_SET) { newProjectDesign('divider'); setWorkView('divider'); return; } if (!confirmDiscard()) return; openLabel(keepSet(applyProjectDividerDefaults(newDivider())), ''); flash('New divider'); },
   saveDivider: () => { if (L.kind !== 'divider') { flash('Open a divider first'); return; } saveDividerDlg(); },
   saveProject: () => saveProject(),
   openProjectFile: () => openProjectFile(),
   fitDrawer: () => { if (L.kind === 'drawers') { flash('Open Labels or Dividers in Properties first.'); return; } fitDesignToDrawer(L.kind); },
   fitProjectLabel: () => { if (L.kind==='drawers' && L.drawers.labelMode!=='holder') { flash('Choose a removable label holder first.'); return; } switchDesign('label'); fitDesignToDrawer('label'); },
   fitProjectDivider: () => { switchDesign('divider'); fitDesignToDrawer('divider'); },
-  openDlg: () => openDlg(), save: () => saveLabel(false), saveAs: () => saveLabel(true), renameLabel: () => renameLabel(), deleteLabel: () => deleteLabelDlg(),
+  openDlg: () => { if (!LABEL_SET) openDlg(); }, save: () => LABEL_SET ? host.saveSet() : saveLabel(false), saveAs: () => LABEL_SET ? host.saveSet() : saveLabel(true),
+  renameLabel: () => LABEL_SET ? renameProjectDesign(L.kind) : renameLabel(), deleteLabel: () => LABEL_SET ? deleteProjectDesign(L.kind) : deleteLabelDlg(),
   undo, redo,
   exportDlg: () => exportDlg(), exportBambu: () => exportLabel('bambu'), exportStl: () => exportLabel('stl'),
   ...Object.fromEntries(EXPORT_FORMATS.map(([k]) => ['exp_' + k, () => exportLabel(k)])),

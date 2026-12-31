@@ -367,14 +367,18 @@ function batchItem(tpl, key) {
 }
 async function batchExport(keys, opt, progress = () => {}) {
   const labels = [], kind = (opt.build || '').startsWith('p:') ? opt.build.slice(2) : '';
-  const own = kind ? designList(kind).map(t => ({ l: Object.assign(normalizeLabel(clone(designDoc(kind, t))), { name: t.name }), label: t.name })) : null;
+  // items: labels of Vault's 3D print sheet, each with how many to print
+  const own = opt.items || (kind ? designList(kind).map(t => ({ l: Object.assign(normalizeLabel(clone(designDoc(kind, t))), { name: t.name }), label: t.name })) : null);
   const tpl = own ? null : batchTemplate(opt.build), total = own ? own.length : keys.length;
   for (let i = 0; i < total; i++) {
     const it = own ? own[i] : batchItem(tpl, keys[i]); if (!it) continue;
     progress(i, total, it.label);
     const l = it.l;
     const model = await buildLabel(l), meshes = partMeshes(model);
-    if (meshes.length) labels.push({ l, model, meshes });
+    if (!meshes.length) continue;
+    const count = it.count || 1;
+    if (['project', 'standard'].includes(opt.mode)) for (let n = 0; n < count; n++) labels.push({ l, model, meshes });
+    else labels.push({ l, model, meshes, count });
   }
   progress(total, total, null);
   if (!labels.length) { flash('Nothing to export'); return null; }
@@ -392,10 +396,11 @@ async function batchExport(keys, opt, progress = () => {}) {
     for (const x of labels) {
       const f = await exportFile(x.l, x.model, x.meshes, opt.fmt === 'png' ? 'svg' : opt.fmt, null);
       let n = f.name; for (let k = 2; used.has(n); k++) n = f.name.replace(/(\.[^.]+)$/, ` (${k})$1`); used.add(n);
-      files.push({ name: n, data: new Uint8Array(await f.blob.arrayBuffer()) });
+      files.push({ name: x.count > 1 ? `${x.count}x ${n}` : n, data: new Uint8Array(await f.blob.arrayBuffer()) });
     }
     file = { name: safeFile(title) + '.zip', blob: await makeZip(files) };
   }
-  download(file.name, file.blob); flash('Exported ' + file.name);
+  if (!opt.items) download(file.name, file.blob);
+  flash('Exported ' + file.name);
   return Object.assign(file, { count: labels.length });
 }

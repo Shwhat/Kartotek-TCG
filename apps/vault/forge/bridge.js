@@ -8,6 +8,12 @@ window.addEventListener('message', async function connect(event) {
   let currentTheme, previous, timer;
   const snapshot = () => {
     const {autosave,theme,...settings} = PREFS;
+    if (LABEL_SET) {
+      // which label is open, and how it is shown, is no change to the set
+      const {workView,view,side2d,...kept} = settings, project = projectAutosave();
+      const tabs = Object.fromEntries(Object.entries(project.lists).map(([kind,list]) => [kind,list[0]]));
+      return JSON.stringify({...project,active:Object.keys(tabs)[0],tabs,library:{...SAVED,settings:kept}});
+    }
     return JSON.stringify({...projectAutosave(),library:{...SAVED,settings}});
   };
   const check = () => {
@@ -62,6 +68,12 @@ window.addEventListener('message', async function connect(event) {
     published = text;
     port.postMessage({interface:state});
   }
+  // The page shows its card search, and gets the pictures of cards; the editor cannot reach the server.
+  const cards = new Map();
+  host.chooseCard = () => port.postMessage({chooseCard:true});
+  host.cardPicture = id => new Promise((resolve,reject) => { cards.set(id,{resolve,reject}); port.postMessage({card:id}); });
+  // A label set is saved by the page.
+  host.saveSet = () => port.postMessage({save:true});
   const assets = new Map();
   // Track native ZIP inputs by the exact output Blob, including concurrent exports.
   const archives = new WeakMap();
@@ -79,6 +91,13 @@ window.addEventListener('message', async function connect(event) {
         if (data.error) pending.reject(new Error('Asset unavailable'));
         else pending.resolve(data.svg);
       }
+      return;
+    }
+    if (data.card) {
+      const pending = cards.get(data.card);
+      cards.delete(data.card);
+      if (data.picture) pending?.resolve(data.picture);
+      else pending?.reject(new Error('Picture unavailable'));
       return;
     }
     if (data.mouse) { if (verified) receiveMouse(data.mouse); return; }
@@ -133,7 +152,20 @@ window.addEventListener('message', async function connect(event) {
         };
         currentTheme = theme;
         await start();
-        if (project) initProject(project);
+        if (data.labelSet) {
+          LABEL_SET = true;
+          $('#open-drawings').classList.add('hidden');
+          if (project) initProject(project);
+          else {
+            L = data.start === 'divider' ? newDivider() : newLabel(); labelId = ''; undoStack = []; redoStack = [];
+            initProject();
+            applyStartingPreferences();
+            if (L.kind === 'divider') applyProjectDividerDefaults(L); else applyProjectLabelDefaults(L);
+          }
+          PREFS.workView = L.kind;
+          if (PREFS.view === 'drawings') PREFS.view = '3d';
+        }
+        else if (project) initProject(project);
         else startProject();
         render(); applyView();
         // The asynchronous preview supplies this same default. Capture it
@@ -173,13 +205,28 @@ window.addEventListener('message', async function connect(event) {
         });
         if (!L.arr.rows.some(r=>r.items.includes(item))) throw Error();
         check();
+      } else if (data.action === 'previewCard') {
+        setPreviewCard(String(data.cardId),String(data.name));
+        check();
       } else if (data.action === 'addLabels') {
         const text = value => typeof value === 'string' && value.length <= 512;
         if (!['label','divider'].includes(data.kind) || !Array.isArray(data.items) || !data.items.length || data.items.length > 60 ||
             !data.items.every(item => item && text(item.name) && item.name.trim() && Array.isArray(item.lines) && item.lines.length <= 4 && item.lines.every(text))) throw Error();
-        createLabelsFromText(data.kind,data.items);
+        createLabelsFromText(data.kind,data.items,!!data.append);
         if (workViewKind() !== data.kind) setWorkView(data.kind);
         check();
+      } else if (data.action === 'labelPicture') {
+        port.postMessage({id:data.id,value:await labelPicture(data.doc)});
+        return;
+      } else if (data.action === 'exportLabels') {
+        const items = data.items.map(({name,count,doc}) => ({l:Object.assign(normalizeLabel(clone(doc)),{name}),label:name,count}));
+        PREFS.bed = data.bed;
+        PREFS.palette = data.palette;
+        const failures = assetLoadFailures;
+        const file = await batchExport([],{items,mode:data.mode,plates:data.plates,fmt:'stl'});
+        if (!file || failures !== assetLoadFailures) throw Error();
+        port.postMessage({id:data.id,value:{name:file.name,blob:new Blob([file.blob])}});
+        return;
       } else if (data.action === 'storageExport') {
         if (!['label','divider'].includes(PROJECT.active) || !['stl','3mf'].includes(data.format)) throw Error();
         const original = snapshot();

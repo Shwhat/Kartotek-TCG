@@ -69,9 +69,9 @@ body.dragging *{user-select:none}
 .lnk{border:0;background:none;padding:0;color:var(--accent);cursor:pointer;font-size:11.5px}
 .lnk:hover{text-decoration:underline}
 .seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden;flex:none;max-width:100%}
-.seg button{border:0;background:var(--panel2);padding:3px 7px;cursor:pointer;font-size:11.5px;color:var(--muted);flex:1 0 auto;box-shadow:0 1px 0 var(--line)}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button.on{background:var(--accent-soft);color:var(--on-text);font-weight:600}
+.seg button,.seg a{border:0;background:var(--panel2);padding:3px 7px;cursor:pointer;font-size:11.5px;color:var(--muted);flex:1 0 auto;box-shadow:0 1px 0 var(--line)}
+.seg button+button,.seg a+a{border-left:1px solid var(--line)}
+.seg button.on,.seg a.on{background:var(--accent-soft);color:var(--on-text);font-weight:600}
 .search{width:100%;padding:4px 7px;border:1px solid var(--line);border-radius:4px;background:var(--panel2)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)!important;box-shadow:0 0 0 2px #cfe0fa}
 button:focus-visible,[role=button]:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -358,8 +358,8 @@ dialog::backdrop{background:rgba(20,28,40,.35)}
 :root[data-theme=dark] .badge.upgrade{background:#1f3d28;color:#b9ecc6}
 :root[data-theme=dark] .badge.owned{background:#22402a;color:#c3eec9}
 :root[data-theme=dark] .badge.other{background:#342b55;color:#d7ccff}
-:root[data-theme=dark] .seg button{background:#1d2228}
-:root[data-theme=dark] .seg button.on{background:#25395a;color:#cfe0ff}
+:root[data-theme=dark] .seg button,:root[data-theme=dark] .seg a{background:#1d2228}
+:root[data-theme=dark] .seg button.on,:root[data-theme=dark] .seg a.on{background:#25395a;color:#cfe0ff}
 :root[data-theme=dark] #status{background:#1b1f25;color:#aab4c0}
 :root[data-theme=dark] .pt.on-plain{color:#aab4c0}
 :root[data-theme=dark] #dropdown{background:#262c34;border-color:#46505c}
@@ -1164,6 +1164,64 @@ ul.skipped{max-height:40vh;overflow:auto;margin:6px 0 0;padding-left:18px;font-s
 .labelrow .rowmain .rowsub{display:block}
 .phone .labelrow{min-height:44px}
 .labelart{flex-wrap:wrap}
+.seg a{text-decoration:none;text-align:center}
+/* the Labels page of Forge */
+.labelsview{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.labelsview>.seg{align-self:flex-start;margin:8px 10px 0}
+.labelsview>.seg button{padding:4px 12px}
+body:has(.labelsview) :is(.dock,.dfloat){display:none}
+.labeledit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+.labelbig{height:min(420px,50vh)}
+.labelbig.wide{height:auto;width:300px}
+.labelbig canvas,.labelsmall canvas{display:block;height:100%;width:auto;max-width:100%;border:1px solid var(--line)}
+.labelbig.wide canvas{height:auto;width:100%}
+.labelparts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0 8px}
+.labelsmall{height:64px;display:flex;justify-content:center;flex:none}
+.labelthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;padding:8px}
+.labelthumb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);cursor:pointer;min-width:0;color:inherit;font-size:11.5px}
+.labelthumb span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.labelthumb.on{background:var(--accent-soft);outline:2px solid var(--accent);outline-offset:-1px}
+.labelpickrow{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px}
+.labelpickrow .labelthumb{flex:0 0 92px}
+.sheetline .labelsmall{width:64px;height:56px}
+.sheetline .labelsmall canvas{height:auto;max-height:56px;width:auto;max-width:64px;margin:auto}
+.makerbody.labelstudio{grid-template-columns:minmax(200px,250px) minmax(260px,1fr) minmax(260px,340px)}
+.labelhead{flex-wrap:wrap;border-top:1px solid var(--line)}
+.labelwork{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.labeltools{flex-wrap:wrap;margin:0;padding:6px 8px;border-bottom:1px solid var(--line2);align-items:center}
+.labelspace{flex:1;min-height:260px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg);outline:none}
+.solidpic img{max-width:100%;max-height:100%;object-fit:contain}
+.labelsmall.solidpic{align-items:center}
+.sheetline .labelsmall img{max-height:56px;max-width:64px;margin:auto}
+.solidbig{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:20px;box-sizing:border-box}
+.labelsview>.sheetkinds{align-self:flex-start}
+.phone .labelsview>.sheetkinds{flex:none}
+.forgehidden{position:fixed;left:0;top:0;width:800px;height:600px;visibility:hidden;pointer-events:none;z-index:-1}
+.labelspace:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.labelstage{position:relative;flex:none;box-shadow:0 1px 8px rgba(0,0,0,.3)}
+.labelpaint,.labelpaint canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.labelpart{position:absolute;cursor:move;touch-action:none}
+.labelpart:hover{outline:1px dashed #2f6fd0}
+.labelpart.on{outline:2px solid #2f6fd0;z-index:2}
+.labelhandle{position:absolute;width:10px;height:10px;margin:-5px;background:#fff;border:2px solid #2f6fd0;border-radius:2px;touch-action:none}
+.labelhandle.nw{left:0;top:0;cursor:nwse-resize}.labelhandle.n{left:50%;top:0;cursor:ns-resize}.labelhandle.ne{left:100%;top:0;cursor:nesw-resize}.labelhandle.e{left:100%;top:50%;cursor:ew-resize}
+.labelhandle.se{left:100%;top:100%;cursor:nwse-resize}.labelhandle.s{left:50%;top:100%;cursor:ns-resize}.labelhandle.sw{left:0;top:100%;cursor:nesw-resize}.labelhandle.w{left:0;top:50%;cursor:ew-resize}
+.labelguide{position:absolute;border-left:1px solid #d0312f;border-top:1px solid #d0312f;pointer-events:none;z-index:3}
+.makerform .numfield input:not([type=checkbox]){flex:1;min-width:0}
+.labelfields{border:0;margin:0;padding:0;min-width:0}
+.labelfields input[type=range]{width:100%}
+.makerform .labelfields input[type=color]{padding:1px;height:26px}
+.labellayer{display:flex;align-items:center;gap:4px;padding:2px 4px;border-bottom:1px solid var(--line2)}
+.labellayer.on{background:var(--accent-soft)}
+.labellayername{flex:1;min-width:0;border:0;background:none;text-align:left;padding:4px 2px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit}
+.phone .labelsview>.seg{flex:none;align-self:stretch}
+.phone .labelwork{flex:none}
+.phone .labelspace{height:52vh}
+.phone .labelhandle{width:18px;height:18px;margin:-9px}
+.phone .labeledit{grid-template-columns:minmax(0,1fr)}
+.phone .labelbig{height:220px;justify-self:center}
+.phone .labelbig.wide{height:auto}
+.phone .labellayer .btn{min-width:40px}
 .pslot img{width:100%;height:100%;object-fit:cover;display:block}
 .pnum{position:absolute;right:4px;bottom:2px;font-size:10px;color:#666}
 .pastebox{width:100%;font:12px Consolas,monospace;padding:6px;border:1px solid var(--line);border-radius:3px;background:var(--panel2);resize:vertical}

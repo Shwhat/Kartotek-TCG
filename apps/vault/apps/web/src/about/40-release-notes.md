@@ -1,5 +1,17 @@
 # Release notes
 
+## Label sets and print sheets in Forge
+
+- Labels moved from Proxies to Forge: open **Forge** and choose **Labels**. **Print labels** in the Library opens them there. The Android app keeps them in Proxies.
+- **Label sets** hold labels you make yourself. They work like custom sets, but stay out of card search. In the label editor you place text, pictures, set symbols and shapes where you want them, and set the font, size, color and more of each.
+- **Print sheet** puts together any labels you choose, with the number of each, like the print list for proxies.
+- Label sets can hold **3D labels** too. Choose **3D printing** when you make a set, then design its labels and dividers in the 3D editor and save them together.
+- The print sheet has a **3D** part: add labels from any 3D sets, choose how many of each, and export one file for your slicer.
+- **3D print in Forge...** can put the labels in a 3D set, and **More**, **Add to a 3D label set...** copies labels and dividers out of a project.
+- On automatic labels, every part can be turned on or off for all labels. **Edit...** beside a label does it for that label only, and changes its text.
+- Forge's 3D preview can show any card. Open **Preview options** and pick **Choose a card...** under **Card shown**.
+- Number fields for sheets and labels no longer change what you type before you finish.
+
 ## Drawer labels, a wooden cabinet and 3D mouse support
 
 ### Legality and rulings on custom printings

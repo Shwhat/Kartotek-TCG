@@ -35,6 +35,8 @@ let L = null;          // label document (see newLabel in presets.js)
 let labelId = '';      // id in the saved label list, '' when not saved yet
 let dirty = false;
 let undoStack = [], redoStack = [];
+// a label set of Vault is open (see bridge.js): labels and dividers only, without drawers around them
+let LABEL_SET = false;
 
 function commit(fn) {
   const before=JSON.stringify(L), oldRedo=redoStack;
