@@ -198,7 +198,7 @@ export async function buildApp(
   const activeOpening = (userId: number): OpeningNote => activeOpeningOf(database, userId);
   app.addHook("onResponse", async (request, reply) => {
     if (reply.getHeader("Idempotency-Replayed") === "true") return;
-    if (["/api/v1/storage/snapshots", "/api/v1/storage/assignment-previews"].includes(request.url.split("?")[0] ?? "")) return;
+    if (["/api/v1/storage/snapshots", "/api/v1/storage/assignment-previews", "/api/mse/render"].includes(request.url.split("?")[0] ?? "")) return;
     if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS" && reply.statusCode < 400 && request.url.startsWith("/api/")) {
       revision.bump();
       if (!request.user) return;

@@ -23,6 +23,25 @@ def attribute(source, key):
     return match[1].strip() if match else ""
 
 
+def options(body):
+    """Offer only enumerated choices declared directly by the installed package."""
+    result = {}
+    for block in re.split(r"^styling field:[ \t]*$", body, flags=re.M)[1:]:
+        section = re.split(r"^[^\s#]", block, maxsplit=1, flags=re.M)[0]
+        name = attribute(section, "\tname")
+        kind = attribute(section, "\ttype")
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9 ()_-]{0,70}", name) or name == "constructor":
+            continue
+        choices = []
+        if kind == "boolean":
+            choices = ["yes", "no"]
+        elif kind == "choice":
+            choices = re.findall(r"^\tchoice:[ \t]*([^\n\r{}]{1,100})$", section, re.M)
+        if choices:
+            result[name] = list(dict.fromkeys(v.strip() for v in choices if v.strip()))[:80]
+    return result
+
+
 def inventory(data):
     result = {}
     for path in sorted(data.glob("magic-*.mse-style/style")):
@@ -30,7 +49,7 @@ def inventory(data):
         if not re.fullmatch(r"magic-[a-zA-Z0-9_-]+\.mse-style", package):
             continue
         body = path.read_text(encoding="utf-8-sig", errors="replace")
-        result[package] = dict(name=attribute(body, "short name") or package,
+        result[package] = dict(options=options(body), name=attribute(body, "short name") or package,
                                version=attribute(body, "version"),
                                group=attribute(body, "installer group"),
                                width=attribute(body, "card width"), height=attribute(body, "card height"))
@@ -81,6 +100,13 @@ def write_set(target, job, styles):
     body += field("set code", text(job.get("setCode", "")).upper())
     body += "card:\n" + field("rarity", "mythic rare" if job.get("rarity") == "mythic" else text(job.get("rarity", "common")))
     body += field("illustrator", text(job.get("artist", ""))) + field("custom card number", text(job.get("number", "")))
+    settings = job.get("options", {})
+    if settings:
+        body += "\thas styling: true\n\tstyling data:\n"
+        for key, choice in settings.items():
+            if choice not in style["options"].get(key, []):
+                raise ValueError("Unknown template option")
+            body += field(key, choice, 2)
     files = {}
     for side, suffix in (("face", ""), ("second", " 2")):
         face = job.get(side)

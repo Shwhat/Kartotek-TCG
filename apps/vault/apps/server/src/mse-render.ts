@@ -42,7 +42,7 @@ export function registerMseRoutes(app: FastifyInstance, directory = process.env.
   async function catalog(): Promise<Record<string, unknown>> {
     if (!directory) return {};
     try {
-      const value = JSON.parse((await read(join(directory, "styles.json"), 2_000_000)).toString());
+      const value = JSON.parse((await read(join(directory, "styles.json"), 10_000_000)).toString());
       return Object.fromEntries(Object.entries(value).filter(([key]) => STYLE.test(key)));
     } catch { return {}; }
   }
@@ -59,13 +59,22 @@ export function registerMseRoutes(app: FastifyInstance, directory = process.env.
     if (!directory) return reply.code(503).send({ error: "The MSE renderer is disabled." });
     const data = request.body;
     const style = data?.style;
-    if (typeof style !== "string" || !STYLE.test(style) || !Object.hasOwn(await catalog(), style)) {
+    const styles = await catalog();
+    if (typeof style !== "string" || !STYLE.test(style) || !Object.hasOwn(styles, style)) {
       return reply.code(400).send({ error: "This MSE template is unavailable. Check your installation." });
     }
     if (pending.size >= 2 || pending.has(owner)) return reply.code(429).send({ error: "Renderer busy. Please retry shortly." });
     let job;
     try {
-      job = JSON.stringify({ style, face: face(data.face), second: data.second ? face(data.second) : null,
+      const allowed = (styles[style] as { options?: Record<string, string[]> }).options ?? {};
+      const options: Record<string, string> = {};
+      for (const [key, choice] of Object.entries(data.options ?? {})) {
+        if (!Object.hasOwn(allowed, key) || typeof choice !== "string" || !allowed[key]?.includes(choice)) {
+          return reply.code(400).send({ error: "An option changed in the installed MSE template. Reset the options and try again." });
+        }
+        options[key] = choice;
+      }
+      job = JSON.stringify({ style, options, face: face(data.face), second: data.second ? face(data.second) : null,
         setCode: scalar(data.setCode, 6), setName: scalar(data.setName, 100), number: scalar(data.number, 10),
         rarity: scalar(data.rarity, 20), artist: scalar(data.artist, 100) });
     } catch {

@@ -142,6 +142,7 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 
 The full user guide is in the app under **Help**.
 
+- [Render custom cards with Magic Set Editor](deploy/mse/README.md) (optional Docker service)
 - [Deployment and recovery](deploy/local/README.md)
 - [How the Docker image is published](docs/docker-distribution.md)
 - [Verification and known limitations](docs/VERIFICATION.md)

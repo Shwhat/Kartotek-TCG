@@ -740,7 +740,7 @@ export function CardMaker() {
           fonts={local} onFonts={setLocal} change={changeFace} />}
         {!draft.importedPicture && <>
         <div className="prow"><label htmlFor="cm-kind">Kind</label>
-          <Picker id="cm-kind" label="Kind" value={current.kind} options={KIND_CHOICES} disabled={!mine} onChange={(value) => changeFace({ kind: value as CardKind })} /></div>
+          <Picker id="cm-kind" label="Kind" value={current.kind} options={draft.back ? KIND_CHOICES.filter(c => c.value !== "split") : KIND_CHOICES} disabled={!mine} onChange={(value) => changeFace({ kind: value as CardKind })} /></div>
         {!current.mseStyle && <>
         <div className="prow"><label htmlFor="cm-style">Style</label>
           <Picker id="cm-style" label="Style" value={current.style} options={STYLE_CHOICES} disabled={!mine} onChange={(value) => changeFace({ style: value as FrameStyle })} /></div>
@@ -759,7 +759,7 @@ export function CardMaker() {
         <div className="prow"><label htmlFor="cm-name">Name</label>
           <Suggest id="cm-name" data-field="name" mode="name" value={current.name} disabled={!mine}
             onFocus={(event) => focusField(event.currentTarget)} onValue={(value) => changeFace({ name: value })} /></div>
-        {(current.style === "nickname" || current.style === "showcasenickname") && (
+        {(current.mseStyle || current.style === "nickname" || current.style === "showcasenickname") && (
           <div className="prow"><label htmlFor="cm-nickname">Nickname</label>
             <input id="cm-nickname" value={current.nickname} maxLength={100} disabled={!mine} placeholder="Shown in the name bar"
               onChange={(event) => changeFace({ nickname: event.target.value })} /></div>
@@ -775,13 +775,14 @@ export function CardMaker() {
           <Suggest multiline id="cm-rules" data-field="rulesText" mode="rules" rows={6} value={current.rulesText} disabled={!mine}
             placeholder={current.kind === "planeswalker" ? "+1: Draw a card.\n-3: Destroy target creature." : current.kind === "saga" ? "I: Create a 1/1 Soldier token.\nII, III: Draw a card." : "Flying\n{T}: Add {R}. (Reminder text is in parentheses.)"}
             onFocus={(event) => focusField(event.currentTarget)} onSelect={(event) => focusField(event.currentTarget)} onValue={(value) => changeFace({ rulesText: value })} /></div>
-        <div className="prow"><label htmlFor="cm-textsize">Rules text size</label>
-          <span className="numfield"><input id="cm-textsize" type="range" min={60} max={140} value={current.textSize} disabled={!mine} onChange={(event) => changeFace({ textSize: Number(event.target.value) })} /> {current.textSize}%</span></div>
+        {!current.mseStyle && <div className="prow"><label htmlFor="cm-textsize">Rules text size</label>
+          <span className="numfield"><input id="cm-textsize" type="range" min={60} max={140} value={current.textSize} disabled={!mine} onChange={(event) => changeFace({ textSize: Number(event.target.value) })} /> {current.textSize}%</span></div>}
         <div className="prow top"><label htmlFor="cm-flavor">Flavor text</label>
           <textarea id="cm-flavor" rows={3} value={current.flavorText} disabled={!mine} onChange={(event) => changeFace({ flavorText: event.target.value })} /></div>
-        <div className="prow"><label htmlFor="cm-flavorsize">Flavor text size</label>
-          <span className="numfield"><input id="cm-flavorsize" type="range" min={60} max={140} value={current.flavorSize} disabled={!mine} onChange={(event) => changeFace({ flavorSize: Number(event.target.value) })} /> {current.flavorSize}%</span></div>
-        {current.kind === "planeswalker" ? textField("loyalty", "Loyalty") : current.kind === "split" ? null : <>{textField("power", "Power")}{textField("toughness", "Toughness")}</>}
+        {!current.mseStyle && <div className="prow"><label htmlFor="cm-flavorsize">Flavor text size</label>
+          <span className="numfield"><input id="cm-flavorsize" type="range" min={60} max={140} value={current.flavorSize} disabled={!mine} onChange={(event) => changeFace({ flavorSize: Number(event.target.value) })} /> {current.flavorSize}%</span></div>}
+        {current.mseStyle ? <>{textField("power", "Power")}{textField("toughness", "Toughness")}{textField("loyalty", "Loyalty")}</> :
+          current.kind === "planeswalker" ? textField("loyalty", "Loyalty") : current.kind === "split" ? null : <>{textField("power", "Power")}{textField("toughness", "Toughness")}</>}
         {current.kind === "split" && (
           <>
             <h4>Second half</h4>
@@ -789,6 +790,11 @@ export function CardMaker() {
               <div className="prow" key={key}><label htmlFor={`cm-split-${key}`}>{key === "name" ? "Name" : key === "manaCost" ? "Mana cost" : "Type line"}</label>
                 <input id={`cm-split-${key}`} value={splitHalf[key]} disabled={!mine} placeholder={key === "manaCost" ? "{1}{U}" : ""}
                   onChange={(event) => changeFace({ split: { ...splitHalf, [key]: event.target.value } })} /></div>
+            ))}
+            {current.mseStyle && (["power", "toughness", "loyalty"] as const).map(key => (
+              <div className="prow" key={key}><label htmlFor={"cm-split-" + key}>{key === "power" ? "Power" : key === "toughness" ? "Toughness" : "Loyalty"}</label>
+                <input id={"cm-split-" + key} value={splitHalf[key] ?? ""} disabled={!mine}
+                  onChange={event => changeFace({ split: { ...splitHalf, [key]: event.target.value } })} /></div>
             ))}
             <div className="prow top"><label htmlFor="cm-split-rules">Rules text</label>
               <textarea id="cm-split-rules" rows={4} value={splitHalf.rulesText} disabled={!mine} onChange={(event) => changeFace({ split: { ...splitHalf, rulesText: event.target.value } })} /></div>

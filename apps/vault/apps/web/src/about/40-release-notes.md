@@ -2,6 +2,7 @@
 
 ## Custom card fonts and Magic Set Editor imports
 
+- Choose an installed Magic Set Editor template, render your own card and save the original PNG when the server has the optional renderer.
 - Choose local fonts for titles and rules, preview them on each face and save pairs by style.
 - Browse a Magic Set Editor catalog and try a similar Kartotek layout.
 - Import custom sets from Egg’s All-in-One Exporter. Keep the original pictures or duplicate a card to start an editable design.

@@ -23,10 +23,11 @@ export const FRAME_STYLE_NAMES: Record<FrameStyle, string> = {
 /** Automatic, always or never: the legendary crown (from the type line) and the power and toughness box (creatures and vehicles). */
 export type Auto = "auto" | "on" | "off";
 /** The second half of a split card: its own name, cost, type, text and art (the art is the back art picture). */
-export type SplitHalf = { name: string; manaCost: string; typeLine: string; rulesText: string; flavorText: string; art: ArtPlace };
+export type SplitHalf = { power?: string; toughness?: string; loyalty?: string; name: string; manaCost: string; typeLine: string; rulesText: string; flavorText: string; art: ArtPlace };
 
 export type FaceDesign = {
   mseStyle?: string;
+  mseOptions?: Record<string, string>;
   titleFont?: string;
   rulesFont?: string;
   kind: CardKind;

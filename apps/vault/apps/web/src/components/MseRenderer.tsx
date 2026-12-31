@@ -3,7 +3,7 @@ import { request } from "../api";
 import type { FaceDesign } from "../card-render";
 import { Picker } from "./Picker";
 
-type Style = { name: string; group: string; width: string; height: string; version: string };
+type Style = { options?: Record<string, string[]>; name: string; group: string; width: string; height: string; version: string };
 type Catalog = { enabled: boolean; styles: Record<string, Style> };
 type Side = "front" | "back";
 type Draft = {
@@ -45,11 +45,11 @@ export function useMseRenderer(draft: Draft, arts: Images, setName: string, read
         const face = draft[side];
         if (!face?.mseStyle || token !== sequence.current) continue;
         setProgress("Rendering " + side + "…");
-        const { split, art: _place, mseStyle, ...fields } = face;
+        const { split, art: _place, mseStyle, mseOptions, ...fields } = face;
         const second = face.kind === "split" && split ? { ...split, art: arts.back.data } : null;
         const response = await request<{ picture: string }>("/api/mse/render", {
           method: "POST", body: JSON.stringify({
-            style: mseStyle, setCode: draft.setCode, setName, number: draft.collectorNumber,
+            style: mseStyle, options: mseOptions, setCode: draft.setCode, setName, number: draft.collectorNumber,
             rarity: draft.rarity, artist: draft.artist, face: { ...fields, art: arts[side].data }, second,
           }),
         });
@@ -80,8 +80,24 @@ export function MseRenderer({ engine, face, change, disabled }: {
   return <>
     <div className="prow"><label htmlFor="cm-mse">MSE template</label>
       <Picker id="cm-mse" label="MSE template" value={selected} options={[{ value: "", label: "Kartotek layout" }, ...options]}
-        disabled={disabled || !!progress} onChange={value => change({ mseStyle: value || undefined })} />
+        disabled={disabled || !!progress} onChange={value => change({ mseStyle: value || undefined, mseOptions: undefined })} />
     </div>
+    {selected && (Object.keys(styles[selected]?.options ?? {}).length > 0 || face.mseOptions) && <details>
+      <summary>Template options</summary>
+      {Object.entries(styles[selected]?.options ?? {}).map(([name, values], i) =>
+        <div className="prow" key={name}>
+          <label htmlFor={"cm-mse-opt-" + i}>{name}</label>
+          <Picker id={"cm-mse-opt-" + i} label={name} value={face.mseOptions?.[name] ?? ""}
+            options={[{ value: "", label: "Template default" }, ...values.map(value => ({ value, label: value }))]}
+            disabled={disabled || !!progress} onChange={value => {
+              const next = { ...face.mseOptions };
+              if (value) next[name] = value;
+              else delete next[name];
+              change({ mseOptions: next });
+            }} />
+        </div>)}
+      <button className="btn small" type="button" disabled={disabled} onClick={() => change({ mseOptions: undefined })}>Reset template options</button>
+    </details>}
     {offline && <p className="note">Renderer offline or starting. <button type="button" className="btn small" onClick={engine.reload}>Refresh</button></p>}
     {active && <>
       {selected && <p className="note">MSE uses the installed template’s fonts, frame and art placement. Use Split card to supply two sets of fields on one sheet.</p>}
