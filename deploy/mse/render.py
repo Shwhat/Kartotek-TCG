@@ -148,12 +148,16 @@ def render(job, styles, check=False):
     with TemporaryDirectory() as folder:
         root = Path(folder)
         write_set(root / "card.mse-set", job, styles)
-        run = subprocess.run(["wine", str(PACK / "mse.exe"), "--export-images", "card.mse-set", "result.png"],
-                             cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, timeout=35)
-        result = root / "result.png"
-        if check and (run.returncode or not result.exists()):
-            print(run.stdout.decode(errors="replace")[-1200:], flush=True)
+        # Wine child processes can keep a pipe open after the exporter has exited.
+        # Wait for the exporter itself and keep diagnostics only for synthetic tests.
+        with (root / "diagnostics").open("w+b") as log:
+            run = subprocess.run(["wine", str(PACK / "mse.exe"), "--export-images", "card.mse-set", "result.png"],
+                                 cwd=root, stdin=subprocess.DEVNULL, stdout=log if check else subprocess.DEVNULL,
+                                 stderr=subprocess.STDOUT, timeout=45)
+            result = root / "result.png"
+            if check and (run.returncode or not result.exists()):
+                log.seek(0)
+                print(log.read().decode(errors="replace")[-1200:], flush=True)
         if run.returncode or not result.is_file():
             raise ValueError("MSE did not return an image")
         with Image.open(result, formats=["PNG"]) as picture:
@@ -208,8 +212,9 @@ if __name__ == "__main__":
     subprocess.run(["wineserver", "-w"], check=False, timeout=10)
     subprocess.run(["wineserver", "-p60"], check=True)
     try:
-        if not (PACK.parent / "work/wine/system.reg").exists():
-            subprocess.run(["wine", "wineboot.exe", "-i"], stdout=subprocess.DEVNULL, check=True, timeout=70)
+        # Initialize each new display, including the first request after a restart.
+        subprocess.run(["wine", "wineboot.exe", "-i"], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, check=True, timeout=55)
         catalog = json.loads((PACK / "styles.json").read_bytes())
         if "--check" in sys.argv:
             check_all(catalog)
