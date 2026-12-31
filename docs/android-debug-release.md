@@ -4,10 +4,11 @@ Android test build of Kartotek TCG, for Android 8.0 or newer.
 
 Update your server to the same version when you install this app.
 
-- **Drawer labels.** **Proxies** has a new **Labels** tab, also opened by **Print labels** in the Library. It makes label cards that stand taller than the cards in a drawer, in the order you choose, with pictures if you like. **Export PDF** saves them for printing.
-- **Custom printings follow the real card.** A custom card linked with **Printing of** has that card's format legality and rulings, and follows later bans. Cards you linked before get them too.
+- **Label sets.** **Proxies**, **Labels** now has **Label sets**, which hold labels you make yourself. They stay out of card search. Place text, pictures, set symbols and shapes where you want them, and set the font, size and color of each.
+- **Print sheet for labels.** Put together any labels, choose how many of each, and export them as a PDF.
+- **Change automatic labels.** Turn each part on or off for all labels, or press **Edit...** beside one label to change its parts and text.
 
-In the browser, Forge can make the same labels for 3D printing and plan a wooden card file cabinet with cut files. Its 3D view has a full orientation cube and works with a 3Dconnexion mouse.
+In the browser, labels moved to **Forge**, **Labels**. There, label sets can also hold labels and dividers for 3D printing, with their own print sheet. Forge's 3D preview can show any card.
 
 ## Install
 
