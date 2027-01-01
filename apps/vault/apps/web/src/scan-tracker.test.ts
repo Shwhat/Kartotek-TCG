@@ -1,3 +1,4 @@
+import { decide, describe as describePixels, search, stride } from "./visual-index";
 import { describe, expect, it } from "vitest";
 import type { ScanMatch } from "./scan-state";
 import { holdCard, INFO_WAIT_MS, likeness, newTracker, releaseCard, SwapWatch, track } from "./scan-tracker";
@@ -131,5 +132,38 @@ describe("SwapWatch", () => {
     expect(watch.sample(hand)).toBe(true);
     // the next sample becomes the new card's picture
     expect(watch.sample(hand)).toBe(false);
+  });
+});
+
+describe("visual search", () => {
+  const hit = { id: "a", oracle: "shared", score: .96, certain: true };
+  it("falls back on a miss and defers conflicts and edition ties", () => {
+    expect(decide(null, null)).toBe("legacy");
+    expect(decide(hit, null)).toBe("picture");
+    expect(decide(hit, { oracle: "other", score: 1, exact: true })).toBe("retry");
+    expect(decide(hit, { oracle: "shared", score: 1, exact: true })).toBe("legacy");
+    expect(decide(hit, { oracle: "shared", id: "reprint", score: 1, exact: true })).toBe("review");
+    expect(decide({ ...hit, certain: false }, null)).toBe("review");
+  });
+  it("rejects blank frames and separates identical art from a different identity", () => {
+    const pixels = new Uint8ClampedArray(8192);
+    expect(describePixels(pixels)).toBeNull();
+    for (let i = 0; i < pixels.length; i++) pixels[i] = (i * 13 + (i >> 7) * 7) % 251;
+    const q = describePixels(pixels)!;
+    const bytes = new Uint8Array(stride * 2), weights = new Float32Array(4);
+    for (let i = 0; i < 2; i++) {
+      bytes[i * stride] = i + 1;
+      for (let part = 0; part < 2; part++) {
+        const v = new Int8Array(bytes.buffer, i * stride + 49 + part * 256, 256);
+        const input = q.slice(part * 256, part * 256 + 256);
+        const scale = 127 / Math.max(...input.map(Math.abs));
+        v.set(input.map(x => Math.round(x * scale)));
+        weights[i * 2 + part] = 1 / Math.hypot(...v);
+      }
+    }
+    const index = { bytes, weights, scores: new Float32Array(2) };
+    expect(search(index, pixels)?.certain).toBe(false);
+    bytes[stride + 16] = 1;
+    expect(search(index, pixels)).toBeNull();
   });
 });

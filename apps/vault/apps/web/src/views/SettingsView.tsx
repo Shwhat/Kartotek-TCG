@@ -1,3 +1,4 @@
+import { useVisualScanner } from "../visual-scanner";
 // ---------- Settings: everything that belongs to the signed-in account. What applies to the whole server is in Administration ----------
 import { lazy, Suspense, type ReactNode } from "react";
 import { type Action, PRICE_SOURCE_NOTE, PRICE_SOURCES, setPriceSource } from "../actions";
@@ -59,7 +60,7 @@ function TabBody({ tab, actions }: { tab: SettingsTab; actions: Actions }) {
     case "account": return <AccountTab actions={actions} />;
     case "appearance": return <AppearanceTab actions={actions} />;
     case "prices": return <PricesTab />;
-    case "benchmark": return <Suspense fallback={<p>Loading scanner benchmark…</p>}><CollectionBenchmark /></Suspense>;
+    case "benchmark": return <><ScannerSettings /><Suspense fallback={<p>Loading scanner benchmark…</p>}><CollectionBenchmark /></Suspense></>;
   }
 }
 
@@ -116,4 +117,21 @@ function PricesTab() {
       <Check label="Buylist prices in lists" checked={store.prefs.showBuylist} onChange={(showBuylist) => store.setPrefs({ showBuylist })} />
     </Section>
   );
+}
+
+function ScannerSettings() {
+  const store = useApp();
+  const mode = store.prefs.scanEngine;
+  const { status } = useVisualScanner(store.user.id, mode !== "legacy");
+  return <Section title="Card recognition">
+    <div className="prow"><label htmlFor="scan-engine">Scanner mode</label>
+      <Picker id="scan-engine" label="Scanner mode" value={mode}
+        options={choices([["hybrid", "Hybrid"], ["visual", "Visual only"], ["legacy", "Legacy"]])}
+        onChange={value => store.setPrefs({ scanEngine: value === "legacy" || value === "visual" ? value : "hybrid" })} />
+    </div>
+    <p className="note">{mode === "legacy" ? "Read the text first and compare pictures to choose the printing." :
+      mode === "visual" ? "Match the card and artwork without reading text. Choose the printing when several look alike." :
+      "Check pictures against the text. If the visual index is unavailable, use text recognition."}</p>
+    {mode !== "legacy" && <p className="note" role="status">{status}</p>}
+  </Section>;
 }

@@ -8,6 +8,7 @@ import { resolvePrincipal, type Principal } from "./identity.js";
 import { errorResponse } from "../../../../../packages/shared-contracts/dist/index.js";
 import fastifyStatic from "@fastify/static";
 import { registerScanRoutes } from "./scan.js";
+import { registerScannerIndex } from "./scanner-index.js";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { assignUnowned, initializeDatabase, openDatabase, type CardRow } from "./database.js";
@@ -333,6 +334,7 @@ export async function buildApp(
   registerSealedInventoryRoutes(app, database, options.fetcher as ((url: string, init?: RequestInit) => Promise<Response>) | undefined);
   registerInsightRoutes(app, database);
   registerScanRoutes(app, database);
+  registerScannerIndex(app);
   registerCustomRoutes(app, database);
   registerMseRoutes(app, id => isAdmin(database, id));
   initializeLabelTables(database);
