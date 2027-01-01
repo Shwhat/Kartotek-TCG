@@ -6,7 +6,7 @@ const sections = {
 } as const;
 export type ListedCard = {
   uuid?: string; scryfallId: string; setCode: string; number: string; count: number;
-  foil: boolean; zone?: typeof sections[keyof typeof sections];
+  foil: boolean; etched?: boolean; zone?: typeof sections[keyof typeof sections];
 };
 type Row = Record<string, unknown>;
 const key = (code: string, name: string) => JSON.stringify([code.toUpperCase(), name]);
@@ -31,7 +31,7 @@ export class PreconBatch {
   // Called inside the final transaction, after the stream has ended successfully.
   activate(db: DatabaseSync) {
     const find = db.prepare("SELECT set_code, collector_number, finishes FROM cards WHERE id=? AND custom=0");
-    const put = db.prepare("UPDATE sealed_decks SET cards=coalesce(?,cards), issues=? WHERE code=? AND name=? AND file_name=?");
+    const put = db.prepare("UPDATE sealed_decks SET cards=coalesce(?,cards), issues=?, pending_list=? WHERE code=? AND name=? AND file_name=?");
     for (const row of db.prepare("SELECT code,name,file_name FROM sealed_decks").all()) {
       const code = String(row.code), name = String(row.name), file = String(row.file_name);
       const source = this.decks.get(key(code,name));
@@ -46,17 +46,20 @@ export class PreconBatch {
           const id = this.ids.get(uuid);
           const card = id && find.get(id);
           const foil = item?.isFoil === true;
+          const finishes = card ? String(card.finishes).split(",") : [];
+          // The bulk line has one foil bit. Only infer etched if regular foil is impossible.
+          const etched = !finishes.includes("foil") && finishes.includes("etched") && (foil || finishes.length === 1);
           if (!card || !Number.isSafeInteger(item.count) || item.count < 1 ||
               (item.isFoil !== undefined && typeof item.isFoil !== "boolean") ||
-              !String(card.finishes).split(",").includes(foil ? "foil" : "nonfoil")) {
+              (!etched && !finishes.includes(foil ? "foil" : "nonfoil"))) {
             problems.push(zone + " " + String(uuid));
             continue;
           }
-          lines.push({ uuid, scryfallId: id, setCode: String(card.set_code), number: String(card.collector_number), count: item.count, foil, zone });
+          lines.push({ uuid, scryfallId: id, setCode: String(card.set_code), number: String(card.collector_number), count: item.count, foil, etched, zone });
         }
       }
       if (!problems.length && !lines.some(l => l.zone === "main" || l.zone === "commander")) problems.push("No playable cards");
-      put.run(problems.length ? null : JSON.stringify(lines), JSON.stringify(problems), code, name, file);
+      put.run(problems.length ? null : JSON.stringify(lines), JSON.stringify(problems), problems.length && source ? JSON.stringify(Object.fromEntries(Object.keys(sections).map(k => [k,source[k]]))) : null, code, name, file);
     }
   }
 }

@@ -35,6 +35,7 @@ export function initializeSealed(database: DatabaseSync): void {
     );
   `);
   if (!database.prepare("PRAGMA table_info(sealed_decks)").all().some(c => c.name === "issues")) database.exec("ALTER TABLE sealed_decks ADD COLUMN issues TEXT");
+  if (!database.prepare("PRAGMA table_info(sealed_decks)").all().some(c => c.name === "pending_list")) database.exec("ALTER TABLE sealed_decks ADD COLUMN pending_list TEXT");
   const columns = new Set(database.prepare("PRAGMA table_info(sealed_products)").all().map((column) => String(column.name)));
   for (const name of ["contents", "identifiers", "upc", "release_date"]) {
     if (!columns.has(name)) database.exec(`ALTER TABLE sealed_products ADD COLUMN ${name} TEXT`);
@@ -255,11 +256,11 @@ export function listedCopies(database: DatabaseSync, list: ListedCard[], zones: 
       ? database.prepare("SELECT id, oracle_id, finishes FROM cards WHERE id=? AND custom=0").all(item.scryfallId)
       : database.prepare("SELECT id, oracle_id, finishes FROM cards WHERE set_code=? AND collector_number=? AND lang='en' AND custom=0 LIMIT 2").all(item.setCode,item.number);
     const row = matches[0];
-    if (!row || matches.length !== 1 || !String(row.finishes).split(",").includes(item.foil ? "foil" : "nonfoil")) {
+    if (!row || matches.length !== 1 || !String(row.finishes).split(",").includes(item.etched ? "etched" : item.foil ? "foil" : "nonfoil")) {
       missing += item.count;
       continue;
     }
-    const foil: FinishCode = item.foil ? 1 : 0;
+    const foil: FinishCode = item.etched ? 2 : item.foil ? 1 : 0;
     const key: CopyKey = { cardId: String(row.id), foil, condition: "NM", language: "en", proxy: false };
     const id = `${key.cardId}:${key.foil}:${item.zone ?? "main"}`;
     const have = cards.get(id);
