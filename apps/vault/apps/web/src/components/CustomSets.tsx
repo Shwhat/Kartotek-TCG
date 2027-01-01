@@ -8,6 +8,7 @@ import { type Store, useApp } from "../store";
 import { rowMenu } from "./ContextMenu";
 import { closeDialog, confirmDialog, customDialog } from "./Dialog";
 import { choices, type Choice, Picker } from "./Picker";
+import { MseImport } from "./MseImport";
 import { redrawSetCards } from "./CardMaker";
 
 export const RARITIES = ["common", "uncommon", "rare", "mythic", "special"] as const;
@@ -472,10 +473,13 @@ export function SetMaker() {
   return (
     <div className="makerbody setmaker">
       <section className="makerlist" aria-label="Custom sets">
-        <div className="navbar">
-          <input className="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Find a custom set" aria-label="Find a custom set" />
+        <div className="navbar" style={{ flexWrap: "wrap" }}>
+          <input style={{ flexBasis: "100%" }} className="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Find a custom set" aria-label="Find a custom set" />
           <button type="button" className="btn small" onClick={() => startNew()}>New set</button>
           <button type="button" className="btn small" onClick={importSets}>Import sets...</button>
+          <button type="button" className="btn small" onClick={() => void confirmLeave().then(ok => {
+            if (ok) customDialog("Import Magic Set Editor cards", close => <MseImport close={close} done={code => void reloadOn(code)} />, 560, "Close");
+          })}>Import MSE...</button>
         </div>
         {sets === null && <p className="note pad">Loading custom sets</p>}
         {sets?.length === 0 && <p className="note pad">No custom sets yet</p>}

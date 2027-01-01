@@ -23,6 +23,7 @@
 !scripts/collect-canvas-sources.py
 !scripts/build-forge-workspace.mjs
 !deploy/local/start.mjs
+!deploy/mse/*.py
 **/.env*
 **/node_modules
 **/dist

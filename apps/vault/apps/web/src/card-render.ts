@@ -1,6 +1,7 @@
 import { APP_NAME } from "./brand.js";
 // ---------- the card maker's card pictures: ManaWorks Vault's own frames drawn on a canvas ----------
 // A card is drawn in a 745 x 1040 layout (the size of Scryfall's full pictures) and saved at twice that size.
+import { localFamily } from "./local-fonts";
 import { RULES_FONT, TITLE_FONT } from "./card-fonts";
 
 export type CardKind = "normal" | "creature" | "planeswalker" | "saga" | "token" | "split";
@@ -22,9 +23,13 @@ export const FRAME_STYLE_NAMES: Record<FrameStyle, string> = {
 /** Automatic, always or never: the legendary crown (from the type line) and the power and toughness box (creatures and vehicles). */
 export type Auto = "auto" | "on" | "off";
 /** The second half of a split card: its own name, cost, type, text and art (the art is the back art picture). */
-export type SplitHalf = { name: string; manaCost: string; typeLine: string; rulesText: string; flavorText: string; art: ArtPlace };
+export type SplitHalf = { power?: string; toughness?: string; loyalty?: string; name: string; manaCost: string; typeLine: string; rulesText: string; flavorText: string; art: ArtPlace };
 
 export type FaceDesign = {
+  mseStyle?: string;
+  mseOptions?: Record<string, string>;
+  titleFont?: string;
+  rulesFont?: string;
   kind: CardKind;
   frame: Frame;
   style: FrameStyle;
@@ -105,6 +110,8 @@ const PALETTES: Record<string, Palette> = {
 const SYMBOL_FILL: Record<string, string> = { W: "#f8f6d8", U: "#c1d7e9", B: "#bab1ab", R: "#e49977", G: "#a3c095", C: "#ccc2c0" };
 const RARITY_COLOR: Record<string, string> = { common: "#1a1a1a", uncommon: "#9fb1c2", rare: "#c9a227", mythic: "#d5552b", special: "#8a5fb8" };
 // rules and flavor text in the rules font; names, type lines, power and toughness in the title font (card-fonts.ts)
+// Measurement and drawing must see the same fonts, including for split halves and thumbnails.
+const fonts = new WeakMap<CanvasRenderingContext2D, { title: string; rules: string }>();
 const SERIF = RULES_FONT;
 
 /** The mana symbols in a text, in order: {W}{U/R}{2} gives W, U/R, 2. */
@@ -230,7 +237,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, size: 
   const lines: Line[] = [];
   let current: Line = { runs: [], width: 0 };
   let pendingSpace = 0;
-  const font = (italic: boolean) => `${italic ? "italic " : ""}400 ${size}px ${SERIF}`;
+  const font = (italic: boolean) => `${italic ? "italic " : ""}400 ${size}px ${fonts.get(ctx)!.rules}`;
   for (const piece of words(text, italicAll)) {
     if (piece.space) {
       ctx.font = font(piece.italic);
@@ -284,7 +291,7 @@ function drawLines(ctx: CanvasRenderingContext2D, lines: Line[], x: number, y: n
     for (const run of line.runs) {
       if (run.symbol) drawSymbol(ctx, run.text, left + size * 0.04, y + size * 0.12, size * 0.86, assets);
       else {
-        ctx.font = `${run.italic ? "italic " : ""}400 ${size}px ${SERIF}`;
+        ctx.font = `${run.italic ? "italic " : ""}400 ${size}px ${fonts.get(ctx)!.rules}`;
         ctx.fillStyle = color;
         ctx.textBaseline = "top";
         ctx.textAlign = "left";
@@ -300,10 +307,10 @@ function drawLines(ctx: CanvasRenderingContext2D, lines: Line[], x: number, y: n
 /** Fits a single line of text into a width by shrinking it, and draws it. */
 function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, size: number, weight: number, color: string, align: CanvasTextAlign = "left") {
   let fontSize = size;
-  ctx.font = `${weight} ${fontSize}px ${weight >= 600 ? TITLE_FONT : SERIF}`;
+  ctx.font = `${weight} ${fontSize}px ${weight >= 600 ? fonts.get(ctx)!.title : SERIF}`;
   while (fontSize > size * 0.5 && ctx.measureText(text).width > width) {
     fontSize -= 1;
-    ctx.font = `${weight} ${fontSize}px ${weight >= 600 ? TITLE_FONT : SERIF}`;
+    ctx.font = `${weight} ${fontSize}px ${weight >= 600 ? fonts.get(ctx)!.title : SERIF}`;
   }
   ctx.fillStyle = color;
   ctx.textAlign = align;
@@ -386,6 +393,7 @@ export function renderCard(canvas: HTMLCanvasElement, face: FaceDesign, info: Ca
   canvas.width = WIDTH * SCALE;
   canvas.height = HEIGHT * SCALE;
   const ctx = canvas.getContext("2d")!;
+  fonts.set(ctx, { title: localFamily(face.titleFont, TITLE_FONT), rules: localFamily(face.rulesFont, RULES_FONT) });
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   const frame = frameOf(face);
   const palette = paletteOf(frame);

@@ -39,6 +39,12 @@ RUN --mount=type=cache,target=/root/.npm \
     node scripts/collect-third-party-notices.mjs runtime
 
 FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+# The pack's Windows exporter targets x86-64. Keep the ARM64 application build native.
+RUN if [ "$(dpkg --print-architecture)" = amd64 ]; then \
+    apt-get update && apt-get install -y --no-install-recommends \
+      git ca-certificates python3 python3-pil libseccomp2 wine wine64 fonts-wine libgl1 \
+      xvfb xauth fonts-liberation fontconfig && rm -rf /var/lib/apt/lists/*; fi
+COPY deploy/mse/*.py /opt/kartotek/mse/
 WORKDIR /src/apps/vault
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATABASE_PATH=/data/kartotek.sqlite SCRYFALL_DATA_PATH=/data/default-cards.json
 RUN mkdir /data && chown node:node /data && chmod 700 /data

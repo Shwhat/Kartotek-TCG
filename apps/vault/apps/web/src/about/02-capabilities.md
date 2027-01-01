@@ -178,6 +178,9 @@ This page lists what ManaWorks Vault does in the current version, followed by wh
 - Export a PDF at 300 DPI, pictures for MakePlayingCards with bleed, and a card list for MPC Autofill with custom cards as pictures.
 - After exporting, add the printed cards as proxies to a collection or deck.
 - Make custom cards in the card maker: every card field, mana symbol buttons, ManaWorks Vault's own frames in six styles and every color, hybrid, gold, artifact, colorless, land and vehicle, with a frame picker, an automatic legendary crown and power and toughness box, creature, planeswalker, saga, token, split and double-faced cards, open-licensed card fonts, uploaded art or a card's art with move and zoom, and PNG export.
+- Choose from 370 shared Magic Set Editor templates on supported servers. See the card update as you edit.
+- Preview local fonts, save a font pair for each style and browse a Magic Set Editor catalog for similar Kartotek layouts.
+- Import sets from Egg’s All-in-One Exporter and keep the original card pictures when editing details.
 - Save custom cards to the card database for every account, in custom sets with their own codes, names, release dates and symbols, with colors, color identity, finishes, prices, legality and tokens, found with `is:custom`.
 - Custom set symbols in PNG or WebP get rarity colors too, and a set's common symbol can be white.
 - A Custom sets tab beside Print and Card maker: the set list, the set's fields, a main symbol and a symbol for each rarity, a sample card for each rarity and the set's cards.

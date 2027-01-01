@@ -1,5 +1,12 @@
 # Release notes
 
+## Custom card fonts and Magic Set Editor imports
+
+- An administrator can add 370 Magic templates once for everyone on an AMD64 server. Browse previews, edit a card and save its PNG. The preview updates automatically.
+- Choose local fonts for titles and rules, preview them on each face and save pairs by style.
+- Browse a Magic Set Editor catalog and try a similar Kartotek layout.
+- Import custom sets from Egg’s All-in-One Exporter. Keep the original pictures or duplicate a card to start an editable design.
+
 ## Choose how to recognize cards
 
 - In Settings → Advanced, choose Hybrid, Visual only or Legacy. Hybrid checks the artwork and the whole card alongside the text. When pictures are too similar, choose the printing yourself.

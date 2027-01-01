@@ -142,6 +142,7 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 
 The full user guide is in the app under **Help**.
 
+- [Shared Magic templates in Card maker](deploy/mse/README.md) (included in the AMD64 application)
 - [Deployment and recovery](deploy/local/README.md)
 - [How the Docker image is published](docs/docker-distribution.md)
 - [Verification and known limitations](docs/VERIFICATION.md)

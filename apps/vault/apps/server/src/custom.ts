@@ -588,9 +588,11 @@ export function registerCustomRoutes(app: FastifyInstance, database: DatabaseSyn
       if (oracleId !== currentOracle) database.prepare("UPDATE deck_cards SET oracle_id = ? WHERE printing_id = ?").run(oracleId, id);
       database.prepare("UPDATE custom_cards SET design = ?, version = ?, updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now') WHERE id = ?").run(parts.design, version, id);
       if (parts.picture) database.prepare("UPDATE custom_cards SET picture = ?, picture_type = ? WHERE id = ?").run(parts.picture.bytes, parts.picture.type, id);
-      // a card without a back face loses its back picture
-      database.prepare("UPDATE custom_cards SET back_picture = ?, back_picture_type = ? WHERE id = ?")
-        .run(parts.input.back ? parts.backPicture?.bytes ?? null : null, parts.input.back ? parts.backPicture?.type ?? null : null, id);
+      // Metadata-only edits preserve both original faces. Explicit removal still clears the back.
+      if (!parts.input.back || request.body.backPicture !== undefined) {
+        database.prepare("UPDATE custom_cards SET back_picture = ?, back_picture_type = ? WHERE id = ?")
+          .run(parts.input.back ? parts.backPicture?.bytes ?? null : null, parts.input.back ? parts.backPicture?.type ?? null : null, id);
+      }
       if (parts.art !== undefined) database.prepare("UPDATE custom_cards SET art = ?, art_type = ? WHERE id = ?").run(parts.art?.bytes ?? null, parts.art?.type ?? null, id);
       if (parts.backArt !== undefined) database.prepare("UPDATE custom_cards SET back_art = ?, back_art_type = ? WHERE id = ?").run(parts.backArt?.bytes ?? null, parts.backArt?.type ?? null, id);
       database.prepare("UPDATE collections SET updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now') WHERE id IN (SELECT collection_id FROM collection_cards WHERE card_id = ?)").run(id);

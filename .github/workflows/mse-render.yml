@@ -1,0 +1,75 @@
+name: MSE render verification
+on:
+  pull_request:
+    paths:
+      - 'deploy/mse/**'
+      - 'tests/mse-shared.mjs'
+      - 'deploy/local/Dockerfile*'
+      - 'apps/vault/apps/server/src/mse-render*'
+      - '.github/workflows/mse-render.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the standard Kartotek application
+        run: |
+          docker build -f deploy/local/Dockerfile -t kartotek-runtime .
+          docker run --rm --network none -w /opt/kartotek/mse kartotek-runtime python3 -m unittest test_render
+      - name: Sync once, reuse offline and check library isolation
+        run: |
+          set -euo pipefail
+          docker volume create kt-test
+          cat > "$RUNNER_TEMP/kartotek" <<'SH'
+          #!/bin/bash
+          exec docker run --rm --init --user node --read-only --tmpfs /tmp:mode=1777,size=256m \
+            --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g \
+            -i -v kt-test:/data -w /opt/kartotek/mse "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/kartotek"
+          "$RUNNER_TEMP/kartotek" -w /src/apps/vault kartotek-runtime node --input-type=module < tests/mse-shared.mjs
+          "$RUNNER_TEMP/kartotek" --network none kartotek-runtime python3 install.py
+          "$RUNNER_TEMP/kartotek" kartotek-runtime sh -ec 'touch /data/private && python3 export.py --test-isolation'
+          "$RUNNER_TEMP/kartotek" kartotek-runtime python3 - <<'PY'
+          from io import BytesIO
+          import json, subprocess
+          from PIL import Image
+          styles = json.load(open("/data/mse/pack/styles.json"))
+          assert len(styles) == 370
+          template = "magic-old.mse-style"
+          assert styles[template]["preview"].startswith("data:image/png;base64,")
+          options = styles[template]["options"]
+          key = next(iter(options))
+          results = []
+          for name in ["Daybreak", "Evening"]:
+              job = dict(style=template, face=dict(name=name, typeLine="Land"), options={key:options[key][0]})
+              output = subprocess.check_output(["python3", "export.py"], input=json.dumps(job).encode(), timeout=120)
+              with Image.open(BytesIO(output)) as image:
+                  print(name, image.size)
+                  assert image.width > 100 and image.height > 100
+                  results.append(image.convert("RGB").tobytes())
+          assert results[0] != results[1], "Changing a card name must change its pixels"
+          PY
+      - name: Render a synthetic card in every shared template
+        run: |
+          set -euo pipefail
+          # Three isolated Wine prefixes share the same verified read-only pack.
+          pids=()
+          for i in 0 1 2; do
+            docker run --rm --init --user node --read-only --network none --tmpfs /tmp:mode=1777,size=256m \
+              --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g \
+              -v kt-test:/data:ro --tmpfs /data/mse/work:uid=1000,gid=1000,mode=0700,size=2g \
+              -w /opt/kartotek/mse kartotek-runtime python3 -u render.py --check --shard "$i" 3 &
+            pids+=("$!")
+          done
+          status=0
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          exit "$status"
+      - if: always()
+        run: docker volume rm kt-test || true
