@@ -38,6 +38,8 @@ try {
   await page.getByRole('tab', { name: 'Proxies', exact: true }).or(page.getByRole('button', { name: 'Proxies', exact: true })).first().click();
   await page.getByRole('tab', { name: 'Card maker', exact: true }).click();
   const modern = page.locator('.legalgrid').getByLabel('Modern', { exact: true });
+  // The blank draft also has a legal grid. Wait for the saved fixture before reading it.
+  await page.waitForFunction(() => document.querySelector('#cm-name')?.value === 'My Lotus');
   await modern.waitFor();
   assert.ok(await modern.isChecked(), 'an independent card has its own boxes');
 
