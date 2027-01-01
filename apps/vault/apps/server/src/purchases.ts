@@ -1188,7 +1188,6 @@ export function registerPurchaseRoutes(app: FastifyInstance, database: DatabaseS
     const label = line.product === "other" ? String(line.name) : named || PRODUCTS[String(line.product)]!.label;
     // the decklist of a named deck, downloaded before anything changes
     let deck: Awaited<ReturnType<typeof sealedDeckCards>> = null;
-    let deckError = "";
     if (request.body?.precon !== undefined) {
       if (line.product !== "commander_deck" || packs !== 0 || !validPrecon(request.body.precon)) return reply.code(400).send({ error: "Choose a Commander deck precon" });
       try {
@@ -1202,7 +1201,7 @@ export function registerPurchaseRoutes(app: FastifyInstance, database: DatabaseS
       try {
         deck = await sealedDeckCards(database, String(line.sealed_id), fetcher);
       } catch (error) {
-        deckError = error instanceof Error ? error.message : "The decklist could not be downloaded";
+        return reply.code(409).send({ error: error instanceof Error ? error.message : "Update MTGJSON in Administration" });
       }
     }
     const setName = line.set_code ? String(database.prepare("SELECT name FROM sets WHERE code = ?").get(String(line.set_code))?.name ?? String(line.set_code).toUpperCase()) : "";
@@ -1246,7 +1245,6 @@ export function registerPurchaseRoutes(app: FastifyInstance, database: DatabaseS
     return reply.code(201).send({
       id: first.id, name: first.name, collectionId, entryId: String(entry.id), packs: created,
       deck: deck ? { name: deck.name, cards: deck.cards.reduce((sum, card) => sum + card.quantity, 0) * opened, missing: deck.missing * opened } : null,
-      ...(deckError ? { deckError } : {}),
     });
   });
 
@@ -1318,6 +1316,7 @@ export function registerPurchaseRoutes(app: FastifyInstance, database: DatabaseS
       const userId = userOf(request);
       const { opening, contents, fingerprint } = await contentsForOpening(request.params.openingId, userId);
       if (request.body?.fingerprint !== fingerprint) throw new Error("Product contents changed. Reopen the preview before adding cards.");
+      if (contents.missing.length) throw new Error("Incomplete product. Update MTGJSON in Administration.");
       if (!contents.cards.length) throw new Error("No fixed cards are available to add");
       const current = ownOpening(request);
       if (!current || current.line_id !== opening.line_id || current.collection_id !== opening.collection_id || Number(current.waiting)) {

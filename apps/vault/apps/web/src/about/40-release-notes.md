@@ -1,5 +1,9 @@
 # Release notes
 
+## Preconstructed decks without internet access
+
+Update the card database to install precons. Open a deck you have never seen, create a deck or add its cards to your collection while connected to your server. Administration shows missing lists and a repair option.
+
 ## Custom card fonts and Magic Set Editor imports
 
 - An administrator can add 370 Magic templates once for everyone on an AMD64 server. Browse previews, edit a card and save its PNG. The preview updates automatically.

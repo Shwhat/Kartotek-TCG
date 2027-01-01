@@ -1,3 +1,4 @@
+import { deckCoverage } from "./precon-install.js";
 // ---------- routes for MTGJSON data (0.21.0): Administration's MTGJSON parts, store prices and their history, original
 // printed text, commander eligibility, Found in, precons as decks and collections, product barcodes, booster values and
 // virtual packs. ----------
@@ -77,7 +78,7 @@ export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSy
   // ---------- Administration, Card database: MTGJSON parts ----------
   app.get("/api/admin/mtgjson", async (request, reply) => {
     if (!admin(request, reply)) return reply;
-    return { parts: mtgjsonParts(database), unmatched: unmatchedCount(database), history: historyChoice(database), updating: (["data", "prices", "history"] as const).filter((what) => runner.work.has(what)) };
+    return { precons: deckCoverage(database), parts: mtgjsonParts(database), unmatched: unmatchedCount(database), history: historyChoice(database), updating: (["data", "prices", "history"] as const).filter((what) => runner.work.has(what)) };
   });
   app.get("/api/admin/mtgjson/history-size", async (request, reply) => {
     if (!admin(request, reply)) return reply;
@@ -148,13 +149,13 @@ export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSy
   app.get<{ Querystring: { q?: string } }>("/api/precons", async (request) => {
     const words = String(request.query.q ?? "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
     const rows = database.prepare(
-      `SELECT d.code, d.name, d.type, d.cards IS NOT NULL AS kept, s.name AS set_name, s.released_at
+      `SELECT d.code, d.name, d.type, d.cards IS NOT NULL AS kept, d.issues, s.name AS set_name, s.released_at
        FROM sealed_decks d LEFT JOIN sets s ON s.code = lower(d.code) ORDER BY s.released_at DESC, d.name`,
     ).all();
     return rows.filter((row) => words.every((word) => `${String(row.name)} ${String(row.code)} ${String(row.set_name ?? "")} ${String(row.type)}`.toLowerCase().includes(word)))
       .slice(0, 300).map((row) => ({
         code: String(row.code), name: String(row.name), type: String(row.type ?? ""), setName: row.set_name ? String(row.set_name) : String(row.code),
-        releasedAt: row.released_at ? String(row.released_at) : null, kept: Number(row.kept) === 1,
+        releasedAt: row.released_at ? String(row.released_at) : null, kept: Number(row.kept) === 1, verified: row.issues === "[]",
       }));
   });
 
@@ -168,7 +169,7 @@ export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSy
       if (!deck) void reply.code(404).send({ error: "That precon is not in the deck list" });
       return deck;
     } catch (error) {
-      void reply.code(502).send({ error: `The decklist could not be downloaded. ${error instanceof Error ? error.message : ""}`.trim() });
+      void reply.code(409).send({ error: `Decklist incomplete. ${error instanceof Error ? error.message : ""}`.trim() });
       return null;
     }
   };
@@ -184,7 +185,7 @@ export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSy
     try {
       database.prepare("INSERT INTO decks (id, name, format, mode, owner_id) VALUES (?, ?, ?, 'theme', ?)").run(id, deck.name.slice(0, 100), format, userId);
       const insert = database.prepare("INSERT INTO deck_cards (deck_id, oracle_id, printing_id, quantity, zone, finish) VALUES (?, ?, ?, ?, ?, ?)");
-      for (const card of cards) insert.run(id, card.oracleId, card.key.cardId, Math.min(100, card.quantity), card.zone, card.key.foil);
+      for (const card of cards) insert.run(id, card.oracleId, card.key.cardId, card.quantity, card.zone, card.key.foil);
       logDeck(database, id, request.user!.name, `Made from the precon ${deck.name}`);
       database.exec("COMMIT");
     } catch (error) {
@@ -200,7 +201,7 @@ export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSy
     if (typeof collectionId !== "string" || !access(database, "collection", collectionId, userId)) return reply.code(404).send({ error: "Collection not found" });
     const deck = await readPrecon(request.body, reply);
     if (!deck) return reply;
-    const { cards, missing } = listedCopies(database, deck.list, ["commander", "main", "sideboard"]);
+    const { cards, missing } = listedCopies(database, deck.list, ["commander", "main", "sideboard", "planes", "schemes"]);
     const merged = new Map<string, { key: CopyKey; quantity: number }>();
     for (const card of cards) {
       const id = `${card.key.cardId}:${card.key.foil}`;
@@ -214,10 +215,10 @@ export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSy
       const put = database.prepare(
         `INSERT INTO collection_cards (collection_id, card_id, foil, condition, language, proxy, quantity, added_at)
          VALUES (?, ?, ?, ?, ?, 0, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-         ON CONFLICT(collection_id, card_id, foil, condition, language, proxy) DO UPDATE SET quantity = MIN(10000, quantity + excluded.quantity)`,
+         ON CONFLICT(collection_id, card_id, foil, condition, language, proxy) DO UPDATE SET quantity = quantity + excluded.quantity WHERE quantity + excluded.quantity <= 10000`,
       );
       for (const { key, quantity } of merged.values()) {
-        put.run(collectionId, key.cardId, key.foil, key.condition, key.language, quantity);
+        if (quantity > 10000 || !put.run(collectionId, key.cardId, key.foil, key.condition, key.language, quantity).changes) throw new Error("Collection quantity limit exceeded");
         relinkRemoved(database, collectionId, key);
         added.push({ cardId: key.cardId, foil: key.foil, condition: key.condition, language: key.language, proxy: false, quantity });
       }

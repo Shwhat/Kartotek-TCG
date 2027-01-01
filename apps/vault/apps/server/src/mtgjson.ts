@@ -1,3 +1,4 @@
+import { PreconBatch, deckCoverage } from "./precon-install.js";
 // ---------- MTGJSON data (0.21.0): every printing's MTGJSON record, prices from five stores with history, booster
 // contents, sealed product contents, TCGplayer SKUs and the keyword and type lists. Kept on the server so they work
 // without the internet. Each part that fails keeps what was stored before. ----------
@@ -14,7 +15,7 @@ import pick from "stream-json/filters/pick.js";
 import streamObject from "stream-json/streamers/stream-object.js";
 import { report, reporter } from "./background.js";
 import { productNameOf } from "./receipts.js";
-import { importSealedData, initializeSealed, productOfSealed } from "./sealed.js";
+import { importSealedData, saveDeckList, initializeSealed, productOfSealed } from "./sealed.js";
 
 export const MTGJSON_API = "https://mtgjson.com/api/v5";
 export const ALL_PRINTINGS_URL = `${MTGJSON_API}/AllPrintings.json.gz`;
@@ -251,7 +252,7 @@ export function mtgjsonParts(database: DatabaseSync): Array<{ part: string; coun
   const counts: Record<string, () => number> = {
     "Card data": () => Number(database.prepare("SELECT COUNT(*) AS n FROM mtgjson_records").get()?.n ?? 0),
     "Sealed products": () => Number(database.prepare("SELECT COUNT(*) AS n FROM sealed_products").get()?.n ?? 0),
-    "Decklists": () => Number(database.prepare("SELECT COUNT(*) AS n FROM sealed_decks").get()?.n ?? 0),
+    "Decklists": () => deckCoverage(database).resolved,
     "Price history": () => Number(database.prepare("SELECT COUNT(*) AS n FROM store_price_history").get()?.n ?? 0),
     "Prices today": () => Number(database.prepare("SELECT COUNT(*) AS n FROM cards WHERE tcg_r IS NOT NULL OR tcg_rf IS NOT NULL OR ck_r IS NOT NULL OR ck_rf IS NOT NULL").get()?.n ?? 0),
     "TCGplayer SKUs": () => Number(database.prepare("SELECT COUNT(*) AS n FROM mtgjson_skus").get()?.n ?? 0),
@@ -279,8 +280,9 @@ const str = (value: unknown) => (typeof value === "string" ? value : "");
 const finishCode = (key: string) => (key === "foil" ? 1 : key === "etched" ? 2 : 0);
 
 /** Saves the cards, tokens, booster contents and sealed product contents of every set in an AllPrintings file. */
-export async function importAllPrintings(database: DatabaseSync, path: string): Promise<{ printings: number; matched: number; boosters: number; sealed: number }> {
+export async function importAllPrintings(database: DatabaseSync, path: string, inventory?: unknown): Promise<{ printings: number; matched: number; boosters: number; sealed: number }> {
   initializeMtgjson(database);
+  const batch = new PreconBatch();
   const known = database.prepare("SELECT 1 AS ok FROM cards WHERE id = ? AND custom = 0");
   const saveRecord = database.prepare("INSERT INTO mtgjson_records (uuid, card_id, set_code, record) VALUES (?, ?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET card_id = excluded.card_id, set_code = excluded.set_code, record = excluded.record");
   const saveCard = database.prepare(`UPDATE cards SET mtgjson_uuid = ?, original_text = ?, original_type = ?, is_reprint = ?, is_starter = ?,
@@ -306,6 +308,7 @@ export async function importAllPrintings(database: DatabaseSync, path: string): 
     for await (const { key, value } of dataEntries(path, "Saving card data")) {
       const set = (value ?? {}) as Rec;
       const setCode = String(set.code ?? key).toLowerCase();
+      batch.set(setCode, set.decks);
       clearIds.run(setCode);
       clearSources.run(setCode);
       clearBoosters.run(setCode);
@@ -320,6 +323,7 @@ export async function importAllPrintings(database: DatabaseSync, path: string): 
         printings += 1;
         const identifiers = (card.identifiers ?? {}) as Rec;
         const scryfallId = str(identifiers.scryfallId);
+        batch.printing(uuid, scryfallId);
         const cardId = scryfallId && known.get(scryfallId) ? scryfallId : null;
         saveRecord.run(uuid, cardId, setCode, gzipSync(JSON.stringify(card)));
         if (!cardId) continue;
@@ -378,6 +382,8 @@ export async function importAllPrintings(database: DatabaseSync, path: string): 
       }
     }
     if (!printings) throw new Error("MTGJSON AllPrintings held no cards");
+    if (inventory !== undefined) saveDeckList(database, inventory);
+    batch.activate(database);
     database.exec("COMMIT");
   } catch (error) {
     database.exec("ROLLBACK");
@@ -591,16 +597,20 @@ async function withDownload<T>(what: string, url: string, path: string, fetcher:
 /** The weekly MTGJSON parts: sealed products and decklists, AllPrintings, TCGplayer SKUs and the catalogs. */
 export async function importMtgjsonWeekly(database: DatabaseSync, { fetcher = fetch, folder, force = false }: MtgjsonOptions): Promise<void> {
   initializeMtgjson(database);
-  if (!force && !due(database, "Card data", WEEKLY_DAYS)) return;
+  const coverage = deckCoverage(database);
+  if (!force && !due(database, "Card data", WEEKLY_DAYS) && coverage.catalog && !database.prepare("SELECT 1 FROM sealed_decks WHERE issues IS NULL LIMIT 1").get()) return;
   // the 0.20.0 sealed products and decklists (SetList and DeckList)
   report("Updating sealed products and decklists");
-  await importSealedData(database, fetcher);
+  const inventory = await importSealedData(database, fetcher);
   const sealed = Number(database.prepare("SELECT COUNT(*) AS n FROM sealed_products").get()?.n ?? 0);
-  const decks = Number(database.prepare("SELECT COUNT(*) AS n FROM sealed_decks").get()?.n ?? 0);
+
   if (sealed) savePart(database, "Sealed products", "Updated", sealed, null);
-  if (decks) savePart(database, "Decklists", "Updated", decks, null);
+
   await runPart(database, "Card data", () => withDownload("MTGJSON card data", ALL_PRINTINGS_URL, `${folder}/AllPrintings.json.gz`, fetcher, async (path, bytes) => {
-    const result = await importAllPrintings(database, path);
+    const result = await importAllPrintings(database, path, inventory);
+    const lists = deckCoverage(database);
+    if (inventory && lists.resolved) savePart(database, "Decklists", "Updated", lists.resolved, lists.bytes);
+    else savePart(database, "Decklists", lists.installed ? "Kept previous copy" : "Failed");
     if (result.sealed) savePart(database, "Sealed products", "Updated", Number(database.prepare("SELECT COUNT(*) AS n FROM sealed_products").get()?.n ?? 0), null);
     return { count: result.printings, bytes };
   }));

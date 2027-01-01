@@ -21,7 +21,7 @@ Each update also keeps, for use without the internet:
 | Printing changes | Scryfall's list of printing changes | Printings Scryfall merged into another or removed; see [Printing changes](#printing-changes) |
 | Name and keyword lists | Scryfall's catalogs | Card names, artist names, creature, planeswalker, land, artifact, enchantment and spell types, keyword abilities, keyword actions, ability words and watermarks, for suggestions while typing |
 | Card back | Scryfall's card back picture | The standard Magic card back, downloaded once in full size, for printing proxies |
-| Named products | MTGJSON's set list and deck list | The sealed products of every set (Commander decks, bundles, boxes, packs and kits) with their names, and the names of preconstructed decks, for the Product name of purchase lines and reading receipts. A deck's decklist is downloaded the first time the deck is opened from a purchase, and kept; see [Purchases](/about/purchases) |
+| Named products | MTGJSON's set list and deck list | The sealed products of every set (Commander decks, bundles, boxes, packs and kits) with their names, and the names of preconstructed decks, for the Product name of purchase lines and reading receipts. Decklists arrive with the card database; see [Purchases](/about/purchases) |
 
 ## MTGJSON data
 
@@ -31,7 +31,7 @@ Each card database update also brings MTGJSON's data, after Scryfall's. The week
 |---|---|---|---|
 | Card data | AllPrintings | Weekly | Every printing's full MTGJSON record (kept compressed), matched to the card database by Scryfall id: original printed text and type line, reprint and starter marks, the formats a card can lead, store ids for imports, the products each printing comes from, booster contents and sealed product contents |
 | Sealed products | SetList, with contents from AllPrintings | Weekly | Named products, product barcodes, Found in |
-| Decklists | DeckList | Weekly | Precons; a decklist is downloaded the first time it is used and kept |
+| Decklists | DeckList and AllPrintings | Weekly | Open installed precons without internet access. For a missing list, use **Repair precons** under **Other card data** |
 | Price history | AllPrices (90 days) | When an admin chooses | Every store's last 90 days |
 | Prices today | AllPricesToday | Daily | Every store's prices for the day |
 | TCGplayer SKUs | TcgplayerSkus | Weekly | Matching TCGplayer SKUs in imports |
