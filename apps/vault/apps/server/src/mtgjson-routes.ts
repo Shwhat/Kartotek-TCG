@@ -1,3 +1,4 @@
+import { listVersion, registerPhoneData } from "./phone-data.js";
 import { deckCoverage } from "./precon-install.js";
 // ---------- routes for MTGJSON data (0.21.0): Administration's MTGJSON parts, store prices and their history, original
 // printed text, commander eligibility, Found in, precons as decks and collections, product barcodes, booster values and
@@ -147,6 +148,7 @@ export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSy
 
   app.get<{ Params: { cardId: string } }>("/api/cards/:cardId/mtgjson-record", async (request, reply) => mtgjsonRecord(database, request.params.cardId) ?? reply.code(404).send({ error: "MTGJSON has no record of this printing" }));
 
+  registerPhoneData(app,database);
   // ---------- precons ----------
   app.get<{ Querystring: { q?: string } }>("/api/precons", async (request) => {
     const words = String(request.query.q ?? "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
@@ -176,11 +178,19 @@ export function registerMtgjsonRoutes(app: FastifyInstance, database: DatabaseSy
     }
   };
 
-  app.post<{ Body: { code?: unknown; name?: unknown } }>("/api/precons/deck", async (request, reply) => {
+  app.post<{ Body: { code?: unknown; name?: unknown; localId?: string; version?: string } }>("/api/precons/deck", async (request, reply) => {
     const deck = await readPrecon(request.body, reply);
     if (!deck) return reply;
     const { cards, missing } = listedCopies(database, deck.list, ["commander", "main", "sideboard"]);
-    const id = randomUUID();
+    const {localId,version} = request.body;
+    if (localId !== undefined) {
+      if (typeof localId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(localId))
+        return reply.code(400).send({error:"Invalid local deck id"});
+      if (version !== listVersion(deck.list)) return reply.code(409).send({error:"This precon changed. Download it again before creating a deck."});
+      if (database.prepare("SELECT 1 FROM decks WHERE id=?").get(localId))
+        return reply.code(409).send({error:"This deck already exists."});
+    }
+    const id = localId ?? randomUUID();
     const format = cards.some((card) => card.zone === "commander") ? "commander" : "casual";
     const userId = userOf(request);
     database.exec("BEGIN");

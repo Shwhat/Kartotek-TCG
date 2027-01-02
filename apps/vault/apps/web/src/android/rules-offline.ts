@@ -39,7 +39,7 @@ export function keepRules(contents: unknown): void {
 }
 
 let nextAsk = 0;
-/** Runs beside the sync, which does not wait for it. Asking the server also makes it download the rules when it has none. */
+/** Runs beside the sync, which does not wait for it. */
 export function refreshRules(force: boolean): void {
   if (!force && Date.now() < nextAsk) return;
   nextAsk = Date.now() + AGAIN_MS;
@@ -67,3 +67,4 @@ export async function answerRules(path: string, params: URLSearchParams): Promis
   if (!page) throw new Error("That rule is not in the current Magic rules");
   return page;
 }
+export { store as keepInstalledRules };

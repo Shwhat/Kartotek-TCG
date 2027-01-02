@@ -1,3 +1,5 @@
+import { recoveryKey, installed, localSearch, phoneScope, localExtras, localPack, useInstalledPictures } from "./installed";
+import { saveQueuedDeck } from "./idb";
 // ---------- offline use in the Android app: a copy of the library on the phone, queued changes and sync ----------
 import { answerNotes, applyNotesLocally, refreshNotes } from "./notes-offline";
 import { estimateBracket } from "../../../server/src/deck-bracket";
@@ -371,6 +373,7 @@ async function detailOnPhone(id: string): Promise<CardDetail> {
 
 async function answerOnPhone(url: string): Promise<unknown> {
   const [path, query = ""] = url.split("?") as [string, string?];
+  if (path === "/api/precons" || path === "/api/tags") return localSearch(path,query);
   if (path === "/api/cards") return searchCards(new URLSearchParams(query));
   if (path === "/api/cards/match") return matchCards(new URLSearchParams(query));
   if (path.startsWith("/api/notes/")) {
@@ -383,6 +386,8 @@ async function answerOnPhone(url: string): Promise<unknown> {
   if ((match = /^\/api\/cards\/([^/]+)\/printings$/.exec(path))) return printingsOf(decodeURIComponent(match[1]!));
   if ((match = /^\/api\/cards\/([^/]+)\/rulings$/.exec(path))) return rulingsOf(decodeURIComponent(match[1]!));
   if ((match = /^\/api\/cards\/([^/]+)$/.exec(path))) return detailOnPhone(decodeURIComponent(match[1]!));
+  const extra = await localExtras(path);
+  if (extra !== undefined) return extra;
   const copy = await getCopy(url);
   if (copy !== undefined) return copy;
   // statistics and similar answers kept for another currency still help
@@ -448,6 +453,40 @@ async function network<T>(url: string, init: RequestInit): Promise<T> {
   return readJson<T>(await appFetch(url, init, onlineSearch ? 0 : 15_000));
 }
 
+async function createInstalledDeck(body: Record<string,unknown>) {
+  const scope = phoneScope();
+  const data = await installed();
+  const deck = data?.precons.find(d => d.code === body.code && d.name === body.name);
+  if (!deck) throw new OfflineError("Download this precon from the server first.");
+  const id = newUuid();
+  const cards: DeckCard[] = [];
+  for (const line of deck.list) {
+    if (!["main","sideboard","commander"].includes(line.zone)) continue;
+    const card = await compactCard(line.scryfallId);
+    if (!card) throw new OfflineError("Missing printing "+line.scryfallId+". Download offline data again.");
+    const finish = line.etched ? 2 : line.foil ? 1 : 0;
+    const prior = cards.find(c => c.printing_id === card.id && c.finish === finish && c.zone === line.zone);
+    if (prior) { prior.quantity += line.count; continue; }
+    cards.push({entry_id: -1-cards.length, card_id:card.id, printing_id:card.id, oracle_id:card.oracle_id,
+      quantity:line.count, zone:line.zone as DeckCard["zone"], finish, name:card.name, mana_cost:card.mana_cost,
+      type_line:card.type_line,set_code:card.set_code,set_name:card.set_name,collector_number:card.collector_number,
+      image_url:card.image_url, color_identity:card.color_identity, oracle_text:card.oracle_text,links:[]});
+  }
+  const format = cards.some(c=>c.zone==="commander") ? "commander" : "casual";
+  const count = cards.reduce((sum,c)=>sum+c.quantity,0);
+  const detail: DeckDetail = {id,name:deck.name.slice(0,100),format,mode:"theme",role:"owner",cards,card_count:count,
+    ...deckProfile(cards),bracket_estimate:estimateBracket(format,cards)};
+  const decks = await getCopy<Deck[]>("/api/decks") ?? [];
+  const {cards:lines,...summary} = detail;
+  seq = Math.max(seq,...(await queue()).map(item=>item.seq))+1;
+  const change: Queued = { id:newUuid(),seq,at:Date.now(),method:"POST",url:"/api/precons/deck",
+    body:{code:deck.code,name:deck.name,version:deck.version,localId:id},label:"Create "+deck.name };
+  if (scope !== phoneScope()) throw new OfflineError("The paired account changed.");
+  await saveQueuedDeck(id,detail,[summary,...decks],change);
+  await countQueue();
+  return {id,name:deck.name,cards:count,missing:0};
+}
+
 /** Every request from the Android app goes through here. */
 const offline = () => status.state === "offline";
 const pending = () => status.pending > 0;
@@ -480,7 +519,7 @@ export async function appRequest<T>(url: string, init: RequestInit = {}): Promis
         }
       }
     }
-    return answerOnPhone(url) as Promise<T>;
+    return useInstalledPictures(await answerOnPhone(url)) as Promise<T>;
   }
   if (url === "/api/scan/match") {
     if (!offline()) {
@@ -508,6 +547,8 @@ export async function appRequest<T>(url: string, init: RequestInit = {}): Promis
     }
   }
   const body = parseBody(init);
+  if (method === "POST" && url === "/api/boosters/open") return await localPack(body) as T;
+  if (method === "POST" && url === "/api/precons/deck") return await createInstalledDeck(body) as T;
   const local = await applyLocally(method, url, body);
   if (!local) throw new OfflineError(NEEDS_CONNECTION);
   await addToQueue(method, url, Object.keys(body).length ? body : undefined, local);
@@ -544,6 +585,16 @@ async function sendQueue(): Promise<SyncProblem[]> {
         window.dispatchEvent(new CustomEvent<ClashDetail>(NOTE_CLASH, { detail: { pageId, mine: { title: mine.title ?? conflict.title, body: mine.body ?? conflict.body }, theirs: conflict } }));
         await idbDelete("queue", result.id);
         continue;
+      }
+      // Keep the exact edited deck if the reference changed while disconnected.
+      // A recorded rejection cannot be retried under the same change id.
+      if (result.status >= 400 && item?.url === "/api/precons/deck") {
+        const localId = (item.body as {localId:string}).localId;
+        const detail = await getCopy<DeckDetail>("/api/decks/"+localId);
+        if (detail) {
+          await idbSet("meta",recoveryKey()+localId,detail);
+          result.error = (result.error ?? "Could not create deck.")+" Save the local copy from Offline data in Settings before signing out.";
+        }
       }
       if (result.status >= 400 && item) problems.push({ label: item.label, error: result.error ?? "The server refused this change." });
       await idbDelete("queue", result.id);

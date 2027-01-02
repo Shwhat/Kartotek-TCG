@@ -51,6 +51,9 @@ const read = <T>(body: ArrayBuffer) => JSON.parse(new TextDecoder().decode(body)
 /** Keeps a downloaded catalog. It is read into memory when something needs it: online, the server answers searches. */
 export async function storeCatalog(body: ArrayBuffer): Promise<void> {
   const stored = read<Stored>(body);
+  if (!stored.version || !Array.isArray(stored.fields) || !stored.fields.includes("id") ||
+      !Array.isArray(stored.rows) || stored.rows.some(row => !Array.isArray(row) || row.length !== stored.fields.length))
+    throw new Error("Incomplete phone catalog.");
   await idbSet("meta", "catalog", stored);
   await idbSet("meta", "catalogVersion", stored.version);
   loaded = null;

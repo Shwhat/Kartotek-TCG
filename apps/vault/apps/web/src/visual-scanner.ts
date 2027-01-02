@@ -1,3 +1,4 @@
+import { installedVisual } from "./android/installed";
 import { useEffect, useRef, useState } from "react";
 import { appSettings } from "./android/platform";
 import { fetchFile } from "./api";
@@ -40,6 +41,11 @@ export function useVisualScanner(user: unknown, enabled: boolean) {
       if (closed || busy) return;
       busy = true;
       try {
+        if (!current) {
+          const saved = await installedVisual(scope);
+          if (closed) return;
+          if (saved) { worker.postMessage(saved,[saved.buffer]); return; }
+        }
         const response = await fetchFile("/api/scan/index");
         if (!response.ok) throw new Error();
         const next: IndexManifest = await response.json();

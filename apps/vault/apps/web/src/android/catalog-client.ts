@@ -67,8 +67,8 @@ export const matchOnPhone: Calls["matchOnPhone"] = (...args) => call("matchOnPho
 export const suggestOnPhone: Calls["suggestOnPhone"] = (...args) => call("suggestOnPhone", args);
 
 /** Downloads a list the server keeps ready for phones, unless the phone has that version. Null when it does. */
-async function download(url: string, versionKey: string, name: string): Promise<ArrayBuffer | null> {
-  const version = await idbGet<string>("meta", versionKey);
+async function download(url: string, versionKey: string, name: string, force: boolean): Promise<ArrayBuffer | null> {
+  const version = force ? undefined : await idbGet<string>("meta", versionKey);
   const response = await appFetch(url, { headers: version ? { "if-none-match": `"${version}"` } : {} }, 180_000);
   if (response.status === 304) return null;
   if (!response.ok) throw new Error(`The ${name} could not be downloaded (${response.status}).`);
@@ -76,15 +76,15 @@ async function download(url: string, versionKey: string, name: string): Promise<
 }
 
 /** Downloads the catalog when the server has a newer one. Returns true when it changed. */
-export async function refreshCatalog(): Promise<boolean> {
-  const body = await download("/api/catalog/compact", "catalogVersion", "card list");
+export async function refreshCatalog(force = false): Promise<boolean> {
+  const body = await download("/api/catalog/compact", "catalogVersion", "card list",force);
   if (body) await call("storeCatalog", [body], [body]);
   return !!body;
 }
 
 /** Downloads every ruling when the server has newer ones. Returns true when they changed. */
-export async function refreshRulings(): Promise<boolean> {
-  const body = await download("/api/rulings/compact", "rulingsVersion", "rulings");
+export async function refreshRulings(force = false): Promise<boolean> {
+  const body = await download("/api/rulings/compact", "rulingsVersion", "rulings",force);
   if (body) await call("storeRulings", [body], [body]);
   return !!body;
 }

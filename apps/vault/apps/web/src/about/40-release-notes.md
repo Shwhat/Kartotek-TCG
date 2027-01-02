@@ -1,5 +1,9 @@
 # Release notes
 
+## Download data to your phone
+
+In Settings, open Account and choose Download to this phone. Add pictures and price history by set. Create a deck from an installed precon without a connection and sync it when you reconnect.
+
 ## Prepare your server for offline use
 
 Choose downloads in Data Manager, check your pictures and pause internet requests. Printing warns about missing or lower-quality images. Install the visual scanner index separately when available.

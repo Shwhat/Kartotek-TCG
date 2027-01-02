@@ -1,0 +1,207 @@
+{
+  "counts": {
+    "lines": 114666,
+    "verified": 3136
+  },
+  "unresolved": {
+    "AetherDriftersFoilEdition_SLD": [
+      "main 5d040454-c55e-5132-8d60-91cebeefb6f2",
+      "main 0ceba88f-e302-595f-8f9c-228ee19b773d",
+      "main 70303984-6aca-533a-ba2a-3dcba1aa08dc",
+      "main 8f9f72e4-11a9-5a1f-9a4a-c3321c5d45e1",
+      "main 36dc14ea-5700-5834-b0f5-11c0dbba87ff"
+    ],
+    "AetherDrifters_SLD": [
+      "main 5d040454-c55e-5132-8d60-91cebeefb6f2",
+      "main 0ceba88f-e302-595f-8f9c-228ee19b773d",
+      "main 70303984-6aca-533a-ba2a-3dcba1aa08dc",
+      "main 8f9f72e4-11a9-5a1f-9a4a-c3321c5d45e1",
+      "main 36dc14ea-5700-5834-b0f5-11c0dbba87ff"
+    ],
+    "ChuckyFoilEdition_SLD": [
+      "main 89b4aa42-f221-56b3-93ac-680d52363933"
+    ],
+    "Chucky_SLD": [
+      "main 89b4aa42-f221-56b3-93ac-680d52363933"
+    ],
+    "CreepshowFoilEdition_SLD": [
+      "main 6f93f356-dbe7-597f-9b06-362872b8aa45",
+      "main 4be1397f-aad2-5d12-9f0c-c92a84b5d209",
+      "main ce665ebb-3003-543a-bae6-a70957ff0a92",
+      "main 664d25e1-5888-5786-a83d-51f26fde2de3",
+      "main 436000c1-96d5-5cd1-8b94-2f6879aa21e3"
+    ],
+    "Creepshow_SLD": [
+      "main 6f93f356-dbe7-597f-9b06-362872b8aa45",
+      "main 4be1397f-aad2-5d12-9f0c-c92a84b5d209",
+      "main ce665ebb-3003-543a-bae6-a70957ff0a92",
+      "main 664d25e1-5888-5786-a83d-51f26fde2de3",
+      "main 436000c1-96d5-5cd1-8b94-2f6879aa21e3"
+    ],
+    "EnemyDeck_TMT": [
+      "No playable cards"
+    ],
+    "GodOfWarNorseFoilEdition_SLD": [
+      "main 091b38e9-a1de-53c5-88fd-ee6ad4707aea"
+    ],
+    "GodOfWarNorse_SLD": [
+      "main 091b38e9-a1de-53c5-88fd-ee6ad4707aea"
+    ],
+    "HeadsIWinTailsYouLose_SLD": [
+      "commander 9f9c49af-02d5-5219-8827-98b857cfae3f",
+      "commander dd0c9dde-abc3-5a05-a7b7-71c210b33a46",
+      "main 5e0c6939-8a95-5410-a164-bce4abf08fbe",
+      "main 3a6203a3-4a97-50a1-8662-8788443b68d4",
+      "main 4df6612d-7a84-54a5-8fc0-00438fb3e1d3",
+      "displayCommander 2ef3715f-fcb9-5385-a161-962c83ae5bab",
+      "displayCommander 24c022f9-c60c-5d61-828b-aa21771073c6"
+    ],
+    "JimHensonSLabyrinthShouldYouNeedUsFoilEdition_SLD": [
+      "main 3fe13c4d-9c9d-58be-9a58-4b3b2cd41573"
+    ],
+    "JimHensonSLabyrinthShouldYouNeedUs_SLD": [
+      "main 3fe13c4d-9c9d-58be-9a58-4b3b2cd41573"
+    ],
+    "JustAddMilkFoilEdition_SLD": [
+      "main a42e3d15-43b3-590e-b9ce-84008f3c18c6",
+      "main 77778260-be35-5d20-b69a-d04325b5ccc9",
+      "main 8ccf2256-e912-53cd-96ed-6d45c80f9144"
+    ],
+    "JustAddMilkSecondHelpingsFoilEdition_SLD": [
+      "main 48b8e7c9-1ebe-5a78-a208-f36151158084",
+      "main a8c7213a-045d-5d9a-8455-1b412aa3f052",
+      "main 23b7f441-fd4b-57fb-88e1-96d71dba33e5",
+      "main 369280c8-f34e-5272-8988-2a7cdea40018"
+    ],
+    "JustAddMilkSecondHelpings_SLD": [
+      "main 48b8e7c9-1ebe-5a78-a208-f36151158084",
+      "main a8c7213a-045d-5d9a-8455-1b412aa3f052",
+      "main 23b7f441-fd4b-57fb-88e1-96d71dba33e5",
+      "main 369280c8-f34e-5272-8988-2a7cdea40018"
+    ],
+    "JustAddMilk_SLD": [
+      "main a42e3d15-43b3-590e-b9ce-84008f3c18c6",
+      "main 77778260-be35-5d20-b69a-d04325b5ccc9",
+      "main 8ccf2256-e912-53cd-96ed-6d45c80f9144"
+    ],
+    "MagicTheBaseballingFoilEdition_SLD": [
+      "main 33d1b3c9-c27c-5512-a71c-248aa3adaaf9",
+      "main bb1ae076-3c81-568b-b34b-d6bc9cd29eff",
+      "main 6573e1f6-1c03-52bf-b493-811d89043b41",
+      "main 92bbc67c-3e44-52f2-a4fa-182f95155a25",
+      "main 1d6d8b1a-be16-5d1a-9b49-d0fb7e9178fe"
+    ],
+    "MagicTheBaseballing_SLD": [
+      "main 33d1b3c9-c27c-5512-a71c-248aa3adaaf9",
+      "main bb1ae076-3c81-568b-b34b-d6bc9cd29eff",
+      "main 6573e1f6-1c03-52bf-b493-811d89043b41",
+      "main 92bbc67c-3e44-52f2-a4fa-182f95155a25",
+      "main 1d6d8b1a-be16-5d1a-9b49-d0fb7e9178fe"
+    ],
+    "MastersOfTheUniverseSoldSeparatelyFoilEdition_SLD": [
+      "main 0c2c8750-f28f-5ce6-8a4c-9ac228a775d0"
+    ],
+    "MastersOfTheUniverseSoldSeparately_SLD": [
+      "main 0c2c8750-f28f-5ce6-8a4c-9ac228a775d0"
+    ],
+    "MontyPythonAndTheHolyGrailVol1FoilEdition_SLD": [
+      "main 7e4065c7-6741-521b-968f-8c0ed4322e31"
+    ],
+    "MontyPythonAndTheHolyGrailVol1_SLD": [
+      "main 7e4065c7-6741-521b-968f-8c0ed4322e31"
+    ],
+    "OishiiTokens\u30aa\u30a4\u30b7\u30a4\u30c8\u30fc\u30af\u30f3FoilEdition_SLD": [
+      "No playable cards"
+    ],
+    "OishiiTokens\u30aa\u30a4\u30b7\u30a4\u30c8\u30fc\u30af\u30f3_SLD": [
+      "No playable cards"
+    ],
+    "RainingCatsAndDogs_SLD": [
+      "commander 11bb434a-fbe0-55f9-8515-7c13c9030d0f",
+      "main 9ed5924a-3b03-5c34-bc5b-b8c5ff1cbd0c",
+      "main 60c0a4ce-663e-5477-ab82-b8fe8e8db821",
+      "main bbe04204-3f5c-5e6f-b462-845a75d99d4d",
+      "main 2204fa4d-32e6-50b0-9339-55f668732d6f",
+      "displayCommander c4942bed-2823-537e-8f5f-be3129d08291",
+      "displayCommander 669a3767-8ded-545f-aad6-1bc94c599829",
+      "displayCommander 52718cc6-73de-538b-9f29-6dca5e30b36c"
+    ],
+    "SecretLairHighClassOf87FoilEdition_SLD": [
+      "main 6f492429-5492-507c-bb9e-8dd931e9d151",
+      "main ec54d746-b26a-5e2f-9325-b0ceaff4fc03",
+      "main 172f85d7-7e12-5eaf-82ae-240f6181c257",
+      "main d588a533-1f92-5886-9783-42e8e7be381e"
+    ],
+    "SecretLairHighClassOf87_SLD": [
+      "main 6f492429-5492-507c-bb9e-8dd931e9d151",
+      "main ec54d746-b26a-5e2f-9325-b0ceaff4fc03",
+      "main 172f85d7-7e12-5eaf-82ae-240f6181c257",
+      "main d588a533-1f92-5886-9783-42e8e7be381e"
+    ],
+    "ShadowsOverInnistradFoilRedemption_SOI": [
+      "main b33e380c-0615-5559-93da-2ba3610d2b68"
+    ],
+    "StarTrekBeamMeUpFoilEdition_SLD": [
+      "main 9c0fea82-e4ac-5bc3-89e5-07cdaecf287a",
+      "main 98195c4d-8a27-5047-aa66-8c66bfc89d1d",
+      "main 90dbb3de-00ad-59eb-8cef-e102ff061da4",
+      "main 9f19e215-824d-5ea3-8cb1-b9fc9fae1663"
+    ],
+    "StarTrekBeamMeUp_SLD": [
+      "main 9c0fea82-e4ac-5bc3-89e5-07cdaecf287a",
+      "main 98195c4d-8a27-5047-aa66-8c66bfc89d1d",
+      "main 90dbb3de-00ad-59eb-8cef-e102ff061da4",
+      "main 9f19e215-824d-5ea3-8cb1-b9fc9fae1663"
+    ],
+    "StarTrekTlhinganMahFoilEdition_SLD": [
+      "main 598fad59-caef-5d11-b1a6-99ccaac93745",
+      "main c528e2bc-a215-5245-a320-d0c52cfefb69",
+      "main 13f099fe-35b4-59f6-91d6-a43e20e85143",
+      "main 72ce5527-ca9c-532e-a90d-6685f647b471",
+      "main 6c56e04d-2708-50c7-b7ec-7472da591d2d"
+    ],
+    "StarTrekTlhinganMah_SLD": [
+      "main 598fad59-caef-5d11-b1a6-99ccaac93745",
+      "main c528e2bc-a215-5245-a320-d0c52cfefb69",
+      "main 13f099fe-35b4-59f6-91d6-a43e20e85143",
+      "main 72ce5527-ca9c-532e-a90d-6685f647b471",
+      "main 6c56e04d-2708-50c7-b7ec-7472da591d2d"
+    ],
+    "TheFairestDropOfAllFoilEdition_SLD": [
+      "main 5d68c1c5-fee0-5fa4-81f0-ba4c815a7ad3",
+      "main d743f171-9ac6-564c-9673-d5079284be8f",
+      "main d196fdca-c724-50aa-b90d-7e8619fbf44b",
+      "main a10d9b10-5b9e-5ba1-84d1-98ad8ded061e"
+    ],
+    "TheHobbitSecondBreakfastAndBeyondFoilEdition_SLD": [
+      "No playable cards"
+    ],
+    "TheHobbitSecondBreakfastAndBeyond_SLD": [
+      "No playable cards"
+    ],
+    "TheyGrowUpSoFastFoilEdition_SLD": [
+      "main 6cecbffc-954c-5df0-b677-a7cb54f9ae02",
+      "main 79fbfce2-b2af-588b-b786-22da51868efd",
+      "main d099f0ed-6c66-5e10-a08f-737860edc49d",
+      "main 60a6ebb9-c65a-5ae5-8944-ff1e76888918",
+      "main 24bd56c5-f0eb-537e-8b6f-a0f62b80219a"
+    ],
+    "TheyGrowUpSoFast_SLD": [
+      "main 6cecbffc-954c-5df0-b677-a7cb54f9ae02",
+      "main 79fbfce2-b2af-588b-b786-22da51868efd",
+      "main d099f0ed-6c66-5e10-a08f-737860edc49d",
+      "main 60a6ebb9-c65a-5ae5-8944-ff1e76888918",
+      "main 24bd56c5-f0eb-537e-8b6f-a0f62b80219a"
+    ],
+    "TransformersOptimusPrimeVsMegatronFoilEdition_SLD": [
+      "main 7beb2d19-5f06-5d83-a9bb-312627934e55",
+      "main 6a3c769c-af38-5fcc-adb7-126dad4f7f86",
+      "main ff9fd322-ceac-5456-8012-f927248a3ce0"
+    ],
+    "TransformersOptimusPrimeVsMegatron_SLD": [
+      "main 7beb2d19-5f06-5d83-a9bb-312627934e55",
+      "main 6a3c769c-af38-5fcc-adb7-126dad4f7f86",
+      "main ff9fd322-ceac-5456-8012-f927248a3ce0"
+    ]
+  }
+}
