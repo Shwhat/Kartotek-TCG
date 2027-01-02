@@ -99,9 +99,16 @@ try {
   assert.equal(db.prepare("SELECT count(*) n FROM decks WHERE name='Twin'").get().n,1);
   assert.equal(db.prepare("SELECT count(*) n FROM sync_changes").get().n,1);
   assert.deepEqual(await page.evaluate(()=>window.idbAll('queue')),[]);
+  connected = false;
+  await page.evaluate(()=>window.appRequest('/api/precons/deck',{method:'POST',body:JSON.stringify({name:'Twin',code:'TST'})}));
+  db.exec("UPDATE sealed_decks SET cards=json_set(cards,'$[0].count',3)");
+  connected = true;
+  await page.evaluate(()=>window.syncNow(true));
+  assert.equal(await page.evaluate(async ()=>(await window.recoveredDecks())[0].detail.cards[0].quantity),2);
+  assert.equal(db.prepare("SELECT count(*) n FROM decks WHERE name='Twin'").get().n,1);
   assert.equal(await page.evaluate(async () => {
     await window.saveSettings({userId:999});
-    return !!await window.installed();
+    return !!await window.installed() || !!(await window.recoveredDecks()).length;
   }),false);
   await page.evaluate(()=>window.idbWipe());
   assert.deepEqual(await page.evaluate(()=>window.idbKeys('meta')),[]);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { bytes } from "../bytes";
-import { estimateSet, installed, installPhone, installSet, inventory, setStatus, type Inventory } from "./installed";
+import { saveBlobAs } from "./platform";
+import { recoveryKey, recoveredDecks, estimateSet, installed, installPhone, installSet, inventory, setStatus, type Inventory } from "./installed";
 
 export function PhoneData() {
   const [device,setDevice] = useState<Inventory>();
@@ -15,7 +16,9 @@ export function PhoneData() {
   const [faces,setFaces] = useState<number>();
   const [sets,setSets] = useState<Awaited<ReturnType<typeof setStatus>>>([]);
   const [scanner,setScanner] = useState(false);
+  const [unsent,setUnsent] = useState<Awaited<ReturnType<typeof recoveredDecks>>>([]);
   const read = async () => {
+    setUnsent(await recoveredDecks());
     const pack = await installed();
     setDevice(pack?.summary);
     setScanner(!!pack?.visual);
@@ -56,6 +59,14 @@ export function PhoneData() {
     <div><label><input type="checkbox" checked={boosters} onChange={e=>setBoosters(e.target.checked)}/> Virtual boosters</label></div>
     <button type="button" className="btn" disabled={busy || !device || !code || faces===undefined || !(images||history||boosters)} onClick={()=>void run(true)}>Download set data</button>
     {sets.map(s=><p key={s.code}>{s.code.toUpperCase()} · {s.images}/{s.expected} pictures · {s.history} price histories · {s.boosters} booster types</p>)}
+    {unsent.map(({key,detail})=><p key={key}>
+      {detail.name} could not sync. Save a copy before signing out.{" "}
+      <button type="button" className="btn" onClick={()=>{
+        if (!key.startsWith(recoveryKey())) return;
+        void saveBlobAs("deck.json",new Blob([JSON.stringify(detail,null,2)],{type:"application/json"}))
+          .catch(()=>setInfo("Could not save this copy."));
+      }}>Save local deck as JSON</button>
+    </p>)}
     <p>Physical Library and sealed inventory require the server and a completed sync. Sync pending edits before signing out. Signing out removes phone downloads.</p>
   </section>;
 }

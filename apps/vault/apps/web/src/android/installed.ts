@@ -192,3 +192,14 @@ export async function useInstalledPictures<T>(value:T):Promise<T> {
   };
   return await visit(value) as T;
 }
+
+export const recoveryKey = () => "unsynced-precon:"+phoneScope()+":";
+export async function recoveredDecks() {
+  const prefix = recoveryKey();
+  const decks = [];
+  for (const k of await idbKeys("meta")) if (k.startsWith(prefix)) {
+    const detail = await idbGet<{name:string}>("meta",k);
+    if (detail && prefix === recoveryKey()) decks.push({key:k,detail});
+  }
+  return decks;
+}

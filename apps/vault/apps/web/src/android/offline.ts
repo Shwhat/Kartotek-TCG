@@ -1,4 +1,4 @@
-import { installed, localSearch, phoneScope, localExtras, localPack, useInstalledPictures } from "./installed";
+import { recoveryKey, installed, localSearch, phoneScope, localExtras, localPack, useInstalledPictures } from "./installed";
 import { saveQueuedDeck } from "./idb";
 // ---------- offline use in the Android app: a copy of the library on the phone, queued changes and sync ----------
 import { answerNotes, applyNotesLocally, refreshNotes } from "./notes-offline";
@@ -585,6 +585,16 @@ async function sendQueue(): Promise<SyncProblem[]> {
         window.dispatchEvent(new CustomEvent<ClashDetail>(NOTE_CLASH, { detail: { pageId, mine: { title: mine.title ?? conflict.title, body: mine.body ?? conflict.body }, theirs: conflict } }));
         await idbDelete("queue", result.id);
         continue;
+      }
+      // Keep the exact edited deck if the reference changed while disconnected.
+      // A recorded rejection cannot be retried under the same change id.
+      if (result.status >= 400 && item?.url === "/api/precons/deck") {
+        const localId = (item.body as {localId:string}).localId;
+        const detail = await getCopy<DeckDetail>("/api/decks/"+localId);
+        if (detail) {
+          await idbSet("meta",recoveryKey()+localId,detail);
+          result.error = (result.error ?? "Could not create deck.")+" Save the local copy from Offline data in Settings before signing out.";
+        }
       }
       if (result.status >= 400 && item) problems.push({ label: item.label, error: result.error ?? "The server refused this change." });
       await idbDelete("queue", result.id);
