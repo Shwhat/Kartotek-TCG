@@ -22,6 +22,7 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
 try {
   const context = await browser.newContext({ baseURL, viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
   assert.ok((await context.request.post('/api/signup', { headers: { 'x-mana-vault': '1' }, data: { name: 'judge', password: 'synthetic test' } })).ok());
+  assert.ok((await context.request.post('/api/rules/check', { headers: { 'x-mana-vault': '1' }, data: {} })).ok());
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
