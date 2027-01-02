@@ -500,7 +500,7 @@ describe("proxies", () => {
     expect((await bob("GET", "/api/proxies/list")).json()).toEqual([]);
   });
 
-  it("serves full-size pictures from Scryfall once, and mana symbols kept in the database", async () => {
+  it("never downloads missing faces or symbols on first use", async () => {
     const asked: string[] = [];
     const fetcher = async (url: string) => {
       asked.push(url);
@@ -517,16 +517,11 @@ describe("proxies", () => {
     expect(signup.statusCode).toBe(200);
     const cookie = String(signup.headers["set-cookie"]).split(";")[0]!;
     const get = (url: string) => app.inject({ method: "GET", url, headers: { cookie } });
-    expect((await get("/api/card-images/p1")).body).toBe("PNG");
-    await get("/api/card-images/p1");
-    await get("/api/card-images/p1?face=back");
-    await get("/api/card-images/p1?size=art_crop");
-    expect(asked).toEqual([
-      "https://cards.scryfall.io/png/front/1/1/p1.png?123", "https://cards.scryfall.io/png/back/1/1/p1.png?123", "https://cards.scryfall.io/art_crop/front/1/1/p1.jpg?123",
-    ]);
+    for (const path of ["/api/card-images/p1","/api/card-images/p1?face=back","/api/card-images/p1?size=art_crop","/api/symbols/W%2FU"])
+      expect((await get(path)).statusCode).toBe(404);
+    database.exec("INSERT OR REPLACE INTO symbols(code,svg) VALUES('WU','<svg></svg>')");
     expect((await get("/api/symbols/W%2FU")).body).toBe("<svg></svg>");
-    await get("/api/symbols/W%2FU");
-    expect(asked.filter((url) => url.endsWith(".svg"))).toEqual(["https://svgs.scryfall.io/card-symbols/WU.svg"]);
+    expect(asked).toEqual([]);
     expect((await app.inject({ method: "GET", url: "/api/card-images/p1" })).statusCode).toBe(401);
   });
 

@@ -49,7 +49,7 @@ import { enterSource, priceCols } from "./price-context.js";
 import { priceSourceOf } from "./mtgjson.js";
 import { registerMtgjsonRoutes, startMtgjsonRunner } from "./mtgjson-routes.js";
 import { type NoteFetcher, registerNoteRoutes } from "./notes.js";
-import { registerNoteWebRoutes } from "./notes-web.js";
+import { registerNoteWebRoutes, guardedFetcher } from "./notes-web.js";
 import { registerRulesRoutes } from "./rules.js";
 import { createScryfallSearch, type SearchFetcher } from "./scryfall-search.js";
 import { scryfallDirectives, searchSetName } from "./search-expression.js";
@@ -154,7 +154,17 @@ export async function buildApp(
     return defaultErrorHandler(error as Parameters<typeof defaultErrorHandler>[0], request, reply);
   });
   const promoTypeExists = database.prepare("SELECT 1 FROM cards WHERE instr(',' || lower(promo_types) || ',', ?) > 0 LIMIT 1");
-  const searchScryfall = createScryfallSearch(options.scryfallSearchFetcher);
+  const online = () => {
+    if (settings.get().offline) throw Object.assign(new Error("Server offline mode is on. Change it in Administration."), { statusCode: 409 });
+  };
+  const external: typeof fetch = async (url, init) => {
+    online();
+    return ((options.fetcher ?? fetch) as typeof fetch)(url, init);
+  };
+  const searchScryfall = createScryfallSearch(async (url, init) => {
+    online();
+    return (options.scryfallSearchFetcher ?? fetch)(url,init);
+  });
   const searchOnlineFor = async (query: string, reply: FastifyReply, variations = false, rollup?: "cards" | "art") => {
     const controller = new AbortController();
     const closed = () => { if (!reply.raw.writableEnded) controller.abort(); };
@@ -325,8 +335,12 @@ export async function buildApp(
   registerDeckRoutes(app, database);
   registerDeckBuilderRoutes(app, database);
   registerNoteRoutes(app, database);
-  registerNoteWebRoutes(app, database, options.notesFetcher);
-  registerRulesRoutes(app, database, options.notesFetcher);
+  const web: typeof guardedFetcher = async (url, limit) => {
+    online();
+    return (options.notesFetcher ?? guardedFetcher)(url,limit);
+  };
+  registerNoteWebRoutes(app, database, web);
+  const refreshRules = registerRulesRoutes(app, database, web, () => settings.get().offline);
   registerTradeRoutes(app, database);
   initializePurchases(database);
   registerPurchaseRoutes(app, database, join(webRoot, "ocr"), options.fetcher as ((url: string, init?: RequestInit) => Promise<Response>) | undefined);
@@ -334,7 +348,7 @@ export async function buildApp(
   registerSealedInventoryRoutes(app, database, options.fetcher as ((url: string, init?: RequestInit) => Promise<Response>) | undefined);
   registerInsightRoutes(app, database);
   registerScanRoutes(app, database);
-  registerScannerIndex(app);
+  registerScannerIndex(app, database, () => settings.get().offline);
   registerCustomRoutes(app, database);
   registerMseRoutes(app, id => isAdmin(database, id));
   initializeLabelTables(database);
@@ -343,25 +357,25 @@ export async function buildApp(
 
   // card pictures kept on the server, the picture downloads and Administration
   const work = options.work ?? new BackgroundWork();
-  const pictures = registerPictureRoutes(app, { work, database, settings, databasePath, fetcher: options.fetcher, downloads: options.pictureDownloads ?? true });
+  const pictures = registerPictureRoutes(app, { work, database, settings, databasePath, fetcher: external, downloads: options.pictureDownloads ?? true });
   app.decorate("pictures", pictures);
   // after the pictures, which rewrite addresses in the text of an answer
   registerCompression(app);
   const applySettings = () => {
     addressLimiter.max = settings.get().attemptLimit;
-    options.setUpdateInterval?.(settings.get().updateIntervalHours);
+    options.setUpdateInterval?.(settings.get().offline ? 0 : settings.get().updateIntervalHours);
     pictures.apply();
   };
   const adminContext = {
     database, auth, settings, version: options.version ?? "", startedAt: Date.now(), databasePath,
-    fetcher: (options.fetcher ?? fetch) as unknown as Parameters<typeof registerAdminRoutes>[1]["fetcher"],
+    fetcher: external,
     applySettings, exitAfterRestore: options.exitAfterRestore ?? false, pictureSummary: () => pictures.summary(),
   };
   registerAdminRoutes(app, adminContext);
-  registerExtrasRoutes(app, database, settings, options.fetcher as typeof fetch | undefined);
+  registerExtrasRoutes(app, database, settings, external);
   // MTGJSON data (0.21.0): Administration's parts, store prices, precons, barcodes, boosters; today's prices once a day
-  const mtgjsonFetcher = (options.fetcher ?? fetch) as unknown as (url: string, init?: RequestInit) => Promise<Response>;
-  const mtgjson = startMtgjsonRunner(database, { work, fetcher: mtgjsonFetcher, databasePath, schedule: options.mtgjsonSchedule ?? process.env.NODE_ENV !== "test" });
+  const mtgjsonFetcher = external;
+  const mtgjson = startMtgjsonRunner(database, { work, offline: () => settings.get().offline, fetcher: mtgjsonFetcher, databasePath, schedule: options.mtgjsonSchedule ?? process.env.NODE_ENV !== "test" });
   registerMtgjsonRoutes(app, database, mtgjson, mtgjsonFetcher);
   const stopBackups = startBackupSchedule(adminContext);
   const credentialLive = (request: FastifyRequest) => {
@@ -597,6 +611,7 @@ export async function buildApp(
 
   app.post("/api/catalog/update", async (request, reply) => {
     if (requireSignIn && !isAdmin(database, request.user?.id)) return reply.code(403).send({ error: "Only an admin can update the card database." });
+    online();
     if (!requestCatalogUpdate()) {
       const update = getCatalogUpdateStatus();
       if (update.isUpdating) {
@@ -604,6 +619,7 @@ export async function buildApp(
       }
       return reply.code(503).send({ error: "Card catalog updates are unavailable", update });
     }
+    void refreshRules();
     return reply.code(202).send({ status: "started", update: { ...getCatalogUpdateStatus(), waiting: work.isWaiting("cards") } });
   });
 

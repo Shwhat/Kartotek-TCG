@@ -57,7 +57,8 @@ it("downloads once, updates when Wizards names a new file and keeps the last goo
   try {
     expect(asked).toEqual([]);
     expect((await app.inject("/api/rules/book")).statusCode).toBe(404);
-    expect(await get("/api/rules")).toMatchObject({ ready: false, checking: true });
+    expect(await get("/api/rules")).toMatchObject({ ready: false, checking: false });
+    expect(asked).toEqual([]);
     expect(await check()).toMatchObject({ ready: true, checking: false, error: null, effective: "January 2, 2030" });
     const files = () => asked.filter((url) => url !== RULES_PAGE).length;
     expect(files()).toBe(1);

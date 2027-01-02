@@ -25,6 +25,7 @@ try {
   const account = { name: 'mobile', password: 'synthetic test' };
   await post('/api/signup', account);
   const device = await post('/api/devices', { ...account, device: 'test' });
+  await post("/api/rules/check", {}, { authorization: `Bearer ${device.token}` });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
@@ -58,7 +59,7 @@ try {
     assert.equal(await kept(), effective);
   };
 
-  // opening the app is enough: the Wiki stays closed, and the server had no rules either
+  // the server already holds the rules and the Wiki stays closed
   await page.goto('https://localhost/');
   await onPhone('January 2, 2030');
 

@@ -28,6 +28,8 @@ try {
   page.setDefaultTimeout(10_000);
   // the first account starts in Administration
   await page.goto('/');
+  await page.getByRole("button", { name: "Download the rules" }).click();
+  await page.getByText("The rules could not be downloaded: The site was not found").waitFor();
   await page.getByRole('button', { name: 'Finish setup' }).click();
   await page.getByRole('tab', { name: 'Wiki', exact: true }).or(page.getByRole('button', { name: 'Wiki', exact: true })).first().click();
 

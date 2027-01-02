@@ -9,6 +9,7 @@ export type SignupMode = "open" | "closed" | "invite";
 
 export type ServerSettings = {
   /** Who may create an account: anyone, nobody, or people with an invite code. */
+  offline: boolean;
   signup: SignupMode;
   /** Days a sign-in lasts. */
   sessionDays: number;
@@ -44,7 +45,7 @@ export type ServerSettings = {
 };
 
 export const DEFAULT_SETTINGS: ServerSettings = {
-  signup: "invite", sessionDays: 30, attemptLimit: 30, minPasswordLength: 8, serverName: "", updateIntervalHours: 168, extraLanguages: true, cardLanguages: [], languagePictures: false,
+  offline: false, signup: "invite", sessionDays: 30, attemptLimit: 30, minPasswordLength: 8, serverName: "", updateIntervalHours: 168, extraLanguages: true, cardLanguages: [], languagePictures: false,
   pictureSizes: [], picturesPaused: false, picturesDir: "", minFreeGb: 10, backupIntervalHours: 0, backupKeep: 7, backupDir: "", setupDone: false, pictureEstimates: {},
 };
 
@@ -90,7 +91,7 @@ export function readSettingsInput(body: unknown): Partial<ServerSettings> | stri
     if (!Array.isArray(input.cardLanguages) || input.cardLanguages.some((code) => !CARD_LANGUAGES.includes(code as string))) return "Unknown card language";
     out.cardLanguages = CARD_LANGUAGES.filter((code) => (input.cardLanguages as unknown[]).includes(code));
   }
-  for (const key of ["extraLanguages", "setupDone", "languagePictures", "picturesPaused"] as const) {
+  for (const key of ["offline", "extraLanguages", "setupDone", "languagePictures", "picturesPaused"] as const) {
     if (input[key] !== undefined) {
       if (typeof input[key] !== "boolean") return `${key} must be true or false`;
       out[key] = input[key] as boolean;

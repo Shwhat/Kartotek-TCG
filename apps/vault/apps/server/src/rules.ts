@@ -1,3 +1,4 @@
+import { isAdmin } from "./admin.js";
 // ---------- the Magic rules in the Wiki: Wizards' Comprehensive Rules, downloaded by this server for its own accounts ----------
 // The text is Wizards' and may not be passed on, so it is never part of the repository, a build or an account backup.
 // Each server reads the current file from Wizards' rules page and keeps it in its database.
@@ -35,7 +36,7 @@ function decode(bytes: Buffer): string {
   }
 }
 
-export function registerRulesRoutes(app: FastifyInstance, database: DatabaseSync, fetcher: NoteFetcher = guardedFetcher): void {
+export function registerRulesRoutes(app: FastifyInstance, database: DatabaseSync, fetcher: NoteFetcher = guardedFetcher, offline = () => false) {
   database.exec(`CREATE TABLE IF NOT EXISTS magic_rules (
     id INTEGER PRIMARY KEY CHECK(id = 1),
     source TEXT NOT NULL,
@@ -85,13 +86,10 @@ export function registerRulesRoutes(app: FastifyInstance, database: DatabaseSync
     };
   };
 
-  /** The contents. Opening them starts a check when the copy is missing or a day old. */
-  app.get("/api/rules", async () => {
-    const at = Number(stored()?.checked_at ?? 0);
-    if (Date.now() - at > CHECK_MS && !(failure && Date.now() - failure.at < RETRY_MS)) void check();
-    return status();
-  });
-  app.post("/api/rules/check", async () => {
+  app.get("/api/rules", async () => status());
+  app.post("/api/rules/check", async (request, reply) => {
+    if (!isAdmin(database, request.user?.id)) return reply.code(403).send({ error: "Ask an administrator to update the rules." });
+    if (offline()) return reply.code(409).send({ error: "Server offline mode is on." });
     await check();
     return status();
   });
@@ -113,4 +111,5 @@ export function registerRulesRoutes(app: FastifyInstance, database: DatabaseSync
     if (page) return page;
     return reply.code(404).send({ error: "That rule is not in the current Magic rules" });
   });
+  return check;
 }

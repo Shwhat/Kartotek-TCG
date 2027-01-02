@@ -126,6 +126,7 @@ try {
 
   // the Magic rules: a failed download, the first one, no news, and a new edition
   const rules = view.locator('.admsec').filter({ has: page.getByRole('heading', { name: 'Magic rules', exact: true }) });
+  await rules.getByRole('button', { name: 'Download the rules' }).click();
   await rules.getByText('The rules could not be downloaded: The site was not found').waitFor();
   await rules.getByText('Not downloaded yet').waitFor();
   edition = ['20300102', 'January 2, 2030'];

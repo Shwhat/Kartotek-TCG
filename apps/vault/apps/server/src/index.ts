@@ -36,7 +36,10 @@ const settingsEnv = settingsFromEnvironment();
 const work = new BackgroundWork();
 const updater = startCatalogUpdater({
   // the updater asks for one card database update at a time, so its turn is never refused
-  updateCatalog: (database, data, automatic) => work.add("cards", "Card database", () => importCardCatalog(database, data), automatic)!,
+  updateCatalog: (database, data, automatic) => work.add("cards", "Card database", () => importCardCatalog(database, data, { fetcher: async (url, init) => {
+    if (app.serverSettings.get().offline) throw new Error("Server offline mode is on.");
+    return fetch(url,init);
+  } }), automatic)!,
   intervalHours: settingsEnv.forced.updateIntervalHours ?? catalogUpdateIntervalFromEnvironment("0"),
   databasePath,
   dataPath: process.env.SCRYFALL_DATA_PATH ?? "data/default-cards.json",

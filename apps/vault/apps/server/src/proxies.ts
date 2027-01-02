@@ -1,5 +1,5 @@
 // ---------- proxies: the print list, full-size card pictures and mana symbols for printing and the card maker ----------
-import { localPicture } from "./pictures.js";
+
 import type { FastifyInstance } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { priceCols } from "./price-context.js";
@@ -62,41 +62,9 @@ export function scryfallSize(url: string, size: string): string | null {
   return parsed.toString();
 }
 
-/** A few recent pictures kept in memory, so a print list with many copies of one card fetches it once. */
-class PictureCache {
-  private items = new Map<string, { bytes: Buffer; type: string }>();
-  constructor(private limit: number) {}
-  get(key: string) {
-    const item = this.items.get(key);
-    if (item) {
-      this.items.delete(key);
-      this.items.set(key, item);
-    }
-    return item;
-  }
-  set(key: string, item: { bytes: Buffer; type: string }) {
-    this.items.set(key, item);
-    while (this.items.size > this.limit) this.items.delete(this.items.keys().next().value!);
-  }
-}
-
 export function registerProxyRoutes(app: FastifyInstance, database: DatabaseSync, fetcher: Fetcher = fetch as unknown as Fetcher, retryDelay = 800) {
   initializeProxyTables(database);
   const userOf = (request: { user: { id: number } | null }) => request.user!.id;
-  const cache = new PictureCache(60);
-
-  const download = async (url: string, timeoutMs = 20_000) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetcher(url, { signal: controller.signal });
-      if (!response.ok) throw new Error(`The picture server answered ${response.status}`);
-      return { bytes: Buffer.from(await response.arrayBuffer()), type: response.headers.get("content-type") ?? "application/octet-stream" };
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-
   // ---------- the print list, kept per account ----------
   app.get("/api/proxies/list", async (request) => {
     const row = database.prepare("SELECT lines FROM print_lists WHERE user_id = ?").get(userOf(request));
@@ -156,40 +124,11 @@ export function registerProxyRoutes(app: FastifyInstance, database: DatabaseSync
     }
     const source = face === "back" ? (card.back_image_url as string | null) : (card.image_url as string | null);
     if (!source) return reply.code(404).send({ error: face === "back" ? "This card has no back face" : "This card has no picture" });
-    if (!scryfallSize(source, size)) return reply.code(404).send({ error: "This card has no picture" });
-    // The picture asked for, from the cache, the picture folder or Scryfall (tried twice). When a full-size picture cannot
-    // be had, the large and then the normal size stand in, from the picture folder first, so a print never needs to be blank.
-    const sizes = size === "png" ? ["png", "large", "normal"] : [size];
-    let picture: { bytes: Buffer; type: string } | undefined;
-    // the scanner compares small pictures; a larger one already in the picture folder saves the download
-    for (const choice of size === "small" ? ["small", "normal", "large"] : sizes) {
-      const address = scryfallSize(source, choice);
-      if (!address) continue;
-      picture = cache.get(address);
-      if (picture) break;
-      const local = localPicture(address);
-      if (local) {
-        picture = { bytes: local, type: choice === "png" ? "image/png" : "image/jpeg" };
-        break;
-      }
-    }
-    if (!picture) {
-      for (const choice of sizes) {
-        const address = scryfallSize(source, choice);
-        if (!address) continue;
-        for (let attempt = 0; attempt < 2 && !picture; attempt++) {
-          try {
-            picture = await download(address);
-            cache.set(address, picture);
-          } catch {
-            if (attempt === 0) await new Promise((done) => setTimeout(done, retryDelay));
-          }
-        }
-        if (picture) break;
-      }
-    }
-    if (!picture) return reply.code(502).send({ error: "The card picture could not be downloaded from Scryfall" });
-    return reply.header("cache-control", "private, max-age=86400").type(picture.type).send(picture.bytes);
+    const address = scryfallSize(source,size);
+    const picture = address && app.pictures.resolve(address);
+    if (!picture) return reply.code(404).send({error: "Picture not installed. Choose picture sizes in Administration."});
+    return reply.header("cache-control","private, no-cache").header("x-picture-size",picture.size)
+      .type(picture.size === "png" ? "image/png" : "image/jpeg").send(picture.bytes);
   });
 
   // ---------- mana symbols, downloaded from Scryfall once and kept in the database ----------
@@ -199,16 +138,7 @@ export function registerProxyRoutes(app: FastifyInstance, database: DatabaseSync
     const file = code.replace(/\//g, "");
     const saved = database.prepare("SELECT svg FROM symbols WHERE code = ?").get(file);
     if (saved) return reply.header("cache-control", "private, max-age=86400").type("image/svg+xml").send(String(saved.svg));
-    let svg: string;
-    try {
-      const { bytes } = await download(`https://svgs.scryfall.io/card-symbols/${encodeURIComponent(file)}.svg`, 10_000);
-      svg = bytes.toString("utf8");
-    } catch {
-      return reply.code(502).send({ error: "The mana symbol could not be downloaded from Scryfall" });
-    }
-    if (!svg.trimStart().startsWith("<svg") && !svg.trimStart().startsWith("<?xml")) return reply.code(502).send({ error: "The mana symbol could not be read" });
-    database.prepare("INSERT INTO symbols (code, svg) VALUES (?, ?) ON CONFLICT(code) DO UPDATE SET svg = excluded.svg").run(file, svg);
-    return reply.header("cache-control", "private, max-age=86400").type("image/svg+xml").send(svg);
+    return reply.code(404).send({error: "Symbol not installed. Update the card database."});
   });
 
   // ---------- the tokens a list of cards makes ----------

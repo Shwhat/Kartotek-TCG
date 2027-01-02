@@ -284,39 +284,46 @@ export async function importAllPrintings(database: DatabaseSync, path: string, i
   initializeMtgjson(database);
   const batch = new PreconBatch();
   const known = database.prepare("SELECT 1 AS ok FROM cards WHERE id = ? AND custom = 0");
-  const saveRecord = database.prepare("INSERT INTO mtgjson_records (uuid, card_id, set_code, record) VALUES (?, ?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET card_id = excluded.card_id, set_code = excluded.set_code, record = excluded.record");
-  const saveCard = database.prepare(`UPDATE cards SET mtgjson_uuid = ?, original_text = ?, original_type = ?, is_reprint = ?, is_starter = ?,
-    lead_commander = ?, lead_oathbreaker = ?, lead_brawl = ? WHERE id = ?`);
-  const saveId = database.prepare("INSERT OR REPLACE INTO mtgjson_ids (store, ext_id, card_id, finish) VALUES (?, ?, ?, ?)");
-  const saveSource = database.prepare("INSERT OR IGNORE INTO mtgjson_sources (card_id, finish, product_id) VALUES (?, ?, ?)");
-  const saveBooster = database.prepare("INSERT OR REPLACE INTO boosters (set_code, name, config) VALUES (?, ?, ?)");
-  const updateSealed = database.prepare("UPDATE sealed_products SET contents = ?, identifiers = ?, upc = ?, release_date = ?, card_count = COALESCE(card_count, ?) WHERE id = ?");
-  const insertSealed = database.prepare(`INSERT OR IGNORE INTO sealed_products (id, set_code, name, short_name, category, subtype, product, card_count, contents, identifiers, upc, release_date)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  // Stream into connection-private tables. No transaction spans an await on
+  // the application's connection. The final switch includes all set indexes.
+  const discard = () => database.exec(`
+    DROP TABLE IF EXISTS temp.stage_sets;
+    DROP TABLE IF EXISTS temp.stage_records;
+    DROP TABLE IF EXISTS temp.stage_cards;
+    DROP TABLE IF EXISTS temp.stage_ids;
+    DROP TABLE IF EXISTS temp.stage_sources;
+    DROP TABLE IF EXISTS temp.stage_boosters;
+    DROP TABLE IF EXISTS temp.stage_products;
+  `);
+  discard();
+  database.exec(`
+    CREATE TEMP TABLE stage_sets(code TEXT PRIMARY KEY);
+    CREATE TEMP TABLE stage_records(uuid,card_id,set_code,record);
+    CREATE TEMP TABLE stage_cards(uuid,original_text,original_type,reprint,starter,commander,oathbreaker,brawl,id);
+    CREATE TEMP TABLE stage_ids(store,ext_id,card_id,finish);
+    CREATE TEMP TABLE stage_sources(card_id,finish,product_id);
+    CREATE TEMP TABLE stage_boosters(set_code,name,config);
+    CREATE TEMP TABLE stage_products(id,set_code,name,short_name,category,subtype,product,card_count,contents,identifiers,upc,release_date);
+  `);
+  const setSeen = database.prepare("INSERT INTO stage_sets VALUES (?)");
+  const saveRecord = database.prepare("INSERT INTO stage_records VALUES (?,?,?,?)");
+  const saveCard = database.prepare("INSERT INTO stage_cards VALUES (?,?,?,?,?,?,?,?,?)");
+  const saveId = database.prepare("INSERT INTO stage_ids VALUES (?,?,?,?)");
+  const saveSource = database.prepare("INSERT INTO stage_sources VALUES (?,?,?)");
+  const saveBooster = database.prepare("INSERT INTO stage_boosters VALUES (?,?,?)");
+  const insertSealed = database.prepare("INSERT INTO stage_products VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
   let printings = 0;
   let matched = 0;
   let boosters = 0;
   let sealed = 0;
   const seen = new Set<string>();
-  const clearIds = database.prepare("DELETE FROM mtgjson_ids WHERE card_id IN (SELECT id FROM cards WHERE set_code = ?)");
-  const clearSources = database.prepare("DELETE FROM mtgjson_sources WHERE card_id IN (SELECT id FROM cards WHERE set_code = ?)");
-  const clearBoosters = database.prepare("DELETE FROM boosters WHERE set_code = ?");
-  let sets = 0;
-  // saved a few sets at a time, so the rest of the program can keep saving changes while the file is read
-  database.exec("BEGIN");
+  let activating = false;
   try {
     for await (const { key, value } of dataEntries(path, "Saving card data")) {
       const set = (value ?? {}) as Rec;
       const setCode = String(set.code ?? key).toLowerCase();
       batch.set(setCode, set.decks);
-      clearIds.run(setCode);
-      clearSources.run(setCode);
-      clearBoosters.run(setCode);
-      sets += 1;
-      if (sets % 20 === 0) {
-        database.exec("COMMIT");
-        database.exec("BEGIN");
-      }
+      setSeen.run(setCode);
       for (const card of [...(Array.isArray(set.cards) ? set.cards : []), ...(Array.isArray(set.tokens) ? set.tokens : [])] as Rec[]) {
         const uuid = str(card?.uuid);
         if (!uuid) continue;
@@ -371,23 +378,40 @@ export async function importAllPrintings(database: DatabaseSync, path: string, i
         const upc = upcKey ? String(identifiers[upcKey]).replace(/\D/g, "") || null : null;
         const contents = product.contents ? JSON.stringify(product.contents) : null;
         const cardCount = Number.isInteger(product.cardCount) ? Number(product.cardCount) : null;
-        const changed = updateSealed.run(contents, JSON.stringify(identifiers), upc, str(product.releaseDate) || null, cardCount, uuid).changes;
-        if (!changed) {
-          const category = str(product.category);
-          const subtype = str(product.subtype);
-          insertSealed.run(uuid, setCode, str(product.name).slice(0, 200), productNameOf(str(product.name), [str(set.name)]), category, subtype,
-            productOfSealed(category, subtype, str(product.name)), cardCount, contents, JSON.stringify(identifiers), upc, str(product.releaseDate) || null);
-        }
+        const category = str(product.category);
+        const subtype = str(product.subtype);
+        insertSealed.run(uuid, setCode, str(product.name).slice(0, 200), productNameOf(str(product.name), [str(set.name)]), category, subtype,
+          productOfSealed(category, subtype, str(product.name)), cardCount, contents, JSON.stringify(identifiers), upc, str(product.releaseDate) || null);
         sealed += 1;
       }
     }
     if (!printings) throw new Error("MTGJSON AllPrintings held no cards");
+    database.exec("BEGIN IMMEDIATE");
+    activating = true;
+    database.exec(`
+      DELETE FROM mtgjson_ids WHERE card_id IN (SELECT id FROM cards WHERE set_code IN stage_sets);
+      DELETE FROM mtgjson_sources WHERE card_id IN (SELECT id FROM cards WHERE set_code IN stage_sets);
+      DELETE FROM boosters WHERE set_code IN stage_sets;
+      INSERT OR REPLACE INTO mtgjson_records(uuid,card_id,set_code,record) SELECT * FROM stage_records;
+      UPDATE cards SET mtgjson_uuid=s.uuid, original_text=s.original_text, original_type=s.original_type,
+        is_reprint=s.reprint, is_starter=s.starter, lead_commander=s.commander,
+        lead_oathbreaker=s.oathbreaker, lead_brawl=s.brawl FROM stage_cards s WHERE cards.id=s.id AND cards.custom=0;
+      INSERT OR REPLACE INTO mtgjson_ids(store,ext_id,card_id,finish) SELECT * FROM stage_ids;
+      INSERT OR IGNORE INTO mtgjson_sources(card_id,finish,product_id) SELECT * FROM stage_sources;
+      INSERT OR REPLACE INTO boosters(set_code,name,config) SELECT * FROM stage_boosters;
+      INSERT INTO sealed_products(id,set_code,name,short_name,category,subtype,product,card_count,contents,identifiers,upc,release_date)
+        SELECT * FROM stage_products WHERE true ON CONFLICT(id) DO UPDATE SET
+        contents=excluded.contents, identifiers=excluded.identifiers, upc=excluded.upc, release_date=excluded.release_date,
+        card_count=coalesce(sealed_products.card_count,excluded.card_count);
+    `);
     if (inventory !== undefined) saveDeckList(database, inventory);
     batch.activate(database);
     database.exec("COMMIT");
   } catch (error) {
-    database.exec("ROLLBACK");
+    if (activating && database.isTransaction) database.exec("ROLLBACK");
     throw error;
+  } finally {
+    discard();
   }
   return { printings, matched, boosters, sealed };
 }
@@ -446,7 +470,6 @@ export async function importPrices(database: DatabaseSync, path: string): Promis
   const newest = database.prepare("SELECT day, r, rf, re, b, bf, be FROM store_price_history WHERE card_id = ? AND store = ? ORDER BY day DESC LIMIT 1");
   let cards = 0;
   let rows = 0;
-  let batch = 0;
   database.exec("BEGIN");
   try {
     for await (const { key, value } of dataEntries(path, "Saving prices")) {
@@ -472,13 +495,8 @@ export async function importPrices(database: DatabaseSync, path: string): Promis
         priced = true;
       }
       if (priced) cards += 1;
-      batch += 1;
-      if (batch >= 5000) {
-        database.exec("COMMIT");
-        database.exec("BEGIN");
-        batch = 0;
-      }
     }
+    if (!cards) throw new Error("No recognized prices in this snapshot");
     database.exec("COMMIT");
   } catch (error) {
     database.exec("ROLLBACK");

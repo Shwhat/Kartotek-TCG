@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {resolve} from 'node:path';
-import {writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {unzipSync} from 'fflate';
 import {DatabaseSync} from 'node:sqlite';
 import {createWorker, PSM} from 'tesseract.js';
@@ -24,13 +25,10 @@ const cards = {
 const foil = {...cards.newest, info:['0187/361 R', 'XYZ', 'EN'], star:true, turn:7};
 const stranger = {...cards.numbered, art:9};
 const db = new DatabaseSync(':memory:');
-const small = new Map();
+const root = mkdtempSync(resolve(tmpdir(), 'scanner-test-'));
 const app = await buildApp(db, resolve('apps/web/dist'), undefined, undefined, {
   passwordIterations:1000, allowUnprotectedBootstrap:true, pictureDownloads:false, mtgjsonSchedule:false,
-  fetcher:async url => {
-    const bytes = String(url).includes('/small/') && small.get(/([0-9a-f-]{36})/.exec(String(url))?.[1]);
-    return bytes ? new Response(bytes, {headers:{'content-type':'image/jpeg'}}) : new Response('', {status:404});
-  }
+  databasePath:resolve(root,'test.db'),
 });
 const insert = db.prepare(`INSERT INTO cards (id, oracle_id, name, type_line, oracle_text, mana_cost, mana_value, colors, color_identity, legalities,
   set_code, set_name, collector_number, rarity, image_url, released_at, artist) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
@@ -131,7 +129,9 @@ try {
   }, {server, token:device.token, user:account.name, userId:device.id, notifications:false, wifiOnly:false});
   await page.goto('https://localhost/');
   for (const card of Object.values(cards)) {
-    small.set(card.id, Buffer.from(await page.evaluate(card => {
+    const folder = resolve(root, 'pictures/small/front', card.id[0], '1');
+    mkdirSync(folder, {recursive:true});
+    writeFileSync(resolve(folder, card.id+'.jpg'), Buffer.from(await page.evaluate(card => {
       const canvas = document.createElement('canvas');
       canvas.width = 146;
       canvas.height = 204;
@@ -259,4 +259,4 @@ try {
   await page.getByText('None kept').waitFor();
   assert.deepEqual(errors, []);
   console.log('The Android scanner finds printings by number and picture, reads tilted cards, foils and German names, doubts a wrong picture and corrects a wrong card');
-} finally {await browser.close(); await reader.terminate(); await app.close(); db.close();}
+} finally {await browser.close(); await reader.terminate(); await app.close(); db.close(); rmSync(root,{recursive:true,force:true});}

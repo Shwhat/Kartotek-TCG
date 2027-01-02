@@ -61,3 +61,28 @@ it("opens unseen precons after restart without outbound requests or partial writ
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("keeps the previous set indexes and precon if SQLite fills during activation",async () => {
+  const dir = mkdtempSync(join(tmpdir(),"storage-"));
+  const db = openDatabase(join(dir,"catalog.db"));
+  const file = join(dir,"stream.gz");
+  try {
+    db.exec("INSERT INTO cards(id,oracle_id,name,type_line,set_code,set_name,collector_number,rarity,finishes) VALUES ('card','oracle','Card','Land','a','A','1','common','nonfoil')");
+    const inventory = {data:[{code:"A",name:"One",fileName:"One_A"}]};
+    const write = (n:number) => writeFileSync(file,gzipSync(JSON.stringify({ data:{
+      A:{cards:[{uuid:"u",identifiers:{scryfallId:"card"}}],booster:{default:{n}},
+        decks:[{name:"One",mainBoard:[{uuid:"u",count:n}]}]},
+      ...Object.fromEntries(Array.from({length:n===1?0:40},(_,i)=>["set"+i,{cards:Array.from({length:80},(_,j)=>({uuid:i+"-"+j}))}]))
+    }})));
+    write(1);
+    await importAllPrintings(db,file,inventory);
+    const pages = db.prepare("PRAGMA page_count").get()!.page_count;
+    db.exec("PRAGMA max_page_count="+pages);
+    write(2);
+    await expect(importAllPrintings(db,file,inventory)).rejects.toThrow(/full/i);
+    expect(db.isTransaction).toBe(false);
+    expect(db.prepare("SELECT count(*) n FROM mtgjson_records").get()?.n).toBe(1);
+    expect(db.prepare("SELECT config FROM boosters").get()?.config).toBe('{"n":1}');
+    expect((await deckList(db,"A","One"))?.list[0]?.count).toBe(1);
+  } finally { db.close(); rmSync(dir,{recursive:true,force:true}); }
+});
