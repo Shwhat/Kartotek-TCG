@@ -4,6 +4,8 @@ Android test build of Kartotek TCG, for Android 8.0 or newer.
 
 Update your server to the same version when you install this app.
 
+- **Offline phone downloads.** In Settings, open Account to install precons, cards, prices and rules. Add set pictures and virtual boosters separately. Sync before signing out. Physical Library and sealed inventory still need the server.
+
 - **Label sets.** **Proxies**, **Labels** now has **Label sets**, which hold labels you make yourself. They stay out of card search. Place text, pictures, set symbols and shapes where you want them, and set the font, size and color of each.
 - **Print sheet for labels.** Put together any labels, choose how many of each, and export them as a PDF.
 - **Change automatic labels.** Turn each part on or off for all labels, or press **Edit...** beside one label to change its parts and text.

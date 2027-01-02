@@ -37,3 +37,18 @@ export const idbClear = (store: StoreName) => run<void>(store, "readwrite", (obj
 export async function idbWipe(): Promise<void> {
   for (const name of STORES) await idbClear(name);
 }
+
+/** Commit a locally created precon and its one replay operation together. */
+export async function saveQueuedDeck(id: string, detail: unknown, decks: unknown, change: {id:string}) {
+  const db = await open();
+  return new Promise<void>((resolve,reject) => {
+    const tx = db.transaction(["cache","queue"],"readwrite");
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+    try {
+      tx.objectStore("cache").put(detail,"/api/decks/"+id);
+      tx.objectStore("cache").put(decks,"/api/decks");
+      tx.objectStore("queue").add(change,change.id);
+    } catch (error) { tx.abort(); reject(error); }
+  });
+}

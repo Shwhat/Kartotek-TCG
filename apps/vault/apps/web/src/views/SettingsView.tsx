@@ -1,3 +1,4 @@
+import { PhoneData } from "../android/PhoneData";
 import { useVisualScanner } from "../visual-scanner";
 // ---------- Settings: everything that belongs to the signed-in account. What applies to the whole server is in Administration ----------
 import { lazy, Suspense, type ReactNode } from "react";
@@ -74,6 +75,7 @@ function AccountTab({ actions }: { actions: Actions }) {
         <div className="prow"><label>Password</label><span><button type="button" className="btn" onClick={actions.password?.run}>Change password...</button></span></div>
       </Section>
       <Section title="Your phones"><DeviceList /></Section>
+      {isApp() && <PhoneData />}
       {isApp() && (
         <Section title="Notifications on this phone">
           <button type="button" className="btn" onClick={actions["app.notifications"]?.run}>Notifications...</button>

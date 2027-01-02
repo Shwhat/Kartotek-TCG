@@ -1,10 +1,11 @@
+import { drawPacks } from "./virtual-pack.js";
 // ---------- booster contents (0.21.0): expected value per pack, virtual packs and the pull check, from MTGJSON's
 // booster sheets (each booster type is a list of pack layouts with weights; each layout takes cards from sheets). ----------
 import type { DatabaseSync } from "node:sqlite";
 import { type PriceSource, sourcePrice } from "./mtgjson.js";
 
 type Sheet = { cards?: Record<string, number>; foil?: boolean; totalWeight?: number; allowDuplicates?: boolean };
-type Layout = { contents?: Record<string, number>; weight?: number };
+export type Layout = { contents?: Record<string, number>; weight?: number };
 export type BoosterConfig = { boosters?: Layout[]; boostersTotalWeight?: number; sheets?: Record<string, Sheet>; name?: string };
 
 /** MTGJSON's booster names for each purchase line product, in the order they are tried. */
@@ -66,7 +67,7 @@ export function lineBooster(database: DatabaseSync, line: Record<string, unknown
   return name ? { setCode, name } : null;
 }
 
-type Priced = { cardId: string; n: number | null; f: number | null; e: number | null };
+export type Priced = { cardId: string; n: number | null; f: number | null; e: number | null };
 
 /** The card id and prices (main source) of each MTGJSON uuid in a booster. */
 function pricesOf(database: DatabaseSync, uuids: string[], source: PriceSource): Map<string, Priced> {
@@ -117,42 +118,17 @@ export function lineValue(database: DatabaseSync, line: Record<string, unknown>,
   return config ? { perPack: packValue(database, config, source), booster: booster.name, label: boosterLabel(booster.name) } : null;
 }
 
-const pickWeighted = <T>(items: Array<[T, number]>, random: () => number): T | undefined => {
-  const total = items.reduce((sum, [, weight]) => sum + weight, 0);
-  let roll = random() * total;
-  for (const [item, weight] of items) {
-    roll -= weight;
-    if (roll < 0) return item;
-  }
-  return items[items.length - 1]?.[0];
-};
-
 /** Opens virtual packs: a layout by its weight, then each sheet's cards by their weights. Nothing is saved. */
 export function openPacks(database: DatabaseSync, config: BoosterConfig, count: number, source: PriceSource, random: () => number = Math.random): Array<{ cards: Array<{ cardId: string; foil: boolean; price: number | null }>; total: number }> {
   const prices = pricesOf(database, uuidsOf(config), source);
-  const layouts = (config.boosters ?? []).map((layout): [Layout, number] => [layout, layout.weight ?? 0]);
-  const packs = [];
-  for (let index = 0; index < count; index += 1) {
-    const layout = pickWeighted(layouts, random);
-    const cards: Array<{ cardId: string; foil: boolean; price: number | null }> = [];
-    for (const [sheetName, take] of Object.entries(layout?.contents ?? {})) {
-      const sheet = config.sheets?.[sheetName];
-      if (!sheet) continue;
-      const pool = Object.entries(sheet.cards ?? {}).filter(([uuid]) => prices.has(uuid));
-      const drawn = new Set<string>();
-      for (let pick = 0; pick < take && pool.length; pick += 1) {
-        const choices = sheet.allowDuplicates ? pool : pool.filter(([uuid]) => !drawn.has(uuid));
-        const uuid = pickWeighted(choices.length ? choices : pool, random);
-        if (!uuid) break;
-        drawn.add(uuid);
-        const card = prices.get(uuid)!;
-        const price = sheet.foil ? (card.f ?? card.e) : card.n;
-        cards.push({ cardId: card.cardId, foil: !!sheet.foil, price: price ?? null });
-      }
-    }
-    packs.push({ cards, total: Math.round(cards.reduce((sum, card) => sum + (card.price ?? 0), 0) * 100) / 100 });
-  }
-  return packs;
+  return drawPacks(config,prices,count,random);
+}
+
+export function portableBoosters(database:DatabaseSync,set:string,source:PriceSource) {
+  return setBoosterValues(database,set,source).map(value => {
+    const config = boosterConfig(database,set,value.name)!;
+    return {...value,config,prices:[...pricesOf(database,uuidsOf(config),source)]};
+  });
 }
 
 /**

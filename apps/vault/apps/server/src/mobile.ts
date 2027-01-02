@@ -248,13 +248,13 @@ export function registerMobileRoutes(
       // MTGJSON prices and card details (0.21.0), and the account's main price source
       `:${String(database.prepare("SELECT MAX(at) AS at FROM mtgjson_parts").get()?.at ?? "")}:${activeSource()}` +
       // printed names and the day a card was added joined the list, so phones download it again
-      ":names:added";
+      ":names:added:local-faces";
     if (request.headers["if-none-match"] === `"${stamp}"`) return reply.code(304).send();
     if (compact?.stamp !== stamp) {
       // 0.17.0: everything the search syntax reads, so the app answers full searches without a connection
       const rows = database.prepare(
         `SELECT id, oracle_id, name, mana_cost, mana_value, type_line, colors, set_code, set_name, collector_number, rarity,
-                image_url, released_at, finishes, flavor_name, printed_name, promo, variation, oracle_text, power, toughness,
+                replace(image_url,'https://cards.scryfall.io/','/pictures/') AS image_url, replace(back_image_url,'https://cards.scryfall.io/','/pictures/') AS back_image_url, released_at, finishes, flavor_name, printed_name, promo, variation, oracle_text, power, toughness,
                 color_identity, artist, keywords, promo_types, frame, frame_effects, border_color, full_art, lang, custom, legalities,
                 COALESCE(${usdSql("")}, ${usdFoilSql("")}, ${usdEtchedSql("")}) AS usd,
                 is_reprint, is_starter, lead_commander, lead_oathbreaker, lead_brawl, added_on,
@@ -263,7 +263,7 @@ export function registerMobileRoutes(
          FROM cards WHERE removed = 0 OR id IN (SELECT card_id FROM collection_cards) ORDER BY name, released_at DESC`,
       ).all();
       const fields = ["id", "oracle_id", "name", "mana_cost", "mana_value", "type_line", "colors", "set_code", "set_name", "collector_number",
-        "rarity", "image_url", "released_at", "finishes", "flavor_name", "printed_name", "promo", "variation", "oracle_text", "power", "toughness",
+        "rarity", "image_url", "back_image_url", "released_at", "finishes", "flavor_name", "printed_name", "promo", "variation", "oracle_text", "power", "toughness",
         "color_identity", "artist", "keywords", "promo_types", "frame", "frame_effects", "border_color", "full_art", "lang", "custom", "usd", "legal",
         "is_reprint", "is_starter", "lead_commander", "lead_oathbreaker", "lead_brawl", "added_on",
         "tcg_r", "tcg_rf", "tcg_re", "ck_r", "ck_rf", "ck_re", "cs_r", "cs_rf", "cs_re", "cm_r", "cm_rf", "cm_re", "ch_r", "ch_rf", "buy"];
