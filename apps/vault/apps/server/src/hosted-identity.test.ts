@@ -242,7 +242,7 @@ it("says only the count, name, set and finish on a shared trade binder", async (
   for (const hidden of ["alice", "263x", "HP", "$", "img"]) expect(page.body).not.toContain(hidden);
 });
 
-it("reports update checks unavailable without querying a release service", async () => {
+it("reads server status without contacting Scryfall or a release service", async () => {
   const urls: string[] = [];
   const {app, signup} = await setup({version:"0.64.0", fetcher:async (url) => {
     urls.push(String(url));
@@ -252,8 +252,8 @@ it("reports update checks unavailable without querying a release service", async
   const response = await app.inject({url:"/api/admin/server", headers:{cookie}});
   expect(response.statusCode).toBe(200);
   expect(response.json()).toMatchObject({
-    version:"0.64.0", scryfall:true,
+    version:"0.64.0", scryfall:null,
     update:{latest:null, newer:false, error:"Update checks are not available yet"},
   });
-  expect(urls).toEqual(["https://api.scryfall.com/sets/lea"]);
+  expect(urls).toEqual([]);
 });
