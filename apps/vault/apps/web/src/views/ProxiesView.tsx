@@ -442,9 +442,9 @@ function ExportPanel({ lines }: { lines: PrintLine[] }) {
       const missing = await missingPictures(faces, (done, total) => setBusy(`Loading the card pictures: ${done} of ${total}`));
       setBusy("");
       if (!missing.length) return true;
-      const answer = await choiceDialog("Some card pictures are missing", (
+      const answer = await choiceDialog("Check print quality", (
         <>
-          The {missing.length === 1 ? "picture of this card" : `pictures of these ${missing.length} cards`} could not be downloaded.
+          Some pictures are missing or available only at reduced quality.
           Without a picture a card prints as a white card with its name.
           <span className="misslist">{missing.join(", ")}</span>
         </>

@@ -1,5 +1,5 @@
 // ---------- card pictures kept on the server: the picture folder, background downloads, estimates and moving ----------
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { cp, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -42,6 +42,7 @@ export type PictureController = {
   queue(): void;
   stop(): void;
   summary(): unknown;
+  resolve(url: string): { bytes: Buffer; size: string } | null;
 };
 
 type Fetch = (url: string, init?: { method?: string; signal?: AbortSignal; headers?: Record<string, string> }) => Promise<{
@@ -58,10 +59,6 @@ export function sizeUrl(url: string, size: PictureSize): string | null {
   parts[parts.length - 1] = parts[parts.length - 1]!.replace(/\.(jpg|png)$/, size === "png" ? ".png" : ".jpg");
   return `${SCRYFALL}${parts.join("/")}${query ? `?${query}` : ""}`;
 }
-
-let readLocal: (url: string) => Buffer | null = () => null;
-/** A picture from the picture folder for a Scryfall address, when it was downloaded (used by proxy printing). */
-export const localPicture = (url: string) => readLocal(url);
 
 export function registerPictureRoutes(app: FastifyInstance, options: {
   database: DatabaseSync; settings: Settings; databasePath: string; fetcher?: unknown; downloads: boolean; work: BackgroundWork;
@@ -100,18 +97,23 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
     }
   };
 
-  readLocal = (url: string) => {
-    if (!url.startsWith(SCRYFALL)) return null;
+  const resolvePicture = (url: string) => {
+    if (!url.startsWith(SCRYFALL) || !available()) return null;
     const path = url.slice(SCRYFALL.length).split("?")[0]!;
-    if (!PICTURE_PATH.test(path) || !available()) return null;
-    try {
-      return readFileSync(join(folder(), path));
-    } catch {
-      return null;
+    if (!PICTURE_PATH.test(path)) return null;
+    const requested = path.split("/")[0] as PictureSize;
+    // Art and border crops are not interchangeable with full faces.
+    const choices: PictureSize[] = requested.endsWith("_crop") ? [requested] : [requested,"png","large","normal","small"];
+    for (const size of new Set(choices)) {
+      const candidate = sizeUrl(url,size)!.slice(SCRYFALL.length).split("?")[0]!;
+      try {
+        const bytes = readFileSync(join(folder(),candidate));
+        if (bytes.length) return {bytes,size};
+      } catch { /* Try the next installed size. */ }
     }
+    return null;
   };
 
-  // every answer of the program points card pictures at the server, which sends the downloaded copy or Scryfall's
   app.addHook("onSend", async (_request, reply, payload) => {
     if (typeof payload !== "string" || !String(reply.getHeader("content-type") ?? "").includes("json") || !payload.includes(SCRYFALL)) return payload;
     return payload.split(SCRYFALL).join("/pictures/");
@@ -120,14 +122,11 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
   const servePicture = async (request: FastifyRequest<{ Params: { "*": string } }>, reply: FastifyReply) => {
     const path = request.params["*"];
     if (!PICTURE_PATH.test(path)) return reply.code(404).send({ error: "Not found" });
-    if (available()) {
-      const file = join(folder(), path);
-      if (existsSync(file)) {
-        return reply.header("cache-control", "private, max-age=604800").type(path.endsWith(".png") ? "image/png" : "image/jpeg").send(createReadStream(file));
-      }
-    }
-    const query = request.url.includes("?") ? request.url.slice(request.url.indexOf("?")) : "";
-    return reply.redirect(`${SCRYFALL}${path}${query}`, 302);
+    const found = resolvePicture(SCRYFALL + path);
+    reply.header("cache-control","private, no-cache");
+    if (found) return reply.header("x-picture-size",found.size).type(found.size === "png" ? "image/png" : "image/jpeg").send(found.bytes);
+    return reply.header("x-picture-size","missing").type("image/svg+xml").send(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 336"><rect width="240" height="336" fill="#253044"/><text x="120" y="170" font-size="15" fill="white" text-anchor="middle">Image not installed</text></svg>');
   };
   app.get<{ Params: { "*": string } }>("/pictures/*", servePicture);
 
@@ -172,7 +171,7 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
     if (BROWSING.test(request.url)) browsedAt = Date.now();
   });
 
-  const wants = (size: PictureSize) => !stopped && !status.paused && settings.get().pictureSizes.includes(size);
+  const wants = (size: PictureSize) => !stopped && !settings.get().offline && !status.paused && settings.get().pictureSizes.includes(size);
   /** Holds the next pictures back while an update runs, and for a while when someone is browsing. */
   const giveWay = async (size: PictureSize) => {
     const since = Date.now();
@@ -204,7 +203,7 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
   const run = async () => {
     if (status.running || stopped || !options.downloads) return;
     const sizes = settings.get().pictureSizes;
-    if (!sizes.length || status.paused) return;
+    if (!sizes.length || settings.get().offline || status.paused) return;
     if (!available()) {
       status.lastError = "Picture folder not available";
       return;
@@ -218,8 +217,8 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
       const cards = database.prepare(`SELECT image_url, back_image_url FROM cards WHERE custom = 0 AND image_url IS NOT NULL${settings.get().languagePictures ? "" : " AND lang = 'en'"}`).all();
       for (const size of sizes) {
         if (!wants(size)) break;
-        const known = new Map(database.prepare("SELECT path, stamp FROM pictures WHERE path LIKE ?").all(`${size}/%`).map((row) => [String(row.path), String(row.stamp)]));
-        for (const [path, { stamp }] of unsaved) known.set(path, stamp);
+        const known = new Map(database.prepare("SELECT path, stamp, bytes FROM pictures WHERE path LIKE ?").all(`${size}/%`).map((row) => [String(row.path), { stamp:String(row.stamp), bytes:Number(row.bytes) }]));
+        for (const [path, item] of unsaved) known.set(path, item);
         const jobs: Array<{ url: string; path: string; stamp: string }> = [];
         for (const card of cards) {
           for (const source of [card.image_url, card.back_image_url]) {
@@ -228,7 +227,12 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
             const [path, stamp = ""] = url.slice(SCRYFALL.length).split("?");
             if (!PICTURE_PATH.test(path!)) continue;
             // only new pictures, or ones Scryfall changed since (their address carries a new stamp)
-            if (known.get(path!) === stamp) continue;
+            if (known.get(path!)?.stamp === stamp) {
+              try {
+                const actual = statSync(join(folder(),path!)).size;
+                if (actual && actual === known.get(path!)?.bytes) continue;
+              } catch { /* Repair missing files. */ }
+            }
             jobs.push({ url, path: path!, stamp });
           }
         }
@@ -317,6 +321,38 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
     return summary();
   });
 
+  // Explicit verification avoids walking large libraries on every status poll.
+  app.post("/api/admin/pictures/verify", async (request, reply) => {
+    if (!admin(request,reply)) return reply;
+    const selected = settings.get().pictureSizes;
+    const root = folder();
+    const only = settings.get().languagePictures ? "" : " AND lang='en'";
+    const rows = database.prepare("SELECT image_url,back_image_url FROM cards WHERE custom=0"+only).all();
+    const results = [];
+    for (const size of selected) {
+      let expected = 0, verified = 0, bytes = 0;
+      const record = database.prepare("SELECT bytes,stamp FROM pictures WHERE path=?");
+      for (const row of rows) for (const src of [row.image_url,row.back_image_url]) {
+        if (!src) continue;
+        expected++;
+        if (expected % 128 === 0) await new Promise<void>(done => setImmediate(done));
+        const url = sizeUrl(String(src),size);
+        if (!url) continue;
+        const [path,stamp=""] = url.slice(SCRYFALL.length).split("?");
+        if (!path || !PICTURE_PATH.test(path)) continue;
+        const item = record.get(path);
+        if (!item || item.stamp !== stamp || !item.bytes) continue;
+        try {
+          const file = statSync(join(root,path));
+          if (file.isFile() && file.size === item.bytes) { verified++; bytes += file.size; }
+        } catch { /* Missing drive or file. */ }
+      }
+      results.push({size,expected,verified,bytes,missing:expected-verified});
+    }
+    return {results, symbols: database.prepare("SELECT count(*) n FROM symbols WHERE length(svg)>0").get()?.n,
+      backs: database.prepare("SELECT count(*) n FROM card_backs WHERE length(bytes)>0").get()?.n};
+  });
+
   // measures the average picture size of each size from a sample, for the download estimates
   app.post("/api/admin/pictures/estimate", async (request, reply) => {
     if (!admin(request, reply)) return reply;
@@ -398,11 +434,11 @@ export function registerPictureRoutes(app: FastifyInstance, options: {
   });
 
   const apply = () => {
-    if (settings.get().pictureSizes.length) queue();
+    if (!settings.get().offline && settings.get().pictureSizes.length) queue();
   };
 
   return {
-    apply, queue, summary,
+    apply, queue, summary, resolve: resolvePicture,
     stop: () => {
       stopped = true;
       try {

@@ -20,6 +20,7 @@ const SIZE_NAMES: Record<Size, [string, string]> = {
 const ROUGH_BYTES: Record<Size, number> = { small: 10_000, normal: 75_000, large: 180_000, png: 1_000_000, art_crop: 65_000, border_crop: 150_000 };
 
 type Settings = {
+  offline: boolean;
   signup: "open" | "closed" | "invite"; sessionDays: number; attemptLimit: number; minPasswordLength: number; serverName: string; updateIntervalHours: number;
   extraLanguages: boolean; cardLanguages: string[]; languagePictures: boolean; pictureSizes: Size[]; picturesDir: string; minFreeGb: number; backupIntervalHours: number; backupKeep: number; backupDir: string;
   setupDone: boolean; pictureEstimates: Partial<Record<Size, { bytes: number; at: string }>>;
@@ -208,7 +209,7 @@ function FolderRow({ summary, onChoose }: { summary: PictureSummary; onChoose: (
   return (
     <>
       <div className="prow"><label>Picture folder</label><span className="pathtext">{summary.folder}</span></div>
-      {!summary.available && <p className="note err">Picture folder not available. Pictures load from Scryfall until it is back.</p>}
+      {!summary.available && <p className="note err">Picture folder not available. Reconnect the drive to see installed pictures.</p>}
       <Locked by={summary.locked ?? undefined} />
       {!summary.locked && (
         <div className="btnrow">
@@ -374,10 +375,6 @@ function OtherCardData({ catalog }: { catalog: CatalogStatus | null }) {
   useEffect(() => { void load(); }, [load, updatedAt, updating]);
   // while an update runs, the parts are read again every few seconds
   usePolling(load, 4000, !!status?.updating.length, false);
-  useEffect(() => {
-    if (status?.history !== "ask" || size !== undefined) return;
-    void request<{ bytes: number | null }>("/api/admin/mtgjson/history-size").then((value) => setSize(value.bytes)).catch(() => setSize(null));
-  }, [status?.history, size]);
   if (!saved && !status) return null;
   const run = (what: "data" | "prices" | "history") => void request<{ waiting: boolean }>("/api/admin/mtgjson/update", { method: "POST", body: JSON.stringify({ what }) })
     .then(({ waiting }) => { store.refreshDownloads(); store.flash(waiting ? "This update starts after the current update" : what === "history" ? "Downloading the 90-day price history" : what === "prices" ? "Updating today's prices" : "Updating the MTGJSON data"); void load(); })
@@ -418,9 +415,10 @@ function OtherCardData({ catalog }: { catalog: CatalogStatus | null }) {
       )}
       {status?.history === "ask" && (
         <div className="admbox">
-          <p><b>90-day price history.</b> Every store's prices for the last 90 days, so the price charts start with history. The download is {size ? bytes(size) : size === null ? "of unknown size" : "being measured"}.</p>
+          <p><b>90-day price history.</b> Every store's prices for the last 90 days, so the price charts start with history. The download is {size ? bytes(size) : size === null ? "of unknown size" : "optional"}.</p>
           <div className="btnrow">
             <button type="button" className="btn small primary" disabled={status.updating.includes("history")} onClick={() => run("history")}>Download price history</button>
+            <button className="btn small" onClick={() => void request<{bytes:number|null}>("/api/admin/mtgjson/history-size").then(v => setSize(v.bytes)).catch(() => setSize(null))}>Check download size</button>
             <button type="button" className="btn small" onClick={() => void request("/api/admin/mtgjson/history/skip", { method: "POST" }).then(load)}>Skip</button>
           </div>
           <p className="note">If you skip this, price charts start from today.</p>
@@ -502,6 +500,70 @@ function NumberSetting({ id, label, value, locked, min, max, unit, onSave }: { i
 }
 
 /** Everything about card data and pictures on one page. On a new server it opens by itself, with the setup note on top. */
+function DataManager({overview,save,reload}: TabProps) {
+  const {settings, pictures, storage} = overview;
+  const store = useApp();
+  const [preset,setPreset] = useState(settings.setupDone || settings.pictureSizes.length ? "Custom" : "Essential");
+  const [history,setHistory] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState("");
+  type Scanner = { source: string | null; local: boolean; installed: {rows:number; bytes:number} | null };
+  const [scanner,setScanner] = useState<Scanner>();
+  useEffect(() => {
+    void request<Scanner>("/api/admin/scanner-pack").then(setScanner).catch(() => setMessage("Could not check scanner availability."));
+  },[]);
+  const sizes: Size[] = preset === "Essential" ? ["small"] : preset === "Recommended" ? ["small","normal"] :
+    preset === "Complete" ? [...SIZES] : settings.pictureSizes;
+  const faces = pictures.printings || 125000;
+  const media = sizes.reduce((total,size) => total + faces * (pictures.estimates[size]?.bytes ?? ROUGH_BYTES[size]),0);
+  const installed = Object.values(pictures.sizes).reduce((total,size) => total + size.bytes,0);
+  const start = async () => {
+    setBusy(true);
+    try {
+      await request("/api/admin/settings",{method:"PUT",body:JSON.stringify({
+        pictureSizes:sizes, ...(preset === "Complete" ? {languagePictures:true} : {}),
+      })});
+      await reload?.();
+      await request("/api/catalog/update",{method:"POST"});
+      setMessage("Updating the catalog and rules. Follow progress below.");
+      store.refreshDownloads();
+      if (history) await request("/api/admin/mtgjson/update",{method:"POST",body:JSON.stringify({what:"history"})});
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Check available space and retry."); }
+    finally { setBusy(false); }
+  };
+  return <Section title="Data Manager">
+    <p>Downloads are shared by everyone on this server. Phones need a separate download.</p>
+    <label><input type="checkbox" checked={settings.offline} onChange={e => void save({offline:e.target.checked})}/> Server offline mode</label>
+    <p className="note">Suspend external requests and scheduled downloads. You can still use installed data over your local network.</p>
+    <label>Download preset <select value={preset} onChange={e => setPreset(e.target.value)}>
+      {["Essential","Recommended","Complete","Custom"].map(name => <option key={name}>{name}</option>)}
+    </select></label>
+    <p>Cards, sets, rulings, tags, symbols, card backs, rules, prices, boosters, products and precons.
+      Pictures — {sizes.map(size => SIZE_NAMES[size][0]).join(", ") || "none"}. Use Card languages and Pictures below to customize.</p>
+    <label><input type="checkbox" checked={history} onChange={e => setHistory(e.target.checked)}/> Include 90 days of price history</label>
+    <p>Estimated picture transfer and storage {bytes(media)} for about {faces.toLocaleString()} faces per size.
+      Allow roughly 1 GB for temporary catalog files and 1.5 GB for the core catalog. History and extra languages need additional space.</p>
+    <p>Current database {bytes(storage.databaseBytes)} · Pictures {bytes(installed)} · Free on data drive {storage.drive ? bytes(storage.drive.free) : "unknown"} · Free on picture drive {pictures.drive ? bytes(pictures.drive.free) : "unknown"}</p>
+    <button type="button" className="btn primary" disabled={busy || settings.offline} onClick={() => void start()}>Install or repair selected data</button>
+    <p>Visual scanner — {scanner ? scanner.source ?? "No source configured" : "Checking"} · {scanner?.installed ? scanner.installed.rows.toLocaleString()+" faces installed" : "Use text recognition without an index"}</p>
+    {scanner?.source && <button type="button" className="btn" disabled={busy || (settings.offline && !scanner.local)} onClick={() => {
+      setBusy(true);
+      void request<Scanner>("/api/admin/scanner-pack",{method:"POST"}).then(next => {setScanner(next);setMessage("Visual index installed.");})
+        .catch(e => setMessage(String(e))).finally(() => setBusy(false));
+    }}>Install or update visual index</button>}
+    <button type="button" className="btn" disabled={busy} onClick={async () => {
+      setBusy(true);
+      setMessage("Checking both faces of each selected printing…");
+      try {
+        const data = await request<{results:Array<{size:string;verified:number;expected:number;missing:number}>;symbols:number;backs:number}>("/api/admin/pictures/verify",{method:"POST"});
+        const counts = data.results.map(r => r.size+" "+r.verified+"/"+r.expected+" ("+r.missing+" missing)").join(" · ");
+        setMessage((counts || "No picture sizes selected") + " · " + data.symbols + " symbols · " + data.backs + " card backs. Use PNG for full-quality printing.");
+      } catch (error) { setMessage(String(error)); } finally { setBusy(false); }
+    }}>Verify installed pictures</button>
+    <p role="status">{message}</p>
+  </Section>;
+}
+
 function CardsTab({ overview, save, reload }: TabProps) {
   const store = useApp();
   const [catalog, load] = useCatalog();
@@ -522,6 +584,7 @@ function CardsTab({ overview, save, reload }: TabProps) {
           <div className="btnrow"><button type="button" className="btn primary" onClick={() => void save({ setupDone: true }, "Setup finished")}>Finish setup</button></div>
         </div>
       )}
+      <DataManager overview={overview} save={save} reload={reload} />
       <DownloadsNow />
       <Section title="Card database">
         {!catalog ? <p className="note">Loading</p> : (
@@ -745,7 +808,7 @@ function SecurityTab({ overview, save }: TabProps) {
 }
 
 function ServerTab({ overview, save }: TabProps) {
-  const [info, setInfo] = useState<{ version: string; uptimeSeconds: number; scryfall: boolean; update: { error: string }; log: string[] } | null>(null);
+  const [info, setInfo] = useState<{ version: string; uptimeSeconds: number; scryfall: boolean | null; update: { error: string }; log: string[] } | null>(null);
   const [name, setName] = useState(overview.settings.serverName);
   const load = useCallback(() => { void request<typeof info>("/api/admin/server").then(setInfo).catch(() => setInfo(null)); }, []);
   useEffect(load, [load]);
@@ -756,7 +819,7 @@ function ServerTab({ overview, save }: TabProps) {
         <tr><th>Version</th><td>{overview.version}</td></tr>
         <tr><th>Updates</th><td>{info ? info.update.error : "Checking"}</td></tr>
         <tr><th>Running for</th><td>{duration(info?.uptimeSeconds ?? overview.uptimeSeconds)}</td></tr>
-        <tr><th>Scryfall</th><td>{!info ? "Checking" : info.scryfall ? "Reachable" : "Not reachable"}</td></tr>
+        <tr><th>Scryfall</th><td>{!info ? "Checking" : info.scryfall === null ? "No live check" : info.scryfall ? "Reachable" : "Not reachable"}</td></tr>
       </tbody></table>
       <div className="prow"><label htmlFor="adm-name">Server name</label>
         <span className="rangebox"><input id="adm-name" value={name} maxLength={60} placeholder="Shown in the title bar" onChange={(event) => setName(event.target.value)} />

@@ -93,6 +93,7 @@ function Missing({ rules, problem: failed }: { rules: Contents | null; problem: 
   if (failed) return <Problem text={failed} />;
   if (!rules) return <p className="note pad">Loading the rules</p>;
   if (rules.checking) return <p className="note pad" role="status">Downloading the rules from Wizards of the Coast</p>;
+  if (!rules.error) return <p role="status">Ask an administrator to install the Magic rules in Cards and pictures.</p>;
   return <Problem text={`The rules could not be downloaded${rules.error ? `: ${rules.error}` : ""}`} />;
 }
 

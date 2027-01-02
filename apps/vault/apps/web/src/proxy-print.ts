@@ -208,11 +208,18 @@ export const libraryPicture = (id: string) => keptPicture(`art:${id}`, `/api/art
 /** The symbol of a set, or null when it has none. */
 export const setSymbolPicture = (code: string) => keptPicture(`set:${code}`, `/api/set-symbols/${encodeURIComponent(code)}`);
 
+const reduced = new WeakSet<HTMLImageElement>();
 function keptPicture(key: string, address: string): Promise<HTMLImageElement | null> {
   let promise = pictureCache.get(key);
   if (!promise) {
     const once = () => inTurn(() => fetchFile(address)
-      .then(async (response) => (response.ok ? loadImage(await response.blob()) : null))
+      .then(async response => {
+        if (!response.ok) return null;
+        const image = await loadImage(await response.blob());
+        const actual = response.headers.get("x-picture-size");
+        if (image && actual && actual !== "png") reduced.add(image);
+        return image;
+      })
       .catch(() => null));
     promise = once().then((picture) => picture ?? once());
     pictureCache.set(key, promise);
@@ -229,6 +236,7 @@ export async function missingPictures(faces: Array<{ cardId: string; face: "fron
     const picture = await cardPicture(item.cardId, item.face);
     done += 1;
     progress?.(done, distinct.length);
+    if (picture && reduced.has(picture)) return item.name + " (" + item.face + ", reduced quality)";
     return picture ? null : `${item.name}${item.face === "back" ? " (back)" : ""}`;
   }));
   return [...new Set(results.filter((name): name is string => !!name))];

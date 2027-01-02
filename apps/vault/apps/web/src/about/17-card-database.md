@@ -4,7 +4,7 @@ The card database is ManaWorks Vault's local copy of every Magic printing. Searc
 
 ## Where the data comes from
 
-Updates download Scryfall's Default Cards bulk file and Scryfall's set list (set names and printed sizes, used by [Set completion](/about/set-completion)) (one entry per printing in English or the printed language) over HTTPS. Each update adds new printings and refreshes the details of existing ones, including prices (US dollars regular, foil and etched), flavor names, rules text (both faces of two-faced cards) and power and toughness; no printing is removed. Each update also downloads Scryfall's rulings file and replaces the stored rulings, shown on the card page; when that download fails, the previous rulings are kept. Prices are those of the day of the update; see [Prices and statistics](/about/prices-and-statistics). Card pictures are shown through the server, which sends the pictures it keeps or Scryfall's; an admin chooses which picture sizes the server downloads (see [Administration](/about/administration)). Two-faced cards with a picture for each face also keep the address of the back face's picture, for printing proxies. Full-size pictures for printing and mana symbols for the card maker are downloaded by the server when needed; mana symbols are kept in the database.
+Updates download Scryfall's Default Cards bulk file and Scryfall's set list (set names and printed sizes, used by [Set completion](/about/set-completion)) (one entry per printing in English or the printed language) over HTTPS. Each update adds new printings and refreshes the details of existing ones, including prices (US dollars regular, foil and etched), flavor names, rules text (both faces of two-faced cards) and power and toughness; no printing is removed. Each update also downloads Scryfall's rulings file and replaces the stored rulings, shown on the card page; when that download fails, the previous rulings are kept. Prices are those of the day of the update; see [Prices and statistics](/about/prices-and-statistics). Card pictures are shown through the server, which uses the closest installed size or shows a placeholder; an admin chooses which picture sizes the server downloads (see [Administration](/about/administration)). Two-faced cards with a picture for each face also keep the address of the back face's picture, for printing proxies. Select PNG before printing for full quality. Update the catalog to install symbols and rules.
 
 Each update also keeps, for use without the internet:
 
@@ -53,7 +53,7 @@ When one of these parts fails to download, what was stored before is kept and th
 
 - Before the choice is saved, it shows about how many printings are kept besides English, the download (Scryfall's All Cards file, downloaded with each update while any language other than English is kept) and about how much the database grows.
 - The next card database update adds the printings of the languages chosen. Taking a language out removes its printings at the next update, except printings that copies, deck cards, trade lines or print lists use, which stay.
-- **Pictures of other languages** (off by default) also downloads the pictures of those printings in the picture sizes chosen on the same page; the estimate shows the space first. When it is off, their pictures load from Scryfall through the server.
+- **Pictures of other languages** (off by default) also downloads the pictures of those printings in the picture sizes chosen on the same page; the estimate shows the space first. When it is off, missing pictures show a placeholder.
 - Card search keeps English first: a search that shows one result per card picks the English printing, and `lang:` (such as `lang:ja`) finds other languages. The printing chooser lists every language of a card with a language pip, such as JA.
 - A copy's Language (in Copy details) is the language of the card you hold. **Change printing...** offers the printings in other languages; copies stay as they are until changed.
 - The scanner reads English text only.
@@ -99,3 +99,10 @@ The message at the end of the update and the status bar give "N printings merged
 | Card catalog updates are unavailable | The server cannot run updates | Check the server's configuration and logs |
 | Only an admin can do this. | An account that is not an admin started an update | Ask an admin |
 | Card database update failed: reason | Download or import failed | Check the server's internet connection and try again |
+
+
+## Preparing the server for offline use
+
+In **Administration → Cards and pictures**, choose a Data Manager preset. Essential includes small pictures, Recommended adds normal pictures and Complete includes all sizes and selected language pictures. For Custom, choose picture sizes and languages below. Check available storage before installing. Keep your server running while downloads finish. Check the part counts, verify installed pictures and review any missing lists. Install the visual index separately if a source is configured.
+
+Turn on **Server offline mode** before disconnecting. Web browsers still need a connection to the server. Turn it off to refresh or repair missing files. A failed rules or visual index update keeps the last usable copy. If a drive is unavailable, reconnect it before retrying.

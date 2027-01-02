@@ -446,7 +446,6 @@ export async function importPrices(database: DatabaseSync, path: string): Promis
   const newest = database.prepare("SELECT day, r, rf, re, b, bf, be FROM store_price_history WHERE card_id = ? AND store = ? ORDER BY day DESC LIMIT 1");
   let cards = 0;
   let rows = 0;
-  let batch = 0;
   database.exec("BEGIN");
   try {
     for await (const { key, value } of dataEntries(path, "Saving prices")) {
@@ -472,13 +471,8 @@ export async function importPrices(database: DatabaseSync, path: string): Promis
         priced = true;
       }
       if (priced) cards += 1;
-      batch += 1;
-      if (batch >= 5000) {
-        database.exec("COMMIT");
-        database.exec("BEGIN");
-        batch = 0;
-      }
     }
+    if (!cards) throw new Error("No recognized prices in this snapshot");
     database.exec("COMMIT");
   } catch (error) {
     database.exec("ROLLBACK");

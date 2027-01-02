@@ -1,5 +1,9 @@
 # Release notes
 
+## Prepare your server for offline use
+
+Choose downloads in Data Manager, check your pictures and pause internet requests. Printing warns about missing or lower-quality images. Install the visual scanner index separately when available.
+
 ## Preconstructed decks without internet access
 
 Update the card database to install precons. Open a deck you have never seen, create a deck or add its cards to your collection while connected to your server. Administration shows missing lists and a repair option.

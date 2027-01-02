@@ -407,17 +407,8 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminContext)
   // ---------- server ----------
   app.get("/api/admin/server", async (request, reply) => {
     if (!admin(request, reply)) return reply;
-    const check = async (url: string) => {
-      try {
-        const response = await context.fetcher(url, { headers: { "User-Agent": `Kartotek-TCG/${context.version}`, Accept: "application/json" }, signal: AbortSignal.timeout(6000) });
-        return response;
-      } catch {
-        return null;
-      }
-    };
-    const scryfall = await check("https://api.scryfall.com/sets/lea");
     const update = { latest: null, newer: false, error: "Update checks are not available yet" };
-    return { version: context.version, uptimeSeconds: Math.round((Date.now() - context.startedAt) / 1000), scryfall: !!scryfall?.ok, update, log: logLines() };
+    return { version: context.version, uptimeSeconds: Math.round((Date.now() - context.startedAt) / 1000), scryfall: null, update, log: logLines() };
   });
 
   // a folder browser for choosing the picture and backup folders on the server

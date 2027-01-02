@@ -288,15 +288,6 @@ export function registerExtrasRoutes(app: FastifyInstance, database: DatabaseSyn
     const added = chosen.reduce((sum, lang) => sum + (stored.has(lang) ? 0 : printingsOf(lang)), 0)
       + (extra && ![...stored.keys()].some((lang) => lang !== "en" && !OFFICIAL_LANGUAGES.has(lang)) ? UNOFFICIAL_PRINTINGS : 0);
     let download: number | null = null;
-    if (chosen.length || extra) {
-      try {
-        const response = await fetcher("https://api.scryfall.com/bulk-data", { headers: { "User-Agent": "mana-vault/0.0.0 (local card database importer)", Accept: "application/json" } });
-        const body = await response.json() as { data?: Array<{ type?: string; size?: number }> };
-        download = body.data?.find((entry) => entry.type === "all_cards")?.size ?? null;
-      } catch {
-        download = null;
-      }
-    }
     const sizes = settings.get().pictureSizes;
     const estimates = settings.get().pictureEstimates;
     const picturesBytes = pictures ? sizes.reduce((sum, size) => sum + printings * (estimates[size]?.bytes ?? ROUGH_PICTURE[size] ?? 100_000), 0) : 0;
