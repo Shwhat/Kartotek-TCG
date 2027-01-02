@@ -1,6 +1,4 @@
-// ---------- sealed products (0.20.0): MTGJSON's named products of each set (Commander decks, bundles, boxes) and the
-// decklists of preconstructed decks. The product list is saved with each card database update; a decklist is downloaded
-// the first time a named deck is opened and kept. ----------
+import type { ListedCard } from "./precon-install.js";
 import type { DatabaseSync } from "node:sqlite";
 import type { CopyKey, FinishCode } from "./copies.js";
 import { productNameOf } from "./receipts.js";
@@ -36,6 +34,8 @@ export function initializeSealed(database: DatabaseSync): void {
       PRIMARY KEY (code, name)
     );
   `);
+  if (!database.prepare("PRAGMA table_info(sealed_decks)").all().some(c => c.name === "issues")) database.exec("ALTER TABLE sealed_decks ADD COLUMN issues TEXT");
+  if (!database.prepare("PRAGMA table_info(sealed_decks)").all().some(c => c.name === "pending_list")) database.exec("ALTER TABLE sealed_decks ADD COLUMN pending_list TEXT");
   const columns = new Set(database.prepare("PRAGMA table_info(sealed_products)").all().map((column) => String(column.name)));
   for (const name of ["contents", "identifiers", "upc", "release_date"]) {
     if (!columns.has(name)) database.exec(`ALTER TABLE sealed_products ADD COLUMN ${name} TEXT`);
@@ -148,23 +148,25 @@ export function saveDeckList(database: DatabaseSync, deckList: unknown): number 
   const decks = (data as Array<Record<string, unknown>>)
     .filter((deck) => typeof deck?.code === "string" && typeof deck.name === "string" && typeof deck.fileName === "string")
     .map((deck) => ({ code: String(deck.code).toUpperCase(), name: String(deck.name), fileName: String(deck.fileName), type: String(deck.type ?? "") }));
-  database.exec("BEGIN");
+  if (!decks.length || decks.length !== data.length || decks.some(d => !d.code || !d.name || !d.fileName)
+      || new Set(decks.map(d => JSON.stringify([d.code,d.name]))).size !== decks.length
+      || new Set(decks.map(d => d.fileName)).size !== decks.length) throw new Error("Invalid or ambiguous deck inventory");
+  database.exec("SAVEPOINT inventory");
   try {
-    const kept = new Map(database.prepare("SELECT code, name, file_name, cards FROM sealed_decks WHERE cards IS NOT NULL").all()
-      .map((row) => [`${String(row.code)}\n${String(row.name)}\n${String(row.file_name)}`, String(row.cards)]));
-    database.exec("DELETE FROM sealed_decks");
-    const insert = database.prepare("INSERT OR REPLACE INTO sealed_decks (code, name, file_name, type, cards) VALUES (?, ?, ?, ?, ?)");
-    for (const deck of decks) insert.run(deck.code, deck.name, deck.fileName, deck.type, kept.get(`${deck.code}\n${deck.name}\n${deck.fileName}`) ?? null);
-    database.exec("COMMIT");
+    const upsert = database.prepare(`INSERT INTO sealed_decks(code,name,file_name,type) VALUES(?,?,?,?)
+      ON CONFLICT(code,name) DO UPDATE SET type=excluded.type,file_name=excluded.file_name,
+      cards=CASE WHEN file_name=excluded.file_name THEN cards END, issues=NULL`);
+    for (const deck of decks) upsert.run(deck.code,deck.name,deck.fileName,deck.type);
+    database.exec("RELEASE inventory");
   } catch (error) {
-    database.exec("ROLLBACK");
+    database.exec("ROLLBACK TO inventory; RELEASE inventory");
     throw error;
   }
   return decks.length;
 }
 
 /** Downloads MTGJSON's set list and deck list. Each part that fails keeps what was saved before. */
-export async function importSealedData(database: DatabaseSync, fetcher: Fetcher = fetch): Promise<void> {
+export async function importSealedData(database: DatabaseSync, fetcher: Fetcher = fetch): Promise<unknown> {
   initializeSealed(database);
   try {
     const response = await fetcher(SET_LIST_URL, { headers: { "User-Agent": userAgent } });
@@ -176,7 +178,7 @@ export async function importSealedData(database: DatabaseSync, fetcher: Fetcher 
   try {
     const response = await fetcher(DECK_LIST_URL, { headers: { "User-Agent": userAgent } });
     if (!response.ok) throw new Error(`MTGJSON deck list request failed: ${response.status} ${response.statusText}`);
-    console.log(`Saved ${saveDeckList(database, await response.json()).toLocaleString()} preconstructed decks`);
+    return await response.json();
   } catch (error) {
     console.warn(`Could not update the deck list: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -235,48 +237,30 @@ export function matchSealed(database: DatabaseSync, line: { setCode: string | nu
 
 type DeckCard = { key: CopyKey; quantity: number };
 
-type ListedCard = { scryfallId: string; setCode: string; number: string; count: number; foil: boolean; zone?: "commander" | "main" | "sideboard" };
-
-/** A preconstructed deck's list (commander, main board and side board), downloaded once from MTGJSON and kept. */
 export async function deckList(database: DatabaseSync, code: string, name: string, fetcher: Fetcher = fetch): Promise<{ code: string; name: string; type: string; list: ListedCard[] } | null> {
-  const deck = database.prepare("SELECT * FROM sealed_decks WHERE name = ? AND code = ?").get(name, code)
-    ?? database.prepare("SELECT * FROM sealed_decks WHERE name = ? ORDER BY code = ? DESC LIMIT 1").get(name, code);
+  const deck = database.prepare("SELECT * FROM sealed_decks WHERE name=? AND code=?").get(name, code.toUpperCase());
   if (!deck) return null;
-  let list = deck.cards ? JSON.parse(String(deck.cards)) as ListedCard[] : null;
-  // lists kept before 0.21.0 have no zones: their cards count as main board
-  if (!list) {
-    const response = await fetcher(deckFileUrl(String(deck.file_name)), { headers: { "User-Agent": userAgent } });
-    if (!response.ok) throw new Error(`The decklist could not be downloaded (${response.status})`);
-    const body = await response.json() as { data?: { commander?: unknown[]; mainBoard?: unknown[]; sideBoard?: unknown[] } };
-    const read = (zone: "commander" | "main" | "sideboard") => (raw: unknown): ListedCard[] => {
-      const card = raw as { identifiers?: { scryfallId?: unknown }; setCode?: unknown; number?: unknown; count?: unknown; isFoil?: unknown };
-      const count = Number(card?.count);
-      if (!Number.isInteger(count) || count < 1) return [];
-      return [{ scryfallId: String(card.identifiers?.scryfallId ?? ""), setCode: String(card.setCode ?? "").toLowerCase(), number: String(card.number ?? ""), count, foil: card.isFoil === true, zone }];
-    };
-    list = [...(body.data?.commander ?? []).flatMap(read("commander")), ...(body.data?.mainBoard ?? []).flatMap(read("main")), ...(body.data?.sideBoard ?? []).flatMap(read("sideboard"))];
-    if (!list.length) throw new Error("The decklist has no cards");
-    database.prepare("UPDATE sealed_decks SET cards = ? WHERE code = ? AND name = ?").run(JSON.stringify(list), String(deck.code), String(deck.name));
-  }
+  const list = JSON.parse(String(deck.cards ?? "[]")) as ListedCard[];
+  if (!list.length || listedCopies(database, list, ["commander","main","sideboard","planes","schemes","displayCommander"]).missing)
+    throw new Error(`${name} (${code}) needs card data. Ask an administrator to update MTGJSON. ${String(deck.issues ?? "").slice(0,180)}`);
   return { code: String(deck.code), name: String(deck.name), type: String(deck.type ?? ""), list };
 }
 
 /** The printing and finish of each card in a decklist, as copies to add, with the zone each is in. */
-export function listedCopies(database: DatabaseSync, list: ListedCard[], zones: Array<"commander" | "main" | "sideboard">): { cards: Array<DeckCard & { zone: string; oracleId: string }>; missing: number } {
+export function listedCopies(database: DatabaseSync, list: ListedCard[], zones: Array<NonNullable<ListedCard["zone"]>>): { cards: Array<DeckCard & { zone: string; oracleId: string }>; missing: number } {
   const cards = new Map<string, DeckCard & { zone: string; oracleId: string }>();
   let missing = 0;
   for (const item of list) {
     if (!zones.includes(item.zone ?? "main")) continue;
-    const row = (item.scryfallId ? database.prepare("SELECT id, oracle_id, finishes FROM cards WHERE id = ?").get(item.scryfallId) : undefined)
-      ?? database.prepare("SELECT id, oracle_id, finishes FROM cards WHERE set_code = ? AND collector_number = ? AND lang = 'en' LIMIT 1").get(item.setCode, item.number);
-    if (!row) {
+    const matches = item.scryfallId
+      ? database.prepare("SELECT id, oracle_id, finishes FROM cards WHERE id=? AND custom=0").all(item.scryfallId)
+      : database.prepare("SELECT id, oracle_id, finishes FROM cards WHERE set_code=? AND collector_number=? AND lang='en' AND custom=0 LIMIT 2").all(item.setCode,item.number);
+    const row = matches[0];
+    if (!row || matches.length !== 1 || !String(row.finishes).split(",").includes(item.etched ? "etched" : item.foil ? "foil" : "nonfoil")) {
       missing += item.count;
       continue;
     }
-    const finishes = String(row.finishes ?? "").split(",");
-    const foil: FinishCode = item.foil
-      ? (finishes.includes("foil") || !finishes.includes("etched") ? 1 : 2)
-      : finishes.includes("nonfoil") || finishes[0] === "" ? 0 : finishes.includes("foil") ? 1 : 2;
+    const foil: FinishCode = item.etched ? 2 : item.foil ? 1 : 0;
     const key: CopyKey = { cardId: String(row.id), foil, condition: "NM", language: "en", proxy: false };
     const id = `${key.cardId}:${key.foil}:${item.zone ?? "main"}`;
     const have = cards.get(id);
@@ -288,19 +272,21 @@ export function listedCopies(database: DatabaseSync, list: ListedCard[], zones: 
 
 /**
  * The cards of the deck in a sealed product (commander and main board), as copies to add: each printing the decklist
- * names, foil when the decklist says so. Downloaded once from MTGJSON and kept. Null when the product has no decklist.
+ * names, foil when the decklist says so. Installed during updates. Null when the product has no decklist.
  */
 export async function sealedDeckCards(database: DatabaseSync, sealedId: string, fetcher: Fetcher = fetch): Promise<{ name: string; cards: DeckCard[]; missing: number } | null> {
   const product = database.prepare("SELECT deck_name, deck_code FROM sealed_products WHERE id = ?").get(sealedId);
   if (!product?.deck_name) return null;
-  return preconDeckCards(database, String(product.deck_code ?? ""), String(product.deck_name), fetcher);
+  const deck = await preconDeckCards(database, String(product.deck_code ?? ""), String(product.deck_name), fetcher);
+  if (!deck) throw new Error("Missing decklist. Update MTGJSON in Administration.");
+  return deck;
 }
 
 /** The commander and main-board copies of a selected catalog precon. */
 export async function preconDeckCards(database: DatabaseSync, code: string, name: string, fetcher: Fetcher = fetch): Promise<{ name: string; cards: DeckCard[]; missing: number } | null> {
   const deck = await deckList(database, code, name, fetcher);
   if (!deck) return null;
-  const { cards, missing } = listedCopies(database, deck.list, ["commander", "main"]);
+  const { cards, missing } = listedCopies(database, deck.list, ["commander", "main", "sideboard", "planes", "schemes"]);
   // the same printing and finish in two zones is one copy line
   const merged = new Map<string, DeckCard>();
   for (const card of cards) {
@@ -342,7 +328,7 @@ export async function fixedSealedContents(database: DatabaseSync, sealedId: stri
     }
     const deck = await deckList(database, normalized, name, fetcher);
     if (!deck) throw new Error(`Could not load decklist ${name}`);
-    const resolved = listedCopies(database, deck.list, ["commander", "main", "sideboard"]);
+    const resolved = listedCopies(database, deck.list, ["commander", "main", "sideboard", "planes", "schemes"]);
     for (const card of resolved.cards) add(card.key, card.quantity * multiplier);
     if (resolved.missing) missing.push(`${name}: ${resolved.missing * multiplier} cards not in the card database`);
   };

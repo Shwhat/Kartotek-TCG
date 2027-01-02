@@ -355,7 +355,7 @@ type LanguageMode = "default" | "all" | "chosen";
 type Estimate = { printings: number; growthBytes: number; downloadBytes: number | null; picturesBytes: number };
 type Part = { part: string; count: number; at: string | null };
 
-type MtgjsonStatus = { parts: Array<Part & { bytes: number | null; result: string }>; unmatched: number; history: "downloaded" | "skipped" | "ask"; updating: string[] };
+type MtgjsonStatus = { precons?: { catalog: number; installed: number; resolved: number; unresolved: number }; parts: Array<Part & { bytes: number | null; result: string }>; unmatched: number; history: "downloaded" | "skipped" | "ask"; updating: string[] };
 
 /**
  * Everything else the card database holds, from Scryfall and MTGJSON in one table: each part with its count and date,
@@ -384,6 +384,8 @@ function OtherCardData({ catalog }: { catalog: CatalogStatus | null }) {
     .catch((reason: unknown) => store.fail(reason, "Could not start the update."));
   return (
     <Section title="Other card data">
+      {status?.precons && <p role="status">Precons — {status.precons.catalog} listed, {status.precons.installed} installed, {status.precons.resolved} verified, {status.precons.unresolved} unresolved lines.
+        {status.precons.resolved < status.precons.catalog && <button className="btn small" disabled={status.updating.includes("data")} onClick={() => run("data")}>Repair precons</button>}</p>}
       <div className="admscroll"><table className="admtable">
         <thead><tr><th>Part</th><th>Count</th><th>Size</th><th>Updated</th><th>Last run</th></tr></thead>
         {saved && (

@@ -5,7 +5,7 @@ import type { Store } from "../store";
 import { CollectionPicker } from "./CollectionPicker";
 import { customDialog } from "./Dialog";
 
-export type Precon = { code: string; name: string; type: string; setName: string; releasedAt: string | null; kept: boolean };
+export type Precon = { code: string; name: string; type: string; setName: string; releasedAt: string | null; kept: boolean; verified?: boolean };
 
 export function PreconList({ onPick }: { onPick: (precon: Precon) => void }) {
   const [term, setTerm] = useState("");
@@ -31,7 +31,7 @@ export function PreconList({ onPick }: { onPick: (precon: Precon) => void }) {
       <div className="list preconrows" role="listbox" aria-label="Precons">
         {list?.map((precon) => (
           <button key={`${precon.code}:${precon.name}`} type="button" role="option" aria-selected={false} className="wsrow preconrow" onClick={() => onPick(precon)}>
-            <b>{precon.name}</b><span className="sub">{precon.setName}{precon.releasedAt ? `, ${precon.releasedAt}` : ""}{precon.type ? `, ${precon.type}` : ""}</span>
+            <b>{precon.name}</b><span className="sub">{!precon.kept ? "Missing list · Update MTGJSON · " : precon.verified === false ? "Previous copy · " : ""}{precon.setName}{precon.releasedAt ? `, ${precon.releasedAt}` : ""}{precon.type ? `, ${precon.type}` : ""}</span>
           </button>
         ))}
       </div>
@@ -101,7 +101,7 @@ function PreconToCollection({ store, close }: { store: Store; close: () => void 
   if (!precon) return <PreconList onPick={setPrecon} />;
   return (
     <div className="purchaseedit">
-      <p><b>{precon.name}</b> <span className="sub">{precon.setName}</span> <button type="button" className="btn small" onClick={() => setPrecon(null)}>Choose another</button></p>
+      <p><b>{precon.name}</b> <span className="sub">{!precon.kept ? "Missing list · Update MTGJSON · " : precon.verified === false ? "Previous copy · " : ""}{precon.setName}</span> <button type="button" className="btn small" onClick={() => setPrecon(null)}>Choose another</button></p>
       <div className="prow"><label htmlFor="pc-coll">Add to</label>
         <CollectionPicker store={store} id="pc-coll" label="Collection" value={collectionId} list={owned} onChange={setCollectionId} suggest={precon.name} /></div>
       <p className="note">Every card is added as a Near Mint English copy, in the printing and finish the decklist names.</p>
